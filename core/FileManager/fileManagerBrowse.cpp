@@ -263,14 +263,13 @@ void cFileManager::listOnlyFolderNames()
         }
     }
 
-    if (allFoldersNum < parentFolder) // kListError
-    {
-        allFoldersNum = parentFolder;
-    }
+    // A folder that cannot be opened is shown as an empty one, which leaves the way back up.
+    // The list still holds the entries of the previous folder then and has to be cleared here.
+    bool listFailed = allFoldersNum < parentFolder; // kListError
 
-    explorerFolderCount = allFoldersNum - parentFolder;
+    explorerFolderCount = listFailed ? 0 : allFoldersNum - parentFolder;
 
-    if (explorerCurrentOffset != 0)
+    if (explorerCurrentOffset != 0 || listFailed)
     {
         allFoldersNum = parentFolder;
 
