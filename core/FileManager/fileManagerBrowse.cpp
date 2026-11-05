@@ -85,6 +85,8 @@ static bool isSplitGroupName(const char* name)
 
 bool cFileManager::browseSdCard(uint16_t* index)
 {
+    stopAutosave();
+
     if (status != fmIdle && status != fmSavingProjectToWorkspace)
         return false;
     if (currentOperation != fmNoOperation && currentOperation != fmSaveWorkspaceProject)
@@ -723,6 +725,8 @@ void cFileManager::browseFirmwaresLocation()
 
 bool cFileManager::browseFirmwares()
 {
+    stopAutosave();
+
     status = fmBrowsingFirmwares;
     currentOperationStep = 0;
     currentOperation = fmBrowseFirmwares;
@@ -787,6 +791,8 @@ void cFileManager::browseGamesLocation()
 
 bool cFileManager::browseGames()
 {
+    stopAutosave();
+
     if (status != fmIdle && status != fmSavingProjectToWorkspace)
         return false;
     if (currentOperation != fmNoOperation && currentOperation != fmSaveWorkspaceProject)
