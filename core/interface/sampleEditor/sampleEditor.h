@@ -235,6 +235,7 @@ class cSampleEditor : public ModuleBase
     void hideUselessControls();
 
     bool isCurrentSampleStereo();
+    void updateStereoStateOnApply();
     void prepareDisplayDataMainScreen();
 
     void reloadFrameData(enScreenType s);
@@ -421,6 +422,8 @@ class cSampleEditor : public ModuleBase
     // Twisted: Crop to New - 0 idle, 1 saving the new sample, 2 saving the edited original
     uint8_t cropNewStage = 0;
     uint8_t cropNewSlot = 0;
+    bool confirmedSampleIsStereo = false;
+    bool undoSampleIsStereo = false;
     bool reloadOnEndSaving;
     uint8_t afterReloadInstrumentIdx;
     uint8_t beforeReloadInstrumentIdx;

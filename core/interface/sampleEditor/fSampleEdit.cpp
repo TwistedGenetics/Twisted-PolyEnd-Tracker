@@ -292,6 +292,8 @@ void cSampleEditor::start([[maybe_unused]] uint32_t options)
     screenType = mainScreen;
     previewState = previewStatePreview;
     confirmedDataIsChanged = 0;
+    confirmedSampleIsStereo = newFileManager.isInstrumentStereo(mtProject.values.lastUsedInstrument);
+    undoSampleIsStereo = confirmedSampleIsStereo;
 
     setMainScreenFunctions();
     setCommonFunctions();
@@ -403,6 +405,7 @@ void cSampleEditor::update()
 
             if (applyingProgress)
             {
+                updateStereoStateOnApply();
                 if (currentEffectIdx == editorEffectModular)
                 {
                     sampleEditorModular.onApplyCommitted(mtProject.values.lastUsedInstrument);
@@ -813,28 +816,36 @@ void cSampleEditor::noteOffHandle(uint8_t channel,
 bool cSampleEditor::isCurrentSampleStereo()
 {
 #ifdef PLATFORM_IMX
-    if (confirmedDataIsChanged && currentEffect != nullptr)
+    if (confirmedDataIsChanged)
     {
-        if (currentEffectIdx == editorEffectModular &&
-            (sampleEditorModular.getFlags() & PTFX_FLAG_CONVERT_TO_MONO))
-        {
-            return false;
-        }
-
-        if (!newFileManager.isInstrumentStereo(mtProject.values.lastUsedInstrument))
-        {
-            const int16_t* left  = currentEffect->getAddresToPolyphonicPlay(mtEffect::Channel::kLeft);
-            const int16_t* right = currentEffect->getAddresToPolyphonicPlay(mtEffect::Channel::kRight);
-            uint32_t       len   = currentEffect->getLengthToPolyphonicPlay();
-            if (left != nullptr && right != nullptr && left != right && len > 0 &&
-                memcmp(left, right, len * sizeof(int16_t)) != 0)
-            {
-                return true;
-            }
-        }
+        return confirmedSampleIsStereo;
     }
 #endif
     return newFileManager.isInstrumentStereo(mtProject.values.lastUsedInstrument);
+}
+
+void cSampleEditor::updateStereoStateOnApply()
+{
+    undoSampleIsStereo = confirmedSampleIsStereo;
+
+    if (currentEffectIdx == editorEffectModular &&
+        (sampleEditorModular.getFlags() & PTFX_FLAG_CONVERT_TO_MONO))
+    {
+        confirmedSampleIsStereo = false;
+        return;
+    }
+
+    if (!confirmedSampleIsStereo && currentEffect != nullptr)
+    {
+        const int16_t* left  = currentEffect->getAddresToPolyphonicPlay(mtEffect::Channel::kLeft);
+        const int16_t* right = currentEffect->getAddresToPolyphonicPlay(mtEffect::Channel::kRight);
+        uint32_t       len   = currentEffect->getLengthToPolyphonicPlay();
+        if (left != nullptr && right != nullptr && left != right && len > 0 &&
+            memcmp(left, right, len * sizeof(int16_t)) != 0)
+        {
+            confirmedSampleIsStereo = true;
+        }
+    }
 }
 
 void cSampleEditor::prepareDisplayDataMainScreen()
@@ -1287,7 +1298,7 @@ void cSampleEditor::refreshSpectrum()
         GP.processSpectrum(&spectrumParams[1], &zoom, &spectrumData[1]);
     }
 
-    showSpectrum();
+    resizeWaveform();
 }
 
 void cSampleEditor::refreshPlayhead()
@@ -1944,6 +1955,7 @@ static void functUndo()
     }
 
     SE->currentEffect->undo();
+    SE->confirmedSampleIsStereo = SE->undoSampleIsStereo;
     SE->refreshUndoState();
 
     SE->reloadSpectrumData();
@@ -2260,6 +2272,7 @@ static void functSave()
 
     if (!SE->applyingSteps)
     {
+        SE->updateStereoStateOnApply();
         if (SE->currentEffectIdx == editorEffectModular)
         {
             sampleEditorModular.onApplyCommitted(mtProject.values.lastUsedInstrument);
