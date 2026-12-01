@@ -39,11 +39,13 @@ class AudioOutput
     AudioMux limiterSidechainMux;
 #else
     AudioMux limiterSidechainMux[OutputChannels::kChannelsCount];
-    UsbOutputStream usbOutput;
 #endif
     AudioEffectLimiter limiter[OutputChannels::kChannelsCount];
-    AudioOutputStream outputStream;
     AudioMixer<FinalMixInputs::kFinalMixerSize> finalMixer[OutputChannels::kChannelsCount];
+    AudioOutputStream outputStream;
+#ifdef PLATFORM_IMX
+    UsbOutputStream usbOutput;
+#endif
     std::vector<AudioConnection*> connections;
 };
 
