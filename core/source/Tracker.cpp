@@ -166,6 +166,40 @@ void TrackerImpl::update()
         return;
     }
 
+#ifdef TWISTED_PERF
+    // Twisted: developer builds time each part of the main loop (Profiler, /TwistedPerf.txt)
+    Profiler* perf = Profiler::getInstance();
+    perf->mainLoopBegin();
+    const uint32_t loopStart = perf->cycles();
+    uint32_t mark = loopStart;
+    auto lap = [perf, &mark](Profiler::MainSlot slot) {
+        const uint32_t now = perf->cycles();
+        perf->addMainTime(slot, now - mark);
+        mark = now;
+    };
+    engine.updateSdStream();
+    lap(Profiler::kMainSdStream);
+    display.update();
+    lap(Profiler::kMainDisplay);
+    engine.updateSdStream();
+    lap(Profiler::kMainSdStream);
+    padsBacklight.update();
+    lap(Profiler::kMainBacklight);
+    exporter.update();
+    lap(Profiler::kMainExporter);
+    sliceDetector.update();
+    lap(Profiler::kMainSliceDetector);
+    newFileManager.update();
+    lap(Profiler::kMainFileManager);
+    mtInterface.update();
+    lap(Profiler::kMainInterface);
+    engine.updateSdStream();
+    lap(Profiler::kMainSdStream);
+    sequencer.update();
+    lap(Profiler::kMainSequencer);
+    perf->addMainTime(Profiler::kMainUpdateTotal, mark - loopStart);
+    perf->update(sequencer.isPlay());
+#else
     engine.updateSdStream();
     display.update();
     engine.updateSdStream();
@@ -176,12 +210,14 @@ void TrackerImpl::update()
     mtInterface.update();
     engine.updateSdStream();
     sequencer.update();
+#endif
 }
 
 void TrackerImpl::updateAudioBuffers(void* left, void* right, int length)
 {
     if (AudioStream::renderMode)
     {
+        Profiler::getInstance()->audioCallbackSkipped();
         return;
     }
     if (platform != nullptr)
@@ -206,7 +242,7 @@ void TrackerImpl::updateAudioBuffers(void* left, void* right, int length)
     engine.update();
 
     engine.updateAudioBuffers(left, right, length);
-    Profiler::getInstance()->stopMeasuringAudio();
+    Profiler::getInstance()->stopMeasuringAudio(length);
 }
 
 void TrackerImpl::updateInputAudioBuffers(void* dataI2s, void* dataUsb, int length)

@@ -1,4 +1,5 @@
 #include "VoiceStreamManager.h"
+#include "TwistedPerf.h"
 #include "cr_section_macros.h"
 #include "log.h"
 #include <string.h>
@@ -1086,6 +1087,7 @@ AUDIO_CORE_RAM int16_t VoiceStreamManager::getSample(int voiceIdx,
         if (channel == 0)
         {
             v.fadeInCounter = 0;
+            TW_PERF_COUNT(streamMissSamples); // Twisted: a streaming underrun, counted for the profiler
         }
         return 0;
     }
@@ -1696,6 +1698,7 @@ bool VoiceStreamManager::scheduleNextVoiceJob(bool synchronous)
 
     if (synchronous || !mtProject.sampleMemory[bestJob.instrIdx].hasValidClmt)
     {
+        TW_PERF_COUNT(streamSyncFill); // Twisted: counted for the profiler
         fillJobSynchronously(bestJob);
         return true;
     }
@@ -1749,6 +1752,7 @@ void VoiceStreamManager::update()
                 {
                     AsyncJob fallbackJob = currentJob;
                     currentJob.inProgress = false;
+                    TW_PERF_COUNT(streamSyncFallback); // Twisted: counted for the profiler
                     fillJobSynchronously(fallbackJob);
                 }
             }

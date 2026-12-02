@@ -29,6 +29,7 @@
  */
 
 #include "AudioStream.h"
+#include "TwistedPerf.h"
 #include "config.h"
 #include "mtAudioEngine.h"
 #include <mtAudioExport.h>
@@ -100,6 +101,7 @@ AUDIO_CORE_RAM audio_block_t* AudioStream::allocate(void)
         {
             ENABLE_GLOBAL_INTERRUPTS();
             // Serial.println("alloc:null");
+            TW_PERF_COUNT(audioAllocFail); // Twisted: counted for the profiler
             return NULL;
         }
         avail = *p;

@@ -9,6 +9,9 @@
 #include "mtSequencer.h"
 
 #include "TwistedCrash.h"
+#ifdef TWISTED_PERF
+#include "Profiler.h"
+#endif
 #include "Tracker.h"
 #include "core/interfacePopups.h"
 #include "engines/CraftyUser.h"
@@ -108,6 +111,9 @@ void cFileManager::update()
     if (currentOperation == fmNoOperation && !sequencer.isRenderMode())
     {
         twistedWriteCrashReport();
+#ifdef TWISTED_PERF
+        Profiler::getInstance()->serviceReport(); // Twisted: developer builds' /TwistedPerf.txt
+#endif
         autoSaveProjectToWorkspace();
         serviceLinkedVariations();
         twistedCraftyService(); // Twisted: CRAFTY's wavetable folder
