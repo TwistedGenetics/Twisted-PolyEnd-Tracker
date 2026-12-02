@@ -7,6 +7,11 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      perf_build:
+        description: 'Developer profiling build (TWISTED_PERF): writes /TwistedPerf.txt. Never released.'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -74,7 +79,16 @@ jobs:
             POSTFIX_ARGS="ORIGINAL_POSTFIX=Twisted_${RELEASE_VER} PLUS_POSTFIX=Twisted_${RELEASE_VER} MINI_POSTFIX=Twisted_${RELEASE_VER}"
           else
             SHORT_SHA=$(git rev-parse --short=7 HEAD)
-            POSTFIX_ARGS="ORIGINAL_POSTFIX=CE_${SHORT_SHA} PLUS_POSTFIX=CE_${SHORT_SHA} MINI_POSTFIX=CE_${SHORT_SHA}"
+            TAG="CE_${SHORT_SHA}"
+            if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.perf_build }}" == "true" ]]; then
+              TAG="PERF_${SHORT_SHA}"
+            fi
+            POSTFIX_ARGS="ORIGINAL_POSTFIX=${TAG} PLUS_POSTFIX=${TAG} MINI_POSTFIX=${TAG}"
+          fi
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.perf_build }}" == "true" && -z "${RELEASE_VER}" ]]; then
+            # Twisted: developer profiling build (Performance Recovery Programme); never a release
+            export CUSTOM_DEFINES="-DTWISTED_PERF=1"
+            echo "CUSTOM_DEFINES=${CUSTOM_DEFINES}" >> "$GITHUB_ENV"
           fi
           make all $POSTFIX_ARGS 2>&1 | tee build_output.log
 
@@ -117,6 +131,17 @@ jobs:
             echo "PR_TARGET_NUMBER=${{ github.event.pull_request.number }}"
             echo "PR_SUMMARY_B64=$(base64 -w 0 pr_summary.md)"
           fi
+
+      - name: Engineering reports (sizes, symbols, stack, map, hashes)
+        if: always()
+        run: bash tools/perf/build_reports.sh
+
+      - name: Upload engineering reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-reports
+          path: build/reports/
 
       - name: Upload Firmware Artifacts (.ptf)
         uses: actions/upload-artifact@v4
