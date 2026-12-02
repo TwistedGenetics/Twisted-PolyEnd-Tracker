@@ -4,18 +4,30 @@
 #ifdef TWISTED_PERF
 // Twisted (developer builds): how long the audio interrupt is held off, for the
 // profiler's /TwistedPerf.txt. The NVIC enable/disable does not nest, so the time
-// runs from the first disable to the next enable.
+// runs from the first disable to the next enable. Only thread-mode (main loop) calls
+// are timed, so the timing fields have one writer; calls from an interrupt handler
+// are only counted (atomically).
 #include "TwistedPerf.h"
 
-static volatile uint32_t audioIrqOffStart;
-static volatile uint32_t audioIrqOffCaller;
-static volatile bool audioIrqOff;
+static uint32_t audioIrqOffStart;
+static uint32_t audioIrqOffCaller;
+static bool audioIrqOff;
+
+static inline bool inHandlerMode()
+{
+    return (__get_IPSR() & 0x1FFu) != 0u;
+}
 #endif
 
 AUDIO_CORE_FLASH void enableAudioInterrupt()
 {
     NVIC_EnableIRQ(IRQn_Type::DMA0_DMA16_IRQn);
 #ifdef TWISTED_PERF
+    if (inHandlerMode())
+    {
+        twPerfCount(&twPerfCounters.audioIrqOffFromHandler);
+        return;
+    }
     if (audioIrqOff)
     {
         audioIrqOff = false;
@@ -34,6 +46,10 @@ AUDIO_CORE_FLASH void disableAudioInterrupt()
 {
     NVIC_DisableIRQ(IRQn_Type::DMA0_DMA16_IRQn);
 #ifdef TWISTED_PERF
+    if (inHandlerMode())
+    {
+        return; // counted once, at the matching enable
+    }
     if (!audioIrqOff)
     {
         audioIrqOffStart = DWT->CYCCNT;

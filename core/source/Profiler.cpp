@@ -14,6 +14,21 @@
 #include <string.h>
 #include <vector>
 
+#ifdef TWISTED_PERF
+#include "interruptsControl.h"
+#endif
+
+#ifdef PLATFORM_IMX
+#include <cr_section_macros.h>
+// Twisted: perf data stays out of DTC, whose free space is the stack's overflow
+// margin (MEMORY_BUDGET.md). SRAM_OC and external RAM .bss are zeroed at start-up.
+#define TW_PERF_OC_BSS  __BSS(SRAM_OC)
+#define TW_PERF_EXT_BSS __BSS(EXTERNAL_RAM)
+#else
+#define TW_PERF_OC_BSS
+#define TW_PERF_EXT_BSS
+#endif
+
 // extern uint32_t _estack;
 extern "C"
 {
@@ -22,10 +37,23 @@ extern "C"
 }
 Profiler* Profiler::instance = nullptr;
 
-TwPerfCounters twPerfCounters{};
+#ifdef TW_PROFILER_TEST_HOOK
+void TW_PROFILER_TEST_HOOK(Profiler* p);      // host test: runs inside the writer's bracket
+#endif
+#ifdef TW_PROFILER_TEST_READ_HOOK
+void TW_PROFILER_TEST_READ_HOOK(Profiler* p); // host test: runs between copy and re-check
+#endif
 
-// Orders memory accesses against the audio interrupt (same core, so the compiler
-// is the only thing that could reorder them).
+TW_PERF_OC_BSS TwPerfCounters twPerfCounters;
+
+extern "C" __attribute__((noinline)) void twPerfCount(volatile uint32_t* counter)
+{
+    // LDREX/STREX on Cortex-M4/M7: safe against every interrupt priority, no masking
+    __atomic_fetch_add(counter, 1u, __ATOMIC_RELAXED);
+}
+
+// Orders memory accesses against the audio interrupt (same core, so the compiler is
+// the only thing that could reorder them).
 static inline void interruptFence()
 {
     std::atomic_signal_fence(std::memory_order_seq_cst);
@@ -66,10 +94,16 @@ void Profiler::init()
     {
         cyclesPerMicro = std::max<uint32_t>(platform->getTimer()->clockCyclesPerUs(), 1u);
         setPeriod(AUDIO_BLOCK_SAMPLES);
+        clearStats(stats);
 #ifdef TWISTED_PERF
-        histogram = static_cast<uint32_t*>(calloc(kHistBins, sizeof(uint32_t)));
+        static TW_PERF_EXT_BSS Window windowStore[2];
+        static TW_PERF_EXT_BSS ReportSlot slotStore[kReportSlots];
+        timer = nullptr; // nothing measured until set up
+        attachStorage(windowStore, slotStore);
         timer = platform->getTimer();
         calibrate();
+        timer = nullptr;
+        windowStartMs = msNow();
 #endif
         // Set last: the audio interrupt only measures once the timer is known
         interruptFence();
@@ -86,7 +120,7 @@ size_t Profiler::freeRamBytes()
 
 size_t Profiler::maxStackBytes()
 {
-#ifdef PLATFORM_IMX
+#if defined(PLATFORM_IMX) && !defined(TW_PROFILER_NO_STACK_SCAN)
     const uint8_t* base = (uint8_t*)&_vStackBase;
     const uint8_t* top = (uint8_t*)&_vStackTop;
 
@@ -141,6 +175,18 @@ uint32_t Profiler::cyclesPerUs()
     return cyclesPerMicro;
 }
 
+uint32_t Profiler::periodCyclesFor(uint32_t cpuPerUs, int blockSamples)
+{
+    if (blockSamples <= 0)
+    {
+        blockSamples = AUDIO_BLOCK_SAMPLES;
+    }
+    const double cyclesPerSecond = (double)cpuPerUs * 1000000.0;
+    const uint32_t p = (uint32_t)(cyclesPerSecond * blockSamples / audioSampleRate() + 0.5);
+    return p != 0 ? p : 1;
+}
+
+// Audio interrupt (inside the sequence bracket), or before the audio starts
 void Profiler::setPeriod(int blockSamples)
 {
     if (blockSamples <= 0)
@@ -148,13 +194,29 @@ void Profiler::setPeriod(int blockSamples)
         blockSamples = AUDIO_BLOCK_SAMPLES;
     }
     periodSamples = blockSamples;
-    const double cyclesPerSecond = (double)cyclesPerMicro * 1000000.0;
-    periodCycles = (uint32_t)(cyclesPerSecond * blockSamples / audioSampleRate() + 0.5);
-    if (periodCycles == 0)
-    {
-        periodCycles = 1;
-    }
+    periodCycles = periodCyclesFor(cyclesPerMicro, blockSamples);
     ceilingCycles = (uint32_t)(((uint64_t)periodCycles * kCeilingPercent) / 100u);
+    // Fast path for the share of the deadline: (cycles * factor) >> 32. Needs the
+    // factor to fit in 32 bits, i.e. a period of at least 65536 cycles.
+    utilFactor = periodCycles >= 65536u ? (uint32_t)((1ull << 48) / periodCycles) : 0u;
+}
+
+uint32_t Profiler::utilOf(uint32_t elapsedCycles) const
+{
+    if (utilFactor != 0u)
+    {
+        return (uint32_t)(((uint64_t)elapsedCycles * utilFactor) >> 32);
+    }
+    const uint64_t u = ((uint64_t)elapsedCycles * kUtilOne) / periodCycles;
+    return u > 0xFFFFFFFFull ? 0xFFFFFFFFu : (uint32_t)u;
+}
+
+void Profiler::clearStats(AudioStats& s)
+{
+    memset(&s, 0, sizeof(s));
+    s.minCycles = UINT32_MAX;
+    s.minUtil = UINT32_MAX;
+    s.minLength = 0xFFFF;
 }
 
 void Profiler::resetMeasuringAudio()
@@ -162,29 +224,14 @@ void Profiler::resetMeasuringAudio()
     resetRequest = true;
 }
 
-// Audio interrupt
-void Profiler::applyReset()
-{
-    sequence = sequence + 1;
-    interruptFence();
-    memset(&stats, 0, sizeof(stats));
-    stats.minCycles = UINT32_MAX;
-#ifdef TWISTED_PERF
-    if (histogram != nullptr)
-    {
-        memset(histogram, 0, kHistBins * sizeof(uint32_t));
-    }
-#endif
-    interruptFence();
-    sequence = sequence + 1;
-    havePreviousStart = false;
-    resetRequest = false;
-}
-
 void Profiler::audioCallbackSkipped()
 {
     havePreviousStart = false;
+    haveInterval = false;
     measuring = false;
+#ifdef TWISTED_PERF
+    handoffIfRequested(); // run boundaries still work in render mode
+#endif
 }
 
 void Profiler::startMeasuringAudio()
@@ -195,28 +242,67 @@ void Profiler::startMeasuringAudio()
         return;
     }
 
+#ifdef TWISTED_PERF
+    handoffIfRequested(); // before the timestamp: profiler cost, not audio work
+#endif
+
     if (resetRequest)
     {
-        applyReset();
+        resetRequest = false;
+        resetPending = true;        // applied inside the bracket at stop
+        havePreviousStart = false;  // an interval across a reset is not counted
     }
 
     const uint32_t now = t->clockCycles();
-    if (havePreviousStart)
-    {
-        const uint32_t interval = now - previousStart; // unsigned: correct across the counter wrap
-        if (interval > stats.maxIntervalCycles)
-        {
-            stats.maxIntervalCycles = interval;
-        }
-        if (periodCycles != 0 && interval > periodCycles + periodCycles / 2)
-        {
-            stats.lateCallbacks++;
-        }
-    }
+    haveInterval = havePreviousStart;
+    pendingInterval = now - previousStart; // unsigned: correct across the counter wrap
     previousStart = now;
     havePreviousStart = true;
     startCycles = now;
     measuring = true;
+}
+
+// Audio interrupt: one block into one set of figures
+void Profiler::recordBlock(AudioStats& s, uint32_t elapsed, uint32_t util, int blockSamples,
+                           bool lengthChanged, bool countInterval, uint32_t intervalPeriod)
+{
+    s.lastCycles = elapsed;
+    s.lastUtil = util;
+    if (elapsed < s.minCycles)
+        s.minCycles = elapsed;
+    if (elapsed > s.maxCycles)
+        s.maxCycles = elapsed;
+    if (util < s.minUtil)
+        s.minUtil = util;
+    if (util > s.maxUtil)
+        s.maxUtil = util;
+    if (elapsed > s.tempMaxCycles)
+        s.tempMaxCycles = elapsed;
+    if (util > s.tempMaxUtil)
+        s.tempMaxUtil = util;
+    s.sumCycles += elapsed;
+    s.sumUtil += util;
+    s.blocks++;
+    if (elapsed > periodCycles)
+        s.overruns++;
+    if (elapsed > ceilingCycles)
+        s.overCeiling++;
+    if (lengthChanged)
+        s.lengthChanges++;
+    const uint16_t len = (uint16_t)std::min(blockSamples, 0xFFFF);
+    if (len < s.minLength)
+        s.minLength = len;
+    if (len > s.maxLength)
+        s.maxLength = len;
+    if (countInterval)
+    {
+        s.sumIntervalCycles += pendingInterval;
+        if (pendingInterval > s.maxIntervalCycles)
+            s.maxIntervalCycles = pendingInterval;
+        // The interval spans the previous block, so it is judged by that block's period
+        if (pendingInterval > intervalPeriod + intervalPeriod / 2)
+            s.lateCallbacks++;
+    }
 }
 
 void Profiler::stopMeasuringAudio(int blockSamples)
@@ -229,66 +315,64 @@ void Profiler::stopMeasuringAudio(int blockSamples)
     measuring = false;
 
     const uint32_t elapsed = t->clockCycles() - startCycles; // unsigned: wrap-safe
-
-    if (blockSamples != periodSamples)
+    if (blockSamples <= 0)
     {
-        setPeriod(blockSamples);
+        blockSamples = AUDIO_BLOCK_SAMPLES;
     }
+    const bool lengthChanged = blockSamples != periodSamples;
 
+    // Every write the main loop can read sits inside this bracket (IR-002)
     sequence = sequence + 1; // odd: readers retry
     interruptFence();
 
-    stats.lastCycles = elapsed;
-    if (elapsed < stats.minCycles)
+    if (resetPending)
     {
-        stats.minCycles = elapsed;
+        clearStats(stats);
+        resetPending = false;
     }
-    if (elapsed > stats.maxCycles)
+    const uint32_t intervalPeriod = periodCycles; // the previous block's deadline
+    if (lengthChanged)
     {
-        stats.maxCycles = elapsed;
+        setPeriod(blockSamples); // each block is judged against its own deadline (IR-008)
     }
     if (tempMaxResetRequest)
     {
         stats.tempMaxCycles = 0;
+        stats.tempMaxUtil = 0;
         tempMaxResetRequest = false;
     }
-    if (elapsed > stats.tempMaxCycles)
-    {
-        stats.tempMaxCycles = elapsed;
-    }
-    stats.sumCycles += elapsed;
-    stats.blocks++;
-    if (elapsed > periodCycles)
-    {
-        stats.overruns++;
-    }
-    if (elapsed > ceilingCycles)
-    {
-        stats.overCeiling++;
-    }
-
-#ifdef TWISTED_PERF
-    if (histogram != nullptr)
-    {
-        uint32_t bin = (uint32_t)(((uint64_t)elapsed * 200u) / periodCycles);
-        if (bin >= kHistBins)
-        {
-            bin = kHistBins - 1;
-        }
-        histogram[bin]++;
-    }
+    const uint32_t util = utilOf(elapsed);
+#ifdef TW_PROFILER_TEST_HOOK
+    TW_PROFILER_TEST_HOOK(this);
 #endif
+    recordBlock(stats, elapsed, util, blockSamples, lengthChanged, haveInterval, intervalPeriod);
 
     interruptFence();
     sequence = sequence + 1; // even: stable
+
+#ifdef TWISTED_PERF
+    Window* w = windows;
+    if (w != nullptr)
+    {
+        Window& win = w[activeWindow];
+        recordBlock(win.audio, elapsed, util, blockSamples, lengthChanged, haveInterval,
+                    intervalPeriod);
+        win.periodCycles = periodCycles;
+        uint32_t bin = util >= 2u * kUtilOne ? kHistOverflow : (util * 200u) >> 16;
+        if (bin > kHistOverflow)
+        {
+            bin = kHistOverflow;
+        }
+        win.histogram[bin]++;
+    }
+#endif
+    haveInterval = false;
 }
 
 bool Profiler::getAudioSnapshot(AudioSnapshot& out)
 {
-    AudioStats copy;
-    uint32_t period;
     // The audio interrupt can only interrupt this loop, never the other way round,
-    // so a few retries are always enough.
+    // so a few retries are always enough in the firmware.
     for (int attempt = 0; attempt < 16; attempt++)
     {
         const uint32_t before = sequence;
@@ -297,8 +381,12 @@ bool Profiler::getAudioSnapshot(AudioSnapshot& out)
         {
             continue;
         }
-        copy = stats;
-        period = periodCycles;
+        AudioSnapshot copy;
+        static_cast<AudioStats&>(copy) = stats;
+        copy.periodCycles = periodCycles;
+#ifdef TW_PROFILER_TEST_READ_HOOK
+        TW_PROFILER_TEST_READ_HOOK(this);
+#endif
         interruptFence();
         if (sequence == before)
         {
@@ -306,21 +394,16 @@ bool Profiler::getAudioSnapshot(AudioSnapshot& out)
             {
                 return false;
             }
-            out.lastCycles = copy.lastCycles;
-            out.minCycles = copy.minCycles;
-            out.maxCycles = copy.maxCycles;
-            out.tempMaxCycles = copy.tempMaxCycles;
-            out.sumCycles = copy.sumCycles;
-            out.blocks = copy.blocks;
-            out.periodCycles = period;
-            out.overruns = copy.overruns;
-            out.overCeiling = copy.overCeiling;
-            out.lateCallbacks = copy.lateCallbacks;
-            out.maxIntervalCycles = copy.maxIntervalCycles;
+            out = copy;
             return true;
         }
     }
     return false;
+}
+
+int Profiler::toPercent(uint32_t util)
+{
+    return (int)(((uint64_t)util * 100u) >> 16);
 }
 
 void Profiler::getAudioProcessingUsageUs(AudioProcessorUsage& usage, bool resetTempMaximum)
@@ -344,15 +427,6 @@ void Profiler::getAudioProcessingUsageUs(AudioProcessorUsage& usage, bool resetT
     }
 }
 
-int Profiler::toPercent(uint32_t cyclesValue, uint32_t period)
-{
-    if (period == 0)
-    {
-        return 0;
-    }
-    return (int)(((uint64_t)cyclesValue * 100u) / period);
-}
-
 void Profiler::getAudioProcessingUsagePercent(AudioProcessorUsage& usage, bool resetTempMaximum)
 {
     AudioSnapshot s;
@@ -361,11 +435,11 @@ void Profiler::getAudioProcessingUsagePercent(AudioProcessorUsage& usage, bool r
         usage = AudioProcessorUsage{0, 0, 0, 0, 0};
         return;
     }
-    usage.average = toPercent((uint32_t)(s.sumCycles / s.blocks), s.periodCycles);
-    usage.last = toPercent(s.lastCycles, s.periodCycles);
-    usage.maximum = toPercent(s.maxCycles, s.periodCycles);
-    usage.minimum = toPercent(s.minCycles, s.periodCycles);
-    usage.tempMaximum = toPercent(s.tempMaxCycles, s.periodCycles);
+    usage.average = toPercent((uint32_t)(s.sumUtil / s.blocks));
+    usage.last = toPercent(s.lastUtil);
+    usage.maximum = toPercent(s.maxUtil);
+    usage.minimum = toPercent(s.minUtil);
+    usage.tempMaximum = toPercent(s.tempMaxUtil);
 
     if (resetTempMaximum)
     {
@@ -379,50 +453,197 @@ void Profiler::getAudioProcessingUsagePercent(AudioProcessorUsage& usage, bool r
 #define FW_BUILD_TAG "unknown"
 #endif
 
-uint32_t Profiler::msNow()
+void Profiler::clearWindow(Window& w)
 {
-    Platform* platform = Tracker::getInstance()->getPlatform();
-    return (platform != nullptr && platform->getTimer() != nullptr) ? platform->getTimer()->millis()
-                                                                     : 0;
+    memset(&w, 0, sizeof(w));
+    clearStats(w.audio);
 }
 
-// Cost of the measuring itself, so the report can state it. Uses a local copy of
-// the bookkeeping: nothing the audio interrupt owns is touched.
+void Profiler::attachStorage(Window* pair, ReportSlot* reportSlots)
+{
+    if (pair != nullptr)
+    {
+        clearWindow(pair[0]);
+        clearWindow(pair[1]);
+        pair[0].allocFailStart = pair[0].allocFailEnd = twPerfCounters.audioAllocFail;
+        pair[0].streamMissStart = pair[0].streamMissEnd = twPerfCounters.streamMissSamples;
+        pair[0].periodCycles = periodCycles;
+    }
+    activeWindow = 0;
+    closedWindow = 1;
+    closeRequest = false;
+    closedReady = false;
+    windows = pair;
+    slots = reportSlots;
+    if (slots != nullptr)
+    {
+        memset(slots, 0, sizeof(ReportSlot) * kReportSlots);
+    }
+    syncFillStart = twPerfCounters.streamSyncFill;
+    syncFallbackStart = twPerfCounters.streamSyncFallback;
+    irqOffCountStart = twPerfCounters.audioIrqOffCount;
+    irqOffHandlerStart = twPerfCounters.audioIrqOffFromHandler;
+}
+
+// Audio interrupt, or the main loop with the audio interrupt held off
+void Profiler::swapWindows()
+{
+    const uint8_t a = activeWindow;
+    Window& old = windows[a];
+    Window& next = windows[a ^ 1u];
+    const uint32_t allocFail = twPerfCounters.audioAllocFail;
+    const uint32_t streamMiss = twPerfCounters.streamMissSamples;
+    old.allocFailEnd = allocFail;
+    old.streamMissEnd = streamMiss;
+    next.allocFailStart = allocFail;
+    next.streamMissStart = streamMiss;
+    next.periodCycles = periodCycles;
+    closedWindow = a;
+    activeWindow = a ^ 1u;
+    interruptFence();
+    closeRequest = false;
+    closedReady = true;
+}
+
+// Audio interrupt: O(1), the main loop has already cleared the inactive window
+void Profiler::handoffIfRequested()
+{
+    if (windows != nullptr && closeRequest && !closedReady)
+    {
+        swapWindows();
+    }
+}
+
+void Profiler::engineRendered(int instrumentTypeId, uint32_t renderCycles)
+{
+    Window* w = windows;
+    if (w == nullptr || instrumentTypeId < 0 || instrumentTypeId >= kEngineSlots)
+    {
+        return;
+    }
+    EngineStat& e = w[activeWindow].engines[instrumentTypeId];
+    e.sumCycles += renderCycles;
+    if (renderCycles > e.maxCycles)
+    {
+        e.maxCycles = renderCycles;
+    }
+    e.renders++;
+}
+
+uint32_t Profiler::msNow()
+{
+    Timer* t = timer;
+    if (t == nullptr)
+    {
+        Platform* platform = Tracker::getInstance() != nullptr ? Tracker::getInstance()->getPlatform()
+                                                               : nullptr;
+        t = platform != nullptr ? platform->getTimer() : nullptr;
+    }
+    return t != nullptr ? t->millis() : 0;
+}
+
+// Keeps the compiler from dropping or merging the work being timed (IR-005)
+static inline void keepWork(void* p)
+{
+    __asm__ volatile("" : : "r"(p) : "memory");
+}
+
+static void addCost(uint32_t c, uint32_t& minC, uint64_t& sum)
+{
+    if (c < minC)
+        minC = c;
+    sum += c;
+}
+
+// Cost of the measuring itself, by running the real start / stop code on a separate
+// instance with the same timer. Nothing the audio interrupt owns is touched.
 void Profiler::calibrate()
 {
+    static constexpr int kRuns = 256;
+    Window* calWindows = static_cast<Window*>(malloc(2 * sizeof(Window)));
+    Profiler* cal = new Profiler;
+    if (cal == nullptr || calWindows == nullptr || timer == nullptr)
+    {
+        delete cal;
+        free(calWindows);
+        calibrated = false;
+        return;
+    }
+    cal->timer = timer;
+    cal->cyclesPerMicro = cyclesPerMicro;
+    cal->setPeriod(AUDIO_BLOCK_SAMPLES);
+    clearStats(cal->stats);
+    cal->resetRequest = false;
+
     uint32_t emptyMin = UINT32_MAX;
-    uint32_t bookMin = UINT32_MAX;
-    AudioStats scratch{};
-    scratch.minCycles = UINT32_MAX;
-    uint32_t scratchHist[4] = {};
-    for (int i = 0; i < 64; i++)
+    for (int i = 0; i < kRuns; i++)
     {
         const uint32_t a = cycles();
+        keepWork(cal);
         const uint32_t b = cycles();
         emptyMin = std::min(emptyMin, b - a);
-
-        const uint32_t c = cycles();
-        // Same work as startMeasuringAudio() + stopMeasuringAudio()
-        const uint32_t now = cycles();
-        const uint32_t interval = now - c;
-        if (interval > scratch.maxIntervalCycles)
-            scratch.maxIntervalCycles = interval;
-        const uint32_t elapsed = cycles() - now;
-        interruptFence();
-        scratch.lastCycles = elapsed;
-        scratch.minCycles = std::min(scratch.minCycles, elapsed);
-        scratch.maxCycles = std::max(scratch.maxCycles, elapsed);
-        scratch.tempMaxCycles = std::max(scratch.tempMaxCycles, elapsed);
-        scratch.sumCycles += elapsed;
-        scratch.blocks++;
-        uint32_t bin = (uint32_t)(((uint64_t)elapsed * 200u) / (periodCycles ? periodCycles : 1));
-        scratchHist[bin & 3u]++;
-        interruptFence();
-        const uint32_t d = cycles();
-        bookMin = std::min(bookMin, d - c);
     }
     emptyRegionCycles = emptyMin;
-    overheadCycles = bookMin;
+
+    auto measure = [&](Cost& cost, auto&& before) {
+        uint32_t minC = UINT32_MAX;
+        uint64_t sum = 0;
+        for (int i = 0; i < kRuns; i++)
+        {
+            before();
+            keepWork(cal);
+            const uint32_t a = cycles();
+            cal->startMeasuringAudio();
+            cal->stopMeasuringAudio(AUDIO_BLOCK_SAMPLES);
+            keepWork(cal);
+            const uint32_t b = cycles();
+            const uint32_t d = b - a;
+            addCost(d > emptyMin ? d - emptyMin : 0u, minC, sum);
+        }
+        cost.minCycles = minC;
+        cost.meanCycles = (uint32_t)(sum / kRuns);
+    };
+
+    // Release-build path: meter only
+    cal->windows = nullptr;
+    measure(costMeter, [] {});
+
+    // Developer path: meter + window + histogram
+    cal->attachStorage(calWindows, nullptr);
+    measure(costFull, [] {});
+
+    // A block that also takes a window handoff
+    measure(costHandoff, [&] {
+        cal->closedReady = false;
+        cal->closeRequest = true;
+    });
+
+    // A block that also applies a meter reset
+    measure(costReset, [&] { cal->resetRequest = true; });
+
+    // One engine time record
+    {
+        uint32_t minC = UINT32_MAX;
+        uint64_t sum = 0;
+        for (int i = 0; i < kRuns; i++)
+        {
+            keepWork(cal);
+            const uint32_t a = cycles();
+            cal->engineRendered(10, 1000u + (uint32_t)i);
+            keepWork(cal);
+            const uint32_t b = cycles();
+            const uint32_t d = b - a;
+            addCost(d > emptyMin ? d - emptyMin : 0u, minC, sum);
+        }
+        costEngine.minCycles = minC;
+        costEngine.meanCycles = (uint32_t)(sum / kRuns);
+    }
+
+    cal->windows = nullptr;
+    cal->timer = nullptr;
+    delete cal;
+    free(calWindows);
+    calibrated = true;
 }
 
 void Profiler::mainLoopBegin()
@@ -447,16 +668,12 @@ void Profiler::addMainTime(MainSlot slot, uint32_t cyclesValue)
     m.count++;
 }
 
-uint32_t Profiler::audioPercentileTenths(uint32_t permille)
+uint32_t Profiler::windowPercentileTenths(const Window& w, uint32_t permille)
 {
-    if (histogram == nullptr)
-    {
-        return 0;
-    }
     uint64_t total = 0;
     for (uint32_t i = 0; i < kHistBins; i++)
     {
-        total += histogram[i];
+        total += w.histogram[i];
     }
     if (total == 0)
     {
@@ -467,13 +684,13 @@ uint32_t Profiler::audioPercentileTenths(uint32_t permille)
     uint64_t running = 0;
     for (uint32_t i = 0; i < kHistBins; i++)
     {
-        running += histogram[i];
+        running += w.histogram[i];
         if (running >= wanted)
         {
-            return (i + 1u) * 5u; // upper edge of the bin, in 0.1 %
+            return i == kHistOverflow ? kPercentileOverflow : (i + 1u) * 5u; // upper bin edge
         }
     }
-    return kHistBins * 5u;
+    return kPercentileOverflow;
 }
 
 void Profiler::watchMemory()
@@ -486,19 +703,27 @@ void Profiler::watchMemory()
     stackMax = std::max(stackMax, maxStackBytes());
 }
 
-void Profiler::startRun()
+void Profiler::requestClose(const char* reason)
 {
-    resetMeasuringAudio();
-    memset(mainStats, 0, sizeof(mainStats));
-    haveMainLoopStart = false;
-    countersAtRunStart = twPerfCounters;
-    heapFreeMin = (size_t)-1;
-    runStartMs = msNow();
-    runNumber++;
+    if (windows == nullptr)
+    {
+        return;
+    }
+    if (closePending)
+    {
+        reportTelemetry.boundaryMerges++;
+        return;
+    }
+    closePending = true;
+    closeReason = reason;
+    closeRequestMs = msNow();
+    interruptFence();
+    closeRequest = true;
 }
 
 void Profiler::update(bool playing)
 {
+    playingNow = playing;
     const uint32_t now = msNow();
     if (now - lastWatchMs >= 1000u)
     {
@@ -506,63 +731,127 @@ void Profiler::update(bool playing)
         watchMemory();
     }
 
-    // One report per run: Play to Stop, and every 2 minutes while stopped (idle and
-    // long operations such as loading or sample editing)
-    static constexpr uint32_t kStoppedWindowMs = 120000u;
-    if (playing && !wasPlaying)
+    if (closedReady)
     {
-        startRun();
+        takeClosedWindow();
     }
-    else if (!playing && wasPlaying)
+    else if (closePending && closeRequest && now - closeRequestMs > 1000u)
     {
-        requestReport("play-stop");
-        startRun();
-    }
-    else if (!playing && now - runStartMs >= kStoppedWindowMs)
-    {
-        if (requestReport("stopped-120s"))
+        // The audio interrupt has not run for a second (sleep, or audio stopped):
+        // swap here with only the audio interrupt held off, for a few instructions.
+        DISABLE_AUDIO_INTERRUPTS();
+        if (closeRequest && !closedReady)
         {
-            startRun();
+            swapWindows();
+            reportTelemetry.forcedHandoffs++;
         }
+        ENABLE_AUDIO_INTERRUPTS();
+        takeClosedWindow();
+    }
+
+    // Run boundaries: every window ends in exactly one report (or a counted loss)
+    static constexpr uint32_t kStoppedWindowMs = 120000u;
+    if (playing != wasPlaying)
+    {
+        requestClose(playing ? "play-start" : "play-stop");
+    }
+    else if (!playing && !closePending && now - windowStartMs >= kStoppedWindowMs)
+    {
+        requestClose("stopped-120s");
     }
     wasPlaying = playing;
 }
 
-static char* perfReportText = nullptr;
-static int perfReportLength = 0;
+// Main loop: the closed window is the audio interrupt's no longer, until handed back
+void Profiler::takeClosedWindow()
+{
+    Window& w = windows[closedWindow];
+    watchMemory();
+    reportTelemetry.windowsClosed++;
+    windowNumber++;
+
+    ReportSlot* slot = nullptr;
+    if (slots != nullptr)
+    {
+        for (int i = 0; i < kReportSlots; i++)
+        {
+            if (!slots[i].used)
+            {
+                slot = &slots[i];
+                break;
+            }
+        }
+    }
+    if (slot != nullptr)
+    {
+        formatReport(w, slot->text, kReportCap, slot->length);
+        slot->order = slotOrder++;
+        slot->attempts = 0;
+        slot->nextTryMs = msNow();
+        slot->used = true;
+    }
+    else
+    {
+        reportTelemetry.reportsDropped++; // said in the next report that is written
+    }
+
+    // Start the next window's main-loop figures
+    memset(mainStats, 0, sizeof(mainStats));
+    haveMainLoopStart = false;
+    heapFreeMin = heapFreeNow;
+    syncFillStart = twPerfCounters.streamSyncFill;
+    syncFallbackStart = twPerfCounters.streamSyncFallback;
+    irqOffCountStart = twPerfCounters.audioIrqOffCount;
+    irqOffHandlerStart = twPerfCounters.audioIrqOffFromHandler;
+    twPerfCounters.audioIrqOffMaxCycles = 0; // only written from thread mode, like here
+    twPerfCounters.audioIrqOffMaxCaller = 0;
+    windowOpenedBy = closeReason;
+    windowStartMs = closeRequestMs;
+
+    // Hand the window back cleared; the interrupt may take it at the next boundary
+    clearWindow(w);
+    interruptFence();
+    closePending = false;
+    closedReady = false;
+}
+
+static void formatTenths(char* out, size_t cap, uint32_t tenths)
+{
+    if (tenths == Profiler::kPercentileOverflow)
+    {
+        snprintf(out, cap, ">200.0 (overflow bin)");
+    }
+    else
+    {
+        snprintf(out, cap, "%lu.%lu", (unsigned long)(tenths / 10u), (unsigned long)(tenths % 10u));
+    }
+}
+
+// Truncation is intended and handled (the text stops at the slot size)
+#pragma GCC diagnostic ignored "-Wformat-truncation"
 
 #define PERF_LINE(...)                                                                             \
     do                                                                                             \
     {                                                                                              \
-        if (n < kCap)                                                                              \
+        if (n < cap)                                                                               \
         {                                                                                          \
-            int w = snprintf(text + n, kCap - n, __VA_ARGS__);                                     \
-            if (w > 0)                                                                             \
-                n += w;                                                                            \
+            int wr = snprintf(text + n, (size_t)(cap - n), __VA_ARGS__);                           \
+            if (wr > 0)                                                                            \
+                n = std::min(n + wr, cap - 1);                                                     \
         }                                                                                          \
     } while (0)
 
-bool Profiler::requestReport(const char* reason)
-{
-    if (perfReportText != nullptr)
-    {
-        return false; // the last one is not written yet
-    }
-    static constexpr int kCap = 3072;
-    char* text = static_cast<char*>(malloc(kCap));
-    if (text == nullptr)
-    {
-        return false;
-    }
-    int n = 0;
+static const char* const kEngineNames[Profiler::kEngineSlots] = {
+  "midi_out", "simple_analog", "fat_analog", "wavetable", "va",   "fm_stock", "drum",
+  "shaping",  "chiptune",      "reese",      "crafty",    "sub",  "juno",     "dx7"};
 
-    watchMemory();
-    AudioSnapshot s{};
-    const bool haveAudio = getAudioSnapshot(s);
+void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
+{
+    int n = 0;
     const uint32_t cpu = cyclesPerMicro;
-    const uint32_t durationMs = msNow() - runStartMs;
+    const AudioStats& a = w.audio;
+    const uint32_t period = w.periodCycles != 0 ? w.periodCycles : periodCycles;
     const TwPerfCounters c = twPerfCounters;
-    const TwPerfCounters& c0 = countersAtRunStart;
 
 #if defined(PLATFORM_IMX) && defined(TRACKER_MINI)
     const char* hw = "IMX RT1051 (Tracker Mini)";
@@ -572,56 +861,99 @@ bool Profiler::requestReport(const char* reason)
     const char* hw = "MK66 (Original Tracker)";
 #endif
 
-    PERF_LINE("=== Twisted perf run %lu (%s) ===\r\n", (unsigned long)runNumber, reason);
+    PERF_LINE("=== Twisted perf window %lu: %s -> %s ===\r\n", (unsigned long)windowNumber,
+              windowOpenedBy, closeReason);
     PERF_LINE("firmware: v%d.%d.%d build %s, TWISTED_PERF developer build\r\n", FW_VER_MAJOR,
               FW_VER_MINOR, FW_VER_PATCH, FW_BUILD_TAG);
-    PERF_LINE("hardware: %s, %lu MHz, %.4f Hz, block %d samples\r\n", hw, (unsigned long)cpu,
-              (double)audioSampleRate(), periodSamples);
-    PERF_LINE("duration_ms: %lu\r\n", (unsigned long)durationMs);
-    PERF_LINE("profiler: empty region %lu cycles, start+stop bookkeeping %lu cycles per block\r\n",
-              (unsigned long)emptyRegionCycles, (unsigned long)overheadCycles);
-
-    if (haveAudio)
+    PERF_LINE("hardware: %s, %lu MHz, %.4f Hz\r\n", hw, (unsigned long)cpu,
+              (double)audioSampleRate());
+    PERF_LINE("duration_ms: %lu (audio intervals), %lu (wall clock)\r\n",
+              (unsigned long)(a.sumIntervalCycles / ((uint64_t)cpu * 1000u)),
+              (unsigned long)(closeRequestMs - windowStartMs));
+    if (calibrated)
     {
-        const double periodUs = (double)s.periodCycles / cpu;
-        const uint32_t meanCycles = (uint32_t)(s.sumCycles / s.blocks);
-        PERF_LINE("audio_period_us: %.1f (%lu cycles)\r\n", periodUs, (unsigned long)s.periodCycles);
-        PERF_LINE("audio_blocks: %lu\r\n", (unsigned long)s.blocks);
-        PERF_LINE("audio_cpu_mean_pct: %.1f\r\n", 100.0 * meanCycles / s.periodCycles);
-        PERF_LINE("audio_cpu_p50_pct: %.1f\r\n", audioPercentileTenths(500) / 10.0);
-        PERF_LINE("audio_cpu_p99_pct: %.1f\r\n", audioPercentileTenths(990) / 10.0);
-        PERF_LINE("audio_cpu_p99_9_pct: %.1f\r\n", audioPercentileTenths(999) / 10.0);
-        PERF_LINE("audio_cpu_min_pct: %.1f\r\n", 100.0 * s.minCycles / s.periodCycles);
-        PERF_LINE("audio_cpu_max_pct: %.1f (max_time_us %.1f)\r\n",
-                  100.0 * s.maxCycles / s.periodCycles, (double)s.maxCycles / cpu);
-        PERF_LINE("deadline_overruns: %lu\r\n", (unsigned long)s.overruns);
+        PERF_LINE("profiler_cost_cycles min/mean: empty %lu; meter %lu/%lu; meter+window %lu/%lu; "
+                  "+handoff %lu/%lu; +reset %lu/%lu; engine record %lu/%lu\r\n",
+                  (unsigned long)emptyRegionCycles, (unsigned long)costMeter.minCycles,
+                  (unsigned long)costMeter.meanCycles, (unsigned long)costFull.minCycles,
+                  (unsigned long)costFull.meanCycles, (unsigned long)costHandoff.minCycles,
+                  (unsigned long)costHandoff.meanCycles, (unsigned long)costReset.minCycles,
+                  (unsigned long)costReset.meanCycles, (unsigned long)costEngine.minCycles,
+                  (unsigned long)costEngine.meanCycles);
+    }
+    else
+    {
+        PERF_LINE("profiler_cost_cycles: not calibrated (no memory at start-up)\r\n");
+    }
+
+    uint64_t histTotal = 0;
+    for (uint32_t i = 0; i < kHistBins; i++)
+    {
+        histTotal += w.histogram[i];
+    }
+
+    if (a.blocks > 0)
+    {
+        char p50[24], p99[24], p999[24];
+        formatTenths(p50, sizeof(p50), windowPercentileTenths(w, 500));
+        formatTenths(p99, sizeof(p99), windowPercentileTenths(w, 990));
+        formatTenths(p999, sizeof(p999), windowPercentileTenths(w, 999));
+        PERF_LINE("block_samples: %u..%u, length_changes %lu, period_us %.1f (latest)\r\n",
+                  (unsigned)a.minLength, (unsigned)a.maxLength, (unsigned long)a.lengthChanges,
+                  (double)period / cpu);
+        PERF_LINE("audio_blocks: %lu (histogram total %lu)\r\n", (unsigned long)a.blocks,
+                  (unsigned long)histTotal);
+        PERF_LINE("audio_cpu_mean_pct: %.1f\r\n", 100.0 * (double)(a.sumUtil / a.blocks) / kUtilOne);
+        PERF_LINE("audio_cpu_p50_pct: %s\r\n", p50);
+        PERF_LINE("audio_cpu_p99_pct: %s\r\n", p99);
+        PERF_LINE("audio_cpu_p99_9_pct: %s\r\n", p999);
+        PERF_LINE("audio_cpu_min_pct: %.1f\r\n", 100.0 * a.minUtil / kUtilOne);
+        PERF_LINE("audio_cpu_max_pct: %.1f (max_time_us %.1f)\r\n", 100.0 * a.maxUtil / kUtilOne,
+                  (double)a.maxCycles / cpu);
+        PERF_LINE("blocks_over_200_pct: %lu\r\n", (unsigned long)w.histogram[kHistOverflow]);
+        PERF_LINE("deadline_overruns: %lu\r\n", (unsigned long)a.overruns);
         PERF_LINE("over_%lu_pct_ceiling: %lu\r\n", (unsigned long)kCeilingPercent,
-                  (unsigned long)s.overCeiling);
-        PERF_LINE("late_callbacks: %lu (max interval %.1f us)\r\n", (unsigned long)s.lateCallbacks,
-                  (double)s.maxIntervalCycles / cpu);
+                  (unsigned long)a.overCeiling);
+        PERF_LINE("late_callbacks: %lu (max interval %.1f us)\r\n", (unsigned long)a.lateCallbacks,
+                  (double)a.maxIntervalCycles / cpu);
     }
     else
     {
         PERF_LINE("audio: no blocks measured\r\n");
     }
 
-    PERF_LINE("allocation_failures: %lu\r\n", (unsigned long)(c.audioAllocFail - c0.audioAllocFail));
+    PERF_LINE("allocation_failures: %lu\r\n", (unsigned long)(w.allocFailEnd - w.allocFailStart));
     PERF_LINE("audio_pool_blocks_max_since_boot: %u\r\n", (unsigned)AudioStream::memory_used_max);
     PERF_LINE("streaming_underrun_samples: %lu\r\n",
-              (unsigned long)(c.streamMissSamples - c0.streamMissSamples));
+              (unsigned long)(w.streamMissEnd - w.streamMissStart));
     PERF_LINE("stream_sync_fills: %lu, sync_fallbacks: %lu\r\n",
-              (unsigned long)(c.streamSyncFill - c0.streamSyncFill),
-              (unsigned long)(c.streamSyncFallback - c0.streamSyncFallback));
-    PERF_LINE("audio_irq_off: %lu times, max %.1f us since boot (caller 0x%08lx)\r\n",
-              (unsigned long)(c.audioIrqOffCount - c0.audioIrqOffCount),
-              (double)c.audioIrqOffMaxCycles / cpu, (unsigned long)c.audioIrqOffMaxCaller);
+              (unsigned long)(c.streamSyncFill - syncFillStart),
+              (unsigned long)(c.streamSyncFallback - syncFallbackStart));
+    PERF_LINE("audio_irq_off: %lu times, max %.1f us (caller 0x%08lx), %lu from interrupts (not "
+              "timed)\r\n",
+              (unsigned long)(c.audioIrqOffCount - irqOffCountStart),
+              (double)c.audioIrqOffMaxCycles / cpu, (unsigned long)c.audioIrqOffMaxCaller,
+              (unsigned long)(c.audioIrqOffFromHandler - irqOffHandlerStart));
     PERF_LINE("heap_free_min_bytes: %lu, heap_free_now_bytes: %lu\r\n",
               (unsigned long)(heapFreeMin == (size_t)-1 ? heapFreeNow : heapFreeMin),
               (unsigned long)heapFreeNow);
-    PERF_LINE("stack_high_water_bytes: %lu\r\n", (unsigned long)stackMax);
+    PERF_LINE("stack_high_water_bytes_since_boot: %lu of 20480\r\n", (unsigned long)stackMax);
+
+    PERF_LINE("engines: name renders mean_us max_us mean_pct_of_period\r\n");
+    for (int i = 0; i < kEngineSlots; i++)
+    {
+        const EngineStat& e = w.engines[i];
+        if (e.renders == 0)
+        {
+            continue;
+        }
+        const double meanCycles = (double)e.sumCycles / e.renders;
+        PERF_LINE("  %s %lu %.1f %.1f %.2f\r\n", kEngineNames[i], (unsigned long)e.renders,
+                  meanCycles / cpu, (double)e.maxCycles / cpu, 100.0 * meanCycles / period);
+    }
 
     static const char* const kSlotNames[kMainSlotCount] = {
-      "sd_stream", "display",   "backlight", "exporter",  "slice_detector",
+      "sd_stream", "display",   "backlight", "exporter",   "slice_detector",
       "file_mgr",  "interface", "sequencer", "update_all", "loop_period"};
     PERF_LINE("main_loop: name max_us mean_us count\r\n");
     for (int i = 0; i < kMainSlotCount; i++)
@@ -634,45 +966,122 @@ bool Profiler::requestReport(const char* reason)
         PERF_LINE("  %s %.1f %.1f %lu\r\n", kSlotNames[i], (double)m.maxCycles / cpu,
                   (double)(m.sumCycles / m.count) / cpu, (unsigned long)m.count);
     }
+    const ReportTelemetry& t = reportTelemetry;
+    PERF_LINE("report_telemetry: closed %lu, written %lu, dropped %lu, write_failures %lu, "
+              "lost %lu, merged_boundaries %lu, forced_handoffs %lu\r\n",
+              (unsigned long)t.windowsClosed, (unsigned long)t.reportsWritten,
+              (unsigned long)t.reportsDropped, (unsigned long)t.writeFailures,
+              (unsigned long)t.reportsLost, (unsigned long)t.boundaryMerges,
+              (unsigned long)t.forcedHandoffs);
     PERF_LINE("\r\n");
-
-    perfReportText = text;
-    perfReportLength = std::min(n, kCap - 1);
-    reportPending = true;
-    return true;
+    length = n;
 }
+
+// Writes /TwistedPerf.txt and checks that every byte landed
+namespace
+{
+struct SdReportSink : Profiler::ReportSink
+{
+    static constexpr const char* kPath = "/TwistedPerf.txt";
+    static constexpr const char* kOldPath = "/TwistedPerf.old.txt";
+    static constexpr size_t kMaxFileBytes = 512u * 1024u;
+
+    FileSystem* fs()
+    {
+        Tracker* tracker = Tracker::getInstance();
+        Platform* platform = tracker != nullptr ? tracker->getPlatform() : nullptr;
+        return platform != nullptr ? platform->getFileSystem() : nullptr;
+    }
+
+    bool ready() override
+    {
+        FileSystem* f = fs();
+        // Never while a streaming read is in flight
+        return f != nullptr && f->isSdCardInserted() && !f->isAsyncReadBusy();
+    }
+
+    bool append(const char* text, size_t length) override
+    {
+        FileSystem* f = fs();
+        if (f == nullptr)
+        {
+            return false;
+        }
+        size_t before = f->exists(kPath) ? f->getFileSize(kPath) : 0;
+        if (before >= kMaxFileBytes)
+        {
+            // Keep the full file as .old rather than deleting results
+            if (f->exists(kOldPath))
+            {
+                f->remove(kOldPath);
+            }
+            if (!f->rename(kPath, kOldPath))
+            {
+                return false;
+            }
+            before = 0;
+        }
+        auto [isOpen, fh] =
+          f->openFile(kPath, before > 0 ? FileSystem::FileOpenMode::kWriteAppend
+                                        : FileSystem::FileOpenMode::kWriteCreateNew);
+        if (!isOpen)
+        {
+            return false;
+        }
+        const int32_t written = f->writeFile(text, length, fh);
+        f->closeFile(fh);
+        // closeFile() reports nothing, so the file size is the proof the data landed
+        return written == (int32_t)length && f->getFileSize(kPath) == before + length;
+    }
+};
+SdReportSink sdReportSink;
+} // namespace
 
 void Profiler::serviceReport()
 {
-    if (!reportPending || perfReportText == nullptr)
+    if (slots == nullptr || playingNow)
+    {
+        return; // nothing to do, or playing: no diagnostic writes while music plays
+    }
+    ReportSlot* slot = nullptr;
+    for (int i = 0; i < kReportSlots; i++)
+    {
+        if (slots[i].used && (slot == nullptr || slots[i].order < slot->order))
+        {
+            slot = &slots[i];
+        }
+    }
+    if (slot == nullptr)
     {
         return;
     }
-    reportPending = false;
-
-    Platform* platform = Tracker::getInstance()->getPlatform();
-    FileSystem* fs = platform != nullptr ? platform->getFileSystem() : nullptr;
-    if (fs != nullptr && fs->isSdCardInserted())
+    const uint32_t now = msNow();
+    if ((int32_t)(now - slot->nextTryMs) < 0)
     {
-        static constexpr char kPath[] = "/TwistedPerf.txt";
-        static constexpr size_t kMaxFileBytes = 512u * 1024u; // start again past this
-        const bool exists = fs->exists(kPath);
-        const bool append = exists && fs->getFileSize(kPath) < kMaxFileBytes;
-        if (exists && !append)
-        {
-            fs->remove(kPath);
-        }
-        auto [isOpen, fh] = fs->openFile(kPath, append ? FileSystem::FileOpenMode::kWriteAppend
-                                                       : FileSystem::FileOpenMode::kWriteCreateNew);
-        if (isOpen)
-        {
-            fs->writeFile(perfReportText, static_cast<size_t>(perfReportLength), fh);
-            fs->closeFile(fh);
-        }
+        return;
     }
-    free(perfReportText);
-    perfReportText = nullptr;
-    perfReportLength = 0;
+    ReportSink* sink = reportSink != nullptr ? reportSink : &sdReportSink;
+    if (!sink->ready())
+    {
+        return; // no card or streaming: wait, without using up an attempt
+    }
+    if (sink->append(slot->text, (size_t)slot->length))
+    {
+        reportTelemetry.reportsWritten++;
+        slot->used = false;
+        return;
+    }
+    reportTelemetry.writeFailures++;
+    slot->attempts++;
+    if (slot->attempts >= kMaxWriteAttempts)
+    {
+        reportTelemetry.reportsLost++; // said in the next report that is written
+        slot->used = false;
+    }
+    else
+    {
+        slot->nextTryMs = now + 2000u;
+    }
 }
 
 #endif // TWISTED_PERF

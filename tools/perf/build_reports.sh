@@ -52,6 +52,22 @@ report_image TrackerPlus platforms/imx/build-PLUS/TrackerPlus.axf platforms/imx/
 report_image TrackerMini platforms/imx/build-MINI/TrackerMini.axf platforms/imx/build-MINI core/build-IMX-MINI
 report_image PolyendTracker platforms/mk66/build/PolyendTracker.axf platforms/mk66/build core/build-MK66-ORIGINAL
 
+# Profiler code as compiled for the Tracker+ (review 01, IR-005: the calibration
+# must call the real start / stop code), and where the perf data was placed
+if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]]; then
+  AXF=platforms/imx/build-PLUS/TrackerPlus.axf
+  "${TOOLCHAIN}objdump" -d -C --no-show-raw-insn "$AXF" \
+    | awk '/^[0-9a-f]+ <(Profiler::|twPerfCount|enableAudioInterrupt|disableAudioInterrupt)/{p=1} /^$/{p=0} p' \
+    > "$OUT/TrackerPlus_profiler_disasm.txt"
+  {
+    echo "== perf symbols: address size type name (0x2020/0x2000 = OC/DTC, 0x8 = SDRAM, 0x0 = ITC)"
+    "${TOOLCHAIN}nm" -S -C "$AXF" | grep -E "twPerfCounters|windowStore|slotStore|twPerfCount$|Profiler::startMeasuringAudio|Profiler::stopMeasuringAudio|AudioStream::allocate"
+    echo
+    echo "== calls made inside Profiler::calibrate"
+    awk '/<Profiler::calibrate\(\)>:/{p=1;next} /^[0-9a-f]+ </{if(p)exit} p' "$OUT/TrackerPlus_profiler_disasm.txt" | grep -E "\sbl?x?\s" | sed 's/^ *[0-9a-f]*:\s*//' | sort | uniq -c
+  } > "$OUT/TrackerPlus_perf_placement.txt"
+fi
+
 # Linker region usage lines from the build log, when there is one
 [[ -f build_output.log ]] && grep -E "Building|Memory region|FLASH:|RAM:|EXTERNAL_RAM:|QSPI_FLASH:|SRAM_DTC:|SRAM_ITC:|SRAM_OC:" build_output.log > "$OUT/linker_regions.txt"
 
@@ -60,17 +76,20 @@ if command -v g++ >/dev/null; then
   ( cd core
     INC="-I./include -I./config -I./source -I./synth -I./libs -I./libs/Audio -I./libs/Audio/utility -I./interface -I./FileManager -I./AudioEngine -I../util/include -I../util/3rdparty -I../synth/include -I../platforms/imx/source"
     echo 'extern "C" { void _vStackTop(void){} void _vStackBase(void){} }' > /tmp/tw_stk.cpp
+    FLAGS="-std=gnu++20 -Wall -Wextra -Wno-deprecated-declarations -pthread -DPLATFORM_IMX -DTW_PROFILER_NO_STACK_SCAN -DTW_PROFILER_TEST_HOOK=twTestHook -DTW_PROFILER_TEST_READ_HOOK=twTestReadHook -DFW_VER_MAJOR=0 -DFW_VER_MINOR=0 -DFW_VER_PATCH=0"
     for D in "" "-DTWISTED_PERF=1"; do
-      echo "[host test ${D:-release}]"
-      g++ -std=gnu++20 -O2 -Wno-deprecated-declarations -DPLATFORM_IMX -DFW_VER_MAJOR=0 -DFW_VER_MINOR=0 -DFW_VER_PATCH=0 $D $INC \
-        source/Profiler.cpp ../tools/perf/test_profiler.cpp /tmp/tw_stk.cpp -o /tmp/tw_tp && /tmp/tw_tp
+      for OPT in "-O2" "-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined"; do
+        echo "[host test ${D:-release} ${OPT}]"
+        g++ $FLAGS $OPT $D $INC source/Profiler.cpp ../tools/perf/test_profiler.cpp /tmp/tw_stk.cpp -o /tmp/tw_tp \
+          && ASAN_OPTIONS=detect_leaks=0 /tmp/tw_tp; echo "exit status: $?"
+      done
     done ) > "$OUT/profiler_host_test.txt" 2>&1
 fi
 ls -l "$OUT"
 
 # Also print the short reports into the CI log, so they can be read without
 # downloading the artifact
-for f in toolchain_and_flags.txt hashes.txt linker_regions.txt profiler_host_test.txt \
+for f in toolchain_and_flags.txt hashes.txt linker_regions.txt profiler_host_test.txt TrackerPlus_perf_placement.txt \
          TrackerPlus_sections.txt TrackerMini_sections.txt PolyendTracker_sections.txt; do
   [[ -f "$OUT/$f" ]] && { echo "===== $f"; cat "$OUT/$f"; }
 done

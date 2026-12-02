@@ -8,6 +8,9 @@
 #include "Synth.h"
 #include "config.h"
 #include <span>
+#ifdef TWISTED_PERF
+#include "Profiler.h" // Twisted: per-engine render times (developer builds)
+#endif
 //#include "Audio.h"
 //#include "dspinst.h'
 //#include "util_math.h"
@@ -94,10 +97,22 @@ AUDIO_CORE_RAM void PolySynth::update(void)
         std::array<polysynth::AudioBufferRef, 2> tempSendsBufArray = { tempBufSend[0],
                                                                        tempBufSend[1] };
 
+#ifdef TWISTED_PERF
+        const bool twTimeEngine = !AudioStream::renderMode;
+        Profiler* twPerf = Profiler::getInstance();
+        const uint32_t twEngineStart = twTimeEngine ? twPerf->cycles() : 0u;
+#endif
         trackerSynth->synth->renderAudioBuffer(
           { tempBufSendsCommonLeft, tempBufSendsCommonRight },
           std::span<polysynth::AudioBufferRef>(tempSendsBufArray),
           partIdx);
+#ifdef TWISTED_PERF
+        if (twTimeEngine)
+        {
+            twPerf->engineRendered(static_cast<int>(part.instrumentTypeId),
+                                   twPerf->cycles() - twEngineStart);
+        }
+#endif
 
         const bool reuseUnmodifiedMono = (!hasSends && !isStereo && gainDB[partIdx] == 0.0f);
         if (!reuseUnmodifiedMono)

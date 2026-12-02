@@ -7,18 +7,26 @@
 #include "stdint.h"
 
 class Timer;
+class Profiler;
+void twProfilerHostSetup(Profiler* p, Timer* t); // host test only (tools/perf)
 
 // Audio and system load measurement.
 //
-// Twisted (Performance Recovery Programme, Phase 1):
-// - times in CPU cycles, with wrap-safe unsigned differences
-// - 64-bit sum, so the average does not overflow
-// - the deadline comes from the real block length and the platform's sample rate
-// - the audio interrupt is the only writer; the main loop reads a consistent copy
-//   (sequence counter) and asks for resets with flags, so nothing is torn
-// - deadline overruns, 80 % ceiling breaches and late callbacks are counted
-// - developer builds (TWISTED_PERF) add a histogram (p50 / p99 / p99.9), main-loop
-//   timings, heap and stack watch, and the /TwistedPerf.txt report
+// Twisted (Performance Recovery Programme, Phase 1, corrected after review 01):
+// - times in CPU cycles with wrap-safe unsigned differences; every block is also
+//   expressed as a share of its own deadline (Q16, 65536 = 100 %), so blocks of
+//   different lengths can be mixed (IR-008)
+// - the audio interrupt is the only writer of the meter figures; every write,
+//   including the period and the interval figures, sits inside one sequence-counter
+//   bracket, and the main loop only accepts a copy with an even, unchanged sequence
+//   (IR-002)
+// - developer builds (TWISTED_PERF) keep two measurement windows. The audio
+//   interrupt only writes the active one and swaps them at a block boundary when
+//   the main loop asks, so the closed window (stats, histogram, engine times,
+//   counters) is one coherent run (IR-001). The main loop formats it into a report
+//   slot, clears it and hands it back. Reports that cannot be kept are counted
+//   (IR-003); SD writes are checked and retried a bounded number of times, and only
+//   happen while stopped and with no streaming read in flight (IR-004).
 class Profiler
 {
   public:
@@ -41,22 +49,36 @@ class Profiler
         int last;
     };
 
-    struct AudioSnapshot
+    static constexpr uint32_t kUtilOne = 65536u; // Q16: one full block period
+    static constexpr uint32_t kCeilingPercent = 80;
+
+    struct AudioStats
     {
         uint32_t lastCycles;
         uint32_t minCycles;
         uint32_t maxCycles;
         uint32_t tempMaxCycles;
+        uint32_t lastUtil; // Q16 share of the block's own deadline
+        uint32_t minUtil;
+        uint32_t maxUtil;
+        uint32_t tempMaxUtil;
         uint64_t sumCycles;
+        uint64_t sumUtil;
+        uint64_t sumIntervalCycles; // start-to-start time covered
         uint32_t blocks;
-        uint32_t periodCycles;      // deadline of one block
-        uint32_t overruns;          // callbacks longer than the block period
-        uint32_t overCeiling;       // callbacks above kCeilingPercent of the period
+        uint32_t overruns;          // longer than the block's own period
+        uint32_t overCeiling;       // above kCeilingPercent of the block's period
         uint32_t lateCallbacks;     // start-to-start interval above 1.5 periods
-        uint32_t maxIntervalCycles; // longest start-to-start interval
+        uint32_t maxIntervalCycles;
+        uint32_t lengthChanges;     // block length differed from the previous block
+        uint16_t minLength;
+        uint16_t maxLength;
     };
 
-    static constexpr uint32_t kCeilingPercent = 80;
+    struct AudioSnapshot : AudioStats
+    {
+        uint32_t periodCycles; // deadline of the latest block length
+    };
 
     void init();
 
@@ -68,19 +90,28 @@ class Profiler
     // Audio interrupt only
     void startMeasuringAudio();
     void stopMeasuringAudio(int blockSamples = AUDIO_BLOCK_SAMPLES);
-    void audioCallbackSkipped(); // no audio work this time (render mode): the next interval is not late
+    void audioCallbackSkipped(); // no audio work this time (render mode)
 
-    // Main loop: applied by the audio interrupt at the start of its next block
+    // Main loop: applied by the audio interrupt at its next block
     void resetMeasuringAudio();
 
-    // Main loop: consistent copy of the audio figures. False if there is nothing yet.
+    // Main loop: consistent copy of the meter figures. False if there is nothing yet.
     bool getAudioSnapshot(AudioSnapshot& out);
 
     uint32_t cycles();
     uint32_t cyclesPerUs();
     static float audioSampleRate();
+    static uint32_t periodCyclesFor(uint32_t cyclesPerMicro, int blockSamples);
 
 #ifdef TWISTED_PERF
+    static constexpr uint32_t kHistBins = 401;               // 0.5 % of the deadline per bin
+    static constexpr uint32_t kHistOverflow = kHistBins - 1; // 200 % and above
+    static constexpr int kEngineSlots = 14; // polysynth::InstrumentTypeId 0..kLastSynth
+    static constexpr int kReportSlots = 2;
+    static constexpr int kReportCap = 3072;
+    static constexpr uint8_t kMaxWriteAttempts = 3;
+    static constexpr uint32_t kPercentileOverflow = UINT32_MAX;
+
     enum MainSlot
     {
         kMainSdStream,
@@ -103,80 +134,171 @@ class Profiler
         uint32_t count;
     };
 
+    struct EngineStat
+    {
+        uint64_t sumCycles;
+        uint32_t maxCycles;
+        uint32_t renders;
+    };
+
+    // One measurement window. The audio interrupt writes only the active one.
+    struct Window
+    {
+        AudioStats audio;
+        uint32_t histogram[kHistBins];
+        EngineStat engines[kEngineSlots];
+        uint32_t allocFailStart, allocFailEnd; // audio-context counters at the window edges
+        uint32_t streamMissStart, streamMissEnd;
+        uint32_t periodCycles; // latest period in this window
+    };
+
+    // Where reports go. The default writes /TwistedPerf.txt; tests replace it.
+    struct ReportSink
+    {
+        virtual bool ready() = 0; // card present, nothing streaming
+        virtual bool append(const char* text, size_t length) = 0; // true only if all stored
+        virtual ~ReportSink() = default;
+    };
+
+    struct ReportSlot
+    {
+        char text[kReportCap];
+        int length;
+        uint32_t order; // oldest is written first
+        uint32_t nextTryMs;
+        uint8_t attempts;
+        bool used;
+    };
+
+    struct ReportTelemetry
+    {
+        uint32_t windowsClosed;
+        uint32_t reportsWritten;
+        uint32_t reportsDropped; // no free report slot when a window closed
+        uint32_t writeFailures;  // a write that did not store all bytes
+        uint32_t reportsLost;    // given up after kMaxWriteAttempts
+        uint32_t boundaryMerges; // a boundary arrived while the last one was still pending
+        uint32_t forcedHandoffs; // the audio interrupt did not take the handoff in time
+    };
+
+    // Audio interrupt (synth render) only
+    void engineRendered(int instrumentTypeId, uint32_t cycles);
+
     // Main loop only
     void mainLoopBegin();
     void addMainTime(MainSlot slot, uint32_t cycles);
-    void update(bool playing); // heap / stack watch, run start and end on play / stop
-    void serviceReport();      // writes a waiting report (called when the file manager is idle)
-    bool requestReport(const char* reason); // false if the last report is not written yet
-    uint32_t audioPercentileTenths(uint32_t permille); // e.g. 990 -> p99, in 0.1 % of the period
+    void update(bool playing); // run boundaries, handoff, heap / stack watch
+    void serviceReport();      // writes one waiting report if it is safe now
+    void setReportSink(ReportSink* sink) { reportSink = sink; }
+    const ReportTelemetry& telemetry() const { return reportTelemetry; }
+    // In 0.1 % of the deadline; kPercentileOverflow when it falls in the 200 %+ bin
+    static uint32_t windowPercentileTenths(const Window& w, uint32_t permille);
 #endif
 
   private:
+    friend void twProfilerHostSetup(Profiler* p, Timer* t);
     static constexpr uint8_t kStackWatermark =
       0xAA; // this value should match the same value from initial code;
     static Profiler* instance;
 
-    struct AudioStats
-    {
-        uint32_t lastCycles;
-        uint32_t minCycles;
-        uint32_t maxCycles;
-        uint32_t tempMaxCycles;
-        uint64_t sumCycles;
-        uint32_t blocks;
-        uint32_t overruns;
-        uint32_t overCeiling;
-        uint32_t lateCallbacks;
-        uint32_t maxIntervalCycles;
-    };
-
     Timer* timer = nullptr;
     uint32_t cyclesPerMicro = 1;
 
-    // Written by the audio interrupt only
+    // Written by the audio interrupt only, inside the sequence bracket
     AudioStats stats{};
     volatile uint32_t sequence = 0; // odd while the interrupt is writing
-    uint32_t startCycles = 0;
-    uint32_t previousStart = 0;
-    bool havePreviousStart = false;
-    bool measuring = false;
-    int periodSamples = 0;
     uint32_t periodCycles = 0;
     uint32_t ceilingCycles = 0;
+    uint32_t utilFactor = 0; // Q16 share = (cycles * utilFactor) >> 32
+    int periodSamples = 0;
+
+    // Audio interrupt private (between start and stop of one block)
+    uint32_t startCycles = 0;
+    uint32_t previousStart = 0;
+    uint32_t pendingInterval = 0;
+    bool havePreviousStart = false;
+    bool haveInterval = false;
+    bool measuring = false;
+    bool resetPending = false; // a reset taken at start, applied inside the bracket at stop
 
     // Set by the main loop, cleared by the audio interrupt
     volatile bool resetRequest = true;
     volatile bool tempMaxResetRequest = false;
 
-    void applyReset();
     void setPeriod(int blockSamples);
-    static int toPercent(uint32_t cycles, uint32_t periodCycles);
+    void recordBlock(AudioStats& s, uint32_t elapsed, uint32_t util, int blockSamples,
+                     bool lengthChanged, bool countInterval, uint32_t intervalPeriod);
+    static void clearStats(AudioStats& s);
+    static int toPercent(uint32_t util);
+    uint32_t utilOf(uint32_t elapsedCycles) const;
 
 #ifdef TWISTED_PERF
-    static constexpr uint32_t kHistBins = 401; // 0.5 % of the period per bin, last bin = 200 % and over
-    uint32_t* histogram = nullptr;
+  public:
+    // Test and calibration access (not for general use)
+    void attachStorage(Window* pair, ReportSlot* reportSlots);
+    bool handoffDone() const { return closedReady; }
+    bool closeIsPending() const { return closePending; }
+    const ReportSlot* reportSlot(int i) const { return slots != nullptr ? &slots[i] : nullptr; }
+
+  private:
+    Window* windows = nullptr;
+    volatile uint8_t activeWindow = 0;
+    volatile bool closeRequest = false; // main -> interrupt
+    volatile bool closedReady = false;  // interrupt -> main
+    volatile uint8_t closedWindow = 1;
+    void handoffIfRequested(); // audio interrupt
+    void swapWindows();        // the swap itself
+
+    // Main loop state
     MainStat mainStats[kMainSlotCount]{};
     uint32_t mainLoopStart = 0;
     bool haveMainLoopStart = false;
-    uint32_t overheadCycles = 0;
-    uint32_t emptyRegionCycles = 0;
-
-    // Run bookkeeping (main loop)
     bool wasPlaying = false;
-    uint32_t runStartMs = 0;
-    uint32_t runNumber = 0;
-    TwPerfCounters countersAtRunStart{};
+    bool playingNow = false;
+    bool closePending = false;
+    const char* closeReason = "";
+    const char* windowOpenedBy = "boot";
+    uint32_t closeRequestMs = 0;
+    uint32_t windowStartMs = 0;
+    uint32_t windowNumber = 0;
+    uint32_t syncFillStart = 0;
+    uint32_t syncFallbackStart = 0;
+    uint32_t irqOffCountStart = 0;
+    uint32_t irqOffHandlerStart = 0;
     size_t heapFreeMin = (size_t)-1;
     size_t heapFreeNow = 0;
     size_t stackMax = 0;
     uint32_t lastWatchMs = 0;
-    bool reportPending = false;
+    ReportTelemetry reportTelemetry{};
+    ReportSink* reportSink = nullptr;
 
-    void startRun();
-    void calibrate();
+    ReportSlot* slots = nullptr;
+    uint32_t slotOrder = 0;
+
+    // Calibration (IR-005), in cycles: min and mean of the runs
+    struct Cost
+    {
+        uint32_t minCycles;
+        uint32_t meanCycles;
+    };
+    uint32_t emptyRegionCycles = 0;
+    Cost costMeter{};   // start + stop, meter only (the release-build path)
+    Cost costFull{};    // start + stop with window, histogram and engine bookkeeping
+    Cost costHandoff{}; // a block that also takes a window handoff
+    Cost costReset{};   // a block that also applies a meter reset
+    Cost costEngine{};  // one engineRendered() call (once per synth part per block)
+    bool calibrated = false;
+
+  public:
+    void calibrate(); // also used by the host test
+    void requestClose(const char* reason);
+    void takeClosedWindow(); // main loop: format, clear and hand back the closed window
+
+  private:
     void watchMemory();
     uint32_t msNow();
+    void formatReport(const Window& w, char* text, int cap, int& length);
+    static void clearWindow(Window& w);
 #endif
 };
 
