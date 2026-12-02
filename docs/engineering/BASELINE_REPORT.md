@@ -1,0 +1,83 @@
+# Baseline Report
+
+## 1. Baseline identity
+
+| Item | Value |
+|---|---|
+| Audit baseline commit | `1dff845b088104306589aa0fe8a0f73821bdc249` |
+| Firmware version | 1.20.1 (all three products) |
+| Source difference from tag `v1.20.1` (`839d605`) | `docs/` only (6 files). Firmware sources are identical. |
+| Toolchain | GNU Arm Embedded Toolchain 10.3-2021.10 (gcc 10.3.1 20210824), Ubuntu 22.04 GitHub runner |
+| Build | `make all` (top-level Makefile), release flags `-O2 -DNDEBUG` |
+| Core flags | `-std=gnu++20 -fno-rtti -fno-exceptions -ffunction-sections -fdata-sections -ffreestanding -fno-builtin -fno-common -fstack-usage -specs=nano.specs`; IMX adds `-mcpu=cortex-m7 -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mfp16-format=ieee` |
+| Platform flags (IMX) | as core, but `-std=gnu++17`; link `--gc-sections -nostdlib -T linkerScript.ld -u _printf_float` |
+| Floating point | No `-ffast-math` or related flags anywhere in the makefiles |
+| Clocks | IMX 600 MHz, MK66 180 MHz (unchanged) |
+
+## 2. Known-good recovery firmware
+
+The recovery image is the published **v1.20.1** release. Its assets were rebuilt from `1dff845` by that commit's push build on 2026-12-02 at 11:49 UTC (see TWP-016).
+
+| File | SHA-256 |
+|---|---|
+| `TrackerPlus_Twisted_1.20.1.ptf` | `3c44815daa728c4860e6f97b987ee064950a93cd102d4b7f89a4e46955dc32da` |
+| `TrackerMini_Twisted_1.20.1.ptf` | `68df4dc30891afa0ec93794c3669b990d4c961ec056d324d5cf2c250b502264c` |
+| `PolyendTracker_Twisted_1.20.1.ptf` | `d1a45680cf9673b8722beb73860c6b384a49f1c1ac7f21192749e857c80ea174` |
+| `Twisted_Symbols.zip` (`.axf` for crash decoding) | `22f4ce232d740f85d6626922263bb957783642f665c92e64dc081b1cf107df89` |
+
+**Recovery procedure:**
+1. Copy the `.ptf` to `/Firmware` on the SD card.
+2. Flash it from Config → Firmware.
+3. If the unit will not boot, use the reset pinhole: the bootloader flashes from `/Firmware`. The bootloader is not modified by this programme.
+
+**Protection:**
+- Creating a dedicated `recovery/v1.20.1` tag from the development environment was refused (HTTP 403), so the owner needs to create it.
+- Until then, do not push to `main` without a version bump. A push to `main` at the same version would overwrite these release files.
+
+## 3. Baseline build with reports
+
+Branch `perf/baseline-1dff845` is the baseline plus the Phase 0 report tooling. It makes no firmware code change; it only adds the linker `.map` output and a CI step. Commit `23f2099`, CI run 46883874614.
+
+| Image | SHA-256 |
+|---|---|
+| `TrackerPlus_CE_23f2099.ptf` | `4f507cee6dce5069d7dc46ed4fa30d4605b7aec53746e5289d1fdc6f6277533d` |
+| `TrackerMini_CE_23f2099.ptf` | `c5809c88bf903598c153738e843a4e608b0182ad42a740bf371045984578bc37` |
+| `PolyendTracker_CE_23f2099.ptf` | `d80e5d3670dac3c4af43cbbe62dd8b3347a2cd845734e3006ecedb13f3c34350` |
+| `TrackerPlus.axf` | `ad84eb6e9ffeb33cd151d1ba2fae405c2dd313dbd1da58d825ba075c0678cb8e` |
+| `TrackerMini.axf` | `b6f79f49356539774678817f9ea609bdbcb5d37782d4f66dde28d0b57be63df5` |
+| `PolyendTracker.axf` | `c1ec188f7bea14dd9e5ea1210b84a23b97aeab7fb91427110847bc2f89cf3424` |
+
+These `.ptf` files differ from the release files only by the build name string (`CE_23f2099` instead of `Twisted_1.20.1`).
+
+The full reports are the `engineering-reports` artifact of each run:
+- `.map` files
+- sections (`size -A`)
+- the 300 largest symbols
+- fast-RAM symbols
+- the 400 largest stack frames
+- toolchain and flags
+- linker regions
+
+Region usage is in MEMORY_BUDGET.md.
+
+## 4. Phase 1 builds
+
+| Build | Commit | CI run | `TrackerPlus` `.ptf` SHA-256 |
+|---|---|---|---|
+| Release flags | `27e1349` | 46883879854 | `3519227f58d844cb2b62c2cfb6202141697dfd89ff313200ffa82ebdd5c20377` |
+| Profiling (`TWISTED_PERF`) | `27e1349` | 46883885286 | `1b8015f93cd69e7214c4aec2581501fbb2334f9b0b14d028f870e51ee16a7977` |
+
+| Build | `TrackerMini` `.ptf` | `PolyendTracker` `.ptf` |
+|---|---|---|
+| Release flags | `dd26736332ec45a902bc6a8cd7e36b0b6766840707925e3af9719811345f34ca` | `5d72b2f05c2433c2133f974882ca5c0bad2e7a4ebb8c33e3567ed8a5a670cdc7` |
+| Profiling | `b1a72855331807f4e44d6207086df23ed87046c6bccbc32ae35b8f5f590dc3a3` | `74812402cb3955168df4f1c86a96b454dd9612562041480390e17c1a40229c69` |
+
+Both builds compiled and linked for all three products with no new errors. The profiler host test passed in CI for the release and profiling configurations (`profiler_host_test.txt`).
+
+## 5. Runtime baseline
+
+**Not measured yet.** No hardware run has been made. Phase 2 needs the owner's Tracker+ to run B01–B16 with the profiling build `TrackerPlus_PERF_27e1349.ptf`. The audio path at `27e1349` is the same as at `1dff845`: only counters on failure branches were added (DSP_VALIDATION.md §2). Its figures are therefore the baseline figures, plus the profiler's stated own cost.
+
+| Benchmark | Mean % | p99 % | p99.9 % | Max µs | Overruns | Alloc fail | Underruns | Heap min | Stack HW | Duration | HW rev |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| B01–B16 | — | — | — | — | — | — | — | — | — | — | — |

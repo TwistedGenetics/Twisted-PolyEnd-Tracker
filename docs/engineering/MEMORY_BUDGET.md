@@ -1,0 +1,60 @@
+# Memory Budget
+
+Figures come from the linker's `-print-memory-usage` in CI (GNU Arm 10.3-2021.10).
+
+| Build | Commit | CI run |
+|---|---|---|
+| Baseline | `23f2099` (= `1dff845` + build reports only) | 46883874614 |
+| Phase 1 release build | `27e1349` | 46883879854 |
+| Phase 1 profiling build | `27e1349` with `TWISTED_PERF` | 46883885286 |
+
+## 1. Tracker+ (IMX RT1051)
+
+| Region | Size | Baseline used | Baseline free | Phase 1 release | Δ | Phase 1 profiling | Δ |
+|---|---|---|---|---|---|---|---|
+| SRAM_ITC (fast code) | 131 064 B | 127 656 B | **3 408 B** | 127 680 B | +24 B | 127 680 B | +24 B |
+| SRAM_DTC (data, heap, stack) | 360 448 B | 352 572 B | **7 876 B** | 352 604 B | +32 B | 352 612 B | +40 B |
+| SRAM_OC | 32 768 B | 27 212 B | 5 556 B | 27 212 B | 0 | 27 212 B | 0 |
+| EXTERNAL_RAM (SDRAM) | 64 MB | 67 069 416 B | 39 448 B | same | 0 | same | 0 |
+| QSPI_FLASH | 16 192 KB | 2 300 284 B | 14.2 MB | 2 301 388 B | +1 104 B | 2 306 772 B | +6 488 B |
+
+Where the Phase 1 release costs come from:
+- **ITC +24 B:** the counter increments in `AudioStream::allocate` and `VoiceStreamManager::getSample`, which already live in ITC (`AUDIO_CORE_RAM`).
+- **DTC +32 B:** the counter block (28 B) plus alignment.
+
+Within DTC, the main layout is:
+- heap: fixed 0x21E00 = 138 752 B (`_HeapSize`)
+- then a 0x5000 = 20 480 B `.heap2stackfill` reserve
+- main stack: 20 480 B (`_StackSize`), placed at the very top of DTC
+
+The stack's 20 KB covers the last 12.6 KB of the reserve plus the 7.9 KB the linker reports as "free". The first 7.9 KB of the reserve, between the heap and the stack base, is the only slack a too-deep stack has before it overwrites the heap, and it is always the same size as the "free" figure. So the "free" DTC is not spare room:
+- Every byte added to DTC `.bss` or `.data` moves the heap and the reserve up and shrinks that slack.
+- The link fails once the 7.9 KB is gone.
+
+Heap and stack use at run time come from the profiling build: `heap_free_min_bytes` and `stack_high_water_bytes`. The profiling build also allocates, from the heap, a 1 604 B histogram, plus a 3 072 B report buffer while a report waits to be written.
+
+## 2. Tracker Mini (IMX)
+
+| Region | Baseline used | Phase 1 release | Δ |
+|---|---|---|---|
+| SRAM_ITC | 127 640 B | 127 664 B | +24 B |
+| SRAM_DTC | 352 908 B | 352 932 B | +24 B |
+| SRAM_OC | 27 212 B | 27 212 B | 0 |
+| EXTERNAL_RAM | 67 069 416 B | same | 0 |
+| QSPI_FLASH | 2 043 748 B | 2 044 852 B | +1 104 B |
+
+## 3. Original Tracker (MK66)
+
+| Region | Size | Baseline used | Phase 1 release | Δ | Phase 1 profiling |
+|---|---|---|---|---|---|
+| FLASH | 1 MB | 938 136 B (89.47 %) | 939 184 B | +1 048 B | 944 336 B (90.06 %) |
+| RAM | 256 KB | 160 132 B | 160 164 B | +32 B | 160 164 B |
+| EXTERNAL_RAM | 16 MB | 15 609 240 B | same | 0 | same |
+
+## 4. Rules for candidates
+
+1. Every candidate states its cost per region before review. CI gives the exact figure.
+2. **ITC (3.4 KB free)** is the scarcest region. Moving code into ITC must free at least as much elsewhere, or show a measured gain that justifies it.
+3. **DTC (7.8 KB "free")** is really the stack's overflow slack (see §1). Nothing new goes into DTC `.bss` without a stack high-water check from B15 and B16.
+4. **EXTERNAL_RAM** is effectively full: 39 KB free out of 64 MB. Twisted buffers have so far been carved out of `SAMPLE_MEMORY_SIZE`. Under the mandatory restrictions, no further cut to resident sample memory is allowed without workload testing and owner approval.
+5. Large stack frames in main-loop file code: `cDisplay::readImgFromSd` 5 072 B, `ProjectSave::copyInstruments` 4 832 B, `saveSampleDataToWorkspace` 4 168 B (CI `TrackerPlus_stack_usage.txt`). The stack is 20 KB, and a nested chain of these could go past its base into the heap (TWP-018). `stack_high_water_bytes` from B15 and B16 decides whether action is needed.
