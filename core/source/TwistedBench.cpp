@@ -18,6 +18,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef PLATFORM_IMX
+#include <cr_section_macros.h>
+// Twisted: nothing of this in DTC, whose free space is the stack's margin
+#define TW_BENCH_BSS __BSS(EXTERNAL_RAM)
+#else
+#define TW_BENCH_BSS
+#endif
+
 namespace
 {
 
@@ -111,7 +119,7 @@ struct RunPlan
 };
 
 constexpr int kMaxRuns = 40;
-RunPlan plan[kMaxRuns];
+TW_BENCH_BSS RunPlan plan[kMaxRuns];
 int planCount = 0;
 
 // Default plan, used when RUN.txt has no plan lines. About 70 minutes.
@@ -148,8 +156,8 @@ int runIdx = 0;
 int runRep = 0;
 uint32_t stepStartMs = 0;
 uint32_t okProjects = 0, failedProjects = 0, runsDone = 0, runsFailed = 0;
-char logLine[160];
-char popupLine[48];
+TW_BENCH_BSS char logLine[160];
+TW_BENCH_BSS char popupLine[48];
 
 uint32_t nowMs()
 {
@@ -262,7 +270,7 @@ bool readTrigger()
     FileSystem* fs = fsys();
     if (fs == nullptr || !fs->isSdCardInserted() || !fs->exists(kTriggerPath))
         return false;
-    static char text[1024];
+    static TW_BENCH_BSS char text[1024];
     text[0] = 0;
     auto [isOpen, fh] = fs->openFile(kTriggerPath, FileSystem::FileOpenMode::kRead);
     if (isOpen)
