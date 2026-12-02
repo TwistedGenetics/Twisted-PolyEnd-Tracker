@@ -67,3 +67,14 @@ if command -v g++ >/dev/null; then
     done ) > "$OUT/profiler_host_test.txt" 2>&1
 fi
 ls -l "$OUT"
+
+# Also print the short reports into the CI log, so they can be read without
+# downloading the artifact
+for f in toolchain_and_flags.txt hashes.txt linker_regions.txt profiler_host_test.txt \
+         TrackerPlus_sections.txt TrackerMini_sections.txt PolyendTracker_sections.txt; do
+  [[ -f "$OUT/$f" ]] && { echo "===== $f"; cat "$OUT/$f"; }
+done
+for f in TrackerPlus_stack_usage.txt TrackerPlus_top_symbols.txt; do
+  [[ -f "$OUT/$f" ]] && { echo "===== $f (first 40)"; head -40 "$OUT/$f"; }
+done
+exit 0
