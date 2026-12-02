@@ -26,6 +26,24 @@ The code does not touch the audio data. Review 01 (additional requirement 8) sti
 
 Phase 3 candidates also need the full method below.
 
+## 2a. Real-time audio integrity (review 02, IR-012)
+
+Offline export runs in render mode, with no deadline, so it cannot show real-time behaviour. Real-time evidence for every build that goes on a unit:
+
+| Check | How | Pass |
+|---|---|---|
+| Deadline counters | `TwistedPerf.txt`, every run | `deadline_overruns = 0`, `late_callbacks = 0`, `streaming_underrun_samples = 0`, `allocation_failures = 0` |
+| Loopback / capture | PL01 plays a streamed 1 kHz sine; the owner records the main output; `tools/perf/analyze_loopback.py` | 0 events (a gap, repeat or click shows up as a sine-predictor spike; clock drift is allowed for) |
+| Listening | Owner, headphones, B05/B06/B07 | No click, gap or stuck note noted |
+| Export comparison (optional) | As before | Bit-identical if the baseline's own exports repeat exactly |
+
+Analyser self-test (run in CI):
+- a clean tone gives 0 events
+- a 2.9 ms gap gives 1 event
+- a 128-sample repeat gives 1 event
+
+On the real `S_SINE_1K.wav` it passes. With one 128-frame block zeroed at 10 s, it reports one event at 10.000 s.
+
 ## 3. Method for Phase 3 candidates
 
 1. **Offline render comparison.**

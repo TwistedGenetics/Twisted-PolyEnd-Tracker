@@ -105,3 +105,63 @@
 |---|---|---|---|
 | G0 | Conditional pass (review 01) | — | 2026-12-02 |
 | G1 | Corrections required (review 01); resubmitted | — | — |
+
+
+---
+
+## Outcome (review 02, `01cf856` / `74098ae`)
+
+- Phase 1 is conditionally accepted for continued investigation. G0 and G1 are conditional.
+- New findings: IR-009 to IR-012.
+- Parallel workstreams P1–P6 are authorised.
+- Requested: a hardware test package that needs less owner work, the PT register, memory recovery proposals and a per-engine budget.
+- No production merge.
+
+## Review request 3
+
+| Item | Value |
+|---|---|
+| Date submitted | 2026-12-02 |
+| Branches | `perf/phase0-1` (instrumentation + documentation); `perf/p6-bench-automation` (runner + package); `perf/p1-synth-engines` … `perf/p5-scheduling` (created, investigation only) |
+| Commits | `5ebb1eb` (IR-009–012), `4e24c62` (MK66 fix), `d3dce51` + `f7ada60` (P6), then the documentation commit |
+| CI | 46897859992 (phase0-1, release flags), 46897865309 (P6, release flags), 46899419834 (P6, profiling, **owner package**): all three products built and linked; all host and tool tests passed |
+| Owner artifact | `hardware-test-package` from run 46899419834. Diagnostic firmware `TrackerPlus_PERF_f7ada60.ptf`, SHA-256 `99644de3…c8af`. Recovery `TrackerPlus_Twisted_1.20.1.ptf`, SHA-256 `3c44815d…32da` (hash-checked by CI). |
+| Claims | No CPU recovery. No hardware measurement yet. |
+
+### Responses to IR-009 – IR-012
+
+| Finding | Register | Response | Evidence |
+|---|---|---|---|
+| IR-009 Partial SD writes | TWP-026 | Record IDs; byte-count and CRC-32 footer; retry rewrites at the record's own offset; footer read back; the analysis tool rejects incomplete records | Host T17 and a mutation check; CI runs `analyze_perf.py` on real formatter output (3 valid, 1 rejected) |
+| IR-010 Window boundaries | TWP-027 | `audio_window_ms`, `main_window_ms` and `boundary_skew_us` (open/close) reported per record; the main-loop window starts at the take | Host T18 |
+| IR-011 Forced handoff | TWP-028 | Audio IRQ state saved and restored (IMX and MK66); contexts checked: sleep, offline render, thread mode only | Host T19 |
+| IR-012 Real-time integrity | TWP-029 | Deadline counters per run; L01 loopback capture with `analyze_loopback.py`; listening check; export comparison optional | Analyser self-test in CI; real sine file passes; injected gap found at 10.000 s |
+
+### Other requests
+
+| Request | Response |
+|---|---|
+| Parallel workstreams P1–P6 | Branches created; scope, dependencies and status in WORKSTREAMS.md |
+| Initial hotspot investigation | HOTSPOTS.md, from a CI static scan of the disassembly plus code reading. Top candidate: JUNO chorus phase in software double per sample (H-01 / TWP-030). Not measured, no claim. |
+| Reduce owner workload | The diagnostic firmware builds the benchmark projects itself, using the firmware's own save code, and runs the plan unattended. One package: diagnostic and recovery firmware, SD files and samples, tools, printable numbered instructions, SHA-256 manifest. Two flashes in total; no manual project building. |
+| Generate valid project files automatically | Generated on the unit by the firmware's own code (BENCHMARK_PROJECTS.md explains why not off-device). The frozen project folder can go into later packages. |
+| Consolidated register | TWP-001–036 with IR-001–012 traceability. **PT-001–034 still not received.** |
+| Memory recovery | MEMORY_RECOVERY.md. The ITC/DTC targets depend on one FlexRAM bank move (firmware start-up, not bootloader) funded by measured heap headroom. The SDRAM 8–16 MiB target is not reachable without sample memory (5.40 MiB non-sample in total). |
+| Per-engine CPU budget | CPU_BUDGET.md §5: all 12 selectable engines, proposed budgets, measured columns pending |
+| Profiler overhead on hardware | `profiler_cost_cycles` from the package run (real code on target); the three-build comparison is optional |
+
+### Developer self-check
+
+| Check | Result |
+|---|---|
+| Host tests (release and profiling, -O2 and ASan+UBSan) | Pass, locally and in CI |
+| Mutation checks (local) | Retry-appends instead of rewriting at the offset: T17 fails (2 failures). Earlier mutants still caught. |
+| Analysis tools | `analyze_perf.py` on formatter output: 3 valid / 1 rejected, as designed. `analyze_loopback.py` self-test and real-file tests pass. |
+| Sample determinism | Two generations byte-identical; CI regeneration matches the reference manifest |
+| Hardware | **Not done.** The benchmark runner itself is untested on a unit (TWP-035). |
+
+### Reviewer findings (review 03)
+
+| # | Finding | Severity | Developer response | Status |
+|---|---|---|---|---|
+| — | — | — | — | — |

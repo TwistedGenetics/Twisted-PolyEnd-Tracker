@@ -57,6 +57,16 @@ Where the costs come from:
 - **External RAM:** the profiling build's 10 080 B comes out of the 39 448 B the linker had left over. `SAMPLE_MEMORY_SIZE` is unchanged.
 - **MK66:** the profiling build keeps the windows in normal RAM (+10 080 B, 64.9 % used); the release build adds +32 B.
 
+### 1b. Review 03 builds
+
+| Build | Commit | CI run | ITC | DTC | OC | SDRAM | Flash |
+|---|---|---|---|---|---|---|---|
+| Instrumentation (release flags) | `4e24c62` | 46897859992 | 127 688 B | 352 572 B (**0 B** over baseline) | 27 244 B | 67 069 416 B | 2 301 612 B |
+| P6 runner (release flags) | `2eac23b` | 46897865309 | 127 688 B | 352 572 B (0 B) | 27 244 B | same | 2 301 628 B |
+| P6 runner (profiling, owner artifact) | `f7ada60` | 46899419834 | 128 104 B (+416 B) | 352 628 B (+56 B) | 27 244 B | 67 081 608 B (+12 192 B) | 2 321 596 B |
+
+The release-flag P6 build matches the instrumentation build in every fast-RAM region, because the runner is compiled only with `TWISTED_PERF`. In the profiling build, the runner's tables and buffers sit in external RAM (TWP-032). Its DTC cost is 56 B of state.
+
 ## 2. Tracker Mini (IMX)
 
 | Region | Baseline used | `27e1349` release | `74098ae` release | Δ (`74098ae`) | `74098ae` profiling |

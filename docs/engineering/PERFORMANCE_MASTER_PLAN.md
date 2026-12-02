@@ -7,7 +7,7 @@
 | Working branch | `perf/phase0-1` (nothing merged to `main`) |
 | Baseline tooling branch | `perf/baseline-1dff845` (baseline + reports only, no firmware code change) |
 | Roles | ChatGPT: engineering authority and independent reviewer. Claude: primary developer. Product owner (Jamie): final approval |
-| Status | Review 01: G0 conditional pass; G1 corrections required. Corrections IR-001 to IR-008 delivered for review 02 (`74098ae` and the documentation commit). **No performance improvement is claimed. No production merge.** |
+| Status | Review 02: Phase 1 conditionally accepted; G0 and G1 conditional. Parallel workstreams P1–P6 authorised (WORKSTREAMS.md). IR-009 to IR-012 answered, and the hardware test package delivered, for review 03. **No performance improvement is claimed. No production merge.** |
 
 ## 1. Objectives
 
@@ -54,8 +54,8 @@ The instruction names gates G0 to G6. The text of each gate was not in the mater
 
 | Gate | Working meaning | State |
 |---|---|---|
-| G0 | Baseline frozen, recovery image identified | Conditional pass (review 01). Open condition: recovery tag (owner action) |
-| G1 | Instrumentation reviewed and accepted | Corrections required (review 01). Resubmitted as review 02 |
+| G0 | Baseline frozen, recovery image identified | Conditional pass (reviews 01, 02). Open condition: recovery tag (owner action) |
+| G1 | Instrumentation reviewed and accepted | Conditional (review 02), pending IR-009–012 and physical validation (hardware session 1) |
 | G2 | Baseline measurements complete on hardware | Open |
 | G3 | Candidate change reviewed (design and DSP equivalence) | Open |
 | G4 | Candidate measured against baseline, no regressions | Open |
@@ -70,7 +70,7 @@ The instruction names gates G0 to G6. The text of each gate was not in the mater
 
 ## 6. Missing inputs (requested from the product owner)
 
-1. The independent issue register PT-001 to PT-034. It is still not received, although review 01 asks for it to be consolidated. ISSUE_REGISTER.md already maps TWP to IR and has an empty PT column ready.
+1. The independent issue register PT-001 to PT-034. It is still not received, although reviews 01 and 02 ask for it to be consolidated; the engineering audit cannot close without it. ISSUE_REGISTER.md maps TWP to IR and has an empty PT column ready.
 2. The Twisted Genetics Music Production Protection requirements.
 3. The instruction's own definitions of B01–B16 and G0–G6, if they differ from the working versions here.
 4. Hardware revision identifiers for the test unit(s).

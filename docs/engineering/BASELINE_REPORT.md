@@ -87,6 +87,18 @@ Both builds compiled and linked for all three products with no new errors. The p
 
 All three products built and linked in both runs. The host tests passed in CI, at -O2 and under AddressSanitizer and UndefinedBehaviorSanitizer, in both configurations. The artifact is `polyend-tracker-ce-firmware` in the run. The developer cannot download artifacts from this environment, so the owner downloads it from GitHub and checks the hash above.
 
+### 4b. Review 03 builds
+
+| Branch | Build | Commit | CI run | Tracker+ `.ptf` SHA-256 |
+|---|---|---|---|---|
+| `perf/phase0-1` | release flags | `4e24c62` | 46897859992 | `73888795d2b0430600650257658c741f190b8391b18ca6f464ae7f4efdd138f6` |
+| `perf/p6-bench-automation` | release flags | `2eac23b` | 46897865309 | `572b0f197190f73633222586c067e22fafe2547e53e765e169083ab8fdab19dd` |
+| `perf/p6-bench-automation` | **profiling, owner artifact** | `f7ada60` | **46899419834** | **`99644de311def773df2636b95e6d8c2f2817fdae2d5c313e444820111ca2c8af`** |
+
+In all three runs, all three products built and linked. Host tests passed in both configurations, at -O2 and under ASan+UBSan, together with the analysis-tool and loopback self-tests.
+
+Run 46897338682, the first `5ebb1eb` build, failed on the Original Tracker (MK66): `NVIC_GetEnableIRQ` is missing (TWP-036). It was fixed in `4e24c62`.
+
 ## 5. Runtime baseline
 
 **Not measured yet.** No hardware run has been made. Phase 2 needs the owner's Tracker+ to run B01–B16 with the profiling build `TrackerPlus_PERF_27e1349.ptf`. The audio path at `27e1349` is the same as at `1dff845`: only counters on failure branches were added (DSP_VALIDATION.md §2). Its figures are therefore the baseline figures, plus the profiler's stated own cost.

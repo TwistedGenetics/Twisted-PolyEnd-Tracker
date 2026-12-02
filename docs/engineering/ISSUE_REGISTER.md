@@ -34,6 +34,17 @@ This register covers three sources:
 | TWP-023 | Counter increments could be lost | IR-006 | ? | Fixed – awaiting review |
 | TWP-024 | Overflow bin shown as a percentile | IR-007 | ? | Fixed – awaiting review |
 | TWP-025 | No per-engine figures | Additional req. 5 | ? | Instrumented |
+| TWP-026 | Partial or duplicate SD records | IR-009 | ? | Fixed – awaiting review |
+| TWP-027 | Audio and main-loop windows end at different moments | IR-010 | ? | Fixed (reported separately, with skew) – awaiting review |
+| TWP-028 | Forced handoff re-enabled the audio interrupt unconditionally | IR-011 | ? | Fixed – awaiting review |
+| TWP-029 | Offline export does not prove real-time integrity | IR-012 | ? | Tools and procedure delivered; hardware pending |
+| TWP-030 | JUNO chorus phase in software double per sample | Review 02 (P1) | ? | Open (candidate H-01) |
+| TWP-031 | SDRAM recovery target cannot be met without sample memory | Review 02 (memory) | ? | Owner decision |
+| TWP-032 | Benchmark runner buffers landed in DTC | (found in CI) | ? | Fixed |
+| TWP-033 | Stock engines are a prebuilt proprietary library | Review 02 (P1) | ? | Constraint |
+| TWP-034 | Wavetable engine type not selectable | Review 02 (engine suite) | ? | Recorded; E-suite is E01–E12 |
+| TWP-035 | Benchmark runner not yet run on hardware | Review 02 (P6) | ? | Open risk |
+| TWP-036 | MK66 build break: no `NVIC_GetEnableIRQ` | (found in CI) | ? | Fixed |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -339,3 +350,123 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Test requirements:** Host T11 (engine figures stay in their window). On hardware: the engine suite E01–E13 (BENCHMARK_SPECIFICATION.md §5).
 - **Measured results:** None yet.
 - **Review status:** Instrumented
+
+### TWP-026 Partial or duplicate report records after a failed SD write (IR-009)
+- **Source:** `Profiler::serviceReport` / `SdReportSink` at `74098ae`
+- **Evidence:** Review 02. A failed append followed by a retry could leave the half-written copy in front of the full one.
+- **Severity:** Medium (corrupt or duplicated benchmark data)
+- **Correction (`5ebb1eb`):**
+  - **Record format:** each record carries an ID (`<boot id>-<window>`) and ends with a footer giving the byte count and the CRC-32 of the record.
+  - **Retries:** the first attempt notes the file offset; each retry rewrites the same record at that offset (opened without truncation, `kWriteOpen`). The partial copy is replaced with identical bytes, not followed by a second copy.
+  - **Verification:** after closing, the record's last 64 bytes (the footer) are read back and compared.
+  - **Lost records:** a record still failing after 3 attempts stays incomplete. It is counted as lost, and the analysis tool rejects it, because it has no valid footer.
+  - **File rotation:** a full file is rotated to `.old` only at the start of a new record.
+- **Test requirements:**
+  - Host T17: a half-written first attempt followed by a retry gives exactly 2 valid records and 0 broken ones; three failures give 1 rejected record; CRC-32 of `"123456789"` is `CBF43926`.
+  - Mutation check: a retry that appends instead of rewriting fails T17.
+  - CI runs `analyze_perf.py` on the formatter's own output: 3 valid, 1 rejected.
+- **Measured results:** host and CI tests pass. On-card behaviour needs hardware.
+- **Review status:** Fixed – awaiting review
+
+### TWP-027 Audio and main-loop measurement windows end at different moments (IR-010)
+- **Source:** `Profiler::swapWindows` (audio interrupt) and `Profiler::takeClosedWindow` (main loop)
+- **Evidence:** Review 02.
+- **Severity:** Low (figure interpretation)
+- **Correction (`5ebb1eb`):**
+  - Each closed window records the cycle counter when the interrupt closed it, and the main loop records when it took it.
+  - Each report gives three figures:
+    - `audio_window_ms`: the sum of block intervals, swap to swap
+    - `main_window_ms`: take to take
+    - `boundary_skew_us`, open and close: how far the main-loop window lags the audio window at each end
+  - The main-loop window now starts at the take, not at the request.
+- **Test requirements:** Host T18 (fields present). On hardware the skew is expected to be one main-loop pass or less; the report shows it.
+- **Measured results:** Host only.
+- **Review status:** Fixed – awaiting review
+
+### TWP-028 Forced handoff enabled the audio interrupt unconditionally (IR-011)
+- **Source:** `Profiler::update`, forced handoff path, at `74098ae`
+- **Evidence:** Review 02. If something else had disabled the audio interrupt, the forced handoff would have re-enabled it.
+- **Severity:** Medium
+- **Correction (`5ebb1eb`, MK66 fix `4e24c62`):**
+  - `isAudioInterruptEnabled()` was added on IMX (`NVIC_GetEnableIRQ`) and on MK66 (NVIC ISER register).
+  - The forced path masks the audio interrupt, and unmasks it again, only if it was enabled. A disabled interrupt is left disabled.
+- **Contexts checked:**
+  - The path is only reached from `TrackerImpl::update()` at top level, which is thread mode and never inside a `DISABLE_AUDIO_INTERRUPTS` section.
+  - Sleep: `TrackerImpl::update()` returns before the profiler in `shutdownStateSleep`.
+  - Offline rendering: the audio interrupt keeps running and `audioCallbackSkipped()` takes the handoff, so the forced path is not needed.
+- **Test requirements:** Host T19 (interrupt off: no enable or disable calls and it stays off; interrupt on: exactly one disable and one enable).
+- **Measured results:** Host tests pass.
+- **Review status:** Fixed – awaiting review
+
+### TWP-029 Offline export does not establish real-time integrity (IR-012)
+- **Source:** HARDWARE_TEST_PLAN (review 02 version)
+- **Evidence:** Review 02. Export runs in render mode with no deadline.
+- **Severity:** Process
+- **Correction:**
+  - **Real-time evidence** now comes from three sources:
+    1. the profiler's deadline counters, kept per run (overruns, ceiling breaches, late callbacks, underruns)
+    2. a **loopback / capture test**: PL01 streams a 1 kHz sine. The owner records the main output, and `tools/perf/analyze_loopback.py` finds gaps, repeats and clicks with a sine-predictor residual, allowing for clock drift between the Tracker and the recorder.
+    3. an owner listening check during B05, B06 and B07
+  - The export comparison stays as an optional extra.
+- **Test requirements:**
+  - Analyser self-test: a clean tone gives 0 events; a 2.9 ms gap and a 128-sample repeat are each found.
+  - Run on the real `S_SINE_1K.wav`: PASS. The same file with one block zeroed at 10 s gives one event at 10.000 s.
+- **Measured results:** tool tests pass; hardware capture pending.
+- **Review status:** Procedure and tools delivered; hardware pending
+
+### TWP-030 JUNO chorus phase in software double precision, per sample
+- **Source:** `core/synth/engines/JunoSynthVoice.cpp:358–414`
+- **Evidence:** CI scan: 16 software-double call sites in `JunoSynthVoice::renderVoiceAudio`. The chorus phase `cph` is a `double` advanced and compared every sample (HOTSPOTS H-01).
+- **Severity:** Medium (likely the largest avoidable per-sample cost found so far; unmeasured)
+- **Proposed correction:** P1 candidate. Advance the phase in float and re-synchronise it once per block from the double time. This is not bit-exact, so it needs a DSP_VALIDATION comparison and owner listening.
+- **Test requirements:** E11 (JUNO) before and after; render comparison.
+- **Measured results:** None.
+- **Review status:** Open
+
+### TWP-031 The SDRAM recovery target cannot be met without sample memory
+- **Source:** CI scan `TrackerPlus_memory_hotspots.txt`
+- **Evidence:** Non-sample SDRAM totals 5.40 MiB, against a target of 8–16 MiB (MEMORY_RECOVERY §4).
+- **Severity:** Planning
+- **Proposed correction:** Owner decision. Either accept a realistic 0.5–1.5 MiB exploratory figure from buffer overlays, or approve a workload-tested sample-memory change.
+- **Review status:** Owner decision
+
+### TWP-032 Benchmark runner buffers landed in DTC
+- **Source:** `core/source/TwistedBench.cpp` at `2eac23b`
+- **Evidence:** CI. The profiling build's DTC use rose by 2 160 B.
+- **Severity:** Medium (DTC is the stack margin)
+- **Correction (`f7ada60`):** plan table, text and log buffers moved to external RAM `.bss`. The profiling build's DTC use is now +56 B over the baseline, from state variables.
+- **Review status:** Fixed
+
+### TWP-033 Stock engines are a prebuilt proprietary library
+- **Source:** `synth/lib/libPolyDSP.a`, `libPolySynth.a` (`LICENSE-PROPRIETARY.txt`)
+- **Evidence:** Simple analog, fat analog, VA, FM (stock), drum and shaping are linked from these libraries.
+- **Severity:** Constraint
+- **Proposed correction:** Measure only (E01–E06). Placement in ITC or flash is the only lever.
+- **Review status:** Constraint
+
+### TWP-034 Wavetable engine type is not user-selectable
+- **Source:** `core/synth/Synth.h:37` (`kSynthTypes` has no `kWaveTableSynth`)
+- **Evidence:** Code.
+- **Severity:** Information
+- **Proposed correction:** The engine suite is E01–E12, the 12 selectable engines. The earlier E-list's wavetable entry is removed.
+- **Review status:** Recorded
+
+### TWP-035 Benchmark runner has not been run on hardware
+- **Source:** `core/source/TwistedBench.cpp` (P6)
+- **Evidence:** Built and linked for all products in CI. It drives the file manager (new project, import, save, open) and the sequencer the way the UI does, but no unit has run it yet.
+- **Severity:** Medium (risk to the test session, not to releases: profiling builds only, started only by `/PerfBench/RUN.txt`)
+- **Mitigations:**
+  - It refuses to start if the open project has unsaved changes.
+  - Every operation has a timeout and is logged to `RunLog.txt`.
+  - A failed project is skipped.
+  - After a restart it resumes, reusing the projects already built.
+  - The recovery firmware is in the package.
+- **Test requirements:** Hardware session 1. Check `RunLog.txt` and that every planned run has a valid record.
+- **Review status:** Open risk
+
+### TWP-036 MK66 build break: `NVIC_GetEnableIRQ` missing
+- **Source:** `platforms/mk66/source/interruptsControl.cpp`
+- **Evidence:** CI run 46897338682 failed (Original Tracker); the MK66 CMSIS header has no `NVIC_GetEnableIRQ`.
+- **Severity:** Build
+- **Correction (`4e24c62`):** reads the NVIC Interrupt Set-Enable register directly. All three products build in CI.
+- **Review status:** Fixed
