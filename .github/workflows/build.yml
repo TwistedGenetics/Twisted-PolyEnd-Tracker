@@ -143,6 +143,19 @@ jobs:
           name: engineering-reports
           path: build/reports/
 
+      - name: Hardware test package (profiling builds)
+        if: github.event_name == 'workflow_dispatch' && inputs.perf_build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/perf/make_hw_package.sh
+
+      - name: Upload hardware test package
+        if: github.event_name == 'workflow_dispatch' && inputs.perf_build
+        uses: actions/upload-artifact@v4
+        with:
+          name: hardware-test-package
+          path: build/HardwareTestPackage/
+
       - name: Upload Firmware Artifacts (.ptf)
         uses: actions/upload-artifact@v4
         with:

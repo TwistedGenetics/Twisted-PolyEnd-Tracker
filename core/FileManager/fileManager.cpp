@@ -290,7 +290,10 @@ bool cFileManager::importSamplesToProject(uint16_t fileFrom,
       loadMode);
 }
 
-bool cFileManager::importSampleToProject(char* filePath, char* fileName, uint8_t instrumentSlot)
+bool cFileManager::importSampleToProject(char* filePath,
+                                         char* fileName,
+                                         uint8_t instrumentSlot,
+                                         FileManagerOperation::SampleLoadMode loadMode)
 {
     stopAutosave();
 
@@ -298,7 +301,8 @@ bool cFileManager::importSampleToProject(char* filePath, char* fileName, uint8_t
                                               fileName,
                                               instrumentSlot,
                                               stereoSampleMode ? FileManagerOperation::kLeftAndRight
-                                                               : FileManagerOperation::kLeft);
+                                                               : FileManagerOperation::kLeft,
+                                              loadMode);
 }
 
 bool cFileManager::importModAfterLoadNewProject(char* path, char* name)

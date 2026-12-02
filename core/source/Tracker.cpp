@@ -1,5 +1,6 @@
 #include "Platform.h"
 #include "Profiler.h"
+#include "TwistedBench.h"
 #include "TrackerImpl.h"
 #include "mtWavetableEnvelopes.h"
 #include "core/interface.h"
@@ -191,6 +192,8 @@ void TrackerImpl::update()
     lap(Profiler::kMainSliceDetector);
     newFileManager.update();
     lap(Profiler::kMainFileManager);
+    twistedBenchUpdate(); // benchmark builder / runner, only with /PerfBench/RUN.txt
+    lap(Profiler::kMainBench);
     mtInterface.update();
     lap(Profiler::kMainInterface);
     engine.updateSdStream();

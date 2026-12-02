@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Twisted Tracker – hardware test (build __COMMIT__)</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 18px; line-height: 1.5;
+         color: #111; background: #fff; max-width: 46em; margin: 2em auto; padding: 0 1em; }
+  h1 { font-size: 28px; margin-bottom: 0.2em; }
+  h2 { font-size: 22px; margin-top: 1.6em; border-bottom: 2px solid #111; padding-bottom: 0.2em; }
+  ol > li { margin: 0.7em 0; }
+  code, .file { font-family: "Courier New", monospace; background: #f0f0f0; padding: 0 0.25em; border: 1px solid #ccc; }
+  .hash { font-family: "Courier New", monospace; font-size: 14px; word-break: break-all; }
+  .box { border: 2px solid #111; padding: 0.6em 1em; margin: 1em 0; }
+  .tick { display: inline-block; width: 1em; height: 1em; border: 2px solid #111; margin-right: 0.5em; vertical-align: -0.15em; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  td, th { border: 1px solid #555; padding: 0.3em 0.5em; text-align: left; }
+  @media print { body { margin: 0; font-size: 14pt; } h2 { page-break-after: avoid; } li { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+<h1>Twisted Tracker – hardware test</h1>
+<p>Diagnostic build <b>__COMMIT__</b>. About 90 minutes, mostly unattended. Two firmware flashes in total: the diagnostic firmware, then the recovery firmware.</p>
+
+<div class="box"><b>What this does.</b> The diagnostic firmware builds the benchmark projects itself, from the samples on the card, then plays each one for a set time and writes the measurements to <span class="file">/TwistedPerf.txt</span>. You only copy files and wait.</div>
+
+<h2>A. Before you start</h2>
+<ol>
+  <li><span class="tick"></span>On the Tracker, <b>save the project you are working on</b> (Project → Save). The test opens other projects; it refuses to start if the open project has unsaved changes.</li>
+  <li><span class="tick"></span><b>Back up the SD card</b> to your computer.</li>
+  <li><span class="tick"></span>Optional check that the package is complete: in a terminal in this folder run <code>shasum -a 256 -c MANIFEST.sha256</code> (Mac) – every line should say OK.</li>
+  <li><span class="tick"></span>Plug the Tracker into mains power.</li>
+</ol>
+
+<h2>B. Copy and flash</h2>
+<ol start="5">
+  <li><span class="tick"></span>Copy the folder <span class="file">3_SD_CARD/PerfBench</span> to the <b>root</b> of the SD card, so the card has <span class="file">/PerfBench/RUN.txt</span> and <span class="file">/PerfBench/Samples/</span>.</li>
+  <li><span class="tick"></span>Copy <span class="file">1_DIAGNOSTIC_FIRMWARE/__PERF_FILE__</span> to <span class="file">/Firmware</span> on the card.<br>
+      SHA-256: <span class="hash">__PERF_SHA__</span></li>
+  <li><span class="tick"></span>Put the card in the Tracker and flash it: Config → Firmware → Firmware update → choose <span class="file">__PERF_FILE__</span>.</li>
+</ol>
+
+<h2>C. Let it run</h2>
+<ol start="8">
+  <li><span class="tick"></span>After the restart, wait. About 20 seconds after the start-up project has loaded, pop-ups show <b>“Building PB02”</b> and so on (about 10 minutes), then <b>“Benchmark running – do not touch”</b> with the run name.</li>
+  <li><span class="tick"></span><b>Do not press anything</b> until it says <b>“Benchmarks finished”</b> (about 80 minutes).</li>
+  <li><span class="tick"></span>Listening check (optional but useful): with headphones, listen for a minute during the <b>B05</b>, <b>B06</b> and <b>B07</b> runs. Write down any click, gap or stuck note, and which run it was in.</li>
+  <li><span class="tick"></span>Recording check (optional, needs an audio interface): when the pop-up shows <b>L01</b>, record the Tracker's main output on your computer until the run ends (60 seconds of a steady tone). Save it as WAV.</li>
+</ol>
+
+<h2>D. Collect the results</h2>
+<ol start="12">
+  <li><span class="tick"></span>When it says <b>“Benchmarks finished”</b>, take the card out and copy to your computer:
+    <span class="file">/TwistedPerf.txt</span> (and <span class="file">/TwistedPerf.old.txt</span> if it exists),
+    <span class="file">/PerfBench/RunLog.txt</span>, and <span class="file">/TwistedCrash.txt</span> if it exists.</li>
+  <li><span class="tick"></span>Optional, on your computer (Python 3):<br>
+    <code>python3 4_TOOLS/analyze_perf.py TwistedPerf.txt</code> → writes <span class="file">perf_summary.md</span><br>
+    <code>python3 4_TOOLS/analyze_loopback.py recording.wav</code> → PASS or the times of any gaps.</li>
+</ol>
+
+<h2>E. Put your normal firmware back</h2>
+<ol start="14">
+  <li><span class="tick"></span>Copy <span class="file">2_RECOVERY_FIRMWARE/__RECOVERY_FILE__</span> to <span class="file">/Firmware</span> and flash it the same way (step 7).<br>
+      SHA-256: <span class="hash">__RECOVERY_SHA__</span></li>
+  <li><span class="tick"></span>Open your own project again (Project → Open). The test projects are in <span class="file">Projects/PerfBench</span>; you can delete them, or keep them for the next test (they are reused, which saves the 10-minute build).</li>
+  <li><span class="tick"></span>Send back: <span class="file">TwistedPerf.txt</span>, <span class="file">RunLog.txt</span>, your listening notes, the recording (or the loopback result), and the Tracker's hardware revision if you know it.</li>
+</ol>
+
+<h2>If something goes wrong</h2>
+<table>
+  <tr><th>What you see</th><th>What to do</th></tr>
+  <tr><td>“Benchmark not started – Save your project and restart”</td><td>Save the open project, then switch the Tracker off and on.</td></tr>
+  <tr><td>Nothing happens after a minute</td><td>Check <span class="file">/PerfBench/RUN.txt</span> is on the card. If <span class="file">DONE.txt</span> is there instead, the test already ran: rename it back to <span class="file">RUN.txt</span> to run again.</td></tr>
+  <tr><td>The Tracker freezes or restarts</td><td>Note the time and run name, switch off and on – it starts again (projects already built are reused; the runs start from the beginning). Send <span class="file">/TwistedCrash.txt</span>.</td></tr>
+  <tr><td>Will not start at all</td><td>Recovery: put <span class="file">__RECOVERY_FILE__</span> in <span class="file">/Firmware</span>, press the reset pinhole – the bootloader flashes it.</td></tr>
+</table>
+</body>
+</html>
