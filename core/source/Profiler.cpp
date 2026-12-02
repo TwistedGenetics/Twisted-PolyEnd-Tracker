@@ -506,6 +506,9 @@ void Profiler::update(bool playing)
         watchMemory();
     }
 
+    // One report per run: Play to Stop, and every 2 minutes while stopped (idle and
+    // long operations such as loading or sample editing)
+    static constexpr uint32_t kStoppedWindowMs = 120000u;
     if (playing && !wasPlaying)
     {
         startRun();
@@ -513,6 +516,14 @@ void Profiler::update(bool playing)
     else if (!playing && wasPlaying)
     {
         requestReport("play-stop");
+        startRun();
+    }
+    else if (!playing && now - runStartMs >= kStoppedWindowMs)
+    {
+        if (requestReport("stopped-120s"))
+        {
+            startRun();
+        }
     }
     wasPlaying = playing;
 }
@@ -531,17 +542,17 @@ static int perfReportLength = 0;
         }                                                                                          \
     } while (0)
 
-void Profiler::requestReport(const char* reason)
+bool Profiler::requestReport(const char* reason)
 {
     if (perfReportText != nullptr)
     {
-        return; // the last one is not written yet
+        return false; // the last one is not written yet
     }
     static constexpr int kCap = 3072;
     char* text = static_cast<char*>(malloc(kCap));
     if (text == nullptr)
     {
-        return;
+        return false;
     }
     int n = 0;
 
@@ -628,6 +639,7 @@ void Profiler::requestReport(const char* reason)
     perfReportText = text;
     perfReportLength = std::min(n, kCap - 1);
     reportPending = true;
+    return true;
 }
 
 void Profiler::serviceReport()

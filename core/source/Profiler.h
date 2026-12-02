@@ -108,7 +108,7 @@ class Profiler
     void addMainTime(MainSlot slot, uint32_t cycles);
     void update(bool playing); // heap / stack watch, run start and end on play / stop
     void serviceReport();      // writes a waiting report (called when the file manager is idle)
-    void requestReport(const char* reason);
+    bool requestReport(const char* reason); // false if the last report is not written yet
     uint32_t audioPercentileTenths(uint32_t permille); // e.g. 990 -> p99, in 0.1 % of the period
 #endif
 
