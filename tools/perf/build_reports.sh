@@ -68,6 +68,15 @@ if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]]; then
   } > "$OUT/TrackerPlus_perf_placement.txt"
 fi
 
+# Memory by region, software-double hotspots on the audio path, ITC contents
+# (review 02: memory recovery investigation and initial hotspot investigation)
+if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]] && command -v python3 >/dev/null; then
+  AXF=platforms/imx/build-PLUS/TrackerPlus.axf
+  "${TOOLCHAIN}nm" -S -C --size-sort "$AXF" > /tmp/tw_nm.txt
+  "${TOOLCHAIN}objdump" -d -C --no-show-raw-insn "$AXF" > /tmp/tw_dis.txt
+  python3 tools/perf/memory_hotspot_scan.py /tmp/tw_nm.txt /tmp/tw_dis.txt "$OUT/TrackerPlus_memory_hotspots.txt"
+fi
+
 # Linker region usage lines from the build log, when there is one
 [[ -f build_output.log ]] && grep -E "Building|Memory region|FLASH:|RAM:|EXTERNAL_RAM:|QSPI_FLASH:|SRAM_DTC:|SRAM_ITC:|SRAM_OC:" build_output.log > "$OUT/linker_regions.txt"
 
@@ -81,9 +90,14 @@ if command -v g++ >/dev/null; then
       for OPT in "-O2" "-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined"; do
         echo "[host test ${D:-release} ${OPT}]"
         g++ $FLAGS $OPT $D $INC source/Profiler.cpp ../tools/perf/test_profiler.cpp /tmp/tw_stk.cpp -o /tmp/tw_tp \
-          && ASAN_OPTIONS=detect_leaks=0 /tmp/tw_tp; echo "exit status: $?"
+          && ASAN_OPTIONS=detect_leaks=0 TW_PERF_DUMP=/tmp/tw_perf_sample.txt /tmp/tw_tp; echo "exit status: $?"
       done
-    done ) > "$OUT/profiler_host_test.txt" 2>&1
+    done
+    echo "[analysis tool on the formatter's own output: expect 3 valid, 1 rejected]"
+    python3 ../tools/perf/analyze_perf.py /tmp/tw_perf_sample.txt --out /tmp/tw_perf_summary; echo "exit status: $?"
+    echo "[loopback analyser self-test]"
+    python3 ../tools/perf/analyze_loopback.py --self-test; echo "exit status: $?"
+  ) > "$OUT/profiler_host_test.txt" 2>&1
 fi
 ls -l "$OUT"
 
@@ -93,6 +107,7 @@ for f in toolchain_and_flags.txt hashes.txt linker_regions.txt profiler_host_tes
          TrackerPlus_sections.txt TrackerMini_sections.txt PolyendTracker_sections.txt; do
   [[ -f "$OUT/$f" ]] && { echo "===== $f"; cat "$OUT/$f"; }
 done
+[[ -f "$OUT/TrackerPlus_memory_hotspots.txt" ]] && { echo "===== TrackerPlus_memory_hotspots.txt"; cat "$OUT/TrackerPlus_memory_hotspots.txt"; }
 for f in TrackerPlus_stack_usage.txt TrackerPlus_top_symbols.txt; do
   [[ -f "$OUT/$f" ]] && { echo "===== $f (first 40)"; head -40 "$OUT/$f"; }
 done

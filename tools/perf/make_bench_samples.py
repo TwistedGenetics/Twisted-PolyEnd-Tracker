@@ -130,6 +130,12 @@ def main():
         l, r = sweep(60.0, 40.0 * (i + 1), 4000.0 + 500 * i, seed=1000 + i)
         add(f"S_STEREO_{i + 1:02d}.wav", l, r)
 
+    # Loopback / dropout test: 60 s, 1 kHz sine at -12 dBFS, both channels, phase
+    # continuous, so any gap or repeat in a recording of the output can be found
+    n = 60 * RATE
+    sine = [0.25 * math.sin(2 * math.pi * 1000.0 * i / RATE) for i in range(n)]
+    add("S_SINE_1K.wav", sine, sine)
+
     with open(os.path.join(out, "MANIFEST.sha256"), "w") as m:
         for name in files:
             with open(os.path.join(out, name), "rb") as fh:

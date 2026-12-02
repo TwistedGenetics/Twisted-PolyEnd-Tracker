@@ -122,6 +122,7 @@ class Profiler
         kMainFileManager,
         kMainInterface,
         kMainSequencer,
+        kMainBench,
         kMainUpdateTotal,
         kMainLoopPeriod,
         kMainSlotCount
@@ -150,13 +151,20 @@ class Profiler
         uint32_t allocFailStart, allocFailEnd; // audio-context counters at the window edges
         uint32_t streamMissStart, streamMissEnd;
         uint32_t periodCycles; // latest period in this window
+        uint32_t closeCycles;  // cycle counter when the audio interrupt closed it (IR-010)
     };
+
+    static constexpr uint32_t kNoOffset = UINT32_MAX;
 
     // Where reports go. The default writes /TwistedPerf.txt; tests replace it.
     struct ReportSink
     {
         virtual bool ready() = 0; // card present, nothing streaming
-        virtual bool append(const char* text, size_t length) = 0; // true only if all stored
+        // Stores one complete record. offset == kNoOffset: append at the end and set
+        // offset to where the record starts. Otherwise: write the record again at that
+        // offset, replacing any partial copy from a failed attempt (IR-009).
+        // True only if every byte is stored and read back correctly.
+        virtual bool write(const char* text, size_t length, uint32_t& offset) = 0;
         virtual ~ReportSink() = default;
     };
 
@@ -166,6 +174,7 @@ class Profiler
         int length;
         uint32_t order; // oldest is written first
         uint32_t nextTryMs;
+        uint32_t fileOffset; // where its first attempt started, kNoOffset before that
         uint8_t attempts;
         bool used;
     };
@@ -190,6 +199,11 @@ class Profiler
     void update(bool playing); // run boundaries, handoff, heap / stack watch
     void serviceReport();      // writes one waiting report if it is safe now
     void setReportSink(ReportSink* sink) { reportSink = sink; }
+    // Name for the next window (benchmark runner); copied, up to 31 characters
+    void setRunLabel(const char* label);
+    // A window boundary asked for by the benchmark runner
+    void markBoundary(const char* reason) { requestClose(reason); }
+    static uint32_t crc32(const void* data, size_t length, uint32_t crc = 0);
     const ReportTelemetry& telemetry() const { return reportTelemetry; }
     // In 0.1 % of the deadline; kPercentileOverflow when it falls in the 200 %+ bin
     static uint32_t windowPercentileTenths(const Window& w, uint32_t permille);
@@ -258,6 +272,13 @@ class Profiler
     bool closePending = false;
     const char* closeReason = "";
     const char* windowOpenedBy = "boot";
+    char runLabel[32] = "";     // for the window that opens at the next boundary
+    char pendingLabel[32] = ""; // captured when that boundary is requested
+    char windowLabel[32] = "";  // of the window that is open now
+    uint32_t bootId = 0;
+    uint32_t takeMs = 0;
+    uint32_t closeSkewCycles = 0;
+    uint32_t windowOpenSkewCycles = 0; // main-loop start minus audio start of this window
     uint32_t closeRequestMs = 0;
     uint32_t windowStartMs = 0;
     uint32_t windowNumber = 0;

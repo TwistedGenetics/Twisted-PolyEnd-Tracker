@@ -495,6 +495,7 @@ void Profiler::swapWindows()
     const uint32_t streamMiss = twPerfCounters.streamMissSamples;
     old.allocFailEnd = allocFail;
     old.streamMissEnd = streamMiss;
+    old.closeCycles = cycles();
     next.allocFailStart = allocFail;
     next.streamMissStart = streamMiss;
     next.periodCycles = periodCycles;
@@ -717,6 +718,8 @@ void Profiler::requestClose(const char* reason)
     closePending = true;
     closeReason = reason;
     closeRequestMs = msNow();
+    memcpy(pendingLabel, runLabel, sizeof(pendingLabel));
+    runLabel[0] = 0; // a label names one window only
     interruptFence();
     closeRequest = true;
 }
@@ -737,15 +740,25 @@ void Profiler::update(bool playing)
     }
     else if (closePending && closeRequest && now - closeRequestMs > 1000u)
     {
-        // The audio interrupt has not run for a second (sleep, or audio stopped):
-        // swap here with only the audio interrupt held off, for a few instructions.
-        DISABLE_AUDIO_INTERRUPTS();
+        // The audio interrupt has not run for a second. Swap here. If the audio
+        // interrupt is enabled it is held off for a few instructions and then enabled
+        // again; if something else had disabled it, it is left disabled (IR-011).
+        // This runs from the main loop (thread mode), never inside another
+        // audio-interrupt-off section: TrackerImpl::update() calls it at top level.
+        const bool audioIrqWasEnabled = isAudioInterruptEnabled();
+        if (audioIrqWasEnabled)
+        {
+            DISABLE_AUDIO_INTERRUPTS();
+        }
         if (closeRequest && !closedReady)
         {
             swapWindows();
             reportTelemetry.forcedHandoffs++;
         }
-        ENABLE_AUDIO_INTERRUPTS();
+        if (audioIrqWasEnabled)
+        {
+            ENABLE_AUDIO_INTERRUPTS();
+        }
         takeClosedWindow();
     }
 
@@ -766,6 +779,14 @@ void Profiler::update(bool playing)
 void Profiler::takeClosedWindow()
 {
     Window& w = windows[closedWindow];
+    const uint32_t takeCycles = cycles();
+    takeMs = msNow();
+    // Short (well under the 7 s counter wrap at 600 MHz) unless the main loop stalled
+    closeSkewCycles = takeCycles - w.closeCycles;
+    if (bootId == 0)
+    {
+        bootId = crc32(&takeCycles, sizeof(takeCycles), takeMs ^ 0x7769u) | 1u;
+    }
     watchMemory();
     reportTelemetry.windowsClosed++;
     windowNumber++;
@@ -787,6 +808,7 @@ void Profiler::takeClosedWindow()
         formatReport(w, slot->text, kReportCap, slot->length);
         slot->order = slotOrder++;
         slot->attempts = 0;
+        slot->fileOffset = kNoOffset;
         slot->nextTryMs = msNow();
         slot->used = true;
     }
@@ -806,7 +828,9 @@ void Profiler::takeClosedWindow()
     twPerfCounters.audioIrqOffMaxCycles = 0; // only written from thread mode, like here
     twPerfCounters.audioIrqOffMaxCaller = 0;
     windowOpenedBy = closeReason;
-    windowStartMs = closeRequestMs;
+    windowStartMs = takeMs; // the main-loop window starts here (IR-010)
+    windowOpenSkewCycles = closeSkewCycles;
+    memcpy(windowLabel, pendingLabel, sizeof(windowLabel));
 
     // Hand the window back cleared; the interrupt may take it at the next boundary
     clearWindow(w);
@@ -833,17 +857,39 @@ static void formatTenths(char* out, size_t cap, uint32_t tenths)
 #define PERF_LINE(...)                                                                             \
     do                                                                                             \
     {                                                                                              \
-        if (n < cap)                                                                               \
+        if (n < limit)                                                                             \
         {                                                                                          \
-            int wr = snprintf(text + n, (size_t)(cap - n), __VA_ARGS__);                           \
+            int wr = snprintf(text + n, (size_t)(limit - n), __VA_ARGS__);                         \
             if (wr > 0)                                                                            \
-                n = std::min(n + wr, cap - 1);                                                     \
+                n = std::min(n + wr, limit - 1);                                                   \
         }                                                                                          \
     } while (0)
 
 static const char* const kEngineNames[Profiler::kEngineSlots] = {
   "midi_out", "simple_analog", "fat_analog", "wavetable", "va",   "fm_stock", "drum",
   "shaping",  "chiptune",      "reese",      "crafty",    "sub",  "juno",     "dx7"};
+
+uint32_t Profiler::crc32(const void* data, size_t length, uint32_t crc)
+{
+    // Standard CRC-32 (IEEE 802.3, reflected 0xEDB88320), the same as zlib / Python
+    const uint8_t* p = static_cast<const uint8_t*>(data);
+    crc = ~crc;
+    for (size_t i = 0; i < length; i++)
+    {
+        crc ^= p[i];
+        for (int b = 0; b < 8; b++)
+        {
+            crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+        }
+    }
+    return ~crc;
+}
+
+void Profiler::setRunLabel(const char* label)
+{
+    strncpy(runLabel, label != nullptr ? label : "", sizeof(runLabel) - 1);
+    runLabel[sizeof(runLabel) - 1] = 0;
+}
 
 void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
 {
@@ -861,15 +907,28 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
     const char* hw = "MK66 (Original Tracker)";
 #endif
 
-    PERF_LINE("=== Twisted perf window %lu: %s -> %s ===\r\n", (unsigned long)windowNumber,
-              windowOpenedBy, closeReason);
+    // Record = separator, header ... body ..., footer with byte count and CRC-32 of
+    // everything from the header's first '=' to the footer (IR-009)
+    static constexpr int kFooterRoom = 96;
+    int limit = cap - kFooterRoom;
+    PERF_LINE("\r\n");
+    const int recordStart = n;
+    PERF_LINE("=== Twisted perf record %08lX-%lu: window %lu, %s -> %s, label \"%s\" ===\r\n",
+              (unsigned long)bootId, (unsigned long)windowNumber, (unsigned long)windowNumber,
+              windowOpenedBy, closeReason, windowLabel);
     PERF_LINE("firmware: v%d.%d.%d build %s, TWISTED_PERF developer build\r\n", FW_VER_MAJOR,
               FW_VER_MINOR, FW_VER_PATCH, FW_BUILD_TAG);
     PERF_LINE("hardware: %s, %lu MHz, %.4f Hz\r\n", hw, (unsigned long)cpu,
               (double)audioSampleRate());
-    PERF_LINE("duration_ms: %lu (audio intervals), %lu (wall clock)\r\n",
-              (unsigned long)(a.sumIntervalCycles / ((uint64_t)cpu * 1000u)),
-              (unsigned long)(closeRequestMs - windowStartMs));
+    // IR-010: the audio figures cover the interrupt's window (swap to swap); the
+    // main-loop figures (main_loop, heap, sync fills, IRQ-off) cover the main loop's
+    // window (take to take). The skews give the offset at each end.
+    PERF_LINE("audio_window_ms: %lu (sum of block intervals)\r\n",
+              (unsigned long)(a.sumIntervalCycles / ((uint64_t)cpu * 1000u)));
+    PERF_LINE("main_window_ms: %lu (main loop, take to take)\r\n",
+              (unsigned long)(takeMs - windowStartMs));
+    PERF_LINE("boundary_skew_us: open %.1f, close %.1f (main loop after audio)\r\n",
+              (double)windowOpenSkewCycles / cpu, (double)closeSkewCycles / cpu);
     if (calibrated)
     {
         PERF_LINE("profiler_cost_cycles min/mean: empty %lu; meter %lu/%lu; meter+window %lu/%lu; "
@@ -954,7 +1013,7 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
 
     static const char* const kSlotNames[kMainSlotCount] = {
       "sd_stream", "display",   "backlight", "exporter",   "slice_detector",
-      "file_mgr",  "interface", "sequencer", "update_all", "loop_period"};
+      "file_mgr",  "interface", "sequencer", "bench_runner", "update_all", "loop_period"};
     PERF_LINE("main_loop: name max_us mean_us count\r\n");
     for (int i = 0; i < kMainSlotCount; i++)
     {
@@ -973,7 +1032,11 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
               (unsigned long)t.reportsDropped, (unsigned long)t.writeFailures,
               (unsigned long)t.reportsLost, (unsigned long)t.boundaryMerges,
               (unsigned long)t.forcedHandoffs);
-    PERF_LINE("\r\n");
+    const uint32_t bodyBytes = (uint32_t)(n - recordStart);
+    const uint32_t crc = crc32(text + recordStart, bodyBytes);
+    limit = cap;
+    PERF_LINE("=== end %08lX-%lu bytes=%lu crc32=%08lX ===\r\n", (unsigned long)bootId,
+              (unsigned long)windowNumber, (unsigned long)bodyBytes, (unsigned long)crc);
     length = n;
 }
 
@@ -1000,38 +1063,66 @@ struct SdReportSink : Profiler::ReportSink
         return f != nullptr && f->isSdCardInserted() && !f->isAsyncReadBusy();
     }
 
-    bool append(const char* text, size_t length) override
+    bool write(const char* text, size_t length, uint32_t& offset) override
     {
         FileSystem* f = fs();
-        if (f == nullptr)
+        if (f == nullptr || length == 0)
         {
             return false;
         }
-        size_t before = f->exists(kPath) ? f->getFileSize(kPath) : 0;
-        if (before >= kMaxFileBytes)
+        if (offset == Profiler::kNoOffset)
         {
-            // Keep the full file as .old rather than deleting results
-            if (f->exists(kOldPath))
+            // First attempt: rotate a full file (kept as .old), then append at the end
+            size_t size = f->exists(kPath) ? f->getFileSize(kPath) : 0;
+            if (size >= kMaxFileBytes)
             {
-                f->remove(kOldPath);
+                if (f->exists(kOldPath))
+                {
+                    f->remove(kOldPath);
+                }
+                if (!f->rename(kPath, kOldPath))
+                {
+                    return false;
+                }
+                size = 0;
             }
-            if (!f->rename(kPath, kOldPath))
-            {
-                return false;
-            }
-            before = 0;
+            offset = (uint32_t)size;
         }
-        auto [isOpen, fh] =
-          f->openFile(kPath, before > 0 ? FileSystem::FileOpenMode::kWriteAppend
-                                        : FileSystem::FileOpenMode::kWriteCreateNew);
+        // Write at the record's own offset. A retry therefore overwrites the partial
+        // copy left by a failed attempt with the same bytes, instead of adding a
+        // second copy (IR-009). kWriteOpen opens without truncating.
+        auto [isOpen, fh] = f->openFile(kPath, f->exists(kPath)
+                                                 ? FileSystem::FileOpenMode::kWriteOpen
+                                                 : FileSystem::FileOpenMode::kWriteCreateNew);
         if (!isOpen)
         {
             return false;
         }
-        const int32_t written = f->writeFile(text, length, fh);
+        bool ok = f->seekFile(offset, fh);
+        if (ok)
+        {
+            ok = f->writeFile(text, length, fh) == (int32_t)length;
+        }
         f->closeFile(fh);
-        // closeFile() reports nothing, so the file size is the proof the data landed
-        return written == (int32_t)length && f->getFileSize(kPath) == before + length;
+        if (!ok || f->getFileSize(kPath) < (size_t)offset + length)
+        {
+            return false;
+        }
+        // closeFile() reports nothing: read the record's last bytes back (they hold
+        // the footer with the CRC) to prove the data landed
+        static constexpr size_t kCheck = 64;
+        const size_t check = length < kCheck ? length : kCheck;
+        char back[kCheck];
+        auto [readOpen, rh] = f->openFile(kPath, FileSystem::FileOpenMode::kRead);
+        if (!readOpen)
+        {
+            return false;
+        }
+        bool same = f->seekFile(offset + (uint32_t)(length - check), rh) &&
+                    f->readFile(back, check, rh) == (int32_t)check &&
+                    memcmp(back, text + length - check, check) == 0;
+        f->closeFile(rh);
+        return same;
     }
 };
 SdReportSink sdReportSink;
@@ -1065,7 +1156,7 @@ void Profiler::serviceReport()
     {
         return; // no card or streaming: wait, without using up an attempt
     }
-    if (sink->append(slot->text, (size_t)slot->length))
+    if (sink->write(slot->text, (size_t)slot->length, slot->fileOffset))
     {
         reportTelemetry.reportsWritten++;
         slot->used = false;

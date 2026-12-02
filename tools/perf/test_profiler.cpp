@@ -29,8 +29,19 @@ struct FakeTimer : Timer
 };
 Tracker* Tracker::getInstance() { return nullptr; }
 uint16_t AudioStream::memory_used_max = 0;
-void enableAudioInterrupt() {}
-void disableAudioInterrupt() {}
+static bool fakeAudioIrqEnabled = true;
+static int fakeEnableCalls = 0, fakeDisableCalls = 0;
+void enableAudioInterrupt()
+{
+    fakeEnableCalls++;
+    fakeAudioIrqEnabled = true;
+}
+void disableAudioInterrupt()
+{
+    fakeDisableCalls++;
+    fakeAudioIrqEnabled = false;
+}
+bool isAudioInterruptEnabled() { return fakeAudioIrqEnabled; }
 
 static FakeTimer ft;
 static int fails = 0;
@@ -92,16 +103,25 @@ void twTestReadHook(Profiler* p)
 }
 
 #ifdef TWISTED_PERF
+// A file in memory. A failing write stores only the first half of the record, like a
+// card that drops out mid-write.
 struct FakeSink : Profiler::ReportSink
 {
     bool isReady = true;
     int failNext = 0;
+    std::string file;
     std::vector<std::string> stored;
     int appendCalls = 0;
     bool ready() override { return isReady; }
-    bool append(const char* text, size_t length) override
+    bool write(const char* text, size_t length, uint32_t& offset) override
     {
         appendCalls++;
+        if (offset == Profiler::kNoOffset)
+            offset = (uint32_t)file.size();
+        const size_t n = failNext > 0 ? length / 2 : length;
+        if (file.size() < offset + n)
+            file.resize(offset + n);
+        file.replace(offset, n, text, n);
         if (failNext > 0)
         {
             failNext--;
@@ -111,6 +131,33 @@ struct FakeSink : Profiler::ReportSink
         return true;
     }
 };
+
+// What the analysis tool does: count complete, valid records
+static int validRecords(const std::string& f, int* broken)
+{
+    int ok = 0;
+    *broken = 0;
+    size_t pos = 0;
+    while ((pos = f.find("=== Twisted perf record ", pos)) != std::string::npos)
+    {
+        const size_t next = f.find("=== Twisted perf record ", pos + 1);
+        const size_t end = f.find("=== end ", pos);
+        if (end == std::string::npos || (next != std::string::npos && end > next))
+        {
+            (*broken)++;
+            pos += 1;
+            continue;
+        }
+        unsigned long bytes = 0, crc = 0;
+        if (sscanf(f.c_str() + end, "=== end %*[0-9A-F]-%*u bytes=%lu crc32=%lx", &bytes, &crc) != 2 ||
+            bytes != end - pos || Profiler::crc32(f.data() + pos, bytes) != crc)
+            (*broken)++;
+        else
+            ok++;
+        pos = end;
+    }
+    return ok;
+}
 static Profiler::Window winStore[2];
 static Profiler::ReportSlot slotStore[Profiler::kReportSlots];
 #endif
@@ -348,7 +395,7 @@ int main()
     w->serviceReport(); // the other slot succeeds
     CHECK(sink.stored.size() == 1);
     CHECK(w->telemetry().reportsWritten == 1);
-    CHECK(!sink.stored.empty() && sink.stored[0].find("=== Twisted perf window") != std::string::npos);
+    CHECK(!sink.stored.empty() && sink.stored[0].find("=== Twisted perf record") != std::string::npos);
 
     // T15: forced handoff when the audio interrupt does not run for a second
     for (int guard = 0; guard < 10 && (w->closeIsPending() || w->handoffDone()); guard++)
@@ -364,6 +411,98 @@ int main()
     w->update(false); // no blocks ran
     CHECK(w->telemetry().forcedHandoffs == 1);
     CHECK(!w->closeIsPending());
+
+    // T17 (IR-009): a failed write followed by a retry leaves one complete record and
+    // no duplicate; a record given up on is detected as broken, not accepted
+    {
+        FakeSink s9;
+        w->setReportSink(&s9);
+        for (int guard = 0; guard < 10 && (w->closeIsPending() || w->handoffDone()); guard++)
+        {
+            runBlock(w, 1000, 0);
+            w->update(false);
+        }
+        for (int i = 0; i < 4; i++) // flush older reports first
+            w->serviceReport();
+        s9.file.clear();
+        s9.stored.clear();
+        w->setRunLabel("B03 run 1");
+        w->requestClose("t17-a");
+        runBlock(w, 1000, 0);
+        w->update(false);
+        w->requestClose("t17-b");
+        runBlock(w, 1000, 0);
+        w->update(false);
+        s9.failNext = 1;
+        w->serviceReport(); // record 1: half written, fails
+        ft.ms += 2001;
+        w->serviceReport(); // record 1: rewritten at the same offset
+        w->serviceReport(); // record 2
+        int broken = 0;
+        CHECK(validRecords(s9.file, &broken) == 2);
+        CHECK(broken == 0);
+        // the label names the window opened by the boundary it was set before (t17-a)
+        CHECK(s9.stored.size() == 2 && s9.stored[1].find("t17-a -> t17-b, label \"B03 run 1\"") != std::string::npos);
+        CHECK(s9.stored[0].find("label \"\"") != std::string::npos);
+        // a record that fails three times stays partial and is rejected
+        w->requestClose("t17-c");
+        runBlock(w, 1000, 0);
+        w->update(false);
+        s9.failNext = 3;
+        for (int i = 0; i < 3; i++)
+        {
+            w->serviceReport();
+            ft.ms += 2001;
+        }
+        w->requestClose("t17-d");
+        runBlock(w, 1000, 0);
+        w->update(false);
+        w->serviceReport();
+        CHECK(validRecords(s9.file, &broken) == 3);
+        CHECK(broken == 1);
+        CHECK(s9.file.find("lost 1") != std::string::npos || s9.file.find("lost 2") != std::string::npos);
+        CHECK(Profiler::crc32("123456789", 9) == 0xCBF43926u);
+        if (const char* dump = getenv("TW_PERF_DUMP")) // input for the analysis-tool test
+        {
+            FILE* fh = fopen(dump, "wb");
+            if (fh != nullptr)
+            {
+                fwrite(s9.file.data(), 1, s9.file.size(), fh);
+                fclose(fh);
+            }
+        }
+
+        // T18 (IR-010): separate durations and the boundary skew are reported
+        const std::string& last = s9.stored.back();
+        CHECK(last.find("audio_window_ms:") != std::string::npos);
+        CHECK(last.find("main_window_ms:") != std::string::npos);
+        CHECK(last.find("boundary_skew_us: open") != std::string::npos);
+        w->setReportSink(&sink);
+    }
+
+    // T19 (IR-011): the forced handoff keeps the audio interrupt's enable state
+    {
+        for (int guard = 0; guard < 10 && (w->closeIsPending() || w->handoffDone()); guard++)
+        {
+            runBlock(w, 1000, 0);
+            w->update(false);
+        }
+        const uint32_t forcedBefore = w->telemetry().forcedHandoffs;
+        fakeAudioIrqEnabled = false; // someone else turned it off
+        fakeEnableCalls = fakeDisableCalls = 0;
+        w->requestClose("irq-off");
+        ft.ms += 1500;
+        w->update(false);
+        CHECK(w->telemetry().forcedHandoffs == forcedBefore + 1);
+        CHECK(fakeEnableCalls == 0 && fakeDisableCalls == 0);
+        CHECK(!fakeAudioIrqEnabled);
+        fakeAudioIrqEnabled = true;
+        w->requestClose("irq-on");
+        ft.ms += 1500;
+        w->update(false);
+        CHECK(w->telemetry().forcedHandoffs == forcedBefore + 2);
+        CHECK(fakeDisableCalls == 1 && fakeEnableCalls == 1 && fakeAudioIrqEnabled);
+    }
 
     // T16 (IR-005): calibration runs the real start / stop code (counting timer reads)
     {

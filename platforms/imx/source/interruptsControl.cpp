@@ -42,6 +42,11 @@ AUDIO_CORE_FLASH void enableAudioInterrupt()
 #endif
 }
 
+bool isAudioInterruptEnabled()
+{
+    return NVIC_GetEnableIRQ(IRQn_Type::DMA0_DMA16_IRQn) != 0u;
+}
+
 AUDIO_CORE_FLASH void disableAudioInterrupt()
 {
     NVIC_DisableIRQ(IRQn_Type::DMA0_DMA16_IRQn);
