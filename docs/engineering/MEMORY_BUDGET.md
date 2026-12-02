@@ -5,8 +5,12 @@ Figures come from the linker's `-print-memory-usage` in CI (GNU Arm 10.3-2021.10
 | Build | Commit | CI run |
 |---|---|---|
 | Baseline | `23f2099` (= `1dff845` + build reports only) | 46883874614 |
-| Phase 1 release build | `27e1349` | 46883879854 |
-| Phase 1 profiling build | `27e1349` with `TWISTED_PERF` | 46883885286 |
+| Phase 1 release build (review 01) | `27e1349` | 46883879854 |
+| Phase 1 profiling build (review 01) | `27e1349` with `TWISTED_PERF` | 46883885286 |
+| **Review 02 release build** | `74098ae` | 46888389562 |
+| **Review 02 profiling build** | `74098ae` with `TWISTED_PERF` | 46888395621 |
+
+Section 1 gives the `27e1349` figures that went to review 01. Section 1a gives the current `74098ae` figures.
 
 ## 1. Tracker+ (IMX RT1051)
 
@@ -33,28 +37,48 @@ The stack's 20 KB covers the last 12.6 KB of the reserve plus the 7.9 KB the lin
 
 Heap and stack use at run time come from the profiling build: `heap_free_min_bytes` and `stack_high_water_bytes`. The profiling build also allocates, from the heap, a 1 604 B histogram, plus a 3 072 B report buffer while a report waits to be written.
 
+### 1a. After review 01 corrections (`74098ae`, CI runs 46888389562 / 46888395621)
+
+Perf data was moved out of DTC (review 01, additional requirement 3):
+- the counters went to SRAM_OC
+- the profiling windows and report slots went to external RAM `.bss`
+
+| Region | Baseline `23f2099` | Release `74098ae` | Δ vs baseline | Profiling `74098ae` | Δ vs baseline |
+|---|---|---|---|---|---|
+| SRAM_ITC | 127 656 B (free 3 408 B = 3.33 KiB) | 127 688 B | **+32 B** (free 3 376 B = 3.30 KiB) | 128 064 B | +408 B |
+| SRAM_DTC | 352 572 B (margin 7 876 B = 7.69 KiB) | 352 572 B | **0 B** | 352 580 B | +8 B |
+| SRAM_OC | 27 212 B | 27 244 B | +32 B (counters) | 27 244 B | +32 B |
+| EXTERNAL_RAM | 67 069 416 B (free 39 448 B) | same | 0 | 67 079 496 B | +10 080 B (windows 3 888 B, report slots 6 176 B) |
+| QSPI_FLASH | 2 300 284 B | 2 301 612 B | +1 328 B | 2 311 876 B | +11 592 B |
+
+Where the costs come from:
+- **Release ITC +32 B:** the calls to `twPerfCount()` from `AudioStream::allocate` and `VoiceStreamManager::getSample`. Both live in ITC; the counter function itself is in flash.
+- **Profiling ITC +376 B over release:** the per-engine timing in `PolySynth::update`, which lives in ITC. It is acceptable for a developer build, but it is one more reason that build is never released.
+- **External RAM:** the profiling build's 10 080 B comes out of the 39 448 B the linker had left over. `SAMPLE_MEMORY_SIZE` is unchanged.
+- **MK66:** the profiling build keeps the windows in normal RAM (+10 080 B, 64.9 % used); the release build adds +32 B.
+
 ## 2. Tracker Mini (IMX)
 
-| Region | Baseline used | Phase 1 release | Δ |
-|---|---|---|---|
-| SRAM_ITC | 127 640 B | 127 664 B | +24 B |
-| SRAM_DTC | 352 908 B | 352 932 B | +24 B |
-| SRAM_OC | 27 212 B | 27 212 B | 0 |
-| EXTERNAL_RAM | 67 069 416 B | same | 0 |
-| QSPI_FLASH | 2 043 748 B | 2 044 852 B | +1 104 B |
+| Region | Baseline used | `27e1349` release | `74098ae` release | Δ (`74098ae`) | `74098ae` profiling |
+|---|---|---|---|---|---|
+| SRAM_ITC | 127 640 B | 127 664 B | 127 672 B | +32 B | 128 048 B |
+| SRAM_DTC | 352 908 B | 352 932 B | 352 908 B | 0 B | 352 908 B |
+| SRAM_OC | 27 212 B | 27 212 B | 27 244 B | +32 B | 27 244 B |
+| EXTERNAL_RAM | 67 069 416 B | same | same | 0 | 67 079 496 B |
+| QSPI_FLASH | 2 043 748 B | 2 044 852 B | 2 045 076 B | +1 328 B | 2 055 340 B |
 
 ## 3. Original Tracker (MK66)
 
-| Region | Size | Baseline used | Phase 1 release | Δ | Phase 1 profiling |
+| Region | Size | Baseline used | `74098ae` release | Δ | `74098ae` profiling |
 |---|---|---|---|---|---|
-| FLASH | 1 MB | 938 136 B (89.47 %) | 939 184 B | +1 048 B | 944 336 B (90.06 %) |
-| RAM | 256 KB | 160 132 B | 160 164 B | +32 B | 160 164 B |
+| FLASH | 1 MB | 938 136 B (89.47 %) | 939 376 B | +1 240 B | 948 876 B (90.49 %) |
+| RAM | 256 KB | 160 132 B | 160 164 B | +32 B | 170 244 B (64.94 %) |
 | EXTERNAL_RAM | 16 MB | 15 609 240 B | same | 0 | same |
 
 ## 4. Rules for candidates
 
 1. Every candidate states its cost per region before review. CI gives the exact figure.
-2. **ITC (3.4 KB free)** is the scarcest region. Moving code into ITC must free at least as much elsewhere, or show a measured gain that justifies it.
-3. **DTC (7.8 KB "free")** is really the stack's overflow slack (see §1). Nothing new goes into DTC `.bss` without a stack high-water check from B15 and B16.
+2. **ITC (3.33 KiB free at baseline, 3.30 KiB with the release instrumentation)** is the scarcest region and a hard engineering constraint. Moving code into ITC must free at least as much elsewhere, or show a measured gain that justifies it.
+3. **DTC (7.69 KiB linker margin)** is the stack's overflow slack (see §1). Stack safety is a mandatory requirement: this margin is **not** available for new data. Nothing may be added to DTC `.bss`/`.data` unless a measured stack high-water (B15, B16) shows the margin is not needed, and the owner and reviewer approve it. The release instrumentation adds 0 B to DTC.
 4. **EXTERNAL_RAM** is effectively full: 39 KB free out of 64 MB. Twisted buffers have so far been carved out of `SAMPLE_MEMORY_SIZE`. Under the mandatory restrictions, no further cut to resident sample memory is allowed without workload testing and owner approval.
 5. Large stack frames in main-loop file code: `cDisplay::readImgFromSd` 5 072 B, `ProjectSave::copyInstruments` 4 832 B, `saveSampleDataToWorkspace` 4 168 B (CI `TrackerPlus_stack_usage.txt`). The stack is 20 KB, and a nested chain of these could go past its base into the heap (TWP-018). `stack_high_water_bytes` from B15 and B16 decides whether action is needed.

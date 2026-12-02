@@ -4,20 +4,26 @@
 
 ## 1. Required output for every benchmark run
 
-Every row in a results table must have all of the following. The developer profiling build (`*_PERF_<sha>.ptf`) writes the fields marked ✔ to `/TwistedPerf.txt`. It writes one block when playback stops (reason `play-stop`), and one every 2 minutes while stopped (reason `stopped-120s`). Each block covers only its own run, so the next run starts from zero.
+Every row in a results table must have all of the following. The developer profiling build (`*_PERF_<sha>.ptf`) writes the fields marked ✔ to `/TwistedPerf.txt`, one block per **measurement window**:
+- A window opens and closes at play-start, at play-stop, and every 120 s while stopped. The header line names both edges, for example `stopped-120s -> play-start`.
+- Each window is one coherent run. Its figures (stats, percentiles, engines, counters) come from the same blocks, and `audio_blocks` equals the histogram total.
+- Reports are written only while stopped. A window that could not be kept appears as a count in `report_telemetry` (dropped, lost, merged boundaries, forced handoffs). Any non-zero value means a run is missing, and the set must be repeated.
 
 | Field | Source | Auto |
 |---|---|---|
 | Mean audio CPU (% of block period) | `audio_cpu_mean_pct` | ✔ |
-| p99 audio CPU | `audio_cpu_p99_pct` (0.5 % histogram bins, upper edge reported) | ✔ |
-| p99.9 audio CPU | `audio_cpu_p99_9_pct` | ✔ |
+| p99 audio CPU | `audio_cpu_p99_pct` (0.5 % bins of each block's own deadline, upper edge reported, so up to 0.5 % high) | ✔ |
+| p99.9 audio CPU | `audio_cpu_p99_9_pct`; prints `>200.0 (overflow bin)` when it falls above 200 %; `blocks_over_200_pct` gives the count | ✔ |
 | Maximum callback time | `audio_cpu_max_pct`, `max_time_us` | ✔ |
 | Deadline overruns | `deadline_overruns` (callback longer than the period), `over_80_pct_ceiling`, `late_callbacks` | ✔ |
 | Allocation failures | `allocation_failures` (audio block pool) | ✔ |
 | Streaming underruns | `streaming_underrun_samples`, `stream_sync_fills`, `sync_fallbacks` | ✔ |
 | Memory | `heap_free_min_bytes`, `stack_high_water_bytes`, `audio_pool_blocks_max_since_boot`; static regions from the CI `*_sections.txt` | ✔ / CI |
 | Firmware size | CI `hashes.txt` and `*_sections.txt` for the commit | CI |
-| Duration | `duration_ms` (play to stop) | ✔ |
+| Duration | `duration_ms` (sum of audio intervals, and wall clock) | ✔ |
+| Block length | `block_samples` range and `length_changes` | ✔ |
+| Per-engine cost | `engines:` renders, mean µs, max µs, mean % of period | ✔ |
+| Profiler cost | `profiler_cost_cycles` (min/mean: meter, meter+window, handoff, reset, engine record) | ✔ |
 | Hardware revision | Written by the operator (unit serial or board revision, SD card model) | operator |
 | Commit | `firmware: … build <sha>` line | ✔ |
 
@@ -32,7 +38,11 @@ Every row in a results table must have all of the following. The developer profi
 
 ## 3. Benchmarks
 
-The benchmark projects still have to be built. Their contents below are the specification; the project files go into `tools/perf/projects/` once the owner has made or approved them.
+The benchmark projects are reproducible from:
+- the deterministic sample set (`tools/perf/make_bench_samples.py`, checked against `tools/perf/bench/REFERENCE_MANIFEST.sha256`)
+- the step-by-step recipes in BENCHMARK_PROJECTS.md
+
+Once saved on the unit, each project folder is hashed and the hashes are recorded there. Until the owner has built them, the projects do not exist and no B-run can be made.
 
 | ID | Name | Workload | Duration | What it checks |
 |---|---|---|---|---|
@@ -57,3 +67,27 @@ The benchmark projects still have to be built. Their contents below are the spec
 
 - Ceiling: `audio_cpu_max_pct` below 80 on every benchmark, with `deadline_overruns = 0`, `allocation_failures = 0` and `streaming_underrun_samples = 0` on B01–B14.
 - Improvement: median mean and median p99 at least 20 % lower than the baseline commit (stretch 30 %), with no other field worse.
+
+## 5. Engine suite (E01–E13)
+
+Review 01 (additional requirement 5) asks for every registered synth engine to be profiled and validated on its own. The engines are the `polysynth::InstrumentTypeId` values in `synth/include/PolySynth/config.h`; MIDI out is excluded because it renders no audio.
+
+| ID | Engine (`engines:` name) | Patch | Notes |
+|---|---|---|---|
+| E01 | Simple analog (`simple_analog`) | preset 1 | 8-voice chord every beat, 3 min |
+| E02 | Fat analog (`fat_analog`) | preset 1 | as E01 |
+| E03 | Wavetable (`wavetable`) | preset 1 | as E01 |
+| E04 | VA (`va`) | preset 1 | as E01 |
+| E05 | FM, stock (`fm_stock`) | preset 1 | as E01 |
+| E06 | Drum (`drum`) | preset 1 | 16 hits per bar |
+| E07 | Shaping (`shaping`) | preset 1 | as E01 |
+| E08 | Chiptune (`chiptune`) | preset 1 | as E01 |
+| E09 | REESE (`reese`) | preset 1 | as E01 |
+| E10 | CRAFTY (`crafty`) | preset 1, plus one user-wavetable patch | as E01; also run with Random Patch pressed every 5 s |
+| E11 | SUB (`sub`) | preset 1 | as E01 |
+| E12 | JUNO (`juno`) | preset 1 | as E01 |
+| E13 | DX7 (`dx7`) | preset 1 of the first `/DX7` bank | as E01 |
+
+If an engine is not offered in the instrument menu of this build, record it as "not available" rather than skipping it silently.
+
+For each engine, report the `engines:` line plus the §1 fields. The same patches and notes are used for the engine render comparison in DSP_VALIDATION.md §3.

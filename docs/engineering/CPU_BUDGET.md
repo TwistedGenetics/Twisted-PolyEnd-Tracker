@@ -29,7 +29,12 @@ The 20 % left above the 80 % ceiling is for the parts the meter does not see (TW
 | Percentiles (0.5 % bins up to 200 %) | `Profiler` histogram | `TWISTED_PERF` |
 | Audio interrupt held off | `enable/disableAudioInterrupt` (IMX) | `TWISTED_PERF` |
 | Main-loop parts (SD stream, display, backlight, exporter, slice detector, file manager, interface, sequencer, whole update, loop period) | `TrackerImpl::update` | `TWISTED_PERF` |
-| Measuring cost | `Profiler::calibrate()`; reported as `profiler:` | `TWISTED_PERF` |
+| Measuring cost | `Profiler::calibrate()`: real start/stop on a separate instance. Reported as `profiler_cost_cycles` (min/mean: meter = release path, meter+window, +handoff, +reset, engine record) | `TWISTED_PERF` |
+| Per-engine render time | `PolySynth::update` around each part's render, by engine type | `TWISTED_PERF` |
+
+The profiler's own cost on the hardware has **not** been measured yet. HARDWARE_TEST_PLAN.md step 3 measures it in two ways:
+- the calibration line from a real unit
+- the meter readings of the baseline, release and profiling builds on the same project
 
 ## 4. Baseline values
 

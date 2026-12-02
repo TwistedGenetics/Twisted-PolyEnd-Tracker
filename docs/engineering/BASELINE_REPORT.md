@@ -31,7 +31,7 @@ The recovery image is the published **v1.20.1** release. Its assets were rebuilt
 3. If the unit will not boot, use the reset pinhole: the bootloader flashes from `/Firmware`. The bootloader is not modified by this programme.
 
 **Protection:**
-- Creating a dedicated `recovery/v1.20.1` tag from the development environment was refused (HTTP 403), so the owner needs to create it.
+- Creating a dedicated `recovery/v1.20.1` tag from the development environment was refused (HTTP 403), so the owner needs to create it (review 01, additional requirement 7). On GitHub: Releases → Draft a new release → tag `recovery/v1.20.1` on commit `1dff845`, attach the four files above, and tick "Set as a pre-release". Or from a computer: `git tag recovery/v1.20.1 1dff845 && git push origin recovery/v1.20.1`. The hashes in this table are the immutable reference.
 - Until then, do not push to `main` without a version bump. A push to `main` at the same version would overwrite these release files.
 
 ## 3. Baseline build with reports
@@ -73,6 +73,19 @@ Region usage is in MEMORY_BUDGET.md.
 | Profiling | `b1a72855331807f4e44d6207086df23ed87046c6bccbc32ae35b8f5f590dc3a3` | `74812402cb3955168df4f1c86a96b454dd9612562041480390e17c1a40229c69` |
 
 Both builds compiled and linked for all three products with no new errors. The profiler host test passed in CI for the release and profiling configurations (`profiler_host_test.txt`).
+
+### 4a. Review 02 builds (`74098ae`, review 01 corrections)
+
+| Build | CI run | Product | `.ptf` SHA-256 |
+|---|---|---|---|
+| Release flags | 46888389562 | Tracker+ | `83aa73405808f755de839d1b3ef871061fc9693ca4c390d55e349184dc269759` |
+| | | Tracker Mini | `e1b42f106be8dbf77c258f08d5cf7452a0793c5448b57d375de041cfb24126b9` |
+| | | Original | `7f1096c7cab573d150bf83f768fc51973fbeb38fdbcb5c412910f560a496e778` |
+| **Profiling (owner test artifact)** | 46888395621 | **Tracker+ `TrackerPlus_PERF_74098ae.ptf`** | **`a9d12665df4d7e84e434ebe8fdfbf2d2ce8dc322a31019f33379956bb81d2e8a`** |
+| | | Tracker Mini | `4d1b958a8c3f7948ab3029370b965f80831070326cd5f3dc6a3297a32e844f8f` |
+| | | Original | `081cd5df20d4897ab5853e52382104670cea153dde1b3b220d9b01efccfffc06` |
+
+All three products built and linked in both runs. The host tests passed in CI, at -O2 and under AddressSanitizer and UndefinedBehaviorSanitizer, in both configurations. The artifact is `polyend-tracker-ce-firmware` in the run. The developer cannot download artifacts from this environment, so the owner downloads it from GitHub and checks the hash above.
 
 ## 5. Runtime baseline
 

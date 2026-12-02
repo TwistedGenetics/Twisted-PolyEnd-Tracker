@@ -1,6 +1,39 @@
-# Issue Register
+# Issue Register (consolidated)
 
-These issues were found by the developer (Claude) during Phase 0 and Phase 1. The independent register PT-001 to PT-034 has not been received. When it arrives, each TWP item will be mapped to the matching PT item, or marked as new.
+This register covers three sources:
+- the developer's own findings, **TWP-xxx** (canonical IDs)
+- the findings of independent review 01, **IR-001 to IR-008**
+- the independent register **PT-001 to PT-034**, which **has still not been received** by the developer. Its column below stays empty until it is. Each PT item will then be mapped to an existing TWP item, or added as a new one, so that nothing is duplicated.
+
+## Traceability
+
+| TWP | Title | Review 01 | PT | Status |
+|---|---|---|---|---|
+| TWP-001 | Divide by zero before the first block | — | ? | Fixed – awaiting review |
+| TWP-002 | Sum overflow | — | ? | Fixed – awaiting review |
+| TWP-003 | Fixed rate and block length | IR-008 | ? | Fixed (per-block deadline) – awaiting review |
+| TWP-004 | Unprotected reads and resets | IR-002 | ? | Fixed (all writes in the bracket) – awaiting review |
+| TWP-005 | Virtual calls in the measurement path | — | ? | Fixed – awaiting review |
+| TWP-006 | Meter leaves out part of the audio interrupt | — | ? | Open |
+| TWP-007 | Silent allocation failures | IR-006 | ? | Instrumented (atomic) |
+| TWP-008 | Silent streaming underruns | IR-006 | ? | Instrumented (atomic) |
+| TWP-009 | Synchronous SD reads | IR-006 | ? | Instrumented (atomic) |
+| TWP-010 | Audio interrupt held off | IR-006 | ? | Instrumented (thread mode only) |
+| TWP-011 | Global interrupt-off sections | — | ? | Open |
+| TWP-012 | Meter code in QSPI | — | ? | Open (candidate) |
+| TWP-013 | Freeze and reboot | — | ? | Open |
+| TWP-014 | Heap fragmentation not visible | — | ? | Open |
+| TWP-015 | Earlier claims unverified | Additional req. 6 | ? | Open |
+| TWP-016 | Recovery provenance | Additional req. 7 | ? | Open – owner action |
+| TWP-017 | Fast-RAM headroom | Additional req. 2 | ? | Constraint |
+| TWP-018 | Stack frames against 20 KB stack | Additional req. 3 | ? | Instrumented |
+| TWP-019 | Histogram read while being written | IR-001 | ? | Fixed – awaiting review |
+| TWP-020 | Benchmark run lost when a report is pending | IR-003 | ? | Fixed – awaiting review |
+| TWP-021 | Report freed without being stored | IR-004 | ? | Fixed – awaiting review |
+| TWP-022 | Calibration could be optimised away | IR-005 | ? | Fixed (on-target figures pending) |
+| TWP-023 | Counter increments could be lost | IR-006 | ? | Fixed – awaiting review |
+| TWP-024 | Overflow bin shown as a percentile | IR-007 | ? | Fixed – awaiting review |
+| TWP-025 | No per-engine figures | Additional req. 5 | ? | Instrumented |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -32,12 +65,18 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Measured results:** Host test passes on `e7d97f5`.
 - **Review status:** Fixed – awaiting review
 
-### TWP-003 Profiler deadline uses a fixed 44100 Hz and a fixed block length
+### TWP-003 Profiler deadline uses a fixed 44100 Hz and a fixed block length (IR-008)
 - **Source:** `core/source/Profiler.h:43-44`
 - **Evidence:** The Original Tracker (MK66) runs at 44117.647 Hz, and the block length the callback receives is ignored.
 - **Severity:** Low (error ≈ 0.04 % on MK66, but the method is wrong)
 - **Proposed correction:** The period is computed from the platform sample rate and the actual `length` passed to `updateAudioBuffers`.
-- **Test requirements:** Host test checks the period is 1 741 497 cycles at 600 MHz, 128 samples, 44100 Hz.
+- **Review 01 (IR-008):** each block is now also stored as a share of its *own* deadline (Q16), and the mean, percentiles, minimum and maximum use that share.
+  - Overruns and ceiling breaches compare cycles with that block's own period.
+  - A start-to-start interval is judged against the previous block's period, which is the block it spans.
+  - The report gives the block-length range and how many times the length changed.
+- **Test requirements:** Host tests:
+  - the period is 1 741 497 cycles at 600 MHz, 128 samples, 44100 Hz
+  - T9: alternating 128- and 64-sample blocks at 50 % give a 50 % mean, no false overruns or late calls, and 199 length changes; a 64-sample block at 75 % of a 128 period counts as an overrun
 - **Measured results:** Host test passes.
 - **Review status:** Fixed – awaiting review
 
@@ -46,8 +85,18 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Evidence:** The audio interrupt writes the fields while the main loop reads them field by field and also writes `tempMaxSampleUs = 0` and the reset values. A block that lands mid-read gives a torn snapshot (for example an average from one block and a count from another). A reset can be half-applied.
 - **Severity:** Medium (wrong figures; misleading during tuning)
 - **Proposed correction:** The audio interrupt is the only writer. The main loop reads through a sequence counter (seqlock) and asks for resets with flags, which the interrupt applies.
-- **Test requirements:** Host test case 9 (reader refuses a mid-write snapshot). Hardware: hold the Config screen open during B03 and check the figures are steady.
-- **Measured results:** Host test passes.
+- **Review 01 (IR-002):**
+  - The first version left the interval figures (start of block), the period change and the reset outside the bracket.
+  - All of them now sit inside one bracket in `stopMeasuringAudio`: a reset is taken at start and applied in the bracket at stop; the interval is kept privately until then.
+- **Test requirements:** Host tests T8a, T8b and T8c:
+  - a reader running inside the writer's bracket refuses
+  - three blocks injected between the copy and the re-check force retries, and the accepted copy is self-consistent
+  - a block-length change shows up together with its period
+- **Mutation checks:**
+  - Removing the writer's odd marker fails 13 checks.
+  - Removing the reader's re-check fails T8b.
+- Hardware: hold the Config screen open during B03 and check the figures are steady.
+- **Measured results:** Host tests pass in CI (`74098ae`), including under AddressSanitizer and UndefinedBehaviorSanitizer.
 - **Review status:** Fixed – awaiting review
 
 ### TWP-005 Profiler measurement path costs three virtual call chains per block
@@ -183,5 +232,110 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Severity:** High (possible cause of TWP-013; unproven)
 - **Proposed correction:** Measure first. The profiling build reports `stack_high_water_bytes`, which shows the deepest use within the 20 KB. If B15 or B16 shows more than about 16 KB, move the largest frames' buffers off the stack, for example into a shared buffer in external RAM. That change would get its own review.
 - **Test requirements:** B15 (load, save, export, screenshots), B16.
+- **Measured results:** None yet.
+- **Review status:** Instrumented
+
+### TWP-019 Histogram read while the audio interrupt writes it (IR-001)
+- **Source:** First Phase 1 version, `Profiler.cpp:450-477` at `f9e6611`
+- **Evidence:** Review 01. The percentiles came from the live histogram, in two passes, while blocks kept arriving, and from a different moment than the audio snapshot.
+- **Severity:** Medium (benchmark figures not from one window)
+- **Correction (`74098ae`):**
+  - Two windows, each holding stats, histogram, engine times and audio-context counters at its edges.
+  - The audio interrupt writes only the active window.
+  - On request, the interrupt swaps the windows at the start of a block in O(1). It masks no interrupts and clears nothing, because the main loop clears a window before handing it back.
+  - The closed window belongs to the main loop until it has been formatted and cleared.
+  - If the interrupt does not run for 1 s (sleep), the main loop swaps with only the audio interrupt held off, for a few instructions, and counts it (`forced_handoffs`).
+  - The report prints the histogram total next to the block count, as a coherence check.
+- **Test requirements:**
+  - Host T11: 500 blocks, then a handoff, then 51 more. The closed window holds exactly the 500 blocks, its histogram total is 500, and its counters and engine times are its own.
+  - Host T15: forced handoff.
+  - Mutation check: removing the handoff fails T11.
+- **Measured results:** Host tests pass.
+- **Review status:** Fixed – awaiting review
+
+### TWP-020 A benchmark run could be reset without a report (IR-003)
+- **Source:** `Profiler.cpp:516-519` at `f9e6611`
+- **Evidence:** Review 01. `requestReport()`'s result was ignored at play-stop.
+- **Severity:** Medium
+- **Correction (`74098ae`):**
+  - Each boundary (play-start, play-stop, every 120 s while stopped) closes a window. Each closed window either becomes a report in one of two slots or is counted as `dropped`.
+  - A boundary that arrives while one is pending is counted as `merged_boundaries`.
+  - Every report prints all of these counters, so a gap can always be seen.
+  - Slots are static (external RAM), so no allocation can fail.
+- **Test requirements:** Host T13 (slots full → dropped; merged boundary).
+- **Measured results:** Host tests pass.
+- **Review status:** Fixed – awaiting review
+
+### TWP-021 Report freed without checking that it was stored (IR-004)
+- **Source:** `Profiler.cpp:645-675` at `f9e6611`
+- **Evidence:** Review 01.
+- **Severity:** Medium
+- **Correction (`74098ae`):**
+  - The SD writer checks that the file opened and that every byte was written.
+  - `closeFile()` reports nothing, so the writer also checks that the file size afterwards equals the size before plus the report.
+  - A failure is retried up to 3 times, 2 s apart, then counted as `lost`.
+  - With no card, no attempt is used up; the report simply waits.
+  - Writes only happen when the transport is stopped, the file manager is idle and no streaming read is in flight (`isAsyncReadBusy()`), and at most one report per main-loop pass.
+  - A file over 512 KB is renamed to `/TwistedPerf.old.txt` instead of being deleted.
+- **Test requirements:** Host T14 (no write while playing; not-ready costs no attempt; three failures → lost; success frees the slot).
+- **Measured results:** Host tests pass. On-card behaviour still needs hardware.
+- **Review status:** Fixed – awaiting review
+
+### TWP-022 Calibration could be removed by the optimiser (IR-005)
+- **Source:** `Profiler.cpp:391-426` at `f9e6611`
+- **Evidence:** Review 01. It used scratch variables, not the real code.
+- **Severity:** Medium
+- **Correction (`74098ae`):**
+  - Calibration now calls the real `startMeasuringAudio`/`stopMeasuringAudio` on a separate Profiler instance with the same timer. Compiler barriers (`asm volatile` with a memory clobber) keep each run from being merged or removed.
+  - It reports min and mean cycles for:
+    - an empty timed region
+    - the meter only (the release-build path)
+    - meter + window + histogram
+    - a block that takes a window handoff
+    - a block that applies a reset
+    - one engine-time record
+- **Assembly check (CI `TrackerPlus_perf_placement.txt`, `74098ae` profiling build):** `Profiler::calibrate()` contains 4 `bl Profiler::startMeasuringAudio()`, 4 `bl Profiler::stopMeasuringAudio(int)`, 1 `bl Profiler::engineRendered` and 12 `blx r3` timer reads. The real code is called.
+- **Test requirements:** Host T16 counts timer reads (at least 5 120). On hardware: the cost line from a real unit, plus the three-build comparison (HARDWARE_TEST_PLAN.md).
+- **Measured results:** Host only. **On-target cost not measured yet.**
+- **Review status:** Fixed – on-target figures pending
+
+### TWP-023 Counter increments could be lost (IR-006)
+- **Source:** `core/include/TwistedPerf.h` at `f9e6611`
+- **Evidence:** Review 01. `AudioStream::allocate()` is called by:
+  - the audio output interrupt
+  - the audio input callback
+  - the USB audio interrupt (MK66, `usb_audio.cpp`)
+  - the main loop in render mode
+- **Severity:** Low (diagnostic accuracy)
+- **Correction (`74098ae`):**
+  - Writer contexts are documented in the header.
+  - Every increment goes through `twPerfCount()`, an atomic `__atomic_fetch_add`. That is LDREX/STREX on Cortex-M4/M7, with no interrupt masking.
+  - The function lives in flash, so fast-RAM callers only gain a call.
+  - Counters never reset; windows store the value at each edge and take differences, which wrap correctly.
+  - IRQ-off timing state is written only from thread mode; handler-mode calls are counted, not timed.
+- **Test requirements:** Host T10: 4 threads × 250 000 increments = exactly 1 000 000.
+- **Measured results:** Host test passes.
+- **Review status:** Fixed – awaiting review
+
+### TWP-024 Overflow bin reported as a precise percentile (IR-007)
+- **Source:** `Profiler::audioPercentileTenths` at `f9e6611`
+- **Evidence:** Review 01.
+- **Severity:** Low
+- **Correction (`74098ae`):**
+  - A percentile that falls in the ≥200 % bin is printed as `>200.0 (overflow bin)`.
+  - `blocks_over_200_pct` gives the count.
+  - The maximum is still reported exactly, from cycles.
+  - The histogram is static storage, so there is no allocation failure case. Calibration buffers are allocated, and a failure there is reported as "not calibrated".
+- **Test requirements:** Host T12.
+- **Measured results:** Host tests pass.
+- **Review status:** Fixed – awaiting review
+
+### TWP-025 No per-engine CPU figures (additional requirement 5)
+- **Source:** `core/libs/Audio/synth_PolySynth.cpp` (`PolySynth::update`)
+- **Evidence:** Review 01 asks for CRAFTY, REESE, SUB and every other registered engine in the profiling suite.
+- **Severity:** Medium (needed to target optimisation)
+- **Correction (`74098ae`, profiling builds only):** Each synth part's render is timed and stored in the active window under its engine type. That covers all 14 `InstrumentTypeId` slots, including REESE, CRAFTY, SUB, JUNO and DX7. The report lists renders, mean µs, max µs and mean share of the period for each engine.
+- **Cost:** ITC +376 B in the profiling build only, because `PolySynth::update` lives in ITC. Release builds are unchanged.
+- **Test requirements:** Host T11 (engine figures stay in their window). On hardware: the engine suite E01–E13 (BENCHMARK_SPECIFICATION.md §5).
 - **Measured results:** None yet.
 - **Review status:** Instrumented

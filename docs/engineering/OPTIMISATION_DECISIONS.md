@@ -26,14 +26,22 @@ Decision:          proposed / accepted / rejected, by whom, date
   - Release builds also keep the failure counters: one increment on failure paths only.
   - The histogram, IRQ-off timing, main-loop timing, heap and stack watch and the SD report are built only with `TWISTED_PERF`.
 - **Reason:** The failure counters are free on the normal path, and they give field reports value. The heavier parts change timing and memory, so they stay out of releases.
-- **Memory cost (release, measured in CI, Tracker+):**
-  - ITC +24 B
-  - DTC +32 B
-  - flash +1 104 B
-  - The Profiler object on the heap grows by about 80 B.
-  - Source: MEMORY_BUDGET.md, `23f2099` against `27e1349`.
-- **Memory cost (`TWISTED_PERF`):** DTC +40 B and flash +6 488 B against the baseline. On the heap: a 1 604 B histogram, a 3 072 B report buffer while a report waits, and about 250 B of main-loop stats inside the Profiler object.
+- **Memory cost (release, measured in CI, Tracker+, `74098ae`):**
+  - ITC +32 B
+  - **DTC 0 B**
+  - SRAM_OC +32 B
+  - flash +1 328 B
+  - The Profiler object on the heap grows (it is created once at start-up).
+  - Source: MEMORY_BUDGET.md §1a.
+- **Memory cost (`TWISTED_PERF`, `74098ae`):** ITC +408 B, DTC +8 B and external RAM +10 080 B (two windows and two report slots, static). During calibration only, about 3.9 KB of heap is used and then freed.
 - **Status:** Proposed – awaiting review
+
+## Parallel read-only investigation (review 01, additional requirement 10)
+
+The following are kept as notes only. None will be integrated before baseline evidence exists.
+- The per-engine render times in profiling builds (TWP-025) are the main tool for choosing between C1 and C3. B05, B06 and E01–E13 will show which engine dominates.
+- `PolySynth::update` copies the 128-sample render buffers for each active part (`synth_PolySynth.cpp`, post-fader copy). It is small (about 0.5 KB per part per block). Listed only so it is not re-discovered later.
+- `assignPatch` / `setVoiceCount` with the audio interrupt held off (TWP-010): IRQ-off timing now gives the duration and the caller address, which can be decoded with `Twisted_Symbols.zip`.
 
 ## Candidate list (not started; ordered by expected value once measured)
 

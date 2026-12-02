@@ -7,7 +7,7 @@
 | Working branch | `perf/phase0-1` (nothing merged to `main`) |
 | Baseline tooling branch | `perf/baseline-1dff845` (baseline + reports only, no firmware code change) |
 | Roles | ChatGPT: engineering authority and independent reviewer. Claude: primary developer. Product owner (Jamie): final approval |
-| Status | Phase 0 and Phase 1 delivered for review. **No performance improvement is claimed.** |
+| Status | Review 01: G0 conditional pass; G1 corrections required. Corrections IR-001 to IR-008 delivered for review 02 (`74098ae` and the documentation commit). **No performance improvement is claimed. No production merge.** |
 
 ## 1. Objectives
 
@@ -42,7 +42,7 @@ How Phase 0/1 complies with them:
 | Phase | Content | State |
 |---|---|---|
 | 0 – Baseline | Freeze the baseline, keep a recovery image, add CI reports (map, sections, symbols, stack, hashes), toolchain record | Delivered (`34308b9`) |
-| 1 – Instrumentation | Profiler fixes and extensions, failure counters, developer profiling build, benchmark definitions | Delivered (`e7d97f5`), awaiting review and hardware runs |
+| 1 – Instrumentation | Profiler fixes and extensions, failure counters, developer profiling build, benchmark definitions | Delivered (`e7d97f5`). Review 01 corrections delivered (`74098ae`), awaiting review 02 and hardware runs |
 | 2 – Measurement | Run B01–B16 on hardware with the profiling build, at the baseline and at each candidate | Not started (needs a hardware operator) |
 | 3 – Candidate optimisations | One change per branch, each with an issue, a hypothesis, DSP validation and before/after numbers | Not started |
 | 4 – Independent review | ChatGPT review of each candidate against this plan | Not started |
@@ -54,8 +54,8 @@ The instruction names gates G0 to G6. The text of each gate was not in the mater
 
 | Gate | Working meaning | State |
 |---|---|---|
-| G0 | Baseline frozen, recovery image identified | Ready for review |
-| G1 | Instrumentation reviewed and accepted | Submitted |
+| G0 | Baseline frozen, recovery image identified | Conditional pass (review 01). Open condition: recovery tag (owner action) |
+| G1 | Instrumentation reviewed and accepted | Corrections required (review 01). Resubmitted as review 02 |
 | G2 | Baseline measurements complete on hardware | Open |
 | G3 | Candidate change reviewed (design and DSP equivalence) | Open |
 | G4 | Candidate measured against baseline, no regressions | Open |
@@ -70,10 +70,12 @@ The instruction names gates G0 to G6. The text of each gate was not in the mater
 
 ## 6. Missing inputs (requested from the product owner)
 
-1. The independent issue register PT-001 to PT-034. This package records its own findings as TWP-xxx. When the register arrives they will be cross-referenced to it.
+1. The independent issue register PT-001 to PT-034. It is still not received, although review 01 asks for it to be consolidated. ISSUE_REGISTER.md already maps TWP to IR and has an empty PT column ready.
 2. The Twisted Genetics Music Production Protection requirements.
 3. The instruction's own definitions of B01–B16 and G0–G6, if they differ from the working versions here.
 4. Hardware revision identifiers for the test unit(s).
+5. A protected `recovery/v1.20.1` tag, created by the owner (the development environment cannot push tags).
+6. The hardware session in HARDWARE_TEST_PLAN.md, and the benchmark projects built from BENCHMARK_PROJECTS.md.
 
 ## 7. Process notes
 

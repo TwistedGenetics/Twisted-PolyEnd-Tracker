@@ -12,8 +12,19 @@ Any change that touches audio code must show that the sound is unchanged, or tha
 | Failure counters (`AudioStream::allocate`, `getSample` miss, sync fill/fallback) | Only on failure branches: one counter increment, values returned unchanged | Diff of `e7d97f5` |
 | Audio IRQ-off timing (profiling builds) | No. It reads the cycle counter around the existing NVIC calls | Diff |
 | Main-loop timing (profiling builds) | No | Diff |
+| Review 01 corrections (`74098ae`): windows, atomic counters, per-engine timing | No sample values touched. Timing code runs around `renderAudioBuffer` (profiling builds only) | Diff |
 
-Phase 1 therefore needs no audio equivalence test. Phase 3 candidates do.
+The code does not touch the audio data. Review 01 (additional requirement 8) still requires a **targeted audio smoke test** for instrumentation changes, because extra cycles in the audio interrupt can change behaviour on the hardware. This is HARDWARE_TEST_PLAN.md step 2:
+- a listening check of PB03, PB05 and PB07 on the baseline, the release instrumentation and the profiling build
+- export comparison: bit-identical if the baseline's own exports repeat exactly
+
+| Build | Smoke test | Export PB03 | Export PB05 | By | Date |
+|---|---|---|---|---|---|
+| A `1dff845` (v1.20.1) | — | — | — | owner | — |
+| B `74098ae` release | — | — | — | owner | — |
+| C `74098ae` profiling | — | — | — | owner | — |
+
+Phase 3 candidates also need the full method below.
 
 ## 3. Method for Phase 3 candidates
 
@@ -27,7 +38,7 @@ Phase 1 therefore needs no audio equivalence test. Phase 3 candidates do.
    - A per-file or per-function flag needs a stated reason and the render comparison above.
    - Denormal handling changes need a silence-tail test (a 30 s fade to silence must show no CPU spike and no change in output).
 3. **Engine-specific checks.**
-   - Synth engines (SUB, JUNO, DX7, CRAFTY): a note at C1, C4 and C7, velocity 1, 64 and 127, at each engine's preset 1, compared as in step 1.
+   - Synth engines: every engine in the engine suite (BENCHMARK_SPECIFICATION §5, E01–E13). That includes the stock engines and REESE, CRAFTY, SUB, JUNO and DX7. Each is checked with a note at C1, C4 and C7, at velocity 1, 64 and 127, using its preset 1 and the PE project, and compared as in step 1.
    - Sample engine: one-shot, loop, ping-pong, slice and wavetable modes, at pitch −24, 0 and +24.
 4. **Listening check.** The owner listens to B03, B05 and B06 on the candidate. The owner gets the final say.
 
