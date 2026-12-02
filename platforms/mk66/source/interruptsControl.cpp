@@ -8,7 +8,10 @@ void enableAudioInterrupt()
 
 bool isAudioInterruptEnabled()
 {
-    return NVIC_GetEnableIRQ(IRQn_Type::DMA1_DMA17_IRQn) != 0u;
+    // NVIC Interrupt Set-Enable registers (this CMSIS has no NVIC_GetEnableIRQ)
+    const uint32_t irq = (uint32_t)IRQn_Type::DMA1_DMA17_IRQn;
+    const volatile uint32_t* iser = (const volatile uint32_t*)0xE000E100u;
+    return (iser[irq >> 5] & (1u << (irq & 31u))) != 0u;
 }
 
 void disableAudioInterrupt()
