@@ -108,7 +108,7 @@ class Profiler
     static constexpr uint32_t kHistOverflow = kHistBins - 1; // 200 % and above
     static constexpr int kEngineSlots = 14; // polysynth::InstrumentTypeId 0..kLastSynth
     static constexpr int kReportSlots = 2;
-    static constexpr int kReportCap = 3072;
+    static constexpr int kReportCap = 4096;
     static constexpr uint8_t kMaxWriteAttempts = 3;
     static constexpr uint32_t kPercentileOverflow = UINT32_MAX;
 

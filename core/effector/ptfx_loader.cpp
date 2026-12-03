@@ -10,6 +10,7 @@
 #include <cstdlib>
 
 extern uint8_t externalRamScratchBuff[];
+#include "TwistedPerf.h"
 
 static void hostSetExtraSamples(uint32_t prependSamples, uint32_t appendSamples)
 {
@@ -224,6 +225,7 @@ bool PtfxLoader::loadPlugin(const char* filepath,
 
     uint8_t* codeBuf = getCodeBuffer();
     engine.getSdPlayer()->stop();
+    twScratchUse(TW_SCRATCH_PTFX_CODE); // Twisted (perf P2): scratch buffer watch
 
 #ifdef PLATFORM_IMX
     // Clean and invalidate D-Cache across the executable buffer before loading

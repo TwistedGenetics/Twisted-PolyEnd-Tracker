@@ -42,6 +42,10 @@ void disableAudioInterrupt()
     fakeAudioIrqEnabled = false;
 }
 bool isAudioInterruptEnabled() { return fakeAudioIrqEnabled; }
+#ifdef TWISTED_PERF
+static int fakeStreamActive = 0;
+extern "C" int twSdStreamActive(void) { return fakeStreamActive; }
+#endif
 
 static FakeTimer ft;
 static int fails = 0;
@@ -502,6 +506,31 @@ int main()
         w->update(false);
         CHECK(w->telemetry().forcedHandoffs == forcedBefore + 2);
         CHECK(fakeDisableCalls == 1 && fakeEnableCalls == 1 && fakeAudioIrqEnabled);
+    }
+
+    // T21 (perf P2, TWP-042): the scratch buffer watch
+    {
+        twScratchUse(TW_SCRATCH_PTFX_CODE);        // a plug-in is loaded
+        twScratchUse(TW_SCRATCH_PTFX_WORK);        // and run: fine
+        twScratchUse(TW_SCRATCH_PROJECT_BROWSER);  // the browser writes over the code area
+        twScratchUse(TW_SCRATCH_PTFX_WORK);        // run again with no reload: flagged
+        twScratchUse(TW_SCRATCH_PTFX_CODE);        // reloaded
+        twScratchUse(TW_SCRATCH_PTFX_WORK);        // fine again
+        fakeStreamActive = 1;
+        twScratchUse(TW_SCRATCH_PATCH_LIST);       // taken while a preview stream is running: flagged
+        twScratchUse(TW_SCRATCH_SD_STREAM);
+        fakeStreamActive = 0;
+        Profiler* sc = make();
+        twProfilerHostSetup(sc, &ft);
+        sc->attachStorage(winStore, slotStore);
+        sc->requestClose("scratch");
+        runBlock(sc, 1000, 0);
+        sc->update(false);
+        const std::string rs(sc->reportSlot(0)->text, sc->reportSlot(0)->used ? sc->reportSlot(0)->length : 0);
+        CHECK(rs.find("scratch_buffer_since_boot: stream 1, project_browser 1, patch_list 1, ptfx_scan 0, "
+                      "ptfx_code 2, ptfx_work 3, export 0; used_while_stream_active 1; "
+                      "ptfx_code_area_reused 2; ptfx_run_after_reuse 1") != std::string::npos);
+        CHECK(rs.find("=== end ") != std::string::npos); // still fits its slot
     }
 
     // T16 (IR-005): calibration runs the real start / stop code (counting timer reads)
