@@ -77,6 +77,16 @@ if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]] && command -v python3 >/dev
   python3 tools/perf/memory_hotspot_scan.py /tmp/tw_nm.txt /tmp/tw_dis.txt "$OUT/TrackerPlus_memory_hotspots.txt"
 fi
 
+# Sizes of the Twisted synth engines' functions (perf P4: what a compiler option costs)
+if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]]; then
+  {
+    echo "== Twisted engine functions in the Tracker+ image: size (bytes), address, name"
+    "${TOOLCHAIN}nm" -S -C --size-sort -r platforms/imx/build-PLUS/TrackerPlus.axf \
+      | grep -E "(Juno|Reese|Sub|Chiptune|Dx7|FmSynth|Crafty)[A-Za-z]*SynthVoice|cr_synth_render|cr_filt_run|cr_fx_|cr_inst_render" \
+      | awk '{sz=strtonum("0x"$2); a=$1; $1=$2=$3=""; printf "%7d  %s %s\n", sz, a, $0; total+=sz} END {printf "%7d  total\n", total}' | cut -c1-170
+  } > "$OUT/engine_function_sizes.txt"
+fi
+
 # Linker region usage lines from the build log, when there is one
 [[ -f build_output.log ]] && grep -E "Building|Memory region|FLASH:|RAM:|EXTERNAL_RAM:|QSPI_FLASH:|SRAM_DTC:|SRAM_ITC:|SRAM_OC:" build_output.log > "$OUT/linker_regions.txt"
 
@@ -108,6 +118,7 @@ for f in toolchain_and_flags.txt hashes.txt linker_regions.txt profiler_host_tes
   [[ -f "$OUT/$f" ]] && { echo "===== $f"; cat "$OUT/$f"; }
 done
 [[ -f "$OUT/TrackerPlus_memory_hotspots.txt" ]] && { echo "===== TrackerPlus_memory_hotspots.txt"; cat "$OUT/TrackerPlus_memory_hotspots.txt"; }
+[[ -f "$OUT/engine_function_sizes.txt" ]] && { echo "===== engine_function_sizes.txt"; head -45 "$OUT/engine_function_sizes.txt"; tail -1 "$OUT/engine_function_sizes.txt"; }
 for f in TrackerPlus_stack_usage.txt TrackerPlus_top_symbols.txt; do
   [[ -f "$OUT/$f" ]] && { echo "===== $f (first 40)"; head -40 "$OUT/$f"; }
 done

@@ -72,8 +72,15 @@ endif
 
 # Build rules
 
+# Twisted (perf P4): extra compiler options for named files only. Empty by default, so
+# every file builds exactly as before. An experiment sets them on the make command line,
+# e.g. TW_TUNED_FILES="JunoSynthVoice.cpp" TW_TUNED_OPTIONS="-O3". Nothing here may be
+# an unsafe floating-point option.
+TW_TUNED_FILES ?=
+TW_TUNED_OPTIONS ?=
+
 $(OBJ_DIR)/%.o: %.cpp
-	$(TOOLCHAIN)c++ $(DEFINES) $(INCLUDES) $(CPP_OPTIONS) $(COMPILER_OPTIONS) -o "$@" "$<"
+	$(TOOLCHAIN)c++ $(DEFINES) $(INCLUDES) $(CPP_OPTIONS) $(COMPILER_OPTIONS) $(if $(filter $(TW_TUNED_FILES),$(notdir $<)),$(TW_TUNED_OPTIONS)) -o "$@" "$<"
 
 $(OBJ_DIR)/%.o: %.c
 	$(TOOLCHAIN)gcc $(DEFINES) $(INCLUDES) $(CC_OPTIONS) $(COMPILER_OPTIONS) -o "$@" "$<"
