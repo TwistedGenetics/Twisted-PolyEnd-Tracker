@@ -67,6 +67,20 @@ Where the costs come from:
 
 The release-flag P6 build matches the instrumentation build in every fast-RAM region, because the runner is compiled only with `TWISTED_PERF`. In the profiling build, the runner's tables and buffers sit in external RAM (TWP-032). Its DTC cost is 56 B of state.
 
+### 1c. Review 04 builds (Tracker+)
+
+| Build | Commit | CI run | ITC | DTC | OC | SDRAM | Flash |
+|---|---|---|---|---|---|---|---|
+| Baseline | `23f2099` | 46883874614 | 127 656 B | 352 572 B | 27 212 B | 67 069 416 B | 2 300 284 B |
+| P6, release flags | `ddd4ba9` | 47011555609 | 127 688 B (+32) | 352 572 B (**+0**) | 27 244 B (+32) | same | 2 301 628 B |
+| P6, profiling (**owner package**) | `a89491c` | 47012657899 | 128 104 B (+448) | 352 636 B (+64) | 27 244 B (+32) | 67 091 144 B (+21 728) | 2 329 628 B |
+| P1 candidates, release flags | `bcc4c28` | 47012598574 | 127 688 B (+32) | 352 572 B (**+0**) | 27 244 B (+32) | same | 2 301 876 B |
+
+- Free ITC: 3 408 B at baseline, 3 376 B in release-flag builds, 2 960 B in the profiling build.
+- DTC stack margin: 7 876 B at baseline and in every release-flag build; 7 812 B in the profiling build.
+- The P1 candidates cost +264 B of flash against the instrumentation build and nothing in any fast RAM region. The JUNO and REESE render code is in flash, as before.
+- The profiling build's SDRAM use (windows, report slots, runner tables and buffers) comes from the linker's unused 39 KB. `SAMPLE_MEMORY_SIZE` is unchanged.
+
 ## 2. Tracker Mini (IMX)
 
 | Region | Baseline used | `27e1349` release | `74098ae` release | Δ (`74098ae`) | `74098ae` profiling |

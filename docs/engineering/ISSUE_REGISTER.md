@@ -3,7 +3,8 @@
 This register covers three sources:
 - the developer's own findings, **TWP-xxx** (canonical IDs)
 - the findings of independent review 01, **IR-001 to IR-008**
-- the independent register **PT-001 to PT-034**, which **has still not been received** by the developer. Its column below stays empty until it is. Each PT item will then be mapped to an existing TWP item, or added as a new one, so that nothing is duplicated.
+- the findings and package checks of reviews 02 and 03 (IR-009 to IR-012, and the review 03 hardware-package checks)
+- the independent register **PT-001 to PT-034**, which **has still not been received** by the developer (asked for in reviews 01, 02 and 03). Its column below stays empty until it is. No historical finding has been removed or renumbered. Each PT item will then be mapped to an existing TWP item, or added as a new one, so that nothing is duplicated.
 
 ## Traceability
 
@@ -38,13 +39,20 @@ This register covers three sources:
 | TWP-027 | Audio and main-loop windows end at different moments | IR-010 | ? | Fixed (reported separately, with skew) – awaiting review |
 | TWP-028 | Forced handoff re-enabled the audio interrupt unconditionally | IR-011 | ? | Fixed – awaiting review |
 | TWP-029 | Offline export does not prove real-time integrity | IR-012 | ? | Tools and procedure delivered; hardware pending |
-| TWP-030 | JUNO chorus phase in software double per sample | Review 02 (P1) | ? | Open (candidate H-01) |
+| TWP-030 | JUNO chorus phase in software double per sample | Review 02 (P1), review 03 priority 1 | ? | Candidate on `perf/p1-synth-engines`, bit-exact on host; speed unmeasured |
 | TWP-031 | SDRAM recovery target cannot be met without sample memory | Review 02 (memory) | ? | Owner decision |
 | TWP-032 | Benchmark runner buffers landed in DTC | (found in CI) | ? | Fixed |
 | TWP-033 | Stock engines are a prebuilt proprietary library | Review 02 (P1) | ? | Constraint |
 | TWP-034 | Wavetable engine type not selectable | Review 02 (engine suite) | ? | Recorded; E-suite is E01–E12 |
 | TWP-035 | Benchmark runner not yet run on hardware | Review 02 (P6) | ? | Open risk |
 | TWP-036 | MK66 build break: no `NVIC_GetEnableIRQ` | (found in CI) | ? | Fixed |
+| TWP-037 | Benchmark runner could write into a folder it did not make | Review 03 (package: paths, overwrite) | ? | Fixed – awaiting review |
+| TWP-038 | Recovery firmware not verified before testing | Review 03 (package: integrity, SHA-256) | ? | Fixed – awaiting review |
+| TWP-039 | No short first run, no cancel, no flush or power-down step | Review 03 (package: smoke, cancel, flush, power) | ? | Fixed – awaiting review |
+| TWP-040 | Unexpected restart could loop or lose its evidence | Review 03 (package: crash evidence) | ? | Fixed – awaiting review |
+| TWP-041 | REESE distortion constants recomputed per sample | Review 03 (P1 priority 2) | ? | Candidate, bit-exact on host; speed unmeasured |
+| TWP-042 | Shared scratch buffer has overlapping users | Review 03 (priority 5) | ? | Open (analysis started) |
+| TWP-043 | Runner's later buffers landed in DTC again | (found in CI) | ? | Fixed |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -418,10 +426,18 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Source:** `core/synth/engines/JunoSynthVoice.cpp:358–414`
 - **Evidence:** CI scan: 16 software-double call sites in `JunoSynthVoice::renderVoiceAudio`. The chorus phase `cph` is a `double` advanced and compared every sample (HOTSPOTS H-01).
 - **Severity:** Medium (likely the largest avoidable per-sample cost found so far; unmeasured)
-- **Proposed correction:** P1 candidate. Advance the phase in float and re-synchronise it once per block from the double time. This is not bit-exact, so it needs a DSP_VALIDATION comparison and owner listening.
-- **Test requirements:** E11 (JUNO) before and after; render comparison.
-- **Measured results:** None.
-- **Review status:** Open
+- **Proposed correction (`bcc4c28`, `perf/p1-synth-engines`):**
+  - The phase is kept as a 0.64 fixed-point value. It starts each 32-sample tick from the same double value as before and advances by the same step, with a 64-bit integer add that wraps by itself.
+  - `phaseToFloat()` turns it into the float the old code produced: the top 32 significant bits plus a sticky bit, converted by the FPU, then one exact power-of-two scale. That is the same round-to-nearest-even result as a double-to-float conversion.
+- **DSP comparison (CI run 47012598574, host):**
+  - `phaseToFloat` against an 80-bit reference: 41.3 M values, including ties at every magnitude: 0 mismatches.
+  - JUNO renders, baseline `0129fc1` against candidate: 614 cases (17 presets × chorus off/I/II/I+II × 3 notes × 3 velocities, plus two 30 s renders), 68.0 M samples: **bit-exact**.
+  - Mutation check (local): a `phaseToFloat` that truncates instead of rounding differs in 15.1 M samples, so the comparison does detect a wrong phase.
+- **Static evidence (CI scan):** before, the function's software-double calls included `__aeabi_dcmpge`, `__aeabi_dsub` and one each of add and `d2f` in the sample loop. After, those are gone; what remains is per-tick set-up (`fmod`, multiplies, two `d2ulz`).
+- **Limits:** the host is x86 with strict IEEE float; the ARM build may fuse multiply-adds, in baseline and candidate alike. Speed is not measured.
+- **Test requirements:** E11 (JUNO) before and after on hardware; listening.
+- **Measured results:** equivalence only. **No performance claim.**
+- **Review status:** Candidate – awaiting hardware comparison and review
 
 ### TWP-031 The SDRAM recovery target cannot be met without sample memory
 - **Source:** CI scan `TrackerPlus_memory_hotspots.txt`
@@ -469,4 +485,64 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Evidence:** CI run 46897338682 failed (Original Tracker); the MK66 CMSIS header has no `NVIC_GetEnableIRQ`.
 - **Severity:** Build
 - **Correction (`4e24c62`):** reads the NVIC Interrupt Set-Enable register directly. All three products build in CI.
+- **Review status:** Fixed
+
+### TWP-037 Benchmark runner could write into a folder it did not make (review 03)
+- **Source:** `core/source/TwistedBench.cpp` at `f7ada60`
+- **Evidence:** Review 03 asked for the project paths and overwrite protection to be checked. The runner saved into `Projects/PerfBench` whether or not that folder already existed, and `ProjectSave` removes the destination project folder before writing it.
+- **Severity:** High (owner data), in a developer build only
+- **Correction (`ddd4ba9`):**
+  - The runner writes only to `/PerfBench`, `Projects/PerfBench`, the Workspace (through the firmware's own new/open/import calls) and the report files.
+  - `Projects/PerfBench` must be absent or carry the runner's marker file `TWISTED_BENCH_FOLDER.txt`; otherwise the runner refuses to start and touches nothing.
+  - It never calls a delete function on anything outside those folders, and never saves under any other path.
+  - It refuses to start while the open project has unsaved changes (the same test the Project screen uses), records which project was open, and reopens it at the end.
+- **Known side effect:** the test projects appear in the recent-projects list, because `createNewProjectInWorkspace` adds to it. The instructions say so.
+- **Test requirements:** code review; hardware smoke test (`RunLog.txt`).
+- **Measured results:** builds in CI; not run on hardware.
+- **Review status:** Fixed – awaiting review
+
+### TWP-038 Recovery firmware not verified before testing (review 03)
+- **Evidence:** Review 03: verify recovery firmware integrity; require SHA-256 verification before flashing.
+- **Correction (`ddd4ba9`):**
+  - CI downloads the v1.20.1 recovery file and fails the package if its SHA-256 is not the recorded one. It also fails if the hash compiled into the diagnostic firmware differs.
+  - The package holds both firmware files in the card folder. `verify_package.py --card <path>` checks every file of the package and of the card copy against `MANIFEST.sha256`; the instructions make an "ALL OK - safe to flash" result a required step before flashing.
+  - On the unit, the diagnostic firmware computes the SHA-256 of `/Firmware/TrackerPlus_Twisted_1.20.1.ptf` itself (`TwistedSha256.h`) and runs nothing unless it matches.
+- **Test requirements:** the SHA-256 code against `sha256sum` (three files, in CI); `verify_package.py` on a good and a damaged copy (local) and on the real package (CI).
+- **Measured results:** all pass.
+- **Review status:** Fixed – awaiting review
+
+### TWP-039 No short first run, no cancel, no flush or power-down step (review 03)
+- **Correction (`ddd4ba9`):**
+  - **Smoke test:** `/PerfBench/SMOKE.txt` runs B02, B05 and L01 for 20 s each (about 3 minutes with the builds). The full plan refuses to run until `SMOKE_PASSED.txt` exists. A smoke test passes only if every project built, every run completed, and no report was dropped, lost or left unwritten.
+  - **Cancel:** pressing Play (any transport change the runner did not make) cancels. The runner lets the file operation in progress finish, stops, flushes, reopens the owner's project and renames the trigger file so the test does not restart.
+  - **Flush:** each run's report must be on the card before the next run starts; a run whose report is not written counts as failed. At the end the runner waits until no report is pending, logs the counts and the size of `TwistedPerf.txt`, and only then shows "Saved. Switch OFF, then take card".
+  - **Power:** the instructions tell the owner to switch off before removing the card, at every point where the card comes out.
+- **Limit:** whether the Play key reaches the sequencer while the runner's pop-up is shown has not been tried on hardware. Switching off is the fallback, and the instructions say what that risks (only the test's own files).
+- **Review status:** Fixed – awaiting review; hardware untested
+
+### TWP-040 An unexpected restart could loop or lose its evidence (review 03)
+- **Correction (`ddd4ba9`):**
+  - Before each run the runner writes `/PerfBench/STATE.txt`. After an unexpected restart it logs which run was in progress and the size of `/TwistedCrash.txt`, does not repeat that run, and carries on. The restart count is saved at once; after 3 restarts it stops and says so.
+  - `/TwistedCrash.txt` is written by the existing crash recorder (appended, never overwritten). The runner never deletes it or `TwistedPerf.txt`.
+- **Review status:** Fixed – awaiting review; hardware untested
+
+### TWP-041 REESE distortion constants recomputed for every sample
+- **Source:** `core/synth/engines/ReeseSynthVoice.cpp` `distort()` (baseline lines 552–574)
+- **Evidence:** In crush mode a `std::pow` per sample; in every mode a division per sample for the level compensation. The values depend only on two settings.
+- **Proposed correction (`bcc4c28`, `perf/p1-synth-engines`):** the same expressions are evaluated once per block and passed to the per-sample code.
+- **DSP comparison:** 1 170 cases (10 presets × 4 distortion types × 3 amounts, plus off; 3 notes × 3 velocities), 119.8 M samples, **bit-exact** on the host (CI run 47012598574).
+- **Limit:** a setting changed in the middle of a block now takes effect at the next block (2.9 ms later at most).
+- **Measured results:** speed not measured. No claim.
+- **Review status:** Candidate – awaiting hardware comparison and review
+
+### TWP-042 The shared scratch buffer has users whose ranges overlap
+- **Source:** `externalRamScratchBuff` (768 KB, `core/source/Tracker.cpp:26`)
+- **Evidence (code reading, MEMORY_RECOVERY.md §6):** the SD stream buffer, the project file browser's name list, the synth editor's patch-file list, the `.ptfx` scan list and the `.ptfx` code buffer all start at offset 0; the exporter and the `.ptfx` work area use it too. Whether any two can be live at the same moment has not been established.
+- **Severity:** Unknown (possible corruption if two overlap in time; possible contributor to TWP-013; unproven)
+- **Proposed correction:** finish the lifetime table (who writes, when, released when) before any buffer reuse is proposed. Read-only.
+- **Review status:** Open
+
+### TWP-043 The runner's later buffers landed in DTC again
+- **Evidence:** CI, `ddd4ba9` profiling build: DTC +352 B over baseline.
+- **Correction (`a89491c`):** the remaining buffers moved to external RAM. Profiling build DTC is +64 B over baseline (state variables); release builds are unchanged at +0 B.
 - **Review status:** Fixed

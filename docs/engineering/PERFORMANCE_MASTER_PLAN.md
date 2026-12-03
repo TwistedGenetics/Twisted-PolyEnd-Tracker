@@ -7,7 +7,7 @@
 | Working branch | `perf/phase0-1` (nothing merged to `main`) |
 | Baseline tooling branch | `perf/baseline-1dff845` (baseline + reports only, no firmware code change) |
 | Roles | ChatGPT: engineering authority and independent reviewer. Claude: primary developer. Product owner (Jamie): final approval |
-| Status | Review 02: Phase 1 conditionally accepted; G0 and G1 conditional. Parallel workstreams P1–P6 authorised (WORKSTREAMS.md). IR-009 to IR-012 answered, and the hardware test package delivered, for review 03. **No performance improvement is claimed. No production merge.** |
+| Status | Review 03: continue parallel development; prepare the hardware package for controlled owner testing. Package safety checks and smoke test delivered; first two optimisation candidates (JUNO, REESE) with bit-exact DSP comparisons, for review 04. **No performance improvement is claimed. No production merge. No overclocking, bootloader or memory-map change.** |
 
 ## 1. Objectives
 

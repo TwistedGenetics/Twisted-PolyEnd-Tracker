@@ -79,7 +79,45 @@ A realistic exploratory figure is **0.5–1.5 MiB**. It would come from overlayi
 
 Any larger figure needs an owner decision on sample memory, which the restrictions forbid without workload testing and approval.
 
-## 5. Proposed order
+## 5. Protection (review 03)
+
+**No change is made to the FlexRAM allocation, the heap size, the stack size or resident sample capacity without independent review and owner approval.** Everything in sections 2 to 4 is a proposal. None of the workstream branches touches `IOMUXC_GPR_GPR17`, `_HeapSize`, `_StackSize`, `memory.ld` or `SAMPLE_MEMORY_SIZE`.
+
+## 6. Shared scratch buffer: lifetime analysis (started, read-only)
+
+`externalRamScratchBuff` is 768 KB of SDRAM (`core/source/Tracker.cpp:26`). Its users, by code reading:
+
+| User | Range | Taken when | Released when |
+|---|---|---|---|
+| SD stream buffer (`mtAudioEngine.cpp:268`, `sdStream.init`) | 0 – 320 KB | set up once at start-up; when `sdStream` actually uses it has not been traced yet | not established |
+| Project file browser name list (`fProjEdit.cpp:643`) | from 0 | Project → Open / Save As browser | when the browser closes |
+| Synth editor patch-file list (`SynthEditor.cpp:675`) | from 0 (256 names × 81 B, then pointers) | patch file list open | when the list closes |
+| `.ptfx` scan list (`ptfx_manager.cpp:65`) | from 0 | plug-in scan | end of scan |
+| `.ptfx` code buffer (`ptfx_loader.cpp:54`) | 0 – 128 KB | a sample-editor effect is loaded | not established |
+| `.ptfx` work area (`ptfx_loader.cpp:69`) | 128 – 768 KB | while the effect runs | end of processing |
+| Exporter (`mtAudioExport.cpp:35`) | from 0 | during export | end of export |
+
+Five users start at offset 0. They are safe only if no two are live at the same time. That has not been proven for:
+- the SD stream buffer (set up once, at start-up) against any of the others
+- the `.ptfx` code buffer against a browser opened while an effect is still loaded
+
+This is recorded as TWP-042. Next step: for each user, find every entry and exit path, and write down which screens and operations can be open together. Only pairs proven disjoint can be considered for reuse, and only pairs proven overlapping are bugs.
+
+## 7. Dynamic SDRAM allocation (investigation)
+
+Question from review 03: could SDRAM be handed out on demand, so that features that are not in use do not hold memory?
+
+| Buffer | Size | Used only when | Could it be allocated on demand? |
+|---|---|---|---|
+| `craftyPool` + `craftyUser` | 888 KiB | a CRAFTY part exists | Possibly. Sample memory would have to give the space back when a CRAFTY part is created, which is a sample-capacity change at run time: needs owner approval. |
+| `externalRamDelayBuff` | 1.5 MiB | delay send above zero | No: switching it on during playback must not allocate. |
+| `undoPatternBuffer`, `undoSongBuffer` | 481 KiB | editing | No obvious trigger to release. |
+| `s_voiceRingBuffers` | 512 KiB | streaming instruments exist | Possibly, per project load. |
+| `s_instrumentWaveformPeaks`, `namePool` | 425 KiB | always | No. |
+
+A dynamic scheme helps only if resident sample memory may grow and shrink with what a project uses. Sample memory is one fixed block today, so this is a design change to sample capacity and stays a proposal. The realistic first step remains proven non-overlapping reuse (§6), expected at 0.5–1.5 MiB.
+
+## 8. Proposed order
 
 1. Hardware session 1: heap minimum and stack high-water over B15 and B16 (and the whole package run).
 2. With those figures, a concrete bank and heap proposal (A + D) for owner approval, each step measured with the B-suite.

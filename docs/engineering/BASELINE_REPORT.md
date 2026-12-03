@@ -99,6 +99,16 @@ In all three runs, all three products built and linked. Host tests passed in bot
 
 Run 46897338682, the first `5ebb1eb` build, failed on the Original Tracker (MK66): `NVIC_GetEnableIRQ` is missing (TWP-036). It was fixed in `4e24c62`.
 
+### 4c. Review 04 builds
+
+| Branch | Build | Commit | CI run | Tracker+ `.ptf` SHA-256 |
+|---|---|---|---|---|
+| `perf/p6-bench-automation` | release flags | `ddd4ba9` | 47011555609 | `2f42fc0df3100959e4bb0c1f4139f716399e373ed742c0682376bc5456be6305` |
+| `perf/p6-bench-automation` | **profiling, owner package** | `a89491c` | **47012657899** | **`0bafc2d11fc6e48f62460768583bdc7ea6288b57211565b3bcfd1e91bac95e92`** |
+| `perf/p1-synth-engines` | release flags | `bcc4c28` | 47012598574 | `926fdf7c2342f211764334aa2d7aaab64d629392a708a305398efbc632a3d877` |
+
+All three products built and linked in all three runs. Host tests, tool self-tests, the SHA-256 check and (on P1) the DSP comparisons passed in CI.
+
 ## 5. Runtime baseline
 
 **Not measured yet.** No hardware run has been made. Phase 2 needs the owner's Tracker+ to run B01–B16 with the profiling build `TrackerPlus_PERF_27e1349.ptf`. The audio path at `27e1349` is the same as at `1dff845`: only counters on failure branches were added (DSP_VALIDATION.md §2). Its figures are therefore the baseline figures, plus the profiler's stated own cost.

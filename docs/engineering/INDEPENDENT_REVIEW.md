@@ -165,3 +165,58 @@
 | # | Finding | Severity | Developer response | Status |
 |---|---|---|---|---|
 | — | — | — | — | — |
+
+
+---
+
+## Outcome (review 03, `f7ada60` / `0129fc1`, CI 46899419834)
+
+- Continue accelerated parallel development; the automated hardware package is to be prepared for controlled owner testing, subject to nine checks.
+- Priorities: JUNO double precision; CRAFTY, REESE and SUB; granular envelope and pitch; wavetable interpolation; scratch-buffer lifetimes; selective compiler optimisation; GUI and storage scheduling.
+- No FlexRAM, heap, stack or sample-capacity change without review and owner approval.
+- Consolidate PT, TWP and IR; keep history.
+
+## Review request 4
+
+| Item | Value |
+|---|---|
+| Date submitted | 2026-12-03 |
+| Branches and heads | `perf/p6-bench-automation` `a89491c`; `perf/p1-synth-engines` `bcc4c28`; `perf/phase0-1` (this documentation; see `git log`); `perf/p2`–`p5` unchanged at `0129fc1` |
+| CI | 47012657899 (P6 profiling, **owner package**), 47011555609 (P6 release flags), 47012598574 (P1 release flags): all three products built and linked in each; all host, tool and DSP checks passed |
+| Owner package | `hardware-test-package` of run 47012657899. Diagnostic `TrackerPlus_PERF_a89491c.ptf`, SHA-256 `0bafc2d11fc6e48f62460768583bdc7ea6288b57211565b3bcfd1e91bac95e92`. Recovery `TrackerPlus_Twisted_1.20.1.ptf`, SHA-256 `3c44815daa728c4860e6f97b987ee064950a93cd102d4b7f89a4e46955dc32da`. |
+| Claims | No CPU recovery. No hardware measurement. The candidates are shown equal in output, not faster. |
+
+### Requested items
+
+| Review 03 asked for | Where |
+|---|---|
+| Hardware test readiness | HARDWARE_TEST_PLAN.md (nine checks, each with its response and evidence; what is still unproven) |
+| Short smoke-test package | Same package: `SMOKE.txt` runs first (about 3 minutes); the full plan needs `SMOKE_PASSED.txt` |
+| Parallel optimisation branch progress | WORKSTREAMS.md "Status at review 04" |
+| Initial DSP equivalence tests | DSP_VALIDATION.md §2b; `tools/perf/dsp/` on `perf/p1-synth-engines` |
+| Updated memory budgets | MEMORY_BUDGET.md §1c; MEMORY_RECOVERY.md §5–7 |
+| Exact commit hashes and CI evidence | This table; BASELINE_REPORT.md §4c |
+| Consolidated register | ISSUE_REGISTER.md: TWP-001–043, IR-001–012 and the review 03 package checks. **PT-001–034 has still not been supplied to the developer.** |
+
+### Developer self-check
+
+| Check | Result |
+|---|---|
+| Firmware builds, 3 products | Success in all three CI runs |
+| Profiler host tests, analysis-tool tests, loopback self-test | Pass (CI) |
+| On-unit SHA-256 code against `sha256sum` | 3 of 3 match (CI) |
+| `verify_package.py` on the real package | 36 + 30 files, 0 problems (CI); a damaged copy is reported (local) |
+| DSP comparisons | JUNO and REESE bit-exact; mutation check detects a wrong phase |
+| Benchmark runner on hardware | **Not done** (TWP-035). The runner's new logic (marker, smoke gate, cancel, state file, restore) has no host test: it was checked by compiling and code reading only. |
+
+### Points for the reviewer
+
+1. `TwistedBench.cpp` is the riskiest file in this submission, because it drives file operations and has only been compiled. Please read its start checks (`kWaitBoot`), the cancel rule and the ending path (`kFlush` → `kRestoreWait` → `kFinal`).
+2. Cancel relies on the Play key changing the sequencer state while a message is on screen. If that does not work on the unit, switching off is the fallback.
+3. The REESE candidate delays a mid-block change of the distortion settings to the next block.
+
+### Reviewer findings (review 04)
+
+| # | Finding | Severity | Developer response | Status |
+|---|---|---|---|---|
+| — | — | — | — | — |

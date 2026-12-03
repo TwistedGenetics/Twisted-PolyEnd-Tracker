@@ -27,6 +27,15 @@
 | H-09 | ITC contents (scan §4) | ITC holds the audio-interrupt path: sequencer micro-step (`Sequencer::play_microStep` 5 988 B), `playerEngine`, sample playback loops, CRAFTY render/filter/reverb, stock-engine kernels. Almost nothing cold was found by name. | n/a | Cold-code relocation gives little. ITC room has to come from the FlexRAM bank split (MEMORY_RECOVERY.md). | P2 |
 | H-10 | `TrackerImpl::update` | `engine.updateSdStream()` called 3 times per loop between display, UI and file work | Per main loop | Unknown until the main-loop figures exist | P5 |
 
+## Progress at review 04
+
+| ID | State |
+|---|---|
+| H-01 JUNO chorus phase | Candidate on `perf/p1-synth-engines`; bit-exact on host (DSP_VALIDATION §2b); speed unmeasured |
+| H-04 REESE (crush `pow`, level division per sample) | Candidate on the same branch; bit-exact on host; speed unmeasured. The other libm calls in REESE, SUB and JUNO still need sorting into per-block and per-sample. |
+| H-03 / H-05 sample-playback envelope and glide conversions | Located (`play_memory.cpp:570, 1271, 1291`); per note, not per sample. No candidate yet. |
+| H-09 scratch buffer | Lifetime analysis started (MEMORY_RECOVERY §6, TWP-042) |
+
 ## Next steps
 
 1. Hardware session 1 (HARDWARE_TEST_PLAN.md): per-engine µs and % of period for E01–E12, and B02–B08 for sample playback.

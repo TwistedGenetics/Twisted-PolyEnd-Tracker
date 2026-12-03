@@ -44,6 +44,28 @@ Analyser self-test (run in CI):
 
 On the real `S_SINE_1K.wav` it passes. With one 128-frame block zeroed at 10 s, it reports one event at 10.000 s.
 
+## 2b. Deterministic DSP comparisons (review 03)
+
+Tooling, on `perf/p1-synth-engines` (`tools/perf/dsp/`):
+- `render_engine.cpp` builds one voice from the firmware's own engine source on the build machine and renders it to a raw file. So far it is built for JUNO and REESE. The other Twisted engines (SUB, Chiptune, DX7, CRAFTY) use the same voice interface but have not been built with it yet. The stock engines are prebuilt ARM libraries and cannot be rendered this way.
+- `compare_engine.py` renders a matrix of presets, settings, notes (C1, C4, C7) and velocities (1, 64, 127) with the baseline and the candidate build, and compares every sample.
+- `run_dsp_checks.sh` takes the baseline sources from commit `0129fc1`, builds both, and runs the comparison. CI runs it with the build reports (`dsp_equivalence.txt`).
+
+Results (CI run 47012598574, candidate `bcc4c28`, baseline `0129fc1`):
+
+| Candidate | Cases | Samples compared | Samples that differ | Verdict |
+|---|---|---|---|---|
+| JUNO chorus phase (TWP-030) | 614 | 68 011 520 | 0 | Bit-exact |
+| REESE distortion constants (TWP-041) | 1 170 | 119 808 000 | 0 | Bit-exact |
+| `phaseToFloat` against an 80-bit reference | 41 310 723 values | — | 0 | Exact rounding |
+
+Limits:
+- The comparison runs on x86 with strict IEEE arithmetic and no fused multiply-add. It shows the two versions compute the same values; the ARM compiler may contract multiply-adds in both.
+- It says nothing about speed.
+- The comparison was checked for sensitivity: a deliberately wrong `phaseToFloat` (truncating) differs in 15.1 M samples.
+
+Before a candidate is accepted it also needs the real-time checks of §2a on hardware and owner listening.
+
 ## 3. Method for Phase 3 candidates
 
 1. **Offline render comparison.**
