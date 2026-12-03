@@ -531,6 +531,8 @@ int main()
                       "ptfx_code 2, ptfx_work 3, export 0; used_while_stream_active 1; "
                       "ptfx_code_area_reused 2; ptfx_run_after_reuse 1") != std::string::npos);
         CHECK(rs.find("=== end ") != std::string::npos); // still fits its slot
+    }
+
     // T20 (perf P5): SD stream service time and the gap between services
     {
         Profiler* sd = make();
