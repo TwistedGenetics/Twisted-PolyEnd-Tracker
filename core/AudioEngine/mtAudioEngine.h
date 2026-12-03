@@ -37,6 +37,7 @@ class Timer;
 class audioEngine
 {
   public:
+    bool isSdStreamActive() { return sdStream.isStreamActive(); } // Twisted (perf P2)
     static constexpr int kVoices = 8;
 
     audioEngine();

@@ -30,6 +30,7 @@ static constexpr uint16_t numOfBlocksInMultiblock =
   numOfAudioBlocksInPacket * mtAudioExport::stem_totalCount;
 
 extern uint8_t externalRamScratchBuff[];
+#include "TwistedPerf.h"
 static auto& renderBuffer = *reinterpret_cast<
   int16_t(*)[mtAudioExport::stem_totalCount][numOfAudioBlocksInPacket][2 * AUDIO_BLOCK_SAMPLES]>(
   externalRamScratchBuff);
@@ -80,6 +81,7 @@ void mtAudioExport::setExternalSettings()
     elapsedMicrosAudio::enterVirtualTimeMode();
 
     engine.getSdPlayer()->stop();
+    twScratchUse(TW_SCRATCH_EXPORT); // Twisted (perf P2): scratch buffer watch
     engine.muteHeadphones();
     muteAudioOutByKey();
 

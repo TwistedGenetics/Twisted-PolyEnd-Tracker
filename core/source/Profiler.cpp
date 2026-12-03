@@ -52,6 +52,51 @@ extern "C" __attribute__((noinline)) void twPerfCount(volatile uint32_t* counter
     __atomic_fetch_add(counter, 1u, __ATOMIC_RELAXED);
 }
 
+#ifdef TWISTED_PERF
+// Shared scratch buffer watch (TWP-042); see TwistedPerf.h. Since boot.
+namespace
+{
+struct ScratchWatch
+{
+    uint32_t uses[TW_SCRATCH_OWNERS];
+    uint32_t usedWhileStreamActive[TW_SCRATCH_OWNERS];
+    uint32_t pluginCodeAreaReused;   // another user wrote from offset 0 while plug-in code was loaded
+    uint32_t pluginRunAfterReuse;    // the plug-in work area was handed out after that, with no reload
+    bool pluginCodeLoaded;
+    bool pluginCodeStale;
+};
+TW_PERF_EXT_BSS ScratchWatch scratchWatch;
+} // namespace
+
+extern "C" void twScratchUse(int owner)
+{
+    if (owner < 0 || owner >= TW_SCRATCH_OWNERS)
+        return;
+    ScratchWatch& w = scratchWatch;
+    w.uses[owner]++;
+    if (owner != TW_SCRATCH_SD_STREAM && twSdStreamActive())
+        w.usedWhileStreamActive[owner]++;
+    switch (owner)
+    {
+        case TW_SCRATCH_PTFX_CODE:
+            w.pluginCodeLoaded = true;
+            w.pluginCodeStale = false;
+            break;
+        case TW_SCRATCH_PTFX_WORK:
+            if (w.pluginCodeStale)
+                w.pluginRunAfterReuse++;
+            break;
+        default: // every other user writes from offset 0, over the plug-in code area
+            if (w.pluginCodeLoaded && !w.pluginCodeStale)
+            {
+                w.pluginCodeStale = true;
+                w.pluginCodeAreaReused++;
+            }
+            break;
+    }
+}
+#endif
+
 // Orders memory accesses against the audio interrupt (same core, so the compiler is
 // the only thing that could reorder them).
 static inline void interruptFence()
@@ -993,6 +1038,19 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
               (unsigned long)(c.audioIrqOffCount - irqOffCountStart),
               (double)c.audioIrqOffMaxCycles / cpu, (unsigned long)c.audioIrqOffMaxCaller,
               (unsigned long)(c.audioIrqOffFromHandler - irqOffHandlerStart));
+    {
+        const ScratchWatch& sw = scratchWatch;
+        uint32_t whileStream = 0;
+        for (int i = 0; i < TW_SCRATCH_OWNERS; i++)
+            whileStream += sw.usedWhileStreamActive[i];
+        PERF_LINE("scratch_buffer_since_boot: stream %lu, project_browser %lu, patch_list %lu, "
+                  "ptfx_scan %lu, ptfx_code %lu, ptfx_work %lu, export %lu; used_while_stream_active "
+                  "%lu; ptfx_code_area_reused %lu; ptfx_run_after_reuse %lu\r\n",
+                  (unsigned long)sw.uses[0], (unsigned long)sw.uses[1], (unsigned long)sw.uses[2],
+                  (unsigned long)sw.uses[3], (unsigned long)sw.uses[4], (unsigned long)sw.uses[5],
+                  (unsigned long)sw.uses[6], (unsigned long)whileStream,
+                  (unsigned long)sw.pluginCodeAreaReused, (unsigned long)sw.pluginRunAfterReuse);
+    }
     PERF_LINE("heap_free_min_bytes: %lu, heap_free_now_bytes: %lu\r\n",
               (unsigned long)(heapFreeMin == (size_t)-1 ? heapFreeNow : heapFreeMin),
               (unsigned long)heapFreeNow);
