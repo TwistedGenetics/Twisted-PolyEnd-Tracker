@@ -95,6 +95,10 @@ if command -v g++ >/dev/null; then
     done
     echo "[analysis tool on the formatter's own output: expect 3 valid, 1 rejected]"
     python3 ../tools/perf/analyze_perf.py /tmp/tw_perf_sample.txt --out /tmp/tw_perf_summary; echo "exit status: $?"
+    if [[ -f ../tools/perf/test_playback_math.cpp ]]; then
+      echo "[sample-playback arithmetic candidates]"
+      g++ -std=gnu++20 -O2 ../tools/perf/test_playback_math.cpp -o /tmp/tw_tpm && /tmp/tw_tpm; echo "exit status: $?"
+    fi
     echo "[loopback analyser self-test]"
     python3 ../tools/perf/analyze_loopback.py --self-test; echo "exit status: $?"
   ) > "$OUT/profiler_host_test.txt" 2>&1
