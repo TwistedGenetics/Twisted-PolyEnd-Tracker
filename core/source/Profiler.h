@@ -123,6 +123,7 @@ class Profiler
         kMainInterface,
         kMainSequencer,
         kMainBench,
+        kMainSdStreamGap, // time the SD stream went without service (perf P5)
         kMainUpdateTotal,
         kMainLoopPeriod,
         kMainSlotCount
@@ -196,6 +197,10 @@ class Profiler
     // Main loop only
     void mainLoopBegin();
     void addMainTime(MainSlot slot, uint32_t cycles);
+    // One engine.updateSdStream() call, from start to end. Also records how long the
+    // stream had gone without service: that gap, not the call itself, is what decides
+    // whether a streaming voice runs dry (perf P5).
+    void sdStreamServiced(uint32_t startCycles, uint32_t endCycles);
     void update(bool playing); // run boundaries, handoff, heap / stack watch
     void serviceReport();      // writes one waiting report if it is safe now
     void setReportSink(ReportSink* sink) { reportSink = sink; }
@@ -266,6 +271,8 @@ class Profiler
     // Main loop state
     MainStat mainStats[kMainSlotCount]{};
     uint32_t mainLoopStart = 0;
+    uint32_t lastSdServiceEnd = 0;
+    bool haveSdService = false;
     bool haveMainLoopStart = false;
     bool wasPlaying = false;
     bool playingNow = false;

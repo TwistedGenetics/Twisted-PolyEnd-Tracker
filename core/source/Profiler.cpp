@@ -669,6 +669,17 @@ void Profiler::addMainTime(MainSlot slot, uint32_t cyclesValue)
     m.count++;
 }
 
+void Profiler::sdStreamServiced(uint32_t startCycles, uint32_t endCycles)
+{
+    addMainTime(kMainSdStream, endCycles - startCycles);
+    if (haveSdService)
+    {
+        addMainTime(kMainSdStreamGap, startCycles - lastSdServiceEnd);
+    }
+    lastSdServiceEnd = endCycles;
+    haveSdService = true;
+}
+
 uint32_t Profiler::windowPercentileTenths(const Window& w, uint32_t permille)
 {
     uint64_t total = 0;
@@ -820,6 +831,7 @@ void Profiler::takeClosedWindow()
     // Start the next window's main-loop figures
     memset(mainStats, 0, sizeof(mainStats));
     haveMainLoopStart = false;
+    haveSdService = false;
     heapFreeMin = heapFreeNow;
     syncFillStart = twPerfCounters.streamSyncFill;
     syncFallbackStart = twPerfCounters.streamSyncFallback;
@@ -1013,7 +1025,7 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
 
     static const char* const kSlotNames[kMainSlotCount] = {
       "sd_stream", "display",   "backlight", "exporter",   "slice_detector",
-      "file_mgr",  "interface", "sequencer", "bench_runner", "update_all", "loop_period"};
+      "file_mgr",  "interface", "sequencer", "bench_runner", "sd_stream_gap", "update_all", "loop_period"};
     PERF_LINE("main_loop: name max_us mean_us count\r\n");
     for (int i = 0; i < kMainSlotCount; i++)
     {

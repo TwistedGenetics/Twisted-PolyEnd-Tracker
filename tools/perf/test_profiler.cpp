@@ -504,6 +504,22 @@ int main()
         CHECK(fakeDisableCalls == 1 && fakeEnableCalls == 1 && fakeAudioIrqEnabled);
     }
 
+    // T20 (perf P5): SD stream service time and the gap between services
+    {
+        Profiler* sd = make();
+        twProfilerHostSetup(sd, &ft);
+        sd->attachStorage(winStore, slotStore);
+        sd->sdStreamServiced(1000, 1600);       // 1 us long
+        sd->sdStreamServiced(601600, 602200);   // 1000 us after the last one ended
+        sd->sdStreamServiced(602200 + 6000, 602200 + 6600); // 10 us gap
+        sd->requestClose("sd");
+        runBlock(sd, 1000, 0);
+        sd->update(false);
+        const std::string rs(sd->reportSlot(0)->text, sd->reportSlot(0)->used ? sd->reportSlot(0)->length : 0);
+        CHECK(rs.find("  sd_stream 1.0 1.0 3") != std::string::npos);
+        CHECK(rs.find("  sd_stream_gap 1000.0 505.0 2") != std::string::npos);
+    }
+
     // T16 (IR-005): calibration runs the real start / stop code (counting timer reads)
     {
         Profiler* cal = make();
