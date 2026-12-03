@@ -68,26 +68,42 @@ Once saved on the unit, each project folder is hashed and the hashes are recorde
 - Ceiling: `audio_cpu_max_pct` below 80 on every benchmark, with `deadline_overruns = 0`, `allocation_failures = 0` and `streaming_underrun_samples = 0` on B01–B14.
 - Improvement: median mean and median p99 at least 20 % lower than the baseline commit (stretch 30 %), with no other field worse.
 
-## 5. Engine suite (E01–E13)
+## 5. Engine suite (E01–E12)
 
-Review 01 (additional requirement 5) asks for every registered synth engine to be profiled and validated on its own. The engines are the `polysynth::InstrumentTypeId` values in `synth/include/PolySynth/config.h`; MIDI out is excluded because it renders no audio.
+Every user-selectable synth engine (`Synth::kSynthTypes`) is in the suite. The wavetable type exists in `InstrumentTypeId` but is not selectable, so it is not included (TWP-034). MIDI out renders no audio, so it is not included either.
 
-| ID | Engine (`engines:` name) | Patch | Notes |
+The diagnostic firmware builds each `PEnn` project itself (P6). Each has:
+- synth part 1 set to the engine's **Init** patch, 8 voices
+- tracks 1–4 playing C, E, G, B on every 4th step at 170 BPM
+
+| ID | Engine (`engines:` name) | `kSynthTypes` index | Source |
 |---|---|---|---|
-| E01 | Simple analog (`simple_analog`) | preset 1 | 8-voice chord every beat, 3 min |
-| E02 | Fat analog (`fat_analog`) | preset 1 | as E01 |
-| E03 | Wavetable (`wavetable`) | preset 1 | as E01 |
-| E04 | VA (`va`) | preset 1 | as E01 |
-| E05 | FM, stock (`fm_stock`) | preset 1 | as E01 |
-| E06 | Drum (`drum`) | preset 1 | 16 hits per bar |
-| E07 | Shaping (`shaping`) | preset 1 | as E01 |
-| E08 | Chiptune (`chiptune`) | preset 1 | as E01 |
-| E09 | REESE (`reese`) | preset 1 | as E01 |
-| E10 | CRAFTY (`crafty`) | preset 1, plus one user-wavetable patch | as E01; also run with Random Patch pressed every 5 s |
-| E11 | SUB (`sub`) | preset 1 | as E01 |
-| E12 | JUNO (`juno`) | preset 1 | as E01 |
-| E13 | DX7 (`dx7`) | preset 1 of the first `/DX7` bank | as E01 |
+| E01 | Simple analog (`simple_analog`) | 0 | prebuilt |
+| E02 | Fat analog (`fat_analog`) | 1 | prebuilt |
+| E03 | VA (`va`) | 2 | prebuilt |
+| E04 | FM, stock (`fm_stock`) | 3 | prebuilt |
+| E05 | Drum (`drum`) | 4 | prebuilt |
+| E06 | Shaping (`shaping`) | 5 | prebuilt |
+| E07 | Chiptune (`chiptune`) | 6 | core |
+| E08 | REESE (`reese`) | 7 | core |
+| E09 | CRAFTY (`crafty`) | 8 | core |
+| E10 | SUB (`sub`) | 9 | core |
+| E11 | JUNO (`juno`) | 10 | core |
+| E12 | DX7 (`dx7`) | 11 | core |
 
-If an engine is not offered in the instrument menu of this build, record it as "not available" rather than skipping it silently.
+For each engine, record the `engines:` line plus the §1 fields. The per-engine budgets are in CPU_BUDGET.md §5. The same projects are used for the engine render comparison in DSP_VALIDATION.md §3.
 
-For each engine, report the `engines:` line plus the §1 fields. The same patches and notes are used for the engine render comparison in DSP_VALIDATION.md §3.
+## 6. Automation (P6)
+
+The diagnostic firmware's benchmark runner (`core/source/TwistedBench.cpp`) runs the plan in `/PerfBench/RUN.txt`. It builds any missing projects, then for each line it opens the project, waits 4 s, labels the window (`B03 run 2/3 PB03`), plays for the set time and stops.
+
+Benchmarks that need a person or outside equipment stay manual and optional:
+- B09 (external MIDI)
+- B10/B11 (patch changes)
+- B12 (UI navigation)
+- B13 (Capture)
+- B14 (song mode)
+- B15 (sample editing)
+- B16 (60-minute soak; can be added to `RUN.txt` as `B06 1 3600`)
+
+**L01** is the loopback run: a 1 kHz tone streamed from the card for the recording check (IR-012).
