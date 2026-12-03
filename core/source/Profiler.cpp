@@ -1128,6 +1128,16 @@ struct SdReportSink : Profiler::ReportSink
 SdReportSink sdReportSink;
 } // namespace
 
+int Profiler::pendingReports() const
+{
+    int n = (closePending || closedReady) ? 1 : 0;
+    for (int i = 0; slots != nullptr && i < kReportSlots; i++)
+    {
+        n += slots[i].used ? 1 : 0;
+    }
+    return n;
+}
+
 void Profiler::serviceReport()
 {
     if (slots == nullptr || playingNow)

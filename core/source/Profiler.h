@@ -205,6 +205,8 @@ class Profiler
     void markBoundary(const char* reason) { requestClose(reason); }
     static uint32_t crc32(const void* data, size_t length, uint32_t crc = 0);
     const ReportTelemetry& telemetry() const { return reportTelemetry; }
+    // Reports not yet on the card: waiting slots plus a window still being handed over
+    int pendingReports() const;
     // In 0.1 % of the deadline; kPercentileOverflow when it falls in the 200 %+ bin
     static uint32_t windowPercentileTenths(const Window& w, uint32_t permille);
 #endif

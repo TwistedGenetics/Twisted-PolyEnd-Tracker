@@ -95,6 +95,13 @@ if command -v g++ >/dev/null; then
     done
     echo "[analysis tool on the formatter's own output: expect 3 valid, 1 rejected]"
     python3 ../tools/perf/analyze_perf.py /tmp/tw_perf_sample.txt --out /tmp/tw_perf_summary; echo "exit status: $?"
+    echo "[SHA-256 used for the on-card recovery firmware check, against sha256sum]"
+    printf '#include "TwistedSha256.h"\n#include <cstdio>\nint main(int,char**v){FILE*f=fopen(v[1],"rb");TwSha256 s;unsigned char b[5000];size_t n;while((n=fread(b,1,sizeof b,f))>0)s.update(b,n);char h[65];s.finishHex(h);puts(h);}\n' > /tmp/tw_sha.cpp
+    if [[ -f source/TwistedSha256.h ]] && g++ -std=c++17 -O2 -Isource /tmp/tw_sha.cpp -o /tmp/tw_sha; then
+      for f in source/Profiler.cpp /dev/null ../tools/perf/bench/REFERENCE_MANIFEST.sha256; do
+        [[ "$(/tmp/tw_sha $f)" == "$(sha256sum $f | cut -d' ' -f1)" ]] && echo "sha256 match: $f" || echo "sha256 MISMATCH: $f"
+      done
+    fi
     echo "[loopback analyser self-test]"
     python3 ../tools/perf/analyze_loopback.py --self-test; echo "exit status: $?"
   ) > "$OUT/profiler_host_test.txt" 2>&1

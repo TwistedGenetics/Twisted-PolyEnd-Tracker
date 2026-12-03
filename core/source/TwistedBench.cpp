@@ -6,6 +6,7 @@
 #include "Platform.h"
 #include "Profiler.h"
 #include "Tracker.h"
+#include "TwistedSha256.h"
 #include "core/interfacePopups.h"
 #include "fileManager.h"
 #include "mtAudioEngine.h"
@@ -29,15 +30,35 @@
 namespace
 {
 
-constexpr const char* kTriggerPath = "/PerfBench/RUN.txt";
-constexpr const char* kDonePath = "/PerfBench/DONE.txt";
+constexpr const char* kRunPath = "/PerfBench/RUN.txt";
+constexpr const char* kSmokePath = "/PerfBench/SMOKE.txt";
+constexpr const char* kSmokePassedPath = "/PerfBench/SMOKE_PASSED.txt";
+constexpr const char* kSmokeFailedPath = "/PerfBench/SMOKE_FAILED.txt";
+constexpr const char* kStatePath = "/PerfBench/STATE.txt";
 constexpr const char* kLogPath = "/PerfBench/RunLog.txt";
 constexpr const char* kSamplesPath = "/PerfBench/Samples";
+// Every project the runner writes goes here and nowhere else. The folder must either
+// not exist yet or carry the marker file below, so a folder the owner made is never
+// written to. Nothing outside it and /PerfBench is created, changed or deleted.
 constexpr const char* kProjectsPath = "Projects/PerfBench";
+constexpr const char* kMarkerPath = "Projects/PerfBench/TWISTED_BENCH_FOLDER.txt";
+constexpr const char* kPerfPath = "/TwistedPerf.txt";
+constexpr const char* kCrashPath = "/TwistedCrash.txt";
+#if defined(PLATFORM_IMX) && !defined(TRACKER_MINI)
+// The known-good recovery firmware must be on the card, intact, before anything runs
+constexpr const char* kRecoveryPath = "/Firmware/TrackerPlus_Twisted_1.20.1.ptf";
+constexpr const char* kRecoverySha =
+  "3c44815daa728c4860e6f97b987ee064950a93cd102d4b7f89a4e46955dc32da";
+#else
+constexpr const char* kRecoveryPath = nullptr; // package is for the Tracker+ only
+constexpr const char* kRecoverySha = "";
+#endif
 constexpr uint32_t kStartDelayMs = 20000;  // let the start-up project load settle
 constexpr uint32_t kSettleMs = 4000;       // after a project opens, before play
 constexpr uint32_t kAfterStopMs = 8000;    // report written, before the next step
 constexpr uint32_t kOpTimeoutMs = 600000;  // one file operation (a 60 s stereo import is long)
+constexpr uint32_t kFlushTimeoutMs = 60000;
+constexpr int kMaxRestarts = 2;            // unexpected restarts before the runner gives up
 constexpr uint8_t kTempo = 170;
 constexpr uint8_t kSteps = 64;
 
@@ -122,18 +143,22 @@ constexpr int kMaxRuns = 40;
 TW_BENCH_BSS RunPlan plan[kMaxRuns];
 int planCount = 0;
 
-// Default plan, used when RUN.txt has no plan lines. About 70 minutes.
+// Full plan, used when RUN.txt has no plan lines. About 70 minutes.
 const char* const kDefaultPlan = "B01 1 110\n"
                                  "B02 3 120\nB03 3 120\nB04 3 120\nB05 3 120\nB06 3 120\n"
                                  "B07 3 180\nB08 3 120\n"
                                  "E01 1 60\nE02 1 60\nE03 1 60\nE04 1 60\nE05 1 60\nE06 1 60\n"
                                  "E07 1 60\nE08 1 60\nE09 1 60\nE10 1 60\nE11 1 60\nE12 1 60\n"
                                  "L01 1 60\n";
+// Smoke test (SMOKE.txt): resident samples, the heaviest synth, one SD stream. About
+// 3 minutes with the project builds. It has to pass before the full plan may run.
+const char* const kSmokePlan = "B02 1 20\nB05 1 20\nL01 1 20\n";
 
 enum class State : uint8_t
 {
     kWaitBoot,
     kOff,
+    kVerifyRecovery,
     kBuildNext,
     kNewWait,
     kImportNext,
@@ -145,19 +170,43 @@ enum class State : uint8_t
     kPlaying,
     kIdleMeasuring,
     kAfterStop,
-    kDone,
+    kFlush,
+    kRestoreWait,
+    kFinal,
+};
+
+enum class Ending : uint8_t
+{
+    kFinished,
+    kCancelled,
+    kStopped, // too many unexpected restarts
 };
 
 State state = State::kWaitBoot;
+Ending ending = Ending::kFinished;
+bool smokeMode = false;
 bool rebuild = false;
+bool resumed = false;
+bool cancelRequested = false;
 int buildIdx = 0;
 int importIdx = 0;
 int runIdx = 0;
 int runRep = 0;
+int restarts = 0;
 uint32_t stepStartMs = 0;
+uint32_t lastPopupMs = 0;
 uint32_t okProjects = 0, failedProjects = 0, runsDone = 0, runsFailed = 0;
-TW_BENCH_BSS char logLine[160];
+Profiler::ReportTelemetry telemetryAtStart{};
+TW_BENCH_BSS char logLine[200];
 TW_BENCH_BSS char popupLine[48];
+TW_BENCH_BSS char finalLine1[48];
+TW_BENCH_BSS char finalLine2[48];
+TW_BENCH_BSS char origPath[PATCH_SIZE];
+TW_BENCH_BSS char origName[PROJECT_NAME_SIZE];
+TW_BENCH_BSS char stateText[512];
+TW_BENCH_BSS uint8_t hashBuffer[8192];
+TW_BENCH_BSS TwSha256 hasher;
+FileSystem::FileHandle hashFile{};
 
 uint32_t nowMs()
 {
@@ -169,6 +218,20 @@ FileSystem* fsys()
 {
     Platform* p = Tracker::getInstance()->getPlatform();
     return p != nullptr ? p->getFileSystem() : nullptr;
+}
+
+bool writeWholeFile(const char* path, const char* text)
+{
+    FileSystem* fs = fsys();
+    if (fs->exists(path))
+        fs->remove(path);
+    auto [isOpen, fh] = fs->openFile(path, FileSystem::FileOpenMode::kWriteCreateNew);
+    if (!isOpen)
+        return false;
+    const size_t n = strlen(text);
+    const bool ok = fs->writeFile(text, n, fh) == (int32_t)n;
+    fs->closeFile(fh);
+    return ok;
 }
 
 void logText(const char* text)
@@ -190,6 +253,7 @@ void logText(const char* text)
 void say(const char* line1, const char* line2)
 {
     mtPopups.show(0, line1, line2);
+    lastPopupMs = nowMs();
 }
 
 // 0 = still busy, 1 = finished, -1 = failed (error status or timeout)
@@ -265,24 +329,104 @@ void parsePlan(const char* text)
     }
 }
 
+bool readText(const char* path, char* text, size_t cap)
+{
+    FileSystem* fs = fsys();
+    text[0] = 0;
+    if (!fs->exists(path))
+        return false;
+    auto [isOpen, fh] = fs->openFile(path, FileSystem::FileOpenMode::kRead);
+    if (!isOpen)
+        return false;
+    const int32_t n = fs->readFile(text, cap - 1, fh);
+    text[n > 0 ? n : 0] = 0;
+    fs->closeFile(fh);
+    return true;
+}
+
+const char* triggerPath()
+{
+    return smokeMode ? kSmokePath : kRunPath;
+}
+
+// Which mode, and its plan. The smoke test goes first whenever SMOKE.txt is there.
 bool readTrigger()
 {
     FileSystem* fs = fsys();
-    if (fs == nullptr || !fs->isSdCardInserted() || !fs->exists(kTriggerPath))
+    if (fs == nullptr || !fs->isSdCardInserted())
         return false;
     static TW_BENCH_BSS char text[1024];
-    text[0] = 0;
-    auto [isOpen, fh] = fs->openFile(kTriggerPath, FileSystem::FileOpenMode::kRead);
-    if (isOpen)
+    if (fs->exists(kSmokePath))
     {
-        const int32_t n = fs->readFile(text, sizeof(text) - 1, fh);
-        text[n > 0 ? n : 0] = 0;
-        fs->closeFile(fh);
+        smokeMode = true;
+        parsePlan(kSmokePlan);
+        return planCount > 0;
     }
+    if (!fs->exists(kRunPath))
+        return false;
+    smokeMode = false;
+    readText(kRunPath, text, sizeof(text));
     parsePlan(text);
     if (planCount == 0)
         parsePlan(kDefaultPlan);
     return planCount > 0;
+}
+
+// ---- state kept on the card, so an unexpected restart is noticed and not repeated ----
+void saveState(const char* phase)
+{
+    snprintf(stateText, sizeof(stateText),
+             "phase %s\r\nidx %d\r\nrep %d\r\nrestarts %d\r\nok %lu %lu %lu %lu\r\n"
+             "orig_path %s\r\norig_name %s\r\n",
+             phase, runIdx, runRep, restarts, (unsigned long)okProjects,
+             (unsigned long)failedProjects, (unsigned long)runsDone, (unsigned long)runsFailed,
+             origPath, origName);
+    writeWholeFile(kStatePath, stateText);
+}
+
+const char* stateField(const char* key)
+{
+    static char value[PATCH_SIZE];
+    value[0] = 0;
+    const size_t keyLen = strlen(key);
+    const char* p = stateText;
+    while (*p != 0)
+    {
+        if (strncmp(p, key, keyLen) == 0 && p[keyLen] == ' ')
+        {
+            p += keyLen + 1;
+            size_t n = 0;
+            while (*p != 0 && *p != '\r' && *p != '\n' && n < sizeof(value) - 1)
+                value[n++] = *p++;
+            value[n] = 0;
+            return value;
+        }
+        while (*p != 0 && *p != '\n')
+            p++;
+        if (*p == '\n')
+            p++;
+    }
+    return value;
+}
+
+// True if the last power-on left the runner in the middle of its work
+bool loadState(char* phase, size_t phaseCap)
+{
+    if (!readText(kStatePath, stateText, sizeof(stateText)))
+        return false;
+    snprintf(phase, phaseCap, "%s", stateField("phase"));
+    runIdx = atoi(stateField("idx"));
+    runRep = atoi(stateField("rep"));
+    restarts = atoi(stateField("restarts"));
+    unsigned long a = 0, b = 0, c = 0, d = 0;
+    sscanf(stateField("ok"), "%lu %lu %lu %lu", &a, &b, &c, &d);
+    okProjects = a;
+    failedProjects = b;
+    runsDone = c;
+    runsFailed = d;
+    snprintf(origPath, sizeof(origPath), "%s", stateField("orig_path"));
+    snprintf(origName, sizeof(origName), "%s", stateField("orig_name"));
+    return phase[0] != 0;
 }
 
 bool sampleExists(const char* name)
@@ -360,25 +504,100 @@ void fail(const char* what)
     logText(logLine);
 }
 
-void finish()
+// The runner's own project is saved: nothing is "unsaved", exactly as after a save
+// from the Project screen
+void markProjectClean()
 {
-    snprintf(logLine, sizeof(logLine),
-             "done: projects ok %lu failed %lu, runs ok %lu failed %lu",
-             (unsigned long)okProjects, (unsigned long)failedProjects, (unsigned long)runsDone,
-             (unsigned long)runsFailed);
-    logText(logLine);
-    FileSystem* fs = fsys();
-    if (fs->exists(kDonePath))
-        fs->remove(kDonePath);
-    fs->rename(kTriggerPath, kDonePath);
-    say("Benchmarks finished", "Copy TwistedPerf.txt + PerfBench");
-    state = State::kDone;
+    mtProject.values.projectNotSavedFlag = 0;
+    newFileManager.clearChangeFlags();
 }
 
-void startBuildOrRuns()
+void refuse(const char* popup2, const char* log)
 {
-    buildIdx = 0;
-    state = State::kBuildNext;
+    say("Benchmark not started", popup2);
+    logText(log);
+    state = State::kOff;
+}
+
+// Our folder and its marker, made only once every start check has passed
+void claimFolder()
+{
+    FileSystem* fs = fsys();
+    fs->mkdir(0, kProjectsPath, true);
+    if (!fs->exists(kMarkerPath))
+        writeWholeFile(kMarkerPath, "Made by the Twisted benchmark runner. Projects in this "
+                                    "folder are rebuilt and overwritten by it.\r\n");
+}
+
+void beginEnding(Ending how)
+{
+    ending = how;
+    if (sequencer.isPlay())
+        sequencer.stop();
+    stepStartMs = nowMs();
+    state = State::kFlush;
+}
+
+// The owner pressing Play / Stop is the cancel signal: the transport is then not in
+// the state the runner put it in
+bool transportChangedByOwner()
+{
+    const bool playing = sequencer.isPlay();
+    return state == State::kPlaying ? !playing : playing;
+}
+
+void finalMessages()
+{
+    const Profiler::ReportTelemetry& t = Profiler::getInstance()->telemetry();
+    const uint32_t dropped = t.reportsDropped - telemetryAtStart.reportsDropped;
+    const uint32_t lost = t.reportsLost - telemetryAtStart.reportsLost;
+    const uint32_t written = t.reportsWritten - telemetryAtStart.reportsWritten;
+    const int pending = Profiler::getInstance()->pendingReports();
+    FileSystem* fs = fsys();
+    const unsigned long perfBytes = fs->exists(kPerfPath) ? (unsigned long)fs->getFileSize(kPerfPath) : 0;
+    snprintf(logLine, sizeof(logLine),
+             "end: projects ok %lu failed %lu; runs ok %lu failed %lu; reports written %lu dropped "
+             "%lu lost %lu pending %d; TwistedPerf.txt %lu bytes; restarts %d",
+             (unsigned long)okProjects, (unsigned long)failedProjects, (unsigned long)runsDone,
+             (unsigned long)runsFailed, (unsigned long)written, (unsigned long)dropped,
+             (unsigned long)lost, pending, perfBytes, restarts);
+    logText(logLine);
+
+    const bool clean = failedProjects == 0 && runsFailed == 0 && dropped == 0 && lost == 0 &&
+                       pending == 0 && restarts == 0 && runsDone > 0;
+    // The trigger file is renamed, so the same test does not start again by itself
+    const char* target = nullptr;
+    if (ending == Ending::kCancelled)
+    {
+        target = smokeMode ? "/PerfBench/SMOKE_CANCELLED.txt" : "/PerfBench/RUN_CANCELLED.txt";
+        snprintf(finalLine1, sizeof(finalLine1), "Benchmark cancelled");
+    }
+    else if (ending == Ending::kStopped)
+    {
+        target = smokeMode ? kSmokeFailedPath : "/PerfBench/RUN_STOPPED.txt";
+        snprintf(finalLine1, sizeof(finalLine1), "Stopped: Tracker restarted %d times", restarts);
+    }
+    else if (smokeMode)
+    {
+        target = clean ? kSmokePassedPath : kSmokeFailedPath;
+        snprintf(finalLine1, sizeof(finalLine1), "%s", clean ? "Smoke test PASSED" : "Smoke test FAILED");
+    }
+    else
+    {
+        target = "/PerfBench/DONE.txt";
+        snprintf(finalLine1, sizeof(finalLine1), "%s", clean ? "Benchmarks finished" : "Finished with problems");
+    }
+    if (fs->exists(target))
+        fs->remove(target);
+    fs->rename(triggerPath(), target);
+    if (fs->exists(kStatePath))
+        fs->remove(kStatePath);
+    snprintf(logLine, sizeof(logLine), "%s; results saved; safe to switch off", finalLine1);
+    logText(logLine);
+    if (smokeMode && clean && ending == Ending::kFinished && fs->exists(kRunPath))
+        snprintf(finalLine2, sizeof(finalLine2), "Saved. Switch OFF, then ON = full run");
+    else
+        snprintf(finalLine2, sizeof(finalLine2), "Saved. Switch OFF, then take card");
 }
 
 } // namespace
@@ -386,10 +605,33 @@ void startBuildOrRuns()
 void twistedBenchUpdate()
 {
     const uint32_t now = nowMs();
+
+    // Cancel: honoured at the next point where no file operation is running
+    if (state > State::kVerifyRecovery && state < State::kFlush && !cancelRequested &&
+        transportChangedByOwner())
+    {
+        cancelRequested = true;
+        logText("cancel requested (Play/Stop pressed)");
+        say("Cancelling benchmark...", "Wait for: Switch OFF");
+    }
+    if (cancelRequested && state > State::kVerifyRecovery && state < State::kFlush && fileIdle() &&
+        state != State::kNewWait && state != State::kImportWait && state != State::kSaveWait &&
+        state != State::kOpenWait)
+    {
+        beginEnding(Ending::kCancelled);
+        return;
+    }
+
     switch (state)
     {
-        case State::kOff:
-        case State::kDone: return;
+        case State::kOff: return;
+
+        case State::kFinal:
+        {
+            if (now - lastPopupMs > 5000u)
+                say(finalLine1, finalLine2); // stays up until the Tracker is switched off
+            return;
+        }
 
         case State::kWaitBoot:
         {
@@ -400,20 +642,135 @@ void twistedBenchUpdate()
                 state = State::kOff;
                 return;
             }
-            // Building replaces the workspace project: never over unsaved work
-            if (newFileManager.isProjectChanged() || (mtProject.values.projectNotSavedFlag & 1))
+            FileSystem* fs = fsys();
+            if (!smokeMode && fs->exists(kSmokeFailedPath))
             {
-                say("Benchmark not started", "Save your project and restart");
-                logText("not started: the open project has unsaved changes");
-                state = State::kOff;
+                refuse("Smoke test failed: see RunLog", "not started: SMOKE_FAILED.txt is present");
                 return;
             }
-            fsys()->mkdir(0, "Projects/PerfBench", true);
-            snprintf(logLine, sizeof(logLine), "start: firmware v%d.%d.%d, %d plan lines%s",
-                     FW_VER_MAJOR, FW_VER_MINOR, FW_VER_PATCH, planCount,
-                     rebuild ? ", rebuild" : "");
+            if (!smokeMode && !fs->exists(kSmokePassedPath))
+            {
+                refuse("Run the smoke test first", "not started: no SMOKE_PASSED.txt (smoke test first)");
+                return;
+            }
+            // The projects folder must be ours: absent, or carrying the marker
+            if (fs->exists(kProjectsPath) && !fs->exists(kMarkerPath))
+            {
+                refuse("Projects/PerfBench is not ours",
+                       "not started: Projects/PerfBench exists without the runner's marker file");
+                return;
+            }
+
+            char phase[16] = {0};
+            resumed = loadState(phase, sizeof(phase));
+            if (resumed)
+            {
+                restarts++;
+                snprintf(logLine, sizeof(logLine),
+                         "UNEXPECTED RESTART %d during %s idx %d rep %d (%s); crash file %lu bytes",
+                         restarts, phase, runIdx, runRep,
+                         (strcmp(phase, "run") == 0 && runIdx < planCount) ? plan[runIdx].id : "-",
+                         fs->exists(kCrashPath) ? (unsigned long)fs->getFileSize(kCrashPath) : 0ul);
+                logText(logLine);
+                telemetryAtStart = Profiler::getInstance()->telemetry();
+                if (restarts > kMaxRestarts)
+                {
+                    beginEnding(Ending::kStopped);
+                    return;
+                }
+                if (strcmp(phase, "run") == 0)
+                {
+                    // The run that was in progress is not repeated
+                    runsFailed++;
+                    runRep++;
+                    if (runIdx < planCount && runRep >= plan[runIdx].runs)
+                    {
+                        runRep = 0;
+                        runIdx++;
+                    }
+                }
+                else if (strcmp(phase, "next") != 0)
+                {
+                    runIdx = 0; // restarted while building: the runs start from the top
+                    runRep = 0;
+                }
+                rebuild = false; // keep what was built
+                saveState("next"); // the restart count is on the card straight away
+            }
+            else
+            {
+                // Building replaces the workspace project: never over unsaved work
+                if (newFileManager.isProjectChanged() || (mtProject.values.projectNotSavedFlag & 1))
+                {
+                    refuse("Save your project and restart",
+                           "not started: the open project has unsaved changes");
+                    return;
+                }
+                snprintf(origPath, sizeof(origPath), "%s", newFileManager.getCurrentProjectPath());
+                snprintf(origName, sizeof(origName), "%s", newFileManager.getCurrentProjectName());
+                runIdx = 0;
+                runRep = 0;
+                restarts = 0;
+                telemetryAtStart = Profiler::getInstance()->telemetry();
+            }
+            snprintf(logLine, sizeof(logLine),
+                     "start: %s, firmware v%d.%d.%d, %d plan lines%s; open project \"%s/%s\"",
+                     smokeMode ? "SMOKE TEST" : "FULL RUN", FW_VER_MAJOR, FW_VER_MINOR, FW_VER_PATCH,
+                     planCount, rebuild ? ", rebuild" : "", origPath, origName);
             logText(logLine);
-            startBuildOrRuns();
+
+            if (kRecoveryPath == nullptr || resumed)
+            {
+                if (kRecoveryPath == nullptr)
+                    logText("recovery firmware check: not available for this product");
+                claimFolder();
+                if (!resumed)
+                    saveState("build");
+                state = State::kBuildNext;
+                buildIdx = 0;
+                return;
+            }
+            if (!fs->exists(kRecoveryPath))
+            {
+                refuse("Recovery firmware not on card", "not started: recovery firmware file is missing from /Firmware");
+                return;
+            }
+            auto [isOpen, fh] = fs->openFile(kRecoveryPath, FileSystem::FileOpenMode::kRead);
+            if (!isOpen)
+            {
+                refuse("Recovery firmware unreadable", "not started: recovery firmware file could not be opened");
+                return;
+            }
+            hashFile = fh;
+            hasher.reset();
+            say("Benchmark", "Checking recovery firmware");
+            state = State::kVerifyRecovery;
+            return;
+        }
+
+        case State::kVerifyRecovery:
+        {
+            FileSystem* fs = fsys();
+            const int32_t n = fs->readFile(hashBuffer, sizeof(hashBuffer), hashFile);
+            if (n > 0)
+            {
+                hasher.update(hashBuffer, (size_t)n);
+                return; // next piece on the next pass
+            }
+            fs->closeFile(hashFile);
+            char hex[65];
+            hasher.finishHex(hex);
+            if (n < 0 || strcmp(hex, kRecoverySha) != 0)
+            {
+                snprintf(logLine, sizeof(logLine), "not started: recovery firmware SHA-256 is %s", hex);
+                refuse("Recovery firmware is damaged", logLine);
+                return;
+            }
+            logText("recovery firmware on the card: SHA-256 verified");
+            claimFolder();
+            saveState("build");
+            buildIdx = 0;
+            state = State::kBuildNext;
             return;
         }
 
@@ -439,8 +796,6 @@ void twistedBenchUpdate()
             }
             if (buildIdx >= kProjectCount)
             {
-                runIdx = 0;
-                runRep = 0;
                 state = State::kRunNext;
                 return;
             }
@@ -457,8 +812,8 @@ void twistedBenchUpdate()
                     return;
                 }
             }
-            snprintf(popupLine, sizeof(popupLine), "Building %s", spec.name);
-            say("Benchmark", popupLine);
+            snprintf(popupLine, sizeof(popupLine), "Building %s  (PLAY = cancel)", spec.name);
+            say(smokeMode ? "Smoke test" : "Benchmark", popupLine);
             newFileManager.createNewProjectInWorkspace();
             newFileManager.openProjectFromWorkspace();
             stepStartMs = now;
@@ -554,6 +909,7 @@ void twistedBenchUpdate()
             const int r = opResult();
             if (r == 0)
                 return;
+            markProjectClean();
             snprintf(logLine, sizeof(logLine), "built %s: %s", kProjects[buildIdx].name,
                      r > 0 ? "ok" : "FAILED");
             logText(logLine);
@@ -570,22 +926,24 @@ void twistedBenchUpdate()
                 return;
             if (runIdx >= planCount)
             {
-                finish();
+                beginEnding(Ending::kFinished);
                 return;
             }
             const RunPlan& r = plan[runIdx];
-            if (runRep == 0)
+            if (runRep == 0 || resumed)
             {
+                resumed = false;
                 char path[32];
                 char name[16];
                 snprintf(path, sizeof(path), "%s", kProjectsPath);
                 snprintf(name, sizeof(name), "%s", r.project);
-                if (!newFileManager.openProject(path, name))
+                if (!newFileManager.projectExist(path, name) || !newFileManager.openProject(path, name))
                 {
                     snprintf(logLine, sizeof(logLine), "%s: could not open %s", r.id, r.project);
                     fail(logLine);
-                    runsFailed += r.runs;
+                    runsFailed += r.runs - runRep;
                     runIdx++;
+                    runRep = 0;
                     return;
                 }
                 stepStartMs = now;
@@ -606,12 +964,13 @@ void twistedBenchUpdate()
             {
                 snprintf(logLine, sizeof(logLine), "%s: opening failed", plan[runIdx].id);
                 fail(logLine);
-                runsFailed += plan[runIdx].runs;
+                runsFailed += plan[runIdx].runs - runRep;
                 runIdx++;
                 runRep = 0;
                 state = State::kRunNext;
                 return;
             }
+            markProjectClean();
             stepStartMs = now;
             state = State::kSettle;
             return;
@@ -622,12 +981,13 @@ void twistedBenchUpdate()
             if (now - stepStartMs < kSettleMs || !fileIdle())
                 return;
             const RunPlan& r = plan[runIdx];
+            saveState("run"); // on the card before the run starts
             char label[32];
             snprintf(label, sizeof(label), "%s run %d/%d %s", r.id, runRep + 1, r.runs, r.project);
             Profiler::getInstance()->setRunLabel(label);
-            snprintf(popupLine, sizeof(popupLine), "%s run %d/%d (%ds)", r.id, runRep + 1, r.runs,
-                     r.seconds);
-            say("Benchmark running - do not touch", popupLine);
+            snprintf(popupLine, sizeof(popupLine), "%s run %d/%d %ds (PLAY = cancel)", r.id,
+                     runRep + 1, r.runs, r.seconds);
+            say(smokeMode ? "Smoke test - do not touch" : "Benchmark - do not touch", popupLine);
             if (r.idle)
             {
                 Profiler::getInstance()->markBoundary("bench-idle-start");
@@ -659,13 +1019,16 @@ void twistedBenchUpdate()
 
         case State::kAfterStop:
         {
-            if (now - stepStartMs < kAfterStopMs || !fileIdle())
+            // The run's report has to be on the card before the next run starts
+            const bool flushed = Profiler::getInstance()->pendingReports() == 0;
+            if (now - stepStartMs < kAfterStopMs || !fileIdle() ||
+                (!flushed && now - stepStartMs < kFlushTimeoutMs))
                 return;
             const RunPlan& r = plan[runIdx];
-            snprintf(logLine, sizeof(logLine), "ran %s %d/%d (%ds, %s)", r.id, runRep + 1, r.runs,
-                     r.seconds, r.project);
+            snprintf(logLine, sizeof(logLine), "ran %s %d/%d (%ds, %s)%s", r.id, runRep + 1, r.runs,
+                     r.seconds, r.project, flushed ? "" : " REPORT NOT WRITTEN");
             logText(logLine);
-            runsDone++;
+            (flushed ? runsDone : runsFailed)++;
             runRep++;
             if (runRep >= r.runs)
             {
@@ -673,6 +1036,43 @@ void twistedBenchUpdate()
                 runIdx++;
             }
             state = State::kRunNext;
+            return;
+        }
+
+        // ---- ending: flush, give the owner's project back, say so --------------------
+        case State::kFlush:
+        {
+            if (sequencer.isPlay())
+                sequencer.stop();
+            const bool flushed = Profiler::getInstance()->pendingReports() == 0;
+            if (!fileIdle() || (!flushed && now - stepStartMs < kFlushTimeoutMs))
+                return;
+            // Reopen the project that was open before the test, if it is a saved one
+            if (origName[0] != 0 && newFileManager.projectExist(origPath, origName) &&
+                newFileManager.openProject(origPath, origName))
+            {
+                stepStartMs = now;
+                state = State::kRestoreWait;
+                return;
+            }
+            logText("owner project not reopened (it had no saved copy); open it from Project > Open");
+            finalMessages();
+            state = State::kFinal;
+            return;
+        }
+
+        case State::kRestoreWait:
+        {
+            const int r = opResult();
+            if (r == 0)
+                return;
+            if (r > 0)
+                markProjectClean();
+            snprintf(logLine, sizeof(logLine), "owner project \"%s/%s\" reopened: %s", origPath,
+                     origName, r > 0 ? "ok" : "FAILED (open it from Project > Open)");
+            logText(logLine);
+            finalMessages();
+            state = State::kFinal;
             return;
         }
     }
