@@ -39,7 +39,7 @@ This register covers three sources:
 | TWP-027 | Audio and main-loop windows end at different moments | IR-010 | ? | Fixed (reported separately, with skew) – awaiting review |
 | TWP-028 | Forced handoff re-enabled the audio interrupt unconditionally | IR-011 | ? | Fixed – awaiting review |
 | TWP-029 | Offline export does not prove real-time integrity | IR-012 | ? | Tools and procedure delivered; hardware pending |
-| TWP-030 | JUNO chorus phase in software double per sample | Review 02 (P1), review 03 priority 1 | ? | Candidate on `perf/p1-synth-engines`, bit-exact on host; speed unmeasured |
+| TWP-030 | JUNO chorus phase in software double per sample | Review 02 (P1), review 03 priority 1 | ? | Candidate on `perf/p1-synth-engines`; renders bit-exact on host, one rounding-tie difference recorded in TWP-046; speed unmeasured |
 | TWP-031 | SDRAM recovery target cannot be met without sample memory | Review 02 (memory) | ? | Owner decision |
 | TWP-032 | Benchmark runner buffers landed in DTC | (found in CI) | ? | Fixed |
 | TWP-033 | Stock engines are a prebuilt proprietary library | Review 02 (P1) | ? | Constraint |
@@ -51,8 +51,16 @@ This register covers three sources:
 | TWP-039 | No short first run, no cancel, no flush or power-down step | Review 03 (package: smoke, cancel, flush, power) | ? | Fixed – awaiting review |
 | TWP-040 | Unexpected restart could loop or lose its evidence | Review 03 (package: crash evidence) | ? | Fixed – awaiting review |
 | TWP-041 | REESE distortion constants recomputed per sample | Review 03 (P1 priority 2) | ? | Candidate, bit-exact on host; speed unmeasured |
-| TWP-042 | Shared scratch buffer has overlapping users | Review 03 (priority 5) | ? | Open (analysis started) |
+| TWP-042 | Shared scratch buffer has overlapping users | Review 03 (priority 5), review 04 (P2) | ? | No overlap found by code reading; runtime watch added; hardware pending |
 | TWP-043 | Runner's later buffers landed in DTC again | (found in CI) | ? | Fixed |
+| TWP-044 | Runner logic had no tests; skipped or interrupted runs could read as done | Review 04 (runner tests, accounting) | ? | Fixed – awaiting review |
+| TWP-045 | Smoke test led into the full plan after a power cycle | Review 04 (smoke-only configuration) | ? | Fixed – awaiting review |
+| TWP-046 | JUNO candidate: phase differs by one unit in the last place at rounding ties | Review 04 (JUNO validation) | ? | Measured on host; owner and reviewer to accept or reject |
+| TWP-047 | SUB fold drive calls `fmod` for every sample | Review 04 (P1: SUB) | ? | Candidate, bit-exact on host; speed unmeasured |
+| TWP-048 | Glide time worked out in double precision | Review 04 (P3) | ? | Candidate, exact for all inputs; speed unmeasured |
+| TWP-049 | `-O3` on four engine files: size cost known, speed unknown | Review 04 (P4) | ? | Experiment recorded; no change adopted |
+| TWP-050 | SD stream service gap was not measured | Review 04 (P5) | ? | Instrumented |
+| TWP-051 | CRAFTY delay line runs when its mix is zero | Review 04 (P1: CRAFTY, inactive effects) | ? | Open (changes behaviour; needs a decision) |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -428,12 +436,13 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Severity:** Medium (likely the largest avoidable per-sample cost found so far; unmeasured)
 - **Proposed correction (`bcc4c28`, `perf/p1-synth-engines`):**
   - The phase is kept as a 0.64 fixed-point value. It starts each 32-sample tick from the same double value as before and advances by the same step, with a 64-bit integer add that wraps by itself.
-  - `phaseToFloat()` turns it into the float the old code produced: the top 32 significant bits plus a sticky bit, converted by the FPU, then one exact power-of-two scale. That is the same round-to-nearest-even result as a double-to-float conversion.
+  - `phaseToFloat()` turns it into a float: the top 32 significant bits plus a sticky bit, converted by the FPU, then one exact power-of-two scale. It is the correctly rounded value of the 64-bit phase. **Correction at review 05:** that is not always the float the old code produced, because the old code rounds its phase once more, at the wrap. See TWP-046.
 - **DSP comparison (CI run 47012598574, host):**
   - `phaseToFloat` against an 80-bit reference: 41.3 M values, including ties at every magnitude: 0 mismatches.
   - JUNO renders, baseline `0129fc1` against candidate: 614 cases (17 presets × chorus off/I/II/I+II × 3 notes × 3 velocities, plus two 30 s renders), 68.0 M samples: **bit-exact**.
   - Mutation check (local): a `phaseToFloat` that truncates instead of rounding differs in 15.1 M samples, so the comparison does detect a wrong phase.
 - **Static evidence (CI scan):** before, the function's software-double calls included `__aeabi_dcmpge`, `__aeabi_dsub` and one each of add and `d2f` in the sample loop. After, those are gone; what remains is per-tick set-up (`fmod`, multiplies, two `d2ulz`).
+- **Extended validation (review 04, CI run 47081452990, candidate `28c1b12`):** 637 cases, 240.9 M samples, bit-exact. Added: the lowest and highest notes (0 and 127), three 10-minute renders, chorus mode and preset changed while playing at several rates. The old and new chorus tick were also compared directly (TWP-046).
 - **Limits:** the host is x86 with strict IEEE float; the ARM build may fuse multiply-adds, in baseline and candidate alike. Speed is not measured.
 - **Test requirements:** E11 (JUNO) before and after on hardware; listening.
 - **Measured results:** equivalence only. **No performance claim.**
@@ -478,6 +487,7 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
   - After a restart it resumes, reusing the projects already built.
   - The recovery firmware is in the package.
 - **Test requirements:** Hardware session 1. Check `RunLog.txt` and that every planned run has a valid record.
+- **Review 05 note:** the runner's decisions are now host-tested (TWP-044). What remains untested is the firmware side of the interface and the Play-key cancel on a real unit.
 - **Review status:** Open risk
 
 ### TWP-036 MK66 build break: `NVIC_GetEnableIRQ` missing
@@ -531,18 +541,103 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Evidence:** In crush mode a `std::pow` per sample; in every mode a division per sample for the level compensation. The values depend only on two settings.
 - **Proposed correction (`bcc4c28`, `perf/p1-synth-engines`):** the same expressions are evaluated once per block and passed to the per-sample code.
 - **DSP comparison:** 1 170 cases (10 presets × 4 distortion types × 3 amounts, plus off; 3 notes × 3 velocities), 119.8 M samples, **bit-exact** on the host (CI run 47012598574).
-- **Limit:** a setting changed in the middle of a block now takes effect at the next block (2.9 ms later at most).
+- **Update timing (review 04):** the constants are worked out once per control tick of 32 samples, where the old code read the two settings for every sample. A setting can only change between ticks: the voice is rendered inside the audio interrupt, and a parameter change comes either from the main loop, which cannot run while that interrupt does, or from the audio interrupt itself between voice renders. So there is no moment at which the old code could see a new value part-way through a tick. One assumption remains: that no higher-priority interrupt changes synth parameters. That path is inside the prebuilt library and could not be read.
+- **Automation tests (review 04, CI run 47081452990):** distortion type and amount changed every block, amount stepping through zero (off and on), type, amount and preset changed at different rates, a 10-minute render: all bit-exact. Total 1 194 cases, 222.2 M samples.
 - **Measured results:** speed not measured. No claim.
 - **Review status:** Candidate – awaiting hardware comparison and review
 
 ### TWP-042 The shared scratch buffer has users whose ranges overlap
 - **Source:** `externalRamScratchBuff` (768 KB, `core/source/Tracker.cpp:26`)
-- **Evidence (code reading, MEMORY_RECOVERY.md §6):** the SD stream buffer, the project file browser's name list, the synth editor's patch-file list, the `.ptfx` scan list and the `.ptfx` code buffer all start at offset 0; the exporter and the `.ptfx` work area use it too. Whether any two can be live at the same moment has not been established.
-- **Severity:** Unknown (possible corruption if two overlap in time; possible contributor to TWP-013; unproven)
-- **Proposed correction:** finish the lifetime table (who writes, when, released when) before any buffer reuse is proposed. Read-only.
-- **Review status:** Open
+- **Evidence (code reading, MEMORY_RECOVERY.md §6):** five users start at offset 0.
+- **Review 04 analysis:**
+  - Every user stops the SD preview player before it takes the buffer (`engine.getSdPlayer()->stop()` at `fProjEdit.cpp:639`, `SynthEditor.cpp:674`, `ptfx_loader.cpp:226`, `ptfx_manager.cpp:64`, `mtAudioExport.cpp:82`).
+  - The plug-in code is loaded again each time the Sample Editor screen is entered (`cSampleEditor::start`) and each time an effect is chosen, so a browser used in between does not leave stale code in use.
+  - No overlapping live use was found. This is by reading, and depends on which screens can be open together.
+- **Runtime check (`9f043d2`, `perf/p2-memory`, profiling builds):** `scratch_buffer_since_boot` in `/TwistedPerf.txt` counts uses per user, uses that find the preview stream still running, and plug-in runs after its code area was reused without a reload. Any non-zero value in the last two would be a real overlap.
+- **Severity:** Low on current evidence
+- **Review status:** No overlap found; hardware confirmation pending
 
 ### TWP-043 The runner's later buffers landed in DTC again
 - **Evidence:** CI, `ddd4ba9` profiling build: DTC +352 B over baseline.
 - **Correction (`a89491c`):** the remaining buffers moved to external RAM. Profiling build DTC is +64 B over baseline (state variables); release builds are unchanged at +0 B.
 - **Review status:** Fixed
+
+### TWP-044 Runner logic had no tests; skipped or interrupted runs could read as done (review 04)
+- **Source:** `core/source/TwistedBench.cpp` at `a89491c`
+- **Evidence:** Review 04. The runner had only been compiled. Its end-of-run line counted "runs ok" and "runs failed", so a cancelled or interrupted test left runs that were neither.
+- **Correction (`f7020c6`, merged build `edea604`):**
+  - All decisions moved to `TwistedBenchCore`, which has no firmware dependency. `TwistedBench.cpp` is now only the firmware's side of a `Host` interface.
+  - `tools/perf/test_bench_runner.cpp` drives the same code with a mock SD card and mock firmware: 248 checks in 12 groups (below), run in CI under AddressSanitizer and UndefinedBehaviorSanitizer.
+  - Every planned run ends in exactly one state: ok, failed, interrupted, skipped or not-written. Only "every run ok" is a pass. The per-run table is written to `RunLog.txt`.
+  - A write the runner depends on (log, marker, state file) failing stops the test, and is not a pass.
+
+| Test group | What it shows |
+|---|---|
+| 01 clean smoke test | Pass file names the firmware build; only the runner's own folders are written; owner project reopened |
+| 02 existing project protection | A `Projects/PerfBench` folder without the marker, or unsaved work: nothing is built or saved |
+| 03 smoke-test gating | No pass, a pass from another build, or a failed smoke test: full plan refused. Both trigger files: the full plan is held and does not start after a power cycle |
+| 04 cancellation | Cancel in each of the 11 processing states: ends cancelled, nothing counted ok that did not finish, reports flushed, owner project reopened, does not restart |
+| 05 failed project creation | New, import and save failures, a missing sample, a refused save, a project that will not open: those runs are failed, the test is not a pass |
+| 06 SD card write failures | Log, marker or state file cannot be written: refuses or stops |
+| 07 interrupted report writes | A report that never reaches the card: waited for 60 s, run marked not-written, not a pass; a dropped or lost report: not a pass |
+| 08 recovery firmware validation | Missing, wrong hash or unreadable: nothing runs |
+| 09 unexpected restart | The interrupted run is marked, not repeated, crash file untouched; stops after 3 restarts |
+| 10 original project restoration | Reopened after a normal end, a cancel and a restart; a failure to reopen is logged |
+| 11 report flushing | The final message never appears, and no next run starts, while a report is pending |
+| 12 accounting | Failed and skipped runs are never counted ok; "Benchmarks finished" only when all are ok |
+
+- **Mutation checks (local):** ten deliberate faults (marker check off, smoke gate off, interrupted counted ok, no flush wait, full plan not held, unsaved check off, recovery hash ignored, cancel ignored, state-write failure ignored, restart limit off) are each caught by 1 to 55 failing checks.
+- **Limit:** the mock stands in for the firmware. The firmware side (`TwistedBench.cpp`, about 250 lines of calls into the file manager, sequencer and profiler) is still untested on hardware (TWP-035).
+- **Review status:** Fixed – awaiting review
+
+### TWP-045 The smoke test led into the full plan after a power cycle (review 04)
+- **Evidence:** Review 04 asks for a smoke-only configuration that cannot proceed into the full suite without owner action.
+- **Correction (`f7020c6`):**
+  - The package's card folder contains `SMOKE.txt` only. The full plan is in a separate folder, `5_FULL_RUN_ONLY_AFTER_SMOKE_PASSED`, and CI fails the package if `RUN.txt` is in the card folder.
+  - If the firmware finds both files, it runs the smoke test and renames the full plan to `RUN_HELD.txt`.
+  - A smoke pass counts only for the same firmware build (the pass file carries the build tag).
+- **Test requirements:** group 03 above.
+- **Review status:** Fixed – awaiting review
+
+### TWP-046 JUNO candidate: the phase can differ by one unit in the last place at rounding ties
+- **Source:** `perf/p1-synth-engines`, `phaseToFloat` and the fixed-point chorus phase
+- **Evidence (review 04 validation, CI run 47081452990):** the old and the new chorus tick were run side by side.
+  - Arbitrary start times, from a millisecond to about 6 days of running, all three chorus rates, 3.9 M ticks: **0 of 126 M** phase values differ.
+  - Start times chosen so that the phase after a wrap lands on exact multiples of the step (the worst case for rounding): 72 083 of 18 M differ, each by one unit in the last place of the float. Largest difference 2.3 × 10⁻¹⁰ of a cycle.
+- **Cause:** the old code keeps the phase in a double and subtracts 1.0 at the wrap, which rounds at 2⁻⁵³. The new code keeps 64 fractional bits and does not round there. At an exact tie the two then round the float differently.
+- **Size of the effect:** the chorus delay moves by at most 320 × 2.3 × 10⁻¹⁰ ≈ 7 × 10⁻⁸ of a sample. The rendered comparisons (637 cases, 240.9 M samples, including three 10-minute renders, the lowest and highest notes, and the chorus mode switched while playing) show no differing sample.
+- **Decision needed:** this is not a change anyone could hear or measure in the output, but it is not strictly identical arithmetic in the constructed worst case. Recorded so that the reviewer and owner accept or reject it knowingly.
+- **Review status:** Measured; decision open
+
+### TWP-047 SUB fold drive calls `fmod` for every sample
+- **Source:** `core/synth/engines/SubSynthVoice.cpp` `drive()`, fold type
+- **Proposed correction (`28c1b12`, `perf/p1-synth-engines`):** `fmod(d, 4T)` is `d` itself when |d| < 4T, so the library call is made only for larger values.
+- **DSP comparison:** 1 541 cases, 236.9 M samples, bit-exact, including drive, drive type, crush and preset automated while playing.
+- **Coverage note:** a deliberately wrong threshold was *not* caught by the renders: with every setting tried, the signal into the fold never reached 4T. So the renders exercise only the fast path. The two forms of the expression were therefore compared directly for 60 M values of every magnitude and sign, the edges and the special values: 0 differ.
+- **Other findings in SUB:** the rest of its per-sample loop already uses values worked out once per control tick. No other candidate was found by reading.
+- **Review status:** Candidate – awaiting hardware comparison and review
+
+### TWP-048 Glide time worked out in double precision
+- **Source:** `core/libs/Audio/play_memory.cpp:570, 1271, 1291`
+- **Proposed correction (`86ed54f`, `perf/p3-sample-playback`):** `glideMsToSamples()`: `(ms × 441) / 10` in whole numbers.
+- **Evidence:** all 65 536 possible inputs give the same sample count as both old expressions (CI run 47081636322).
+- **Value:** small. It runs once per note, not per sample.
+- **Review status:** Candidate – awaiting review
+
+### TWP-049 `-O3` on four engine files: size cost known, speed unknown
+- **Source:** `perf/p4-compiler-dsp` (`a280afc`), CI runs 47081743172 (as built today) and 47081758489 (`-O3` on `JunoSynthVoice.cpp`, `ReeseSynthVoice.cpp`, `SubSynthVoice.cpp`, `ChiptuneSynthVoice.cpp`)
+- **Evidence:** Tracker+ flash +7 616 B; ITC, DTC and OC unchanged (these engines' render code is in flash). Render function sizes: REESE 6 104 → 8 136 B, Chiptune 5 896 → 6 046 B, SUB 5 228 → 5 208 B, JUNO 3 916 → 3 990 B.
+- **Decision:** nothing adopted. Whether `-O3` is faster here is unknown until E07, E08, E10 and E11 are run on both builds. The mechanism refuses unsafe floating-point options.
+- **Review status:** Experiment recorded
+
+### TWP-050 The SD stream's service gap was not measured
+- **Source:** `core/source/Tracker.cpp` main loop (three `engine.updateSdStream()` calls per pass)
+- **Correction (`2233966`, `perf/p5-scheduling`, profiling builds):** `sd_stream_gap` in `/TwistedPerf.txt`: the longest and mean time between two services. That gap, set against how much audio the stream buffers hold, is what would justify any scheduling change.
+- **Decision:** no scheduling change is made without these figures.
+- **Review status:** Instrumented
+
+### TWP-051 CRAFTY's delay line runs when its mix is zero
+- **Source:** `core/synth/crafty/cr_synth.c:690–711`
+- **Evidence:** CRAFTY's other effects (EraCrush, phaser, chorus, reverb, OTT, distortion) already return at once when switched off. The delay always reads, filters and writes its line.
+- **Why it is not a simple candidate:** skipping it while the mix is zero would change what is heard when the mix is turned up again (the line would hold older audio). That is a behaviour change, so it needs the owner's decision, not just a comparison.
+- **Review status:** Open

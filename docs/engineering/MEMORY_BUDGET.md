@@ -81,6 +81,27 @@ The release-flag P6 build matches the instrumentation build in every fast-RAM re
 - The P1 candidates cost +264 B of flash against the instrumentation build and nothing in any fast RAM region. The JUNO and REESE render code is in flash, as before.
 - The profiling build's SDRAM use (windows, report slots, runner tables and buffers) comes from the linker's unused 39 KB. `SAMPLE_MEMORY_SIZE` is unchanged.
 
+### 1d. Review 05 builds (Tracker+)
+
+| Build | Commit | CI run | ITC | DTC | OC | SDRAM | Flash |
+|---|---|---|---|---|---|---|---|
+| Baseline | `23f2099` | 46883874614 | 127 656 B | 352 572 B | 27 212 B | 67 069 416 B | 2 300 284 B |
+| P6, release flags | `edea604` | 47082462533 | 127 688 B (+32) | 352 572 B (**+0**) | 27 244 B (+32) | same | 2 301 628 B |
+| P6, profiling (**owner package**) | `edea604` | 47082449547 | 128 112 B (+456) | 352 580 B (+8) | 27 244 B (+32) | 67 094 792 B (+25 376) | 2 331 292 B |
+| P1 candidates, release flags | `28c1b12` | 47081452990 | 127 688 B (+32) | 352 572 B (**+0**) | 27 244 B | same | 2 301 892 B |
+| P3 candidate, release flags | `86ed54f` | 47081636322 | 127 688 B | 352 572 B (**+0**) | 27 244 B | same | 2 301 572 B |
+| P4 as built | `a280afc` | 47081743172 | 127 688 B | 352 572 B | 27 244 B | same | 2 301 612 B |
+| P4 `-O3` on four engine files | `a280afc` | 47081758489 | 127 688 B | 352 572 B | 27 244 B | same | 2 309 228 B |
+| P2, profiling | `9f043d2` | 47082487435 | — | 352 580 B | — | — | — |
+| P5, profiling | `2233966` | 47082502115 | — | 352 580 B | — | — | — |
+
+- **No release-flag build uses a byte more DTC than the baseline.** The stack margin is 7 876 B in all of them, and 7 868 B in the profiling build.
+- The profiling build's DTC cost fell from +64 B to +8 B: the runner's state moved to external RAM with the rest of its data.
+- Free ITC: 3 376 B in release-flag builds, 2 952 B in the profiling build.
+- Original Tracker (MK66), profiling build: flash 967 880 B (92.30 %), RAM 185 572 B.
+- FlexRAM split, heap size, stack size and `SAMPLE_MEMORY_SIZE` are unchanged on every branch.
+- Heap minimum and stack high-water are still unmeasured: they come from the hardware run.
+
 ## 2. Tracker Mini (IMX)
 
 | Region | Baseline used | `27e1349` release | `74098ae` release | Δ (`74098ae`) | `74098ae` profiling |

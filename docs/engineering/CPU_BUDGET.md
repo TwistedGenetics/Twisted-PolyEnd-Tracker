@@ -73,3 +73,34 @@ The 20 % above the ceiling stays for the parts of the interrupt the meter does n
 The wavetable engine type exists in `InstrumentTypeId`, but it is not in `Synth::kSynthTypes`, so users cannot select it, and it is left out (TWP-034).
 
 Any engine whose measurement exceeds its budget becomes a P1 candidate. The **programme target stays 20 % relative reduction (30 % stretch) of total audio-callback CPU on the B-suite**. The per-engine budgets show where that reduction has to come from.
+
+## 6. Review 05 update
+
+**No engine has been measured yet.** Every "Measured" cell above is still empty, and stays empty until the owner's hardware run. Nothing below is a speed result.
+
+What is known without hardware:
+
+| Engine | Candidate | Output | Static change |
+|---|---|---|---|
+| JUNO | Chorus phase without per-sample software double (TWP-030) | Bit-exact in renders; rounding-tie note TWP-046 | Compare, subtract, add and convert calls gone from the sample loop |
+| REESE | Distortion constants once per 32-sample tick (TWP-041) | Bit-exact | `pow` and a division leave the sample loop |
+| SUB | Fold without `fmod` on the common path (TWP-047) | Bit-exact | One library call per sample avoided in fold mode |
+| CRAFTY | None yet (TWP-051 needs a decision) | — | — |
+| Sample playback | Glide time in whole numbers (TWP-048) | Exact | Per note only; small |
+
+Compiler experiment (P4, TWP-049), Tracker+, render function sizes in bytes:
+
+| Function | As built | `-O3` on that file |
+|---|---|---|
+| REESE `renderVoiceAudio` | 6 104 | 8 136 |
+| Chiptune `renderVoiceAudio` | 5 896 | 6 046 |
+| SUB `renderVoiceAudio` | 5 228 | 5 208 |
+| JUNO `renderVoiceAudio` | 3 916 | 3 990 |
+| All engine functions | 166 538 | 175 014 |
+| Flash image | 2 301 612 | 2 309 228 (+7 616) |
+
+ITC, DTC and OC are the same in both builds. Whether `-O3` is faster is unknown.
+
+New measuring point (P5): `sd_stream_gap`, the time between two services of the SD stream in the main loop.
+
+The order of work after the first hardware run is unchanged: rank engines by measured share against these budgets, then time each candidate against the baseline, three runs each.

@@ -36,6 +36,19 @@
 | H-03 / H-05 sample-playback envelope and glide conversions | Located (`play_memory.cpp:570, 1271, 1291`); per note, not per sample. No candidate yet. |
 | H-09 scratch buffer | Lifetime analysis started (MEMORY_RECOVERY §6, TWP-042) |
 
+## Progress at review 05
+
+| ID | State |
+|---|---|
+| H-01 JUNO chorus phase | Validation extended (240.9 M samples bit-exact); a one-unit rounding difference at constructed ties is recorded (TWP-046) |
+| H-04 REESE | Automation and timing validated (222.2 M samples bit-exact) |
+| H-04 SUB | Candidate for the fold `fmod` (TWP-047); the rest of the loop is already per-tick |
+| CRAFTY | Effects already skip when off, except the delay line (TWP-051) |
+| H-05 glide conversion | Candidate (TWP-048), exact |
+| H-09 scratch buffer | No overlap found by reading; runtime watch added (TWP-042) |
+| H-10 SD stream in the main loop | Gap timing added (TWP-050) |
+| Compiler | `-O3` size cost known (TWP-049) |
+
 ## Next steps
 
 1. Hardware session 1 (HARDWARE_TEST_PLAN.md): per-engine µs and % of period for E01–E12, and B02–B08 for sample playback.

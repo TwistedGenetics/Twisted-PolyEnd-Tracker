@@ -66,6 +66,39 @@ Limits:
 
 Before a candidate is accepted it also needs the real-time checks of §2a on hardware and owner listening.
 
+### Review 04 validation (CI run 47081452990, candidate `28c1b12`, baseline `0129fc1`)
+
+The harness now also builds SUB, and can change parameters while a note plays (`auto=` : parameter, range, interval in samples, seed).
+
+| Candidate | Cases | Samples compared | Samples that differ | Verdict |
+|---|---|---|---|---|
+| JUNO chorus phase (TWP-030) | 637 | 240 935 936 | 0 | Bit-exact |
+| REESE distortion constants (TWP-041) | 1 194 | 222 197 504 | 0 | Bit-exact |
+| SUB fold (TWP-047) | 1 541 | 236 870 400 | 0 | Bit-exact |
+
+What review 04 asked to be tested:
+
+| Asked for | Test | Result |
+|---|---|---|
+| JUNO fixed-point phase conversion | `phaseToFloat` against an 80-bit reference, 41.3 M values | 0 mismatches |
+| JUNO wraparound | Old and new chorus tick side by side, 3.9 M ticks at all three chorus rates | 0 of 126 M phase values differ for arbitrary start times |
+| JUNO rounding boundaries | Same, with start times built to land on rounding ties after a wrap | **72 083 of 18 M differ by one unit in the last place** (at most 2.3 × 10⁻¹⁰ of a cycle). See TWP-046 |
+| JUNO extended note durations | Three 10-minute renders | Bit-exact |
+| JUNO chorus modulation extremes | Chorus off, I, II, I+II; mode changed while playing; notes 0 and 127 | Bit-exact |
+| REESE all distortion modes | Every type × amounts 0 to maximum × presets | Bit-exact |
+| REESE continuous parameter changes and automation | Type and amount changed every block and at other rates; amount through zero; a 10-minute render | Bit-exact |
+| REESE parameter update timing | Reasoning in TWP-041, plus the automation renders | No observable change found |
+| SUB | Drive, drive type, crush and preset automated; direct comparison of the old and new fold expression for 60 M values | Bit-exact; 0 differ |
+| Glide time (P3, TWP-048) | All 65 536 inputs, CI run 47081636322 | 0 differ |
+
+Does moving the REESE calculation out of the sample loop change the modulation? On the evidence, no: a setting cannot change inside a 32-sample tick (TWP-041), and changing it at every tick boundary gives identical output. The one assumption is stated there.
+
+Honest limits of this round:
+- The JUNO tie difference above is real, and far below anything in the output; the renders do not show it.
+- The SUB renders never reach the slow path of the fold, so the direct expression test is what covers it.
+- CRAFTY renders on the developer's machine but is not yet in CI, and has no candidate.
+- Heritage DSP character: the output is the same numbers, so the character is unchanged by these candidates. Listening on hardware is still required before acceptance.
+
 ## 3. Method for Phase 3 candidates
 
 1. **Offline render comparison.**

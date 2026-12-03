@@ -109,6 +109,23 @@ Run 46897338682, the first `5ebb1eb` build, failed on the Original Tracker (MK66
 
 All three products built and linked in all three runs. Host tests, tool self-tests, the SHA-256 check and (on P1) the DSP comparisons passed in CI.
 
+### 4d. Review 05 builds
+
+| Branch | Build | Commit | CI run | Tracker+ `.ptf` SHA-256 |
+|---|---|---|---|---|
+| `perf/p6-bench-automation` | **profiling, owner package** | `edea604` | **47082449547** | **`afef11af11f14e330142a12f6928e2b6c25647f1996119b920b572770d1e85ae`** |
+| `perf/p6-bench-automation` | release flags | `edea604` | 47082462533 | `5f668cea1f6ae4094a0f1320b8dd17682407a940374e1a9b5c5d49cdacbe9f17` |
+| `perf/p1-synth-engines` | release flags | `28c1b12` | 47081452990 | `1765999dfc0b9d07e5065af2b8b9b7208f58bf3846e1d5c930dd78e05e880cde` |
+| `perf/p3-sample-playback` | release flags | `86ed54f` | 47081636322 | `0aea166ab77a8c4d7457b444ccbb904e409518d81015ba1c428a934af680add5` |
+| `perf/p4-compiler-dsp` | release flags | `a280afc` | 47081743172 | `1ce140b2995c1d78f7b45540909a891aa5aef90d3adc35f379364c1057531e79` |
+| `perf/p4-compiler-dsp` | `-O3` on four engine files | `a280afc` | 47081758489 | `596b867a498df2804d8f0f2fc201c0fe69fa4090b64b21755dff55a0b2cee4c8` |
+| `perf/p2-memory` | profiling | `9f043d2` | 47082487435 | `d7ea9abdc171d9cb98c522e8d03a4b71375ab94a822b893e94adfe527e84adc2` |
+| `perf/p5-scheduling` | profiling | `2233966` | 47082502115 | `5240694245ebf4a509c73f771872d84e453e173611908f6284824aea2469c46f` |
+
+All eight runs succeeded, and all three products built and linked in each. On P6: profiler tests pass in four configurations, benchmark runner 248 checks with 0 failed, SHA-256 3 of 3, analysis and loopback self-tests pass. On P1: DSP comparisons pass. On P3: glide test passes.
+
+Two earlier P6 runs (47082340585, 47082355204) were cancelled by the developer: a merge had dropped a closing brace in a test file. Fixed in `edea604`. CI does not fail on a host-test failure, so the developer checks each test's exit status in the log; making CI fail by itself is a pending improvement.
+
 ## 5. Runtime baseline
 
 **Not measured yet.** No hardware run has been made. Phase 2 needs the owner's Tracker+ to run B01–B16 with the profiling build `TrackerPlus_PERF_27e1349.ptf`. The audio path at `27e1349` is the same as at `1dff845`: only counters on failure branches were added (DSP_VALIDATION.md §2). Its figures are therefore the baseline figures, plus the profiler's stated own cost.

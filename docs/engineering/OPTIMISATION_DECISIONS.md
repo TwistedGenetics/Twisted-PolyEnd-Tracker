@@ -51,3 +51,17 @@ The following are kept as notes only. None will be integrated before baseline ev
 | C2 | Move `Profiler::start/stop` to ITC | TWP-012 | Overhead line shows > 1 % of period |
 | C3 | Engine hot loops (CRAFTY, DX7, JUNO) | TWP-015 | B05/B06 show engines dominate |
 | C4 | SD streaming prefetch depth | TWP-008/009 | B07/B08 show misses or sync fills |
+
+## Decisions at review 05
+
+| Decision | Reason | Issue |
+|---|---|---|
+| Keep the JUNO candidate, with its rounding-tie difference declared | Renders are bit-exact; the difference is one unit in the last place of the phase in a constructed case. Left for the reviewer and owner to accept or reject. | TWP-046 |
+| Keep REESE as it is; withdraw the "delayed by a block" limit stated at review 04 | A setting cannot change inside a tick; automation renders are bit-exact | TWP-041 |
+| SUB: change only the fold | The rest of the loop is already per-tick | TWP-047 |
+| CRAFTY: no change | The one saving found alters what is heard | TWP-051 |
+| Adopt no compiler option | Size cost known, speed unknown | TWP-049 |
+| Make no scheduling change | No figures yet | TWP-050 |
+| Make no memory-map change | Not approved, and no figures yet | TWP-031, TWP-042 |
+| Put the runner's decisions in firmware-free code | So they can be tested without a Tracker | TWP-044 |
+| Ship a card that can only run the smoke test | Review 04 | TWP-045 |

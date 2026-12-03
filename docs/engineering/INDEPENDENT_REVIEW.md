@@ -219,4 +219,72 @@
 
 | # | Finding | Severity | Developer response | Status |
 |---|---|---|---|---|
+| 1 | The runner has only been compiled; needs state-machine and mock-filesystem tests | High | `TwistedBenchCore` + 248 checks in 12 groups, in CI | TWP-044, awaiting review |
+| 2 | Skipped or interrupted tests must not count as successful | High | One result per run; only all-ok is a pass | TWP-044, awaiting review |
+| 3 | Smoke-only configuration that cannot proceed without owner action | High | Smoke-only card; full plan held; pass tied to the firmware build | TWP-045, awaiting review |
+| 4 | JUNO and REESE need further validation | Medium | Extended comparisons; one tie difference found and declared | TWP-030, 041, 046 |
+| 5 | All six workstreams to produce implementation | Medium | Commits on P1–P6 | WORKSTREAMS.md |
+| 6 | Consolidate PT, TWP and IR | Medium | TWP and IR consolidated; PT column still empty | Blocked: PT register not supplied |
+
+## Outcome (review 04, `bcc4c28` / `a89491c` / `dcd0b79`)
+
+- JUNO and REESE conditionally accepted for further validation. No production merge.
+- Continue implementation; activate all six workstreams.
+- Complete the runner's safety validation with host tests; smoke-only configuration.
+
+## Review request 5
+
+| Item | Value |
+|---|---|
+| Date submitted | 2026-12-03 |
+| Branches and heads | P1 `28c1b12`; P2 `9f043d2`; P3 `86ed54f`; P4 `a280afc`; P5 `2233966`; P6 `edea604`; `perf/phase0-1` (this documentation; see `git log`). `main` unchanged at `1dff845`. |
+| CI | 47082449547 (P6 profiling, **owner package**), 47082462533 (P6 release flags), 47081452990 (P1), 47081636322 (P3), 47081743172 and 47081758489 (P4), 47082487435 (P2), 47082502115 (P5). All succeeded; all three products built in each. |
+| Owner package | `hardware-test-package` of run 47082449547. Diagnostic `TrackerPlus_PERF_edea604.ptf`, SHA-256 `afef11af11f14e330142a12f6928e2b6c25647f1996119b920b572770d1e85ae`. Recovery `TrackerPlus_Twisted_1.20.1.ptf`, SHA-256 `3c44815daa728c4860e6f97b987ee064950a93cd102d4b7f89a4e46955dc32da`. |
+| Claims | **No CPU recovery. No hardware measurement of any kind.** Candidates are shown equal in output, not faster. Targets (20 %, 30 % stretch, 80 % peak) are targets. |
+
+### Requested items
+
+| Review 04 asked for | Where |
+|---|---|
+| 1. New implementation commits from P1–P5 | WORKSTREAMS.md "Status at review 05"; `COMMITS.txt` and the patches in the bundle |
+| 2. Benchmark runner safety test evidence | HARDWARE_TEST_PLAN.md "Runner safety tests"; TWP-044; `test_bench_runner.cpp`; CI log extract |
+| 3. Deterministic DSP comparison results | DSP_VALIDATION.md §2b "Review 04 validation" |
+| 4. Updated CPU and memory budget reports | CPU_BUDGET.md §6; MEMORY_BUDGET.md §1d; MEMORY_RECOVERY.md §6 |
+| 5. Exact hardware test package | HARDWARE_TEST_PLAN.md "Package" |
+| 6. Successful CI results | BASELINE_REPORT.md §4d; `ci_evidence/` |
+| 7. Remaining owner actions | Below |
+
+### Remaining owner actions
+
+1. **Run the smoke test** with the package of run 47082449547 (about 3 minutes on the unit), and send back the `PerfBench` folder and `TwistedPerf.txt` from the card. Everything measured depends on this.
+2. Only after a pass: copy `RUN.txt` to the card and run the full plan.
+3. Supply the **PT-001–034** register, so the consolidation can be completed.
+4. Create the `recovery/v1.20.1` tag on `1dff845` (the developer's environment cannot push tags).
+5. Decide the SDRAM recovery target (TWP-031) and whether the CRAFTY delay may be skipped when its mix is zero (TWP-051).
+6. Still open from earlier: `TwistedCrash.txt` after any freeze; the upstream merge choice; the Music Production Protection requirements document.
+
+### Developer self-check
+
+| Check | Result |
+|---|---|
+| Firmware builds, 3 products | Success in all eight CI runs |
+| Benchmark runner host tests | 248 checks, 0 failed (CI, also under sanitizers); 10 of 10 deliberate faults caught (local) |
+| Profiler tests (incl. new T20, T21), tool and loopback self-tests, SHA-256 | Pass (CI) |
+| `verify_package.py` on the real package | 36 + 29 files, 0 problems (CI) |
+| DSP comparisons | JUNO, REESE, SUB bit-exact; glide exact |
+| Runner, package or any candidate on hardware | **Not done** |
+
+### Points for the reviewer
+
+1. **TWP-046:** the JUNO candidate is not identical arithmetic in one constructed case (one unit in the last place of the chorus phase). The review 04 submission said the conversion gave the same result as the old code; that was too strong. Please rule on it.
+2. **TWP-041:** the "delayed to the next block" limit stated at review 04 is withdrawn, with the reasoning and its one assumption.
+3. **TWP-047:** the SUB renders do not reach the slow path; the direct expression test covers it. Please check that this is enough.
+4. The mock in `test_bench_runner.cpp` is the developer's model of the firmware. A wrong model would pass the tests and fail on the unit. `TwistedBench.cpp` (the real side) is short and worth reading against it.
+5. Cancel still relies on the Play key reaching the sequencer while a message is on screen. Untested on hardware; switching off is the fallback.
+6. CI does not fail when a host test fails; the developer checks exit statuses by hand. A broken test file was pushed once this round and caught that way.
+
+### Reviewer findings (review 05)
+
+| # | Finding | Severity | Developer response | Status |
+|---|---|---|---|---|
 | — | — | — | — | — |

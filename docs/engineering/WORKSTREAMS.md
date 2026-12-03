@@ -40,3 +40,15 @@ P5 independent; shares the main-loop timings from the profiling build
 
 Each candidate is isolated on its own branch and is accepted only on a hardware comparison against the baseline.
 
+## Status at review 05
+
+All six workstreams have commits. Nothing is merged to `main`. Nothing has been measured on hardware.
+
+| WS | Branch (head) | New since review 04 | Evidence | Next |
+|---|---|---|---|---|
+| P1 | `perf/p1-synth-engines` (`28c1b12`) | JUNO and REESE validation extended (long renders, extreme notes, automation, direct tick comparison). SUB candidate: fold without `fmod` on the common path (TWP-047). CRAFTY: read; one possible saving needs a behaviour decision (TWP-051). | CI 47081452990: JUNO 240.9 M, REESE 222.2 M, SUB 236.9 M samples bit-exact | E07, E08, E11 before and after on hardware; CRAFTY harness into CI |
+| P2 | `perf/p2-memory` (`9f043d2`) | Scratch-buffer lifetime analysis finished by reading; runtime watch added to profiling builds (TWP-042). No memory-map change. | CI 47082487435; profiler test T21 | Hardware figures: scratch watch, heap and stack |
+| P3 | `perf/p3-sample-playback` (`86ed54f`) | Glide time in whole numbers instead of double (TWP-048). Granular, wavetable and playback loops read: no further safe candidate without a render harness. | CI 47081636322: 0 of 65 536 inputs differ; flash −40 B | Render harness for `AudioPlayMemory` |
+| P4 | `perf/p4-compiler-dsp` (`a280afc`) | Per-file option mechanism; engine function-size report; first `-O3` experiment (TWP-049) | CI 47081743172 and 47081758489: flash +7 616 B, ITC/DTC unchanged | Timing of both builds on hardware |
+| P5 | `perf/p5-scheduling` (`2233966`) | SD stream service-gap timing (TWP-050). No scheduling change: none is justified without figures. | CI 47082502115; profiler test T20 | Hardware figures |
+| P6 | `perf/p6-bench-automation` (`edea604`) | Runner logic separated and host-tested (TWP-044); smoke-only package (TWP-045); P2 and P5 instrumentation merged in | CI 47082449547 (**owner package**), 47082462533 (release flags) | Owner smoke test |

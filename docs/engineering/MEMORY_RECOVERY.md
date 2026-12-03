@@ -83,25 +83,30 @@ Any larger figure needs an owner decision on sample memory, which the restrictio
 
 **No change is made to the FlexRAM allocation, the heap size, the stack size or resident sample capacity without independent review and owner approval.** Everything in sections 2 to 4 is a proposal. None of the workstream branches touches `IOMUXC_GPR_GPR17`, `_HeapSize`, `_StackSize`, `memory.ld` or `SAMPLE_MEMORY_SIZE`.
 
-## 6. Shared scratch buffer: lifetime analysis (started, read-only)
+## 6. Shared scratch buffer: lifetime analysis (review 05)
 
 `externalRamScratchBuff` is 768 KB of SDRAM (`core/source/Tracker.cpp:26`). Its users, by code reading:
 
-| User | Range | Taken when | Released when |
-|---|---|---|---|
-| SD stream buffer (`mtAudioEngine.cpp:268`, `sdStream.init`) | 0 – 320 KB | set up once at start-up; when `sdStream` actually uses it has not been traced yet | not established |
-| Project file browser name list (`fProjEdit.cpp:643`) | from 0 | Project → Open / Save As browser | when the browser closes |
-| Synth editor patch-file list (`SynthEditor.cpp:675`) | from 0 (256 names × 81 B, then pointers) | patch file list open | when the list closes |
-| `.ptfx` scan list (`ptfx_manager.cpp:65`) | from 0 | plug-in scan | end of scan |
-| `.ptfx` code buffer (`ptfx_loader.cpp:54`) | 0 – 128 KB | a sample-editor effect is loaded | not established |
-| `.ptfx` work area (`ptfx_loader.cpp:69`) | 128 – 768 KB | while the effect runs | end of processing |
-| Exporter (`mtAudioExport.cpp:35`) | from 0 | during export | end of export |
+| User | Range | Taken when | Before taking it | Live until |
+|---|---|---|---|---|
+| SD preview stream (`sdStream`) | 0 – 320 KB | a file is previewed from a browser | — | preview stops |
+| Project file browser name list (`fProjEdit.cpp:643`) | from 0 | Project → Open / Save As browser | stops the preview player (`:639`) | the browser closes |
+| Synth editor patch-file list (`SynthEditor.cpp:675`) | from 0 | patch file list open | stops the preview player (`:674`) | the list closes |
+| `.ptfx` scan list (`ptfx_manager.cpp:65`) | from 0 | plug-in scan | stops the preview player (`:64`) | end of scan |
+| `.ptfx` code (`ptfx_loader.cpp`) | 0 – 128 KB | entering the Sample Editor, and choosing an effect | stops the preview player (`:226`) | leaving the Sample Editor |
+| `.ptfx` work area | 128 – 768 KB | while the effect runs | — | end of processing |
+| Exporter (`mtAudioExport.cpp`) | from 0 | during export | stops the preview player (`:82`) | end of export |
 
-Five users start at offset 0. They are safe only if no two are live at the same time. That has not been proven for:
-- the SD stream buffer (set up once, at start-up) against any of the others
-- the `.ptfx` code buffer against a browser opened while an effect is still loaded
+Findings:
+- Every user stops the preview stream before it writes to the buffer. So the stream and the others are not live together, as far as the code shows.
+- The plug-in code is loaded again on every entry to the Sample Editor (`cSampleEditor::start`, `fSampleEdit.cpp:285`) and on every effect choice (`:1474`). A browser opened in between overwrites the code area, but the code is reloaded before it is next run.
+- No pair was found live at the same time. **This is by reading, not proof**: it depends on which screens can be open together, and one missed path would be a real fault.
 
-This is recorded as TWP-042. Next step: for each user, find every entry and exit path, and write down which screens and operations can be open together. Only pairs proven disjoint can be considered for reuse, and only pairs proven overlapping are bugs.
+Runtime check: profiling builds on `perf/p2-memory` (and the owner package) count, since boot, each user's uses, uses made while the preview stream was still running, and plug-in runs after its code area was reused without a reload (`scratch_buffer_since_boot` in `/TwistedPerf.txt`). The last two should read 0. The benchmark run itself hardly exercises these screens, so a short manual session (open a browser, preview a file, use a Sample Editor effect, export) is the useful test; it can wait until after the smoke test.
+
+Consequence for memory recovery: because the users are exclusive, the buffer is already shared as far as it can be. It offers no further saving by itself. A saving would come from letting *other* exclusive buffers use it, which is a proposal for later and needs approval.
+
+Cold-code placement (review 04): ITC holds only what is explicitly marked for fast RAM (the `.ramfunc` and `.data.$SRAM_ITC` sections in `platforms/imx/linker/linkerScript.ld`). Everything else, including the screens, browsers and export, already runs from flash. Free ITC is 3 376 B. Moving anything out of ITC is a FlexRAM-contents change with a speed risk, so no change is proposed until the hardware figures show which ITC functions are cold.
 
 ## 7. Dynamic SDRAM allocation (investigation)
 

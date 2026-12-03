@@ -1,21 +1,52 @@
-# Hardware Test Plan and Readiness (review 03)
+# Hardware Test Plan and Readiness (review 05)
 
 **Status: ready for a controlled owner smoke test. Not yet run on any Tracker.** No result from it is a performance improvement; it measures the baseline.
 
-The owner's steps are the printable `INSTRUCTIONS.html` in the package (19 numbered steps). This page records the package, the review 03 checks and what is still unproven.
+The owner's steps are the printable `INSTRUCTIONS.html` in the package (numbered steps). This page records the package, the review 03 checks and what is still unproven.
 
 ## Package
 
-`hardware-test-package` artifact of CI run **47012657899** (`perf/p6-bench-automation`, commit `a89491c`).
+`hardware-test-package` artifact of CI run **47082449547** (`perf/p6-bench-automation`, commit `edea604`). It replaces the review 04 package (`a89491c`), which should not be used.
 
 | Item | File | SHA-256 |
 |---|---|---|
-| Diagnostic firmware (Tracker+ only) | `TrackerPlus_PERF_a89491c.ptf` | `0bafc2d11fc6e48f62460768583bdc7ea6288b57211565b3bcfd1e91bac95e92` |
+| Diagnostic firmware (Tracker+ only) | `TrackerPlus_PERF_edea604.ptf` | `afef11af11f14e330142a12f6928e2b6c25647f1996119b920b572770d1e85ae` |
 | Recovery firmware (v1.20.1) | `TrackerPlus_Twisted_1.20.1.ptf` | `3c44815daa728c4860e6f97b987ee064950a93cd102d4b7f89a4e46955dc32da` |
-| Card files | `3_SD_CARD/Firmware` (both firmware files), `3_SD_CARD/PerfBench` (`SMOKE.txt`, `RUN.txt`, 26 samples) | in `MANIFEST.sha256` |
+| Card files (smoke test only) | `3_SD_CARD/Firmware` (both firmware files), `3_SD_CARD/PerfBench` (`SMOKE.txt`, 26 samples) | in `MANIFEST.sha256` |
+| Full plan, kept off the card | `5_FULL_RUN_ONLY_AFTER_SMOKE_PASSED/PerfBench/RUN.txt` | in `MANIFEST.sha256` |
 | Tools | `verify_package.py`, `analyze_perf.py`, `analyze_loopback.py` | in `MANIFEST.sha256` |
 
-CI checked the finished package with its own `verify_package.py` (36 package files and 30 card files, 0 problems).
+CI checked the finished package with its own `verify_package.py` (36 package files and 29 card files, 0 problems). CI fails the package if `RUN.txt` is in the card folder.
+
+The diagnostic build also carries the P2 scratch-buffer watch and the P5 stream-gap timing, so one hardware run answers those too. It contains **no** optimisation candidate: it measures the baseline.
+
+## Smoke-only configuration (review 04)
+
+- The card as supplied can only run the smoke test (3 runs of 20 s).
+- The full plan starts only if the owner copies `RUN.txt` to the card afterwards, **and** the card holds a smoke pass written by this same firmware build, **and** no smoke failure is recorded.
+- If both trigger files are on the card, the smoke test runs and the full plan is renamed `RUN_HELD.txt`. It does not start after a power cycle.
+
+## Runner safety tests (review 04)
+
+Host tests of the runner's logic with a mock card and mock firmware: `tools/perf/test_bench_runner.cpp`, **248 checks, 0 failed** in CI run 47082449547 (also under AddressSanitizer and UndefinedBehaviorSanitizer).
+
+| Review 04 asked for | Test group | Result |
+|---|---|---|
+| Existing project protection | 02 | Pass |
+| Smoke-test gating | 03 | Pass |
+| Cancellation during every processing state | 04 (all 11 states) | Pass |
+| Failed project creation | 05 | Pass |
+| SD card write failures | 06 | Pass |
+| Interrupted report writes | 07 | Pass |
+| Recovery firmware validation | 08 | Pass |
+| Unexpected restart | 09 | Pass |
+| Original project restoration | 10 | Pass |
+| Report flushing | 11 | Pass |
+| Failed and skipped benchmark accounting | 12 | Pass |
+
+Skipped, interrupted and not-written runs are separate results and are never counted as successful (TWP-044). Ten deliberate faults put into the runner were each caught by the tests.
+
+These tests prove the decisions, not the hardware: the mock stands in for the real file manager, sequencer and keys.
 
 ## Review 03 checks
 
