@@ -77,6 +77,11 @@ if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]] && command -v python3 >/dev
   python3 tools/perf/memory_hotspot_scan.py /tmp/tw_nm.txt /tmp/tw_dis.txt "$OUT/TrackerPlus_memory_hotspots.txt"
 fi
 
+# Deterministic DSP comparison of changed synth engines against the baseline
+if [[ -x tools/perf/dsp/run_dsp_checks.sh ]]; then
+  bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/dsp_equivalence.txt" > /dev/null 2>&1 || echo "dsp checks: not all passed (see dsp_equivalence.txt)"
+fi
+
 # Linker region usage lines from the build log, when there is one
 [[ -f build_output.log ]] && grep -E "Building|Memory region|FLASH:|RAM:|EXTERNAL_RAM:|QSPI_FLASH:|SRAM_DTC:|SRAM_ITC:|SRAM_OC:" build_output.log > "$OUT/linker_regions.txt"
 
@@ -103,7 +108,7 @@ ls -l "$OUT"
 
 # Also print the short reports into the CI log, so they can be read without
 # downloading the artifact
-for f in toolchain_and_flags.txt hashes.txt linker_regions.txt profiler_host_test.txt TrackerPlus_perf_placement.txt \
+for f in toolchain_and_flags.txt hashes.txt linker_regions.txt profiler_host_test.txt dsp_equivalence.txt TrackerPlus_perf_placement.txt \
          TrackerPlus_sections.txt TrackerMini_sections.txt PolyendTracker_sections.txt; do
   [[ -f "$OUT/$f" ]] && { echo "===== $f"; cat "$OUT/$f"; }
 done

@@ -18,6 +18,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <string>
 #include <utility>
 
@@ -156,6 +158,40 @@ inline float pulse(float ph, float dt, float w)
 {
     return (ph < w ? 1.0f : -1.0f) + polyBlep(ph, dt) - polyBlep(wrap01(ph - w + 1.0f), dt);
 }
+// Twisted (perf P1): a phase kept as a 0.64 fixed-point fraction of a cycle (it wraps
+// by itself and adds with two integer instructions), read as a float.
+// x / 2^64 as a float, rounded to nearest (ties to even) like a double-to-float
+// conversion: the top 32 significant bits plus a sticky bit, then one exact scale.
+inline float phaseToFloat(uint64_t x)
+{
+    const uint32_t hi = static_cast<uint32_t>(x >> 32), lo = static_cast<uint32_t>(x);
+    uint32_t top, rest;
+    int shift;
+    if (hi != 0u)
+    {
+        const int n = __builtin_clz(hi);
+        top = n != 0 ? (hi << n) | (lo >> (32 - n)) : hi;
+        rest = n != 0 ? lo << n : lo;
+        shift = n;
+    }
+    else if (lo != 0u)
+    {
+        const int n = __builtin_clz(lo);
+        top = lo << n;
+        rest = 0u;
+        shift = 32 + n;
+    }
+    else
+    {
+        return 0.0f;
+    }
+    top |= rest != 0u ? 1u : 0u;
+    const uint32_t scaleBits = static_cast<uint32_t>(127 - 32 - shift) << 23; // 2^-(32+shift)
+    float scale;
+    std::memcpy(&scale, &scaleBits, sizeof(scale));
+    return static_cast<float>(top) * scale;
+}
+
 inline float noteToInc(float note) { return 440.0f * std::exp2((note - 69.0f) / 12.0f) / kSr; }
 // times 1 ms .. 10 s over 0..127 (DREADNOUGHT's envelope scale)
 inline float valueToMs(int v) { return std::pow(1.075254f, static_cast<float>(std::clamp(v, 0, 127))); }
