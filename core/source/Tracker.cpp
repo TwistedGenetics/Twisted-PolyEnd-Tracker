@@ -178,12 +178,18 @@ void TrackerImpl::update()
         perf->addMainTime(slot, now - mark);
         mark = now;
     };
+    // Twisted (perf P5): each SD stream service, and the gap since the last one
+    auto sdLap = [perf, &mark]() {
+        const uint32_t now = perf->cycles();
+        perf->sdStreamServiced(mark, now);
+        mark = now;
+    };
     engine.updateSdStream();
-    lap(Profiler::kMainSdStream);
+    sdLap();
     display.update();
     lap(Profiler::kMainDisplay);
     engine.updateSdStream();
-    lap(Profiler::kMainSdStream);
+    sdLap();
     padsBacklight.update();
     lap(Profiler::kMainBacklight);
     exporter.update();
@@ -197,7 +203,7 @@ void TrackerImpl::update()
     mtInterface.update();
     lap(Profiler::kMainInterface);
     engine.updateSdStream();
-    lap(Profiler::kMainSdStream);
+    sdLap();
     sequencer.update();
     lap(Profiler::kMainSequencer);
     perf->addMainTime(Profiler::kMainUpdateTotal, mark - loopStart);
