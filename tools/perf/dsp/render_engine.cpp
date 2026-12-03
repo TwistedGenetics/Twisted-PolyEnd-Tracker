@@ -7,6 +7,9 @@
 // -DENGINE_CREATE=createJunoSynth plus the engine's .cpp. Not part of the firmware.
 //
 //   render <out.f32> <note> <velocity 1-127> <blocks held> <blocks released> [id=value ...]
+//          [auto=<id>,<min>,<max>,<every N blocks>,<seed>[,int] ...]
+// "auto" changes a parameter to a new pseudo-random value every N blocks while the
+// note plays (automation): the same sequence for the same seed.
 #include ENGINE_HEADER
 #include "PolySynth/MidiEvent.h"
 #include "PolySynth/Patch.h"
@@ -37,11 +40,26 @@ int main(int argc, char** argv)
     alignas(16) static unsigned char noPatch[256];
     type->createMetadata(*reinterpret_cast<Patch*>(noPatch), metadata);
     auto voice = type->createVoice(0);
+    struct Automation
+    {
+        int id, every, whole;
+        float lo, hi;
+        uint32_t state;
+    };
+    std::vector<Automation> automation;
     for (int i = 6; i < argc; i++)
     {
         int id = 0;
         float value = 0;
-        if (sscanf(argv[i], "%d=%f", &id, &value) == 2)
+        Automation a{};
+        char kind[8] = {0};
+        const int got = sscanf(argv[i], "auto=%d,%f,%f,%d,%u,%7s", &a.id, &a.lo, &a.hi, &a.every, &a.state, kind);
+        if (got >= 5 && a.every > 0)
+        {
+            a.whole = strcmp(kind, "int") == 0;
+            automation.push_back(a);
+        }
+        else if (sscanf(argv[i], "%d=%f", &id, &value) == 2)
             voice->onParamChange(id, value);
     }
 
@@ -66,6 +84,16 @@ int main(int argc, char** argv)
             MidiEvent off = on;
             off.type = MidiEvent::Type::kNoteOff;
             voice->onMidiEvent(ctx, off);
+        }
+        for (Automation& a : automation)
+        {
+            if (b % a.every != 0)
+                continue;
+            a.state = a.state * 1664525u + 1013904223u;
+            float v = a.lo + (a.hi - a.lo) * (float)(a.state >> 8) / 16777216.0f;
+            if (a.whole)
+                v = (float)(int)(v + 0.5f);
+            voice->onParamChange(a.id, v);
         }
         left.fill(0);
         right.fill(0);

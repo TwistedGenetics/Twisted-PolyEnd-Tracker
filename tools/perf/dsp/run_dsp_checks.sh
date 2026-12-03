@@ -53,6 +53,7 @@ build() { # tree engineFile header createFn outBinary
   done <<'LIST'
 juno JunoSynthVoice.cpp JunoSynthVoice.h createJunoSynth
 reese ReeseSynthVoice.cpp ReeseSynthVoice.h createReeseSynth
+sub SubSynthVoice.cpp SubSynthVoice.h createSubSynth
 LIST
   if [[ -f "$ROOT/tools/perf/dsp/test_phase.cpp" ]]; then
     echo "== phaseToFloat rounding test"

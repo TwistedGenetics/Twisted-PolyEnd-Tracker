@@ -21,6 +21,7 @@ import tempfile
 # engine -> list of (label, extra "id=value" settings); every case is rendered for the
 # notes and velocities below. Parameter ids are the engine's own (PRESET is 0).
 NOTES = (24, 60, 96)        # C1, C4, C7
+EXTREME_NOTES = (0, 127)
 VELOCITIES = (1, 64, 127)
 HELD, RELEASED = 300, 100   # blocks of 128 samples: 0.87 s held, 0.29 s released
 
@@ -44,8 +45,39 @@ def reese_cases():
     return cases
 
 
-ENGINES = {"juno": juno_cases, "reese": reese_cases}
-LONG = {"juno": [("30 s, preset 0, chorus I+II", ["0=0", "27=4"]), ("30 s, preset 0, chorus I", ["0=0", "27=2"])]}
+def sub_cases():
+    cases = []
+    for preset in range(13):
+        cases.append((f"preset {preset}", [f"0={preset}"]))
+        for dtype in (1, 2, 3, 4):          # drive type knob: soft, hard, fold, full-wave
+            for drive in (20, 70, 128):     # drive knob
+                cases.append((f"preset {preset}, drive type {dtype}, drive {drive}",
+                              [f"0={preset}", f"14={dtype}", f"13={drive}"]))
+    return cases
+
+
+ENGINES = {"juno": juno_cases, "reese": reese_cases, "sub": sub_cases}
+# (label, settings, seconds held, note)
+LONG = {
+    "juno": [("30 s, chorus I+II", ["0=0", "27=4"], 30, 60), ("30 s, chorus I", ["0=0", "27=2"], 30, 60),
+             ("10 min, chorus I", ["0=0", "27=2"], 600, 60), ("10 min, chorus II", ["0=0", "27=3"], 600, 48),
+             ("10 min, chorus I+II", ["0=0", "27=4"], 600, 72),
+             ("lowest note, chorus I+II", ["0=0", "27=4"], 10, 0), ("highest note, chorus I+II", ["0=0", "27=4"], 10, 127),
+             ("chorus mode switched every 3 blocks", ["0=0", "auto=27,1,4,3,11,int"], 60, 60),
+             ("chorus mode and preset switched", ["auto=27,1,4,5,12,int", "auto=0,0,16,40,13,int"], 60, 60)],
+    "sub": [("fold, drive automated every block", ["0=0", "14=3", "auto=13,1,128,1,41,int"], 60, 36),
+            ("drive type and drive automated", ["0=0", "auto=14,1,4,2,42,int", "auto=13,1,128,1,43,int"], 120, 36),
+            ("fold, drive, crush and preset automated", ["14=3", "auto=13,1,128,1,44,int", "auto=15,1,128,7,45,int", "auto=0,0,12,60,46,int"], 120, 48),
+            ("10 min, fold, full drive", ["0=0", "14=3", "13=128"], 600, 36)],
+    "reese": [("distortion amount automated every block, soft", ["0=0", "27=0", "auto=28,0,1,1,21"], 60, 36),
+              ("amount automated every block, hard", ["0=0", "27=1", "auto=28,0,1,1,22"], 60, 36),
+              ("amount automated every block, fold", ["0=0", "27=2", "auto=28,0,1,1,23"], 60, 36),
+              ("amount automated every block, crush", ["0=0", "27=3", "auto=28,0,1,1,24"], 60, 36),
+              ("type and amount automated every block", ["0=0", "auto=27,0,3,1,25,int", "auto=28,0,1,1,26"], 120, 48),
+              ("type every 2 blocks, amount every 3, preset every 50", ["auto=27,0,3,2,27,int", "auto=28,0,1,3,28", "auto=0,0,9,50,29,int"], 120, 60),
+              ("amount stepping through zero (off and on)", ["0=3", "27=3", "auto=28,-0.5,0.5,1,30"], 60, 36),
+              ("10 min, crush 1.0", ["0=0", "27=3", "28=1.0"], 600, 36)],
+}
 
 
 def render(binary, path, note, vel, held, released, settings):
@@ -103,8 +135,11 @@ def main(argv):
             for note in NOTES:
                 for vel in VELOCITIES:
                     one(label, note, vel, HELD, RELEASED, settings)
-        for label, settings in LONG.get(engine, []):
-            one(label, 60, 100, 30 * 44100 // 128, 100, settings)
+        for label, settings in ENGINES[engine]()[:8]:
+            for note in EXTREME_NOTES:
+                one(label + " (extreme note)", note, 100, HELD, RELEASED, settings)
+        for label, settings, seconds, note in LONG.get(engine, []):
+            one(label, note, 100, seconds * 44100 // 128, 100, settings)
 
     lines.append("")
     lines.append(f"cases: {total['cases']} ({total['silent']} silent), samples compared: {total['samples']}")
