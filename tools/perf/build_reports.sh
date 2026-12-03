@@ -102,6 +102,12 @@ if command -v g++ >/dev/null; then
         [[ "$(/tmp/tw_sha $f)" == "$(sha256sum $f | cut -d' ' -f1)" ]] && echo "sha256 match: $f" || echo "sha256 MISMATCH: $f"
       done
     fi
+    if [[ -f source/TwistedBenchCore.cpp ]]; then
+      echo "[benchmark runner state machine, mock card and firmware, ASan+UBSan]"
+      g++ -std=gnu++20 -O1 -g -Wall -Wextra -fsanitize=address,undefined -DTWISTED_BENCH_HOST_TEST -I./source \
+        source/TwistedBenchCore.cpp ../tools/perf/test_bench_runner.cpp -o /tmp/tw_tbr \
+        && ASAN_OPTIONS=detect_leaks=0 /tmp/tw_tbr; echo "exit status: $?"
+    fi
     echo "[loopback analyser self-test]"
     python3 ../tools/perf/analyze_loopback.py --self-test; echo "exit status: $?"
   ) > "$OUT/profiler_host_test.txt" 2>&1

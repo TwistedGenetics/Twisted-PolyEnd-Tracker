@@ -28,14 +28,19 @@ if ! diff -q "$PKG/3_SD_CARD/PerfBench/Samples/MANIFEST.sha256" tools/perf/bench
   echo "::warning::benchmark samples differ from the reference manifest (see diff below)"
   diff "$PKG/3_SD_CARD/PerfBench/Samples/MANIFEST.sha256" tools/perf/bench/REFERENCE_MANIFEST.sha256 || true
 fi
-cp tools/perf/package/RUN.txt "$PKG/3_SD_CARD/PerfBench/RUN.txt"
+# Smoke-only card: the full plan is NOT in the card folder. The owner copies it to the
+# card by hand after the smoke test has passed (and the firmware holds it back anyway
+# if it finds both).
 cp tools/perf/package/SMOKE.txt "$PKG/3_SD_CARD/PerfBench/SMOKE.txt"
+mkdir -p "$PKG/5_FULL_RUN_ONLY_AFTER_SMOKE_PASSED/PerfBench"
+cp tools/perf/package/RUN.txt "$PKG/5_FULL_RUN_ONLY_AFTER_SMOKE_PASSED/PerfBench/RUN.txt"
 # Both firmware files also sit in the card folder, so one copy puts them in /Firmware.
 # The diagnostic firmware refuses to run its tests unless the recovery file is there
 # and its SHA-256 is right.
 cp "$PERF" "$PKG/2_RECOVERY_FIRMWARE/$RECOVERY_FILE" "$PKG/3_SD_CARD/Firmware/"
 cp tools/perf/analyze_perf.py tools/perf/analyze_loopback.py tools/perf/package/verify_package.py "$PKG/4_TOOLS/"
 # The recovery hash compiled into the diagnostic firmware must be the packaged one
+[[ ! -e "$PKG/3_SD_CARD/PerfBench/RUN.txt" ]] || { echo "::error::the smoke-only card folder must not contain RUN.txt"; exit 1; }
 grep -q "$RECOVERY_SHA" core/source/TwistedBench.cpp || { echo "::error::recovery hash in TwistedBench.cpp differs"; exit 1; }
 
 sed -e "s/__PERF_FILE__/$PERF_NAME/g" -e "s/__PERF_SHA__/$PERF_SHA/g" \

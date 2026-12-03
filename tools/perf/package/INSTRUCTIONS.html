@@ -21,7 +21,7 @@
 </head>
 <body>
 <h1>Twisted Tracker – hardware test</h1>
-<p>Diagnostic build <b>__COMMIT__</b>, for the <b>Tracker+</b> only. Two firmware flashes in total. A 3-minute smoke test runs first; the full test (about 80 minutes, unattended) only runs if the smoke test passes.</p>
+<p>Diagnostic build <b>__COMMIT__</b>, for the <b>Tracker+</b> only. Two firmware flashes in total. The card folder holds the <b>3-minute smoke test only</b>. The full test (about 80 minutes, unattended) is a separate file that you copy to the card yourself, and only after the smoke test has passed.</p>
 
 <div class="box"><b>What it touches on your card.</b> It writes only inside <span class="file">/PerfBench</span>, <span class="file">/Projects/PerfBench</span>, <span class="file">/Workspace</span> (the Tracker's working copy of the open project) and the two report files <span class="file">/TwistedPerf.txt</span> and <span class="file">/TwistedCrash.txt</span>. Your saved projects are never opened for writing, changed or deleted. It refuses to start if the open project has unsaved changes, and it opens your project again when it ends. The test projects also appear in your recent-projects list.</div>
 
@@ -57,13 +57,14 @@
 <h2>D. Smoke test (about 3 minutes, automatic)</h2>
 <ol start="8">
   <li><span class="tick"></span>After the restart, do nothing. About 20 seconds after your project has loaded you will see <b>“Checking recovery firmware”</b>, then <b>“Smoke test”</b> messages.</li>
-  <li><span class="tick"></span>Wait for <b>“Smoke test PASSED – Saved. Switch OFF, then ON = full run”</b>.</li>
+  <li><span class="tick"></span>Wait for <b>“Smoke test PASSED – Saved. Switch OFF, then take card”</b>. Switch the Tracker off. Nothing more runs by itself.</li>
 </ol>
 <div class="stop">If it says “Smoke test FAILED”, or anything else unexpected: switch the Tracker off, go to section G (put your normal firmware back) and send <span class="file">/PerfBench/RunLog.txt</span>. Do not run the full test.</div>
 
-<h2>E. Full test (about 80 minutes, automatic)</h2>
+<h2>E. Full test (about 80 minutes) – only if the smoke test passed</h2>
+<p>You can stop after section D and send <span class="file">/PerfBench/RunLog.txt</span> first, and do this part another day.</p>
 <ol start="10">
-  <li><span class="tick"></span>Switch the Tracker <b>off</b>, then <b>on</b>. The full test starts by itself: <b>“Building …”</b> (about 10 minutes), then <b>“Benchmark – do not touch”</b> with the run name.</li>
+  <li><span class="tick"></span>With the Tracker off, take the card out and copy <span class="file">5_FULL_RUN_ONLY_AFTER_SMOKE_PASSED/PerfBench/RUN.txt</span> into <span class="file">/PerfBench</span> on the card. Eject safely, card back in, switch on. The full test starts: <b>“Building …”</b> (about 10 minutes), then <b>“Benchmark – do not touch”</b> with the run name. It will not start unless this card holds a smoke-test pass from this same firmware.</li>
   <li><span class="tick"></span>Leave it alone until it says <b>“Benchmarks finished”</b>.</li>
   <li><span class="tick"></span>Optional listening check: with headphones, listen for a minute during the <b>B05</b>, <b>B06</b> and <b>B07</b> runs. Note any click, gap or stuck note and which run it was.</li>
   <li><span class="tick"></span>Optional recording check (needs an audio interface): when the message shows <b>L01</b> (the last run), record the Tracker's main output on your computer for the whole run – 60 seconds of a steady tone. Save it as WAV.</li>
@@ -91,9 +92,10 @@
   <tr><th>What you see</th><th>What it means / what to do</th></tr>
   <tr><td>“Benchmark not started – Save your project and restart”</td><td>The open project has unsaved changes. Save it, switch off and on.</td></tr>
   <tr><td>“Recovery firmware not on card” / “is damaged”</td><td>Nothing was run. Copy <span class="file">3_SD_CARD/Firmware</span> again, repeat step 5.</td></tr>
-  <tr><td>“Run the smoke test first”</td><td><span class="file">/PerfBench/SMOKE.txt</span> has not passed on this card. Copy <span class="file">3_SD_CARD/PerfBench/SMOKE.txt</span> to the card again.</td></tr>
+  <tr><td>“Run the smoke test first”</td><td>The smoke test has not passed on this card with this firmware. Copy <span class="file">3_SD_CARD/PerfBench/SMOKE.txt</span> to the card and start again from section D.</td></tr>
+  <tr><td>“Finished with problems” / “Stopped: …” / “Card write problem”</td><td>Not a pass. Switch off, go to section G, and send <span class="file">RunLog.txt</span>: its <i>result</i> lines show every run as ok, failed, interrupted, skipped or not written.</td></tr>
   <tr><td>“Projects/PerfBench is not ours”</td><td>A folder with that name already existed and was not made by this test. Nothing was touched. Rename your folder, then switch off and on.</td></tr>
-  <tr><td>Nothing happens after a minute</td><td>Check <span class="file">/PerfBench/SMOKE.txt</span> or <span class="file">RUN.txt</span> is on the card. <span class="file">DONE.txt</span> means the full test already ran.</td></tr>
+  <tr><td>Nothing happens after a minute</td><td>Check <span class="file">/PerfBench/SMOKE.txt</span> or <span class="file">RUN.txt</span> is on the card. <span class="file">DONE.txt</span> means the full test already ran; <span class="file">RUN_HELD.txt</span> means the full plan was on the card during the smoke test and was held back – rename it to <span class="file">RUN.txt</span> to run it.</td></tr>
   <tr><td>The Tracker freezes or restarts by itself</td><td>Leave it: after the restart it writes the crash details to <span class="file">/TwistedCrash.txt</span>, notes it in <span class="file">RunLog.txt</span>, skips the run that failed and carries on. After 3 restarts it stops and says so. Send both files.</td></tr>
   <tr><td>It will not start at all</td><td>Recovery: with <span class="file">__RECOVERY_FILE__</span> in <span class="file">/Firmware</span>, press the reset pinhole – the bootloader flashes it. (The bootloader is not changed by any of this.)</td></tr>
 </table>
