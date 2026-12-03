@@ -196,7 +196,7 @@ int restarts = 0;
 uint32_t stepStartMs = 0;
 uint32_t lastPopupMs = 0;
 uint32_t okProjects = 0, failedProjects = 0, runsDone = 0, runsFailed = 0;
-Profiler::ReportTelemetry telemetryAtStart{};
+TW_BENCH_BSS Profiler::ReportTelemetry telemetryAtStart;
 TW_BENCH_BSS char logLine[200];
 TW_BENCH_BSS char popupLine[48];
 TW_BENCH_BSS char finalLine1[48];
@@ -386,7 +386,7 @@ void saveState(const char* phase)
 
 const char* stateField(const char* key)
 {
-    static char value[PATCH_SIZE];
+    static TW_BENCH_BSS char value[PATCH_SIZE];
     value[0] = 0;
     const size_t keyLen = strlen(key);
     const char* p = stateText;
