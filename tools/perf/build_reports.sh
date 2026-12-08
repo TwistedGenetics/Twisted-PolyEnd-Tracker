@@ -84,6 +84,11 @@ if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]]; then
     "${TOOLCHAIN}nm" -S -C --size-sort -r platforms/imx/build-PLUS/TrackerPlus.axf \
       | grep -E "(Juno|Reese|Sub|Chiptune|Dx7|FmSynth|Crafty)[A-Za-z]*SynthVoice|cr_synth_render|cr_filt_run|cr_fx_|cr_inst_render" \
       | awk '{sz=strtonum("0x"$2); a=$1; $1=$2=$3=""; printf "%7d  %s %s\n", sz, a, $0; total+=sz} END {printf "%7d  total\n", total}' | cut -c1-170
+    echo
+    echo "== calls to the maths library, whole Tracker+ image (call sites)"
+    "${TOOLCHAIN}objdump" -d platforms/imx/build-PLUS/TrackerPlus.axf \
+      | grep -oE "blx?[[:space:]]+[0-9a-f]+ <(sqrtf|sqrt|powf|pow|expf|exp|logf|log|log2f|log10f|sinf|cosf|tanf|tanhf|fmodf|fmod|floorf|ceilf|roundf|lroundf|fabsf|atanf|atan2f|exp2f)>" \
+      | sed -E 's/.*<(.*)>/\1/' | sort | uniq -c | sort -rn
   } > "$OUT/engine_function_sizes.txt"
 fi
 
@@ -100,7 +105,7 @@ for f in toolchain_and_flags.txt hashes.txt linker_regions.txt TrackerPlus_perf_
   [[ -f "$OUT/$f" ]] && { echo "===== $f"; cat "$OUT/$f"; }
 done
 [[ -f "$OUT/TrackerPlus_memory_hotspots.txt" ]] && { echo "===== TrackerPlus_memory_hotspots.txt"; cat "$OUT/TrackerPlus_memory_hotspots.txt"; }
-[[ -f "$OUT/engine_function_sizes.txt" ]] && { echo "===== engine_function_sizes.txt"; head -45 "$OUT/engine_function_sizes.txt"; tail -1 "$OUT/engine_function_sizes.txt"; }
+[[ -f "$OUT/engine_function_sizes.txt" ]] && { echo "===== engine_function_sizes.txt"; head -45 "$OUT/engine_function_sizes.txt"; sed -n '/== calls to the maths library/,$p' "$OUT/engine_function_sizes.txt"; }
 for f in TrackerPlus_stack_usage.txt TrackerPlus_top_symbols.txt; do
   [[ -f "$OUT/$f" ]] && { echo "===== $f (first 40)"; head -40 "$OUT/$f"; }
 done
