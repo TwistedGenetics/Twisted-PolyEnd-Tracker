@@ -519,6 +519,15 @@ class AudioPlayMemory : public AudioStream
     void envelopeSwitchPhase(uint8_t nextPhase);
     uint16_t envelopeMilliseconds2count(float milliseconds);
 
+    // Twisted (perf P3): glide time in milliseconds to samples. It was
+    // (uint32_t)(ms * 44.1), worked out in double precision, which this CPU does in
+    // software. For every 16-bit millisecond value the whole-number form below gives the
+    // same result (all 65 536 checked: tools/perf/test_playback_math.cpp).
+    static constexpr uint32_t glideMsToSamples(uint16_t milliseconds)
+    {
+        return (static_cast<uint32_t>(milliseconds) * 441u) / 10u;
+    }
+
     struct strEnvelopeData
     {
         uint8_t endReleaseFlag = 0;
