@@ -27,7 +27,8 @@ struct WithConstructor
     }
 };
 } // namespace
-volatile void* twDefectKeep; // internal RAM; keeps the objects from being discarded
+void* volatile twDefectKeep; // internal RAM; keeps the objects from being discarded
+void twDefectTouch() { (void)twDefectKeep; } // called from Tracker::init so that this file is linked
 
 #if TWISTED_STARTUP_DEFECT == 1 || TWISTED_STARTUP_DEFECT == 2
 __BSS(EXTERNAL_RAM) Plain twDefectBss;

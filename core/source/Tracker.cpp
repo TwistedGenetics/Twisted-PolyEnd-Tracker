@@ -128,8 +128,8 @@ void TrackerImpl::init(Platform* platform)
 #ifdef TWISTED_STARTUP_DEFECT
     {
         // TEST BRANCH ONLY: a reference, so that the linker takes TwistedStartupDefect.o from the core library
-        extern volatile void* twDefectKeep;
-        (void)twDefectKeep;
+        extern void twDefectTouch();
+        twDefectTouch();
     }
 #endif
     Profiler::getInstance()->init();
