@@ -60,7 +60,7 @@ This register covers three sources:
 | TWP-048 | Glide time worked out in double precision | Review 04 (P3) | ? | Candidate, exact for all inputs; speed unmeasured |
 | TWP-049 | `-O3` on four engine files: size cost known, speed unknown | Review 04 (P4) | ? | Experiment recorded; no change adopted |
 | TWP-050 | SD stream service gap was not measured | Review 04 (P5) | ? | Instrumented |
-| TWP-051 | CRAFTY delay line runs when its mix is zero | Review 04 (P1: CRAFTY, inactive effects) | ? | Open (changes behaviour; needs a decision) |
+| TWP-051 | CRAFTY delay line runs when its mix is zero | Review 04, review 08 | ? | Investigated: nothing can be skipped without losing delay state. Closed, no change |
 | TWP-052 | **Diagnostic firmware does not start on the Tracker+** (external RAM written before `main`) | **IR-013** (hardware defect report, 2026-12-08) | ? | Probable cause found; correction built; **not verified on hardware; flashing suspended** |
 | TWP-053 | Nothing checked what runs before `main` | IR-013 | ? | Fixed – awaiting review (linker check and CI gate) |
 | TWP-054 | A fault before the display starts gives an endless, silent restart loop | IR-013 | ? | Open (recorded limitation) |
@@ -71,8 +71,9 @@ This register covers three sources:
 | TWP-059 | Start-up audit missed a write made through a tail call | Review 06 (item 4, found by the defective-image test) | ? | Fixed – awaiting review |
 | TWP-060 | `-fno-math-errno` on four engine files: 400 fewer maths-library call sites; equivalence on the target unproven | Review 06 (compiler experiments) | ? | Experiment recorded; nothing adopted |
 | TWP-061 | CRAFTY: ladder/303 gains formed for every sample; LO-FI divides per sample | Review 07 (CRAFTY optimisation) | ? | Candidates on `perf/p1-synth-engines`; bit-exact on host; speed unmeasured |
-| TWP-062 | Wavetable playback loop keeps its counters in object members | Review 07 (wavetable interpolation) | ? | Identified by reading; not implemented |
+| TWP-062 | Wavetable playback loop keeps its counters in object members | Review 07, review 08 | ? | Candidate on `perf/p3-sample-playback` (`88cceb8`); bit-exact on host; speed unmeasured |
 | TWP-063 | A held crash record was released when the report file opened, not when the write was verified | Review 07 | ? | Fixed for Builds B and C (`ebafd6e`); Build A as approved |
+| TWP-064 | Idle sample voices send a block of zeros through filter, amplifier and mixers every block | Review 08 (audio graph investigation) | ? | Found by reading; unmeasured; no change made |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -653,6 +654,7 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Source:** `core/synth/crafty/cr_synth.c:690–711`
 - **Evidence:** CRAFTY's other effects (EraCrush, phaser, chorus, reverb, OTT, distortion) already return at once when switched off. The delay always reads, filters and writes its line.
 - **Why it is not a simple candidate:** skipping it while the mix is zero would change what is heard when the mix is turned up again (the line would hold older audio). That is a behaviour change, so it needs the owner's decision, not just a comparison.
+- **Review 08 investigation:** review 08 asks that delay state, tails and later automation are preserved, and that necessary internal processing is not bypassed. Per sample the delay does six things: glides its time, reads the line, low-passes and high-passes the read value, writes input plus feedback into the line, and mixes. Every one except the final mix feeds state that is heard when the mix is raised again. The mix itself is one multiply and one add, and even removing that would not be bit-exact (signed zero). **There is nothing to save here within those rules.** Closed without a change.
 - **Review status:** Open
 
 ### TWP-052 Diagnostic firmware does not start on the Tracker+ (IR-013)
@@ -747,13 +749,23 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 
 ### TWP-062 Wavetable playback loop keeps its counters in object members
 - **Source:** `core/libs/Audio/play_memory_wavetable.cpp`, `updateWavetable`, the 128-sample loop
-- **Evidence:** code reading. The loop is integer fixed-point already. Its counters and flags (`iPitchCounter`, `currentSampelValue`, `interpolationDif`, `interpolationCondition`, `wavetableWindowSize`) are members of the player object, written through `this` for every sample while the output is written through another pointer.
-- **Proposed correction:** hold them in local variables for the block and store them back at the end; same integer arithmetic, so the same samples.
-- **Not done:** no implementation. It needs an old-against-new test of the loop, and whether the compiler already keeps them in registers has not been checked in the disassembly.
-- **Review status:** Identified
+- **Evidence:** code reading. The loop is integer fixed-point. Its position, glide counter, pitch, flags and last sample were members of the player object, read and written through `this` for every sample.
+- **Proposed correction (`88cceb8`, `perf/p3-sample-playback`):** they are held in local variables of the same types for the block and stored back once at the end. Same operations in the same order.
+- **Comparison (sample-player harness, DSP_VALIDATION.md §2c):** all 687 cases bit-exact against the baseline, including 231 wavetable cases (every window size 32 to 2048, three window positions, interpolation on and off, the window moved every block, tune and fine tune moved, glide to a second note, the lowest and highest notes, a 60-second render).
+- **Sensitivity:** two deliberate faults in the new loop (wrap to zero; glide counter not advanced) change 12.97 M and 170 244 samples.
+- **Not shown:** that it is faster. Whether the compiler already kept these values in registers has not been checked; the build report now prints the routine's size, but there is no "before" figure from the same report. Needs hardware timing (B-suite wavetable benchmark).
+- **Review status:** Candidate – awaiting hardware comparison and review
 
 ### TWP-063 Held crash record released on open, not on a verified write
 - **Evidence:** review 07.
 - **Correction (`ebafd6e`, for Builds B and C):** `twCrashWriteVerified`: opened, every byte accepted, and the file reopened after closing is longer by exactly the report's length. Otherwise the record stays in the SNVS registers.
 - **Build A:** unchanged, because it was approved as built. Limit recorded in REVIEW_07_STATUS.md §3.
 - **Review status:** Fixed – awaiting review
+
+### TWP-064 Idle sample voices still push a block of zeros through the audio graph
+- **Source:** `core/libs/Audio/effect_envelope.cpp:445–456` (`envelopeUpdate`, idle state); `filter_variable.cpp`, `amplifier.cpp`, `mixer.cpp`
+- **Evidence:** code reading (review 08: audio graph source investigation). Every node in the graph is updated every block (`AudioStream::update_all`). The filter, amplifier and mixer return early when they receive **no** block. But a sample voice whose envelope is idle allocates a block, fills it with zeros and **transmits it**, so its filter, amplifier and the mixers do run on it.
+- **Why it may matter:** with few notes sounding, most of the sample voices are idle, and each still costs a block allocation, a clear and whatever its filter and mixer do with zeros.
+- **Why no change yet:** the size of the cost is unmeasured. Sending nothing would also stop the voice's filter from running on silence, so its state would no longer decay between notes; whether anything audible depends on that has to be established first. Not bit-exact by construction, so it needs a decision as well as a measurement.
+- **Next step:** measure it. The profiling build's per-node timing (B-suite idle and one-voice benchmarks) will show the cost of idle voices directly.
+- **Review status:** Found; unmeasured

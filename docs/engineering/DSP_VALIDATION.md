@@ -99,6 +99,45 @@ Honest limits of this round:
 - CRAFTY renders on the developer's machine but is not yet in CI, and has no candidate.
 - Heritage DSP character: the output is the same numbers, so the character is unchanged by these candidates. Listening on hardware is still required before acceptance.
 
+## 2c. Sample-player render harness (review 08)
+
+On `perf/p3-sample-playback` (`tools/perf/dsp/`):
+
+- `render_sample.cpp` builds the firmware's own `AudioPlayMemory` (all ten `play_memory*.cpp` files) and its amplitude envelope (`effect_envelope.cpp`) on the build machine and renders one voice to 16-bit samples.
+- `compare_sample.py` renders every case with a baseline build (`0129fc1`) and the candidate build and compares every sample. `run_sample_checks.sh` builds both. It is a mandatory CI test on that branch and takes under a minute.
+
+What is real and what is stood in for:
+
+| Part | In the harness |
+|---|---|
+| Sample player, all play modes; amplitude envelope | The firmware's source, unchanged |
+| ARM-only helper instructions (`dspinst.h`) | The audio library's own C versions (its `KINETISL` branch), plus `SHADD16` written out |
+| Audio block pool, "transmit" | Stood in for (a pool of 8 blocks; the output is captured) |
+| Project structure, sample data | A deterministic 3-second test sample per channel (tones, a sweep, noise) |
+| SD streaming manager | Stood in for: **resident samples only; streamed voices are not covered** |
+| Filter, amplifier, effects after the player | Not in the harness |
+
+Coverage asked for by review 08:
+
+| Asked for | Cases |
+|---|---|
+| Forward and reverse playback | single shot, forward, backward and ping-pong loops (80 cases) |
+| Loop boundaries | very short loop, loop at the very end, short sample, narrowed range (68) |
+| Mono and stereo | left and right channel players, each with its own data |
+| Slice and beat-slice playback | 2, 8 and 48 slices; first, middle, last; play-through on and off; three tempos (81) |
+| Wavetable interpolation | seven window sizes, positions, interpolation on and off, moving window, moving tune (231, plus 4 at the pitch extremes) |
+| Granular envelope processing | four grain lengths × three shapes × three loop types; both ends of the position range (112) |
+| Granular pitch and modulation | position, grain length and tune moved while playing, all loop types and shapes (18) |
+| Glide | a second note while the first is held; 0, 30, 300 and 3 000 ms; four play modes (32) |
+| Extreme pitch and modulation | notes 0, 1, 118, 119; tune ±24; fine ±100 |
+| Envelopes; long renders | four envelope shapes; three 60-second renders |
+
+Total: 687 cases, 62 258 688 samples. Result for the P3 branch (glide change TWP-048 and wavetable change TWP-062) against the baseline: **0 samples differ** (local run; CI run in REVIEW_08_STATUS.md).
+
+Sensitivity: five deliberate faults (glide factor, wavetable wrap, wavetable glide counter, granular envelope index, amplitude envelope ramp) were each detected, by 170 244 to 23.8 M differing samples.
+
+Limits: the host compiles the firmware source with a different compiler and the library's C versions of the ARM helpers, so it shows that baseline and candidate compute the same thing, not what the Tracker's build does instruction by instruction. Streamed samples, the Akaizer mode and everything after the player are outside it.
+
 ## 3. Method for Phase 3 candidates
 
 1. **Offline render comparison.**

@@ -400,7 +400,22 @@ Points for the reviewer:
 2. TWP-061 (CRAFTY) adds 64 B of external RAM outside sample memory. Acceptable?
 3. P3 (granular, wavetable, playback loops) and P5 (SD service, GUI) have no new code this round. The next step is a host render harness for the sample player, so that those changes can be checked sample for sample like the synth engines.
 
-### Reviewer findings (review 08)
+### Reviewer decisions (review 08)
+
+Build A package of run 48171851153 approved; TWP-061 accepted for validation with +64 B external RAM; verified write accepted for later diagnostic builds; `-fno-math-errno` experiments continue; B and C on hold. Next deliverable: the `AudioPlayMemory` harness.
+
+## Review request 9
+
+One page: **REVIEW_08_STATUS.md**. Heads: P3 `88cceb8` (new); P1 `fbc0960`; P4 `9c8a24e`; `fix/ir-013-startup` `ebafd6e` (= P2, P5, P6). `main` unchanged at `1dff845`. Build A not rebuilt.
+
+Points for the reviewer:
+
+1. The harness uses the audio library's own C versions of its ARM helper instructions. Is that an acceptable basis for sample-player equivalence?
+2. TWP-062 is bit-exact but its benefit is unknown until it is timed.
+3. No granular candidate was found worth making. The placement of the granular and wavetable routines in flash may matter more than their arithmetic.
+4. TWP-064 (idle voices sending zeros) is the first audio-graph finding; it needs a measurement and then a decision, since it is not bit-exact.
+
+### Reviewer findings (review 09)
 
 | # | Finding | Severity | Developer response | Status |
 |---|---|---|---|---|

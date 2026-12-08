@@ -88,3 +88,7 @@ See REVIEW_07_STATUS.md §5 for the table of what was and was not done against e
 | P4 | `perf/p4-compiler-dsp` (`9c8a24e`) | `lroundf` validation for the `-fno-math-errno` experiment |
 | P5 | `perf/p5-scheduling` (`ebafd6e`) | Fast-forwarded; nothing new |
 | P6 | `perf/p6-bench-automation` (`ebafd6e`) | Verified write before releasing crash evidence (TWP-063); Build A package |
+
+## Status at review 08 (2026-12-08)
+
+P3 `perf/p3-sample-playback` is now at `88cceb8`: sample-player render harness, comparison as a mandatory test, wavetable candidate TWP-062. Other heads unchanged since review 07. Details: REVIEW_08_STATUS.md.
