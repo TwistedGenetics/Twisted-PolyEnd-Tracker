@@ -77,38 +77,15 @@ if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]] && command -v python3 >/dev
   python3 tools/perf/memory_hotspot_scan.py /tmp/tw_nm.txt /tmp/tw_dis.txt "$OUT/TrackerPlus_memory_hotspots.txt"
 fi
 
-# Deterministic DSP comparison of changed synth engines against the baseline
-if [[ -x tools/perf/dsp/run_dsp_checks.sh ]]; then
-  bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/dsp_equivalence.txt" > /dev/null 2>&1 || echo "dsp checks: not all passed (see dsp_equivalence.txt)"
-fi
-
 # Linker region usage lines from the build log, when there is one
 [[ -f build_output.log ]] && grep -E "Building|Memory region|FLASH:|RAM:|EXTERNAL_RAM:|QSPI_FLASH:|SRAM_DTC:|SRAM_ITC:|SRAM_OC:" build_output.log > "$OUT/linker_regions.txt"
 
-# Host test of the profiler arithmetic (runs on the build machine, not the Tracker)
-if command -v g++ >/dev/null; then
-  ( cd core
-    INC="-I./include -I./config -I./source -I./synth -I./libs -I./libs/Audio -I./libs/Audio/utility -I./interface -I./FileManager -I./AudioEngine -I../util/include -I../util/3rdparty -I../synth/include -I../platforms/imx/source"
-    echo 'extern "C" { void _vStackTop(void){} void _vStackBase(void){} }' > /tmp/tw_stk.cpp
-    FLAGS="-std=gnu++20 -Wall -Wextra -Wno-deprecated-declarations -pthread -DPLATFORM_IMX -DTW_PROFILER_NO_STACK_SCAN -DTW_PROFILER_TEST_HOOK=twTestHook -DTW_PROFILER_TEST_READ_HOOK=twTestReadHook -DFW_VER_MAJOR=0 -DFW_VER_MINOR=0 -DFW_VER_PATCH=0"
-    for D in "" "-DTWISTED_PERF=1"; do
-      for OPT in "-O2" "-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined"; do
-        echo "[host test ${D:-release} ${OPT}]"
-        g++ $FLAGS $OPT $D $INC source/Profiler.cpp ../tools/perf/test_profiler.cpp /tmp/tw_stk.cpp -o /tmp/tw_tp \
-          && ASAN_OPTIONS=detect_leaks=0 TW_PERF_DUMP=/tmp/tw_perf_sample.txt /tmp/tw_tp; echo "exit status: $?"
-      done
-    done
-    echo "[analysis tool on the formatter's own output: expect 3 valid, 1 rejected]"
-    python3 ../tools/perf/analyze_perf.py /tmp/tw_perf_sample.txt --out /tmp/tw_perf_summary; echo "exit status: $?"
-    echo "[loopback analyser self-test]"
-    python3 ../tools/perf/analyze_loopback.py --self-test; echo "exit status: $?"
-  ) > "$OUT/profiler_host_test.txt" 2>&1
-fi
+# Host tests are run by tools/perf/mandatory_tests.sh, which fails the build (review 06).
 ls -l "$OUT"
 
 # Also print the short reports into the CI log, so they can be read without
 # downloading the artifact
-for f in toolchain_and_flags.txt hashes.txt linker_regions.txt profiler_host_test.txt dsp_equivalence.txt TrackerPlus_perf_placement.txt \
+for f in toolchain_and_flags.txt hashes.txt linker_regions.txt TrackerPlus_perf_placement.txt \
          TrackerPlus_sections.txt TrackerMini_sections.txt PolyendTracker_sections.txt; do
   [[ -f "$OUT/$f" ]] && { echo "===== $f"; cat "$OUT/$f"; }
 done

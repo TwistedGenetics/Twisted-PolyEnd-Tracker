@@ -241,7 +241,8 @@ bool SampleImport::importSamplesToProject(uint16_t fileFrom,
 bool SampleImport::importSampleToProject(char* filePath,
                                          char* fileName,
                                          uint8_t instrumentSlot,
-                                         SampleChannelMode sampleMode)
+                                         SampleChannelMode sampleMode,
+                                         SampleLoadMode loadMode)
 {
     if (newFileManager.getStatus() != fmIdle)
         return false;
@@ -283,7 +284,7 @@ bool SampleImport::importSampleToProject(char* filePath,
 
     // default parametry importu
     sampleChannelMode = sampleMode;
-    importLoadMode = SampleLoadMode::kRam;
+    importLoadMode = loadMode; // Twisted: kRam unless a caller asks (benchmark builder)
     importDataFrom = 0;
     importDataTo = std::numeric_limits<uint16_t>::max();
     importIsLofi = false;

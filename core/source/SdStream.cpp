@@ -1,4 +1,5 @@
 #include "SdStream.h"
+#include "TwistedPerf.h"
 #include "fileManagerDefs.h"
 #include "instrumentFileValidation.h"
 #include "interruptsControl.h"
@@ -39,6 +40,7 @@ bool SdStream::startStream(const char* path,
                            uint32_t* endPosition,
                            uint8_t* fileType)
 {
+    twScratchUse(TW_SCRATCH_SD_STREAM); // Twisted (perf P2): scratch buffer watch
     auto [isOpen, file] = fileSystem->openFile(path, FileSystem::FileOpenMode::kRead, &wavfile);
 
     if (!isOpen || file == nullptr)

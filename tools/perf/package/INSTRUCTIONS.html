@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Twisted Tracker – hardware test (build __COMMIT__)</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 18px; line-height: 1.5;
+         color: #111; background: #fff; max-width: 46em; margin: 2em auto; padding: 0 1em; }
+  h1 { font-size: 28px; margin-bottom: 0.2em; }
+  h2 { font-size: 22px; margin-top: 1.6em; border-bottom: 2px solid #111; padding-bottom: 0.2em; }
+  ol > li { margin: 0.7em 0; }
+  code, .file { font-family: "Courier New", monospace; background: #f0f0f0; padding: 0 0.25em; border: 1px solid #ccc; }
+  .hash { font-family: "Courier New", monospace; font-size: 14px; word-break: break-all; }
+  .box { border: 2px solid #111; padding: 0.6em 1em; margin: 1em 0; }
+  .stop { border: 3px solid #111; padding: 0.6em 1em; margin: 1em 0; font-weight: bold; }
+  .tick { display: inline-block; width: 1em; height: 1em; border: 2px solid #111; margin-right: 0.5em; vertical-align: -0.15em; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  td, th { border: 1px solid #555; padding: 0.3em 0.5em; text-align: left; vertical-align: top; }
+  @media print { body { margin: 0; font-size: 14pt; } h2 { page-break-after: avoid; } li { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+<h1>Twisted Tracker – hardware test</h1>
+<p>Diagnostic build <b>__COMMIT__</b>, for the <b>Tracker+</b> only. Two firmware flashes in total. The card folder holds the <b>3-minute smoke test only</b>. The full test (about 80 minutes, unattended) is a separate file that you copy to the card yourself, and only after the smoke test has passed.</p>
+
+<div class="box"><b>What it touches on your card.</b> It writes only inside <span class="file">/PerfBench</span>, <span class="file">/Projects/PerfBench</span>, <span class="file">/Workspace</span> (the Tracker's working copy of the open project) and the two report files <span class="file">/TwistedPerf.txt</span> and <span class="file">/TwistedCrash.txt</span>. Your saved projects are never opened for writing, changed or deleted. It refuses to start if the open project has unsaved changes, and it opens your project again when it ends. The test projects also appear in your recent-projects list.</div>
+
+<h2>A. Before you start</h2>
+<ol>
+  <li><span class="tick"></span>On the Tracker, <b>save the project you are working on</b> (Project → Save).</li>
+  <li><span class="tick"></span>Switch the Tracker off, take the SD card out and <b>back it up</b> to your computer.</li>
+  <li><span class="tick"></span>Plug the Tracker into mains power.</li>
+</ol>
+
+<h2>B. Copy the files and check them (required)</h2>
+<ol start="4">
+  <li><span class="tick"></span>Copy the two folders inside <span class="file">3_SD_CARD</span> – <span class="file">PerfBench</span> and <span class="file">Firmware</span> – to the <b>root</b> of the SD card. If asked, <b>merge</b> with the existing <span class="file">Firmware</span> folder (do not replace the folder).</li>
+  <li><span class="tick"></span><b>Check the copy.</b> In a terminal, in this package folder, run (use your card's name):<br>
+      <code>python3 4_TOOLS/verify_package.py --card /Volumes/YOURCARD</code><br>
+      The last line must be <b>ALL OK - safe to flash</b>.</li>
+</ol>
+<div class="stop">If it says DO NOT FLASH, stop. Copy the files again and repeat step 5. Do not flash until it says ALL OK.</div>
+<p>What is being checked (SHA-256):</p>
+<table>
+  <tr><th>File</th><th>SHA-256</th></tr>
+  <tr><td>Diagnostic firmware<br><span class="file">__PERF_FILE__</span></td><td class="hash">__PERF_SHA__</td></tr>
+  <tr><td>Recovery firmware (your normal v1.20.1)<br><span class="file">__RECOVERY_FILE__</span></td><td class="hash">__RECOVERY_SHA__</td></tr>
+</table>
+<p>The diagnostic firmware also checks the recovery file on the card by itself, and will not run any test unless it is there and correct.</p>
+
+<h2>C. Flash the diagnostic firmware</h2>
+<ol start="6">
+  <li><span class="tick"></span>Eject the card safely, put it in the Tracker, switch on.</li>
+  <li><span class="tick"></span>Config → Firmware → Firmware update → choose <span class="file">__PERF_FILE__</span>.</li>
+</ol>
+
+<h2>D. Smoke test (about 3 minutes, automatic)</h2>
+<ol start="8">
+  <li><span class="tick"></span>After the restart, do nothing. About 20 seconds after your project has loaded you will see <b>“Checking recovery firmware”</b>, then <b>“Smoke test”</b> messages.</li>
+  <li><span class="tick"></span>Wait for <b>“Smoke test PASSED – Saved. Switch OFF, then take card”</b>. Switch the Tracker off. Nothing more runs by itself.</li>
+</ol>
+<div class="stop">If it says “Smoke test FAILED”, or anything else unexpected: switch the Tracker off, go to section G (put your normal firmware back) and send <span class="file">/PerfBench/RunLog.txt</span>. Do not run the full test.</div>
+
+<h2>E. Full test (about 80 minutes) – only if the smoke test passed</h2>
+<p>You can stop after section D and send <span class="file">/PerfBench/RunLog.txt</span> first, and do this part another day.</p>
+<ol start="10">
+  <li><span class="tick"></span>With the Tracker off, take the card out and copy <span class="file">5_FULL_RUN_ONLY_AFTER_SMOKE_PASSED/PerfBench/RUN.txt</span> into <span class="file">/PerfBench</span> on the card. Eject safely, card back in, switch on. The full test starts: <b>“Building …”</b> (about 10 minutes), then <b>“Benchmark – do not touch”</b> with the run name. It will not start unless this card holds a smoke-test pass from this same firmware.</li>
+  <li><span class="tick"></span>Leave it alone until it says <b>“Benchmarks finished”</b>.</li>
+  <li><span class="tick"></span>Optional listening check: with headphones, listen for a minute during the <b>B05</b>, <b>B06</b> and <b>B07</b> runs. Note any click, gap or stuck note and which run it was.</li>
+  <li><span class="tick"></span>Optional recording check (needs an audio interface): when the message shows <b>L01</b> (the last run), record the Tracker's main output on your computer for the whole run – 60 seconds of a steady tone. Save it as WAV.</li>
+</ol>
+<div class="box"><b>To cancel at any time:</b> press <b>Play</b> once. It finishes the file it is writing, saves the results so far and reopens your project. Wait for <b>“Benchmark cancelled – Saved. Switch OFF, then take card”</b>. To run it again later, rename <span class="file">/PerfBench/RUN_CANCELLED.txt</span> back to <span class="file">RUN.txt</span>.</div>
+
+<h2>F. Collect the results</h2>
+<ol start="14">
+  <li><span class="tick"></span>Wait until the message says <b>“Saved. Switch OFF, then take card”</b>. Only then <b>switch the Tracker off</b>, and only then take the card out.</li>
+  <li><span class="tick"></span>Copy to your computer: <span class="file">/TwistedPerf.txt</span> (and <span class="file">/TwistedPerf.old.txt</span> if there is one), <span class="file">/PerfBench/RunLog.txt</span>, and <span class="file">/TwistedCrash.txt</span> if there is one.</li>
+  <li><span class="tick"></span>Optional, on your computer:<br>
+    <code>python3 4_TOOLS/analyze_perf.py TwistedPerf.txt</code> → writes <span class="file">perf_summary.md</span><br>
+    <code>python3 4_TOOLS/analyze_loopback.py recording.wav</code> → PASS, or the times of any gaps.</li>
+</ol>
+
+<h2>G. Put your normal firmware back</h2>
+<ol start="17">
+  <li><span class="tick"></span>Card back in the Tracker, switch on. Config → Firmware → Firmware update → choose <span class="file">__RECOVERY_FILE__</span> (it is already in <span class="file">/Firmware</span> and was checked in step 5).</li>
+  <li><span class="tick"></span>Your own project should already be open again. If not: Project → Open.</li>
+  <li><span class="tick"></span>Send back: <span class="file">TwistedPerf.txt</span>, <span class="file">RunLog.txt</span>, your listening notes, the recording (or the loopback result), and the Tracker's hardware revision if you know it. You can delete <span class="file">/PerfBench</span> and <span class="file">/Projects/PerfBench</span> afterwards, or keep them: the next test reuses the projects.</li>
+</ol>
+
+<h2>Messages and what to do</h2>
+<table>
+  <tr><th>What you see</th><th>What it means / what to do</th></tr>
+  <tr><td>“Benchmark not started – Save your project and restart”</td><td>The open project has unsaved changes. Save it, switch off and on.</td></tr>
+  <tr><td>“Recovery firmware not on card” / “is damaged”</td><td>Nothing was run. Copy <span class="file">3_SD_CARD/Firmware</span> again, repeat step 5.</td></tr>
+  <tr><td>“Run the smoke test first”</td><td>The smoke test has not passed on this card with this firmware. Copy <span class="file">3_SD_CARD/PerfBench/SMOKE.txt</span> to the card and start again from section D.</td></tr>
+  <tr><td>“Finished with problems” / “Stopped: …” / “Card write problem”</td><td>Not a pass. Switch off, go to section G, and send <span class="file">RunLog.txt</span>: its <i>result</i> lines show every run as ok, failed, interrupted, skipped or not written.</td></tr>
+  <tr><td>“Projects/PerfBench is not ours”</td><td>A folder with that name already existed and was not made by this test. Nothing was touched. Rename your folder, then switch off and on.</td></tr>
+  <tr><td>Nothing happens after a minute</td><td>Check <span class="file">/PerfBench/SMOKE.txt</span> or <span class="file">RUN.txt</span> is on the card. <span class="file">DONE.txt</span> means the full test already ran; <span class="file">RUN_HELD.txt</span> means the full plan was on the card during the smoke test and was held back – rename it to <span class="file">RUN.txt</span> to run it.</td></tr>
+  <tr><td>The Tracker freezes or restarts by itself</td><td>Leave it: after the restart it writes the crash details to <span class="file">/TwistedCrash.txt</span>, notes it in <span class="file">RunLog.txt</span>, skips the run that failed and carries on. After 3 restarts it stops and says so. Send both files.</td></tr>
+  <tr><td>It will not start at all</td><td>Recovery: with <span class="file">__RECOVERY_FILE__</span> in <span class="file">/Firmware</span>, press the reset pinhole – the bootloader flashes it. (The bootloader is not changed by any of this.)</td></tr>
+</table>
+<p>This test has not been run on a Tracker before. If anything looks wrong, pressing Play to cancel, or simply switching off, is safe for your saved projects; that is what the backup in step 2 is for.</p>
+</body>
+</html>

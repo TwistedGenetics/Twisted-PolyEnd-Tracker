@@ -21,8 +21,13 @@ mkdir -p "$TMP/base"
 git archive "$BASE_REF" core/synth core/include core/config core/source core/libs/crafty synth/include util/include util/3rdparty \
   | tar -x -C "$TMP/base"
 
-build() { # tree engineFile header createFn outBinary
-  ( cd "$1/core" && g++ -w -std=gnu++20 -O2 -ffp-contract=off -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX \
+# TW_SELFTEST_BREAK=dsp (CI self-test only): the candidate's renderer flips one bit of one sample, so the
+# comparison must report a difference and this script must fail.
+CAND_EXTRA=""
+[[ "${TW_SELFTEST_BREAK:-}" == "dsp" ]] && CAND_EXTRA="-DTW_SELFTEST_BREAK=1"
+
+build() { # tree engineFile header createFn outBinary [extra flag]
+  ( cd "$1/core" && g++ -w -std=gnu++20 -O2 -ffp-contract=off -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX ${6:-} \
       "-DENGINE_HEADER=\"$3\"" -DENGINE_CREATE="$4" \
       -I./include -I./config -I./source -I./synth -I./synth/engines -I./synth/crafty -I./libs -I./libs/crafty \
       -I../util/include -I../util/3rdparty -I../synth/include \
@@ -43,8 +48,10 @@ build() { # tree engineFile header createFn outBinary
       continue
     fi
     echo "== $NAME"
-    if build "$TMP/base" "$FILE" "$HEADER" "$CREATE" "$TMP/${NAME}_base" && build "$ROOT" "$FILE" "$HEADER" "$CREATE" "$TMP/${NAME}_cand"; then
-      python3 "$ROOT/tools/perf/dsp/compare_engine.py" "$NAME" "$TMP/${NAME}_base" "$TMP/${NAME}_cand" | grep -v "^baseline:\|^candidate:" || STATUS=1
+    if build "$TMP/base" "$FILE" "$HEADER" "$CREATE" "$TMP/${NAME}_base" && build "$ROOT" "$FILE" "$HEADER" "$CREATE" "$TMP/${NAME}_cand" "$CAND_EXTRA"; then
+      # the comparison's own exit status decides, not grep's (TWP-057)
+      python3 "$ROOT/tools/perf/dsp/compare_engine.py" "$NAME" "$TMP/${NAME}_base" "$TMP/${NAME}_cand" | grep -v "^baseline:\|^candidate:"
+      [[ ${PIPESTATUS[0]} -eq 0 ]] || STATUS=1
     else
       echo "BUILD FAILED"
       STATUS=1

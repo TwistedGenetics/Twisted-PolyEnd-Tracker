@@ -54,4 +54,34 @@ extern "C"
 
 #define TW_PERF_COUNT(field) twPerfCount(&twPerfCounters.field)
 
+// Twisted (perf P2, TWP-042): who takes the shared 768 KB scratch buffer, and whether a
+// taker ever finds the SD preview stream still running in it. Developer builds only;
+// main-loop context only. In release builds the calls compile to nothing.
+enum
+{
+    TW_SCRATCH_SD_STREAM = 0,   // a preview stream starts (0 .. 320 KB)
+    TW_SCRATCH_PROJECT_BROWSER, // project file browser name list (from 0)
+    TW_SCRATCH_PATCH_LIST,      // synth editor patch-file list (from 0)
+    TW_SCRATCH_PTFX_SCAN,       // .ptfx plug-in scan list (from 0)
+    TW_SCRATCH_PTFX_CODE,       // .ptfx plug-in code is loaded (0 .. 128 KB)
+    TW_SCRATCH_PTFX_WORK,       // .ptfx plug-in work area handed out (128 .. 768 KB)
+    TW_SCRATCH_EXPORT,          // exporter render buffer (from 0)
+    TW_SCRATCH_OWNERS
+};
+#ifdef TWISTED_PERF
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+    void twScratchUse(int owner);
+    // Clears the watch and switches it on. Called by Profiler::init, once external RAM is usable (IR-013).
+    void twScratchWatchReset(void);
+    int twSdStreamActive(void); // defined beside the audio engine's SD stream
+#ifdef __cplusplus
+}
+#endif
+#else
+#define twScratchUse(owner) ((void)0)
+#endif
+
 #endif /* TWISTED_PERF_H_ */

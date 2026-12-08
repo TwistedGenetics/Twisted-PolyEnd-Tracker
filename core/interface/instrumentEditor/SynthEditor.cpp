@@ -24,6 +24,7 @@
 #include <vector>
 
 extern uint8_t externalRamScratchBuff[];
+#include "TwistedPerf.h"
 static_assert(kMaxFilesListLength * (kMaxFileNameLen + 1) + kMaxFilesListLength * sizeof(char**) <=
                 SHARED_SCRATCH_MEMORY_SIZE,
               "Synth patch browser buffers exceed shared scratch size");
@@ -672,6 +673,7 @@ bool cInstrumentEditor::browsePatchList()
     assert(syntPartIdx >= 0 && syntPartIdx < kSynthInstrumentsCount);
 
     engine.getSdPlayer()->stop();
+    twScratchUse(TW_SCRATCH_PATCH_LIST); // Twisted (perf P2): scratch buffer watch
     patchfileNamesBuffer = reinterpret_cast<char*>(externalRamScratchBuff);
     patchListDataName =
       reinterpret_cast<char**>(externalRamScratchBuff + kMaxFilesListLength * (kMaxFileNameLen + 1));

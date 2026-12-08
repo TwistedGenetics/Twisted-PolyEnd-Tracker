@@ -24,6 +24,14 @@ static_assert(kSdStreamBufferSize <= SHARED_SCRATCH_MEMORY_SIZE,
 playerEngine instrumentPlayer[audioEngine::kVoices];
 audioEngine engine;
 
+#ifdef TWISTED_PERF
+#include "TwistedPerf.h"
+extern "C" int twSdStreamActive(void) // Twisted (perf P2): for the scratch buffer watch
+{
+    return engine.isSdStreamActive() ? 1 : 0;
+}
+#endif
+
 uint8_t isBlockedInstrument[48];
 uint8_t isBlockedNoteOn[48];
 

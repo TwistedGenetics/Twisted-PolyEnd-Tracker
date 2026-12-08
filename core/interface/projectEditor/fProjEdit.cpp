@@ -30,6 +30,7 @@
 #include <cr_section_macros.h>
 
 extern uint8_t externalRamScratchBuff[];
+#include "TwistedPerf.h"
 static_assert(kMaxFilesListLength * kMaxFileNameLen <= SHARED_SCRATCH_MEMORY_SIZE,
               "fileBrowserData buffer exceeds shared scratch size");
 
@@ -640,6 +641,7 @@ void cProjectEditor::openBrowser(BrowserMode mode)
     fileBrowserData.maxBrowserListLen = kMaxFilesListLength;
     fileBrowserData.maxFileNameLen = kMaxFileNameLen;
     fileBrowserData.fileNamesBufferSize = kMaxFilesListLength * kMaxFileNameLen;
+    twScratchUse(TW_SCRATCH_PROJECT_BROWSER); // Twisted (perf P2): scratch buffer watch
     fileBrowserData.fileNamesBuffer = reinterpret_cast<char*>(externalRamScratchBuff);
     fileBrowserData.selectionEnabled = true;
 

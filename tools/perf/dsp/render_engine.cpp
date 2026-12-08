@@ -103,6 +103,15 @@ int main(int argc, char** argv)
             inter[2 * i] = left[i];
             inter[2 * i + 1] = right[i];
         }
+#ifdef TW_SELFTEST_BREAK
+        // CI self-test only (TW_SELFTEST_BREAK=dsp): one bit of one sample per block, so the comparison must fail
+        {
+            uint32_t bits;
+            memcpy(&bits, &inter[0], sizeof(bits));
+            bits ^= 1u;
+            memcpy(&inter[0], &bits, sizeof(bits));
+        }
+#endif
         fwrite(inter.data(), sizeof(float), inter.size(), out);
     }
     fclose(out);
