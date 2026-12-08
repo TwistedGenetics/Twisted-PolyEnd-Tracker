@@ -89,15 +89,20 @@ static void twistedWriteCrashReport()
     FileSystem* fs = Tracker::getInstance()->getPlatform()->getFileSystem();
     if (fs != nullptr)
     {
-        auto [isOpen, fh] = fs->openFile("/TwistedCrash.txt", fs->exists("/TwistedCrash.txt")
-                                                                 ? FileSystem::FileOpenMode::kWriteAppend
-                                                                 : FileSystem::FileOpenMode::kWriteCreateNew);
+        const bool existed = fs->exists("/TwistedCrash.txt");
+        const size_t sizeBefore = existed ? fs->getFileSize("/TwistedCrash.txt") : 0;
+        auto [isOpen, fh] = fs->openFile("/TwistedCrash.txt", existed ? FileSystem::FileOpenMode::kWriteAppend
+                                                                      : FileSystem::FileOpenMode::kWriteCreateNew);
+        int32_t wrote = -1;
         if (isOpen)
         {
-            fs->writeFile(text, static_cast<size_t>(n), fh);
+            wrote = fs->writeFile(text, static_cast<size_t>(n), fh);
             fs->closeFile(fh);
         }
-        twCrashReportDelivered(isOpen ? 1 : 0); // IR-013: only then is the record's SNVS copy released
+        // Review 07: the record's SNVS copy is released only when the write is known to have completed:
+        // all bytes accepted, and the closed file is longer by exactly that many bytes.
+        const size_t sizeAfter = isOpen ? fs->getFileSize("/TwistedCrash.txt") : sizeBefore;
+        twCrashReportDelivered(twCrashWriteVerified(isOpen, wrote, n, sizeBefore, sizeAfter) ? 1 : 0);
     }
     mtPopups.show(0, "Restarted after a freeze", "Details: TwistedCrash.txt");
 }

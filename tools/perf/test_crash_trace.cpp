@@ -8,6 +8,9 @@
 // Built a second time without TWISTED_BOOT_TRACE: the trace must then do nothing.
 #include "fsl_device_registers.h"
 
+#define PLATFORM_IMX
+#include "../../core/include/TwistedCrash.h"
+
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -207,6 +210,15 @@ int main()
     CHECK(report().find("pc 60012344") != std::string::npos);
     twCrashReportDelivered(1);
 #endif
+    // T8 (review 07): "written" means opened, every byte accepted, and the closed file longer by exactly that
+    CHECK(twCrashWriteVerified(true, 180, 180, 0, 180));      // new file
+    CHECK(twCrashWriteVerified(true, 180, 180, 4000, 4180));  // appended
+    CHECK(!twCrashWriteVerified(false, -1, 180, 4000, 4000)); // could not open
+    CHECK(!twCrashWriteVerified(true, 100, 180, 4000, 4100)); // short write (card full)
+    CHECK(!twCrashWriteVerified(true, -1, 180, 4000, 4000));  // write error
+    CHECK(!twCrashWriteVerified(true, 180, 180, 4000, 4000)); // accepted but not on the card after closing
+    CHECK(!twCrashWriteVerified(true, 180, 180, 4000, 4100)); // file grew by the wrong amount
+    CHECK(!twCrashWriteVerified(true, 0, 0, 4000, 4000));     // nothing to write
 #ifdef TW_SELFTEST_BREAK
     CHECK(!"deliberate failure for the CI self-test");
 #endif

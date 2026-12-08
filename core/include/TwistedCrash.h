@@ -17,6 +17,14 @@ inline int twCrashTakeReport(char*, int, const char*) { return 0; }
 inline void twCrashReportDelivered(int) {}
 #endif
 
+// Review 07: a held crash record is released only when its report is known to be on the card:
+// the file opened, every byte was accepted, and after closing the file is exactly that much longer.
+constexpr bool twCrashWriteVerified(bool opened, long wrote, long length, unsigned long sizeBefore,
+                                    unsigned long sizeAfter)
+{
+    return opened && length > 0 && wrote == length && sizeAfter == sizeBefore + static_cast<unsigned long>(length);
+}
+
 // steps (shown in hex in the report)
 enum TwistedCrumb : uint32_t
 {
