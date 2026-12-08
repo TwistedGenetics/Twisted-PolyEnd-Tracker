@@ -1,5 +1,7 @@
 # Hardware Test Plan and Readiness (review 05)
 
+> **2026-12-08: Build A PASSED on the owner's Tracker+** (first hardware validation of the programme). Next: **Build B** `TrackerPlus_DIAG_d3eacc3.ptf` (CI run 48180727669, artifact `start-check-package-build-B`), then **Build C** `TrackerPlus_PERF_64fcf32.ptf` (CI run 48182254683, artifact `hardware-test-package`). Details and hashes: REVIEW_09_STATUS.md.
+>
 > **Review 07 (2026-12-08): Build A is approved for controlled owner testing.** Firmware `TrackerPlus_BOOT_7d78123.ptf`, SHA-256 `b2649ff69c0c7f30b1c9eadc2e9117429a3c9c7a18cd2f69f150c4980b3f9919`. **Recommended package: CI run 48171851153** (artifact `start-check-package-build-A`): the same firmware, with recovery instructions that keep only the recovery firmware in `/Firmware`. Builds B and C are not approved. Details: REVIEW_07_STATUS.md.
 >
 > **Review 06 (2026-12-08):** still suspended. The sequence is **Build A → B → C**, one at a time, each needing the reviewer's clearance, the owner's own action and a successful result. Build A's package and all six pre-flash checks are in **REVIEW_06_PREFLIGHT.md**. No earlier profiling firmware may be flashed.

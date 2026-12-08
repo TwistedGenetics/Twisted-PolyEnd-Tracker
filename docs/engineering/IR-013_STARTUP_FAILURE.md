@@ -153,6 +153,10 @@ Other candidates considered:
 
 Two identical entries: "Twisted Tracker v1.20.1: restarted without a record, reset reason 00000002". Reset reason 2 is `SRC_SRSR` bit 1, `lockup_sysresetreq`: a CPU lockup or a software restart; the register does not say which. No record survived. **Inconclusive:** consistent with the hypothesis, no further support for it, and possibly nothing more than the software restart that follows every firmware installation. Full reading: REVIEW_07_STATUS.md §0.
 
+### 6b. Build A passed on hardware (2026-12-08)
+
+`TrackerPlus_BOOT_7d78123.ptf` started and ran normally on the owner's Tracker+. This validates the build pipeline, the boot trace and the release-flag instrumentation. It does not test the cause: Build A has no profiler data in external RAM. Build B (profiler, corrected placement) is that test.
+
 ## 7. Corrective action (`fix/ir-013-startup`, commit `15ec684`)
 
 Not merged anywhere. Based on `edea604`.
