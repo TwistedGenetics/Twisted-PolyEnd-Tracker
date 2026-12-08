@@ -16,15 +16,24 @@ if ls build/TrackerPlus_BOOT_*.ptf >/dev/null 2>&1; then
   ALSO=""
   D_EXTRA=""
   D_FILES=""
+  MINUTES=10
   MEANING="If Build A starts, the build process and the start-up trace are sound on your Tracker, and Build B can be reviewed for flashing. If it does not start, the fault is not in the profiling code, and TwistedCrash.txt should say how far the start-up got."
 elif ls build/TrackerPlus_DIAG_*.ptf >/dev/null 2>&1; then
   STEP=B; FW=$(ls build/TrackerPlus_DIAG_*.ptf | head -1)
-  WHAT="Build B adds the profiler, which writes its figures to a file on the card. The benchmark runner is not in it."
-  PREVIOUS=", and only after Build A has started on your Tracker and you have been told that result is accepted"
+  WHAT="Build B adds the performance profiler, which measures how much processor time the audio uses and writes the figures to <span class=\"file\">/TwistedPerf.txt</span> on the card. The automated benchmark runner is not in it."
+  PREVIOUS=" (Build A has passed on your Tracker)"
   ALSO=" and <span class=\"file\">/TwistedPerf.txt</span> (the profiler's report)"
-  D_EXTRA=" Then stop playback and wait 30 seconds."
-  D_FILES=", and <span class=\"file\">/TwistedPerf.txt</span>"
-  MEANING="If Build B starts, the profiler's start-up is sound, and together with the failed build of 8 December that confirms the cause as far as a test without a debugger can. If it does not start, TwistedCrash.txt should say which stage it reached."
+  D_EXTRA="
+  <li><span class=\"tick\"></span><b>Collect CPU figures.</b> The profiler writes one report each time playback stops. So:
+    <ol type=\"a\">
+      <li>Open a <b>busy</b> project of yours (many tracks, synths if you use them). Press <b>Play</b>. Let it play for <b>2 minutes</b>. Press <b>Stop</b>. <b>Wait 30 seconds</b> without touching anything.</li>
+      <li>Open a <b>light</b> project (a few tracks). Play for <b>1 minute</b>. Stop. Wait 30 seconds.</li>
+      <li>If you like, one more project of any kind, the same way. Note which project was which, in order.</li>
+    </ol>
+    Nothing appears on screen. If the Tracker freezes, stutters or shows a message, note when and what.</li>"
+  D_FILES=", and <span class=\"file\">/TwistedPerf.txt</span> (this is the CPU data; it is plain text and you can open it)"
+  MINUTES=20
+  MEANING="If Build B starts, the profiler's start-up is sound; together with the failed build of 8 December that supports the cause as far as a test without a debugger can. The figures in TwistedPerf.txt are the first real measurements of this programme: the baseline that every later change is compared with. If Build B does not start, TwistedCrash.txt should say which stage it reached."
 else
   echo "::error::no Build A (BOOT) or Build B (DIAG) firmware in build/: nothing to package"; exit 1
 fi
@@ -57,7 +66,7 @@ import sys
 t = open("tools/perf/package/START_CHECK.html", encoding="utf-8").read()
 for k, v in {
     "__STEP__": """$STEP""", "__COMMIT__": """$SHA""", "__WHAT__": """$WHAT""", "__PREVIOUS__": """$PREVIOUS""",
-    "__ALSO__": """$ALSO""", "__D_EXTRA__": """$D_EXTRA""", "__D_FILES__": """$D_FILES""", "__MEANING__": """$MEANING""",
+    "__ALSO__": """$ALSO""", "__D_EXTRA__": """$D_EXTRA""", "__MINUTES__": """$MINUTES""", "__D_FILES__": """$D_FILES""", "__MEANING__": """$MEANING""",
     "__FW_FILE__": """$FW_NAME""", "__FW_SHA__": """$FW_SHA""",
     "__RECOVERY_FILE__": """$RECOVERY_FILE""", "__RECOVERY_SHA__": """$RECOVERY_SHA""",
 }.items():

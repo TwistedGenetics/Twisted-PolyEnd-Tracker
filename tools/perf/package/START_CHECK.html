@@ -21,7 +21,7 @@
 </head>
 <body>
 <h1>Start-up check – Build __STEP__</h1>
-<p>Tracker+ only. Build <b>__COMMIT__</b>. This check asks one question: <b>does this firmware start?</b> __WHAT__ It runs no benchmark and builds no projects. About 10 minutes.</p>
+<p>Tracker+ only. Build <b>__COMMIT__</b>. This check asks one question first: <b>does this firmware start?</b> __WHAT__ It runs no benchmark and builds no projects. About __MINUTES__ minutes.</p>
 
 <div class="stop">Do this only when the independent reviewer has cleared Build __STEP__ for flashing__PREVIOUS__. One build at a time: the next build needs your own go-ahead after this one has passed.</div>
 
@@ -47,7 +47,7 @@
 
 <h2>B. Install Build __STEP__</h2>
 <ol start="6">
-  <li><span class="tick"></span>Card back in the Tracker. Switch on (still v1.20.1).</li>
+  <li><span class="tick"></span>Card back in the Tracker. Switch on (the firmware you have now).</li>
   <li><span class="tick"></span>Config → Firmware → Firmware update. Choose <span class="file">__FW_FILE__</span>. Confirm.</li>
   <li><span class="tick"></span>Wait for 100 %. <b>Note the time</b> when it reaches 100 %.</li>
 </ol>
@@ -63,7 +63,7 @@
 
 <h2>D. If it started</h2>
 <ol start="9">
-  <li><span class="tick"></span>Leave it on for <b>2 minutes</b>. Open a project and press Play for a few bars. Press a few pads.__D_EXTRA__</li>
+  <li><span class="tick"></span>Leave it on for <b>2 minutes</b>. Open a project and press Play for a few bars. Press a few pads.</li>__D_EXTRA__
   <li><span class="tick"></span>Switch off in the normal way. Switch on again. It should start as usual a second time, <b>without</b> the "Restarted after a freeze" message. Note whether the message appeared.</li>
   <li><span class="tick"></span>Switch off. Card into the computer. Copy <span class="file">/TwistedCrash.txt</span> if it exists__D_FILES__.</li>
   <li><span class="tick"></span><b>Send:</b> "Build __STEP__ started", the files from the step before (or "no TwistedCrash.txt"), and anything unusual you saw.</li>
