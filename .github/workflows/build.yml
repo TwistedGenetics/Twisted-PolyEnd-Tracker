@@ -20,6 +20,10 @@ on:
         description: 'IR-013: record the last start-up stage reached, for /TwistedCrash.txt. Never released.'
         type: boolean
         default: false
+      startup_defect:
+        description: 'TEST BRANCH ONLY: build a deliberately defective image (1-5) or the control (6) for the start-up audit'
+        type: string
+        default: ''
       selftest_break:
         description: 'CI self-test only: make one mandatory test fail on purpose (profiler, runner, crash, audit, sha, playback, dsp)'
         type: string
@@ -110,6 +114,17 @@ jobs:
           fi
           if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.boot_trace }}" == "true" && -z "${RELEASE_VER}" ]]; then
             export CUSTOM_DEFINES="${CUSTOM_DEFINES:-} -DTWISTED_BOOT_TRACE=1"
+          fi
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.startup_defect }}" && -z "${RELEASE_VER}" ]]; then
+            # TEST BRANCH ONLY: deliberately defective start-up image (review 06, item 4)
+            export CUSTOM_DEFINES="${CUSTOM_DEFINES:-} -DTWISTED_STARTUP_DEFECT=${{ inputs.startup_defect }}"
+            TAG_DEFECT="DEFECT${{ inputs.startup_defect }}_$(git rev-parse --short=7 HEAD)"
+            POSTFIX_ARGS="ORIGINAL_POSTFIX=${TAG_DEFECT} PLUS_POSTFIX=${TAG_DEFECT} MINI_POSTFIX=${TAG_DEFECT}"
+            if [[ "${{ inputs.startup_defect }}" == "2" || "${{ inputs.startup_defect }}" == "3" ]]; then
+              echo "TEST: removing the IR-013 linker ASSERTs so that the audit alone has to catch the defect"
+              sed -i '/^ASSERT(SIZEOF(.bss_RAM4)/d; /^ASSERT(SIZEOF(.data_RAM4)/d' platforms/imx/linker/linkerScript.ld
+              ! grep -q '^ASSERT' platforms/imx/linker/linkerScript.ld
+            fi
           fi
           if [[ -n "${CUSTOM_DEFINES:-}" ]]; then
             echo "CUSTOM_DEFINES=${CUSTOM_DEFINES}" >> "$GITHUB_ENV"
