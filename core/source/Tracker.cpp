@@ -125,7 +125,7 @@ void TrackerImpl::init(Platform* platform)
     sequencer.setCrcCalculator(platform->getCrcCalculator());
     padsBacklight.init(500, platform->getLeds());
     exporter.init(platform->getFileSystem());
-#ifdef TWISTED_STARTUP_DEFECT
+#if defined(TWISTED_STARTUP_DEFECT) && defined(PLATFORM_IMX)
     {
         // TEST BRANCH ONLY: a reference, so that the linker takes TwistedStartupDefect.o from the core library
         extern void twDefectTouch();
