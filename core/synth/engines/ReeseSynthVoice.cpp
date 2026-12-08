@@ -549,28 +549,48 @@ class ReeseSynthVoice : public sdk::CustomSynthVoice<ReeseSynthVoice, ReeseParam
     }
 
     // the distortion after the filter (the sub stays clean)
-    inline float distort(float x) const
+    // Twisted (perf P1): everything in the distortion that depends only on its two
+    // settings is worked out once per block (it was once per sample: a pow() in crush
+    // mode and a division in every mode). The expressions are the same ones, so each
+    // sample comes out the same.
+    struct DistCoefs
     {
-        if (distAmount <= 0.0f)
-            return x;
-        const float g = 1.0f + distAmount * 15.0f;
-        float w;
-        switch (distType)
+        bool on;
+        int type;
+        float g, steps, crushGain, level, mix;
+    };
+    DistCoefs distCoefs() const
+    {
+        DistCoefs c{};
+        c.on = distAmount > 0.0f;
+        if (!c.on)
+            return c;
+        c.type = distType;
+        c.g = 1.0f + distAmount * 15.0f;
+        if (c.type == 3)
         {
-            case 1: w = std::clamp(x * g, -0.9f, 0.9f); break;                     // hard clip
-            case 2: w = sdk::fastSine(0.25f * softClip(x * g * 0.5f) * 2.0f); break; // wavefold
-            case 3:                                                                // bit crush
-            {
-                const float steps = std::pow(2.0f, 12.0f - distAmount * 9.0f);
-                w = std::round(softClip(x * (1.0f + distAmount * 3.0f)) * steps) / steps;
-                break;
-            }
-            default: w = softClip(x * g); break;                                  // soft (tube-ish)
+            c.steps = std::pow(2.0f, 12.0f - distAmount * 9.0f);
+            c.crushGain = 1.0f + distAmount * 3.0f;
         }
         // keep the level about the same as the amount goes up
-        w *= (distType <= 1) ? 1.0f / (1.0f + distAmount * 1.4f) : 1.0f / (1.0f + distAmount * 0.65f);
-        const float mix = std::min(1.0f, distAmount * 4.0f);
-        return x + (w - x) * mix;
+        c.level = (c.type <= 1) ? 1.0f / (1.0f + distAmount * 1.4f) : 1.0f / (1.0f + distAmount * 0.65f);
+        c.mix = std::min(1.0f, distAmount * 4.0f);
+        return c;
+    }
+    static inline float distort(float x, const DistCoefs& c)
+    {
+        if (!c.on)
+            return x;
+        float w;
+        switch (c.type)
+        {
+            case 1: w = std::clamp(x * c.g, -0.9f, 0.9f); break;                     // hard clip
+            case 2: w = sdk::fastSine(0.25f * softClip(x * c.g * 0.5f) * 2.0f); break; // wavefold
+            case 3: w = std::round(softClip(x * c.crushGain) * c.steps) / c.steps; break; // bit crush
+            default: w = softClip(x * c.g); break;                                    // soft (tube-ish)
+        }
+        w *= c.level;
+        return x + (w - x) * c.mix;
     }
 
     void renderBlock(float* out, float* outR, int len)
@@ -586,6 +606,7 @@ class ReeseSynthVoice : public sdk::CustomSynthVoice<ReeseSynthVoice, ReeseParam
         const uint32_t crate = 8000u + static_cast<uint32_t>(p[RP_NTCH]) * 520u;
         const int pos0 = kCtl - ctl;
         const float da = (ampNext - ampNow) / kCtl;
+        const DistCoefs dist = distCoefs();
 
         for (int i = 0; i < len; i++)
         {
@@ -633,7 +654,7 @@ class ReeseSynthVoice : public sdk::CustomSynthVoice<ReeseSynthVoice, ReeseParam
                 y -= (a + (b - a) * fr) * hol;
                 combPh += crate;
             }
-            y = distort(y);
+            y = distort(y, dist);
             const float amp = ampNow + da * static_cast<float>(pos0 + i);
             const float r = std::clamp(y, -1.83f, 1.83f) * amp * 0.49f * volume;
             // the chorus: two delay taps swept a quarter cycle apart, left and right

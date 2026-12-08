@@ -492,6 +492,7 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
     while (done < n) {
         uint32_t k, len = n - done < CR_CTRL ? n - done : CR_CTRL, i, om, np;
         float *e = s->eff, w1x, w2x, mix, a, ratio, crush_l, ncol, ngain, amp0, damp, ba, bsync;
+        float lofi_qn, lofi_rq;
         uint32_t bm;
         uint32_t wa1, wb1, wa2, wb2;
         float m1, m2;
@@ -516,6 +517,10 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
         a = e[CR_D_OMAMT];
         om = cr_om_of(er(s, CR_D_OMMODE));
         ratio = 1.f + a * 7.f;
+        /* Twisted P1 (TWP-061): LO-FI's step count is a power of two (256 .. 8), so multiplying by its
+         * reciprocal gives exactly the quotient the per-sample division gave */
+        lofi_qn = (float)(256u >> (uint32_t)(a * 5.f));
+        lofi_rq = 1.f / lofi_qn;
         crush_l = cr_exp2f(15.f - 14.f * a);
         ncol = e[CR_D_W2] < 0.5f ? 0.03f : 0.03f + 0.97f * (e[CR_D_W2] - 0.5f) * 2.f;
         ngain = cr_exp2f(-0.5f * cr_log2f(ncol)) * 0.6f;
@@ -614,10 +619,9 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
                     break;
                 }
                 case CR_OM_LOFI: {
-                    float qn = (float)(256u >> (uint32_t)(a * 5.f));
                     p->p1 = wrap1(p->p1 + p->inc1);
                     ph = wrap1(p->p1 - a * 0.12f * cr_sin_turn(p->p1));
-                    ph = (float)(int32_t)(ph * qn) / qn;
+                    ph = (float)(int32_t)(ph * lofi_qn) * lofi_rq;
                     x = rd(A1, B1, m1, ph) * sc;
                     break;
                 }

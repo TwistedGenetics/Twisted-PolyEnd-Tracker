@@ -350,7 +350,9 @@ class SubSynthVoice : public PresetVoice<SubSynthVoice, SubParamId>
             case 2: // a triangle fold: past +-T it turns back
             {
                 constexpr float T = 0.61f;
-                float u = std::fmod(d, 4.0f * T);
+                // Twisted (perf P1): fmod(d, m) is d itself whenever |d| < m, so the
+                // library call is only made for the larger values. Same result.
+                float u = (d > -4.0f * T && d < 4.0f * T) ? d : std::fmod(d, 4.0f * T);
                 if (u < 0.0f)
                     u += 4.0f * T;
                 const float y = u < T ? u : (u < 3.0f * T ? 2.0f * T - u : u - 4.0f * T);
