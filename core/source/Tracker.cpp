@@ -125,6 +125,13 @@ void TrackerImpl::init(Platform* platform)
     sequencer.setCrcCalculator(platform->getCrcCalculator());
     padsBacklight.init(500, platform->getLeds());
     exporter.init(platform->getFileSystem());
+#ifdef TWISTED_STARTUP_DEFECT
+    {
+        // TEST BRANCH ONLY: a reference, so that the linker takes TwistedStartupDefect.o from the core library
+        extern volatile void* twDefectKeep;
+        (void)twDefectKeep;
+    }
+#endif
     Profiler::getInstance()->init();
     newFileManager.setCrcCalculator(platform->getCrcCalculator());
 
