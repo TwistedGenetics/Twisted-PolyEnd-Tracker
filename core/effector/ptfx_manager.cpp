@@ -10,6 +10,7 @@
 #include <strings.h>
 
 extern uint8_t externalRamScratchBuff[];
+#include "TwistedPerf.h"
 
 __NOINIT(EXTERNAL_RAM) static PtfxEntry s_ptfxEntries[kMaxModularPlugins];
 __NOINIT(EXTERNAL_RAM) PtfxHeader PtfxManager::s_activeHeader;
@@ -62,6 +63,7 @@ void PtfxManager::scanEffects(bool force)
 
     // Use externalRamScratchBuff temporarily during scan to avoid static RAM overhead
     engine.getSdPlayer()->stop();
+    twScratchUse(TW_SCRATCH_PTFX_SCAN); // Twisted (perf P2): scratch buffer watch
     char** scanFileList = reinterpret_cast<char**>(externalRamScratchBuff);
     char*  scanNamesBuffer = reinterpret_cast<char*>(externalRamScratchBuff + kMaxModularPlugins * sizeof(char*));
     int    scanNamesBufferSize = kMaxModularPlugins * 48;
@@ -170,7 +172,7 @@ bool PtfxManager::loadPlugin(uint16_t index, mtEffectModular& modularEffect)
         return false;
 
     modularEffect.configurePlugin(s_activeHeader,
-                                 PtfxLoader::getScratchBuffer(),
+                                 (twScratchUse(TW_SCRATCH_PTFX_WORK), PtfxLoader::getScratchBuffer()),
                                  PtfxLoader::getMaxScratchSize(),
                                  PtfxLoader::getHostApi(),
                                  initFunc,

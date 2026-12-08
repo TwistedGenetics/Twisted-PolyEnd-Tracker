@@ -97,6 +97,7 @@ static void twistedWriteCrashReport()
             fs->writeFile(text, static_cast<size_t>(n), fh);
             fs->closeFile(fh);
         }
+        twCrashReportDelivered(isOpen ? 1 : 0); // IR-013: only then is the record's SNVS copy released
     }
     mtPopups.show(0, "Restarted after a freeze", "Details: TwistedCrash.txt");
 }
@@ -290,7 +291,10 @@ bool cFileManager::importSamplesToProject(uint16_t fileFrom,
       loadMode);
 }
 
-bool cFileManager::importSampleToProject(char* filePath, char* fileName, uint8_t instrumentSlot)
+bool cFileManager::importSampleToProject(char* filePath,
+                                         char* fileName,
+                                         uint8_t instrumentSlot,
+                                         FileManagerOperation::SampleLoadMode loadMode)
 {
     stopAutosave();
 
@@ -298,7 +302,8 @@ bool cFileManager::importSampleToProject(char* filePath, char* fileName, uint8_t
                                               fileName,
                                               instrumentSlot,
                                               stereoSampleMode ? FileManagerOperation::kLeftAndRight
-                                                               : FileManagerOperation::kLeft);
+                                                               : FileManagerOperation::kLeft,
+                                              loadMode);
 }
 
 bool cFileManager::importModAfterLoadNewProject(char* path, char* name)

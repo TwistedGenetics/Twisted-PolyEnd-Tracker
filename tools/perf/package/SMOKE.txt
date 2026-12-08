@@ -1,0 +1,4 @@
+# Twisted smoke test. While this file is on the card as /PerfBench/SMOKE.txt, the
+# diagnostic firmware runs a 3-minute test first (B02, B05 and L01 for 20 seconds each)
+# and renames this file to SMOKE_PASSED.txt or SMOKE_FAILED.txt.
+# The full plan in RUN.txt only runs after SMOKE_PASSED.txt exists.

@@ -8,11 +8,13 @@ extern "C"
     void twCrashArm(int on);       // watch the main loop (only while the file manager is idle)
     void twCrashCrumb(uint32_t id); // the last few steps, kept in the report
     int twCrashTakeReport(char* out, int len, const char* version);
+    void twCrashReportDelivered(int written); // after the report from twCrashTakeReport was (or was not) written
 }
 #else
 inline void twCrashArm(int) {}
 inline void twCrashCrumb(uint32_t) {}
 inline int twCrashTakeReport(char*, int, const char*) { return 0; }
+inline void twCrashReportDelivered(int) {}
 #endif
 
 // steps (shown in hex in the report)

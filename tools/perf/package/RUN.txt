@@ -1,0 +1,25 @@
+# Twisted benchmark plan. The diagnostic firmware reads this file at start-up.
+# One line per benchmark: ID  runs  seconds.   Lines starting with # are ignored.
+# Add a line REBUILD to build the benchmark projects again.
+# Default: about 70 minutes of runs, after the projects are built (about 10 minutes).
+B01 1 110
+B02 3 120
+B03 3 120
+B04 3 120
+B05 3 120
+B06 3 120
+B07 3 180
+B08 3 120
+E01 1 60
+E02 1 60
+E03 1 60
+E04 1 60
+E05 1 60
+E06 1 60
+E07 1 60
+E08 1 60
+E09 1 60
+E10 1 60
+E11 1 60
+E12 1 60
+L01 1 60
