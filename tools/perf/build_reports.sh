@@ -87,6 +87,10 @@ if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]]; then
     "${TOOLCHAIN}nm" -S -C platforms/imx/build-PLUS/TrackerPlus.axf \
       | grep -E "AudioPlayMemory::(update[A-Za-z]*|envelopeUpdate|lowerVolume3dB)\(" \
       | awk '{sz=strtonum("0x"$2); a=$1; $1=$2=$3=""; printf "%7d  %s %s\n", sz, a, $0}' | sort -k3
+    echo
+    echo "== everything in ITC fast RAM, Tracker+, largest first: size address name"
+    "${TOOLCHAIN}nm" -S -C --size-sort -r platforms/imx/build-PLUS/TrackerPlus.axf \
+      | awk '{a=strtonum("0x"$1); if (a >= 8 && a < 0x20000 && ($3=="T"||$3=="t"||$3=="W"||$3=="w")) {sz=strtonum("0x"$2); n=$0; sub(/^[^ ]+ [^ ]+ [^ ]+ /,"",n); printf "%7d  %s  %s\n", sz, $1, substr(n,1,110); total+=sz; c++}} END {printf "%7d  total in %d routines\n", total, c}'
   } > "$OUT/sample_player_functions.txt"
   echo "===== sample_player_functions.txt"; cat "$OUT/sample_player_functions.txt"
 fi

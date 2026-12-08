@@ -2,6 +2,8 @@
 // The firmware's header implements its helpers with ARM instructions (KINETISK) and also carries the
 // library authors' own C versions of the same operations (KINETISL). On the host the C versions are
 // selected. One helper the sample player uses, SHADD16, has no C version there; it is given below.
+// It is force-included first in every file of the harness build (-include dspinst.h), so that the real
+// header is always read with the C versions selected, whichever file includes it first.
 #pragma once
 #define KINETISL 1
 #define signed_halving_add_16_and_16 twArmOnlySignedHalvingAdd16

@@ -95,6 +95,25 @@ def cases():
             [f"mode={LOOP_FWD}", f"att={att}", f"dec={dec}", f"sus={sus}", f"rel={rel}"] + loop, notes=(48, 72))
         add("envelope", f"granular, attack {att}, decay {dec}, sustain {sus}, release {rel}",
             [f"mode={GRANULAR}", f"att={att}", f"dec={dec}", f"sus={sus}", f"rel={rel}"], notes=(60,))
+    # streamed voices: the player's streamed read path with an ideal stream (see render_sample.cpp)
+    for mode, name in ((SINGLE, "single shot"), (LOOP_FWD, "forward loop"), (LOOP_BACK, "backward loop"),
+                       (PINGPONG, "ping-pong loop")):
+        for pre in (4096, 256):
+            add("streamed", f"{name}, pre-cache {pre}", [f"mode={mode}", "stream=1", f"precache={pre}"] + loop)
+        add("streamed", f"{name}, tune +12, right channel", [f"mode={mode}", "stream=1", "tune=12", "channel=1"] + loop, notes=(36, 72))
+    for n in (8, 48):
+        add("streamed", f"slice, {n} slices, slice {n // 2}", [f"mode={SLICE}", "stream=1", f"slices={n}", f"slice={n // 2}"], notes=(36, 60, 84))
+        add("streamed", f"beat slice, {n} slices", [f"mode={BEAT_SLICE}", "stream=1", f"slices={n}"], notes=(36, 60, 84))
+    add("streamed", "forward loop, glide to a second note", [f"mode={LOOP_FWD}", "stream=1", "glide=300", "renote=84,120"] + loop, notes=(60,))
+    # Akaizer (live time-stretch): stretch in percent and cycle length in samples
+    for stretch in (25, 100, 400, 2000):
+        for cycle in (20, 800, 2000):
+            add("akaizer", f"stretch {stretch} %, cycle {cycle}", [f"mode={AKAIZER}", f"akstretch={stretch}", f"akcycle={cycle}"],
+                notes=(36, 60, 84))
+    add("akaizer", "stretch and cycle moved, tune moved",
+        [f"mode={AKAIZER}", "auto=akstretch,25,2000,4,12", "auto=akcycle,20,2000,6,13", "auto=tune,-24,24,5,14"], notes=(48, 72))
+    add("akaizer", "narrowed range, right channel", [f"mode={AKAIZER}", "start=8000", "end=30000", "channel=1", "akstretch=150"], notes=(48, 72))
+    add("akaizer", "lowest and highest notes", [f"mode={AKAIZER}"], notes=(0, 119))
     # long renders
     c.append(("long", "ping-pong loop, 60 s", 60, 20672, 100, [f"mode={PINGPONG}"] + loop))
     c.append(("long", "granular, position moved, 60 s", 60, 20672, 100, [f"mode={GRANULAR}", "auto=gpos,0,65535,3,6"]))

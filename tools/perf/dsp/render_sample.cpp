@@ -8,7 +8,7 @@
 // project structure, and the SD streaming manager (resident samples only; streamed voices are not covered).
 //
 //   render_sample out.i16 note blocksHeld blocksReleased [key=value ...] [auto=op,lo,hi,every,seed ...]
-// keys: mode len channel start loop1 loop2 end tune fine glide interp
+// keys: mode len channel start loop1 loop2 end tune fine glide interp stream precache akstretch akcycle
 //       wtsize wtnum wtwin slices slice thru grain gpos gshape gtype tempo
 //       att dec sus rel   (amplitude envelope: ms, ms, 0..1, ms)
 // auto ops (applied while the note is held, every `every` blocks): tune fine glide wtwin gpos grain
@@ -46,9 +46,17 @@ void VoiceStreamManager::notifyNoteOn(int, int, unsigned int, unsigned int, unsi
 }
 void VoiceStreamManager::notifyNoteOff(int) {}
 void VoiceStreamManager::updateVoicePlayhead(int, unsigned int, signed char, float) {}
-int16_t VoiceStreamManager::getSample(int, int, unsigned int, short const*, unsigned int)
+// Streamed voices (stream=1): the player's own streamed read path, served by an ideal stream. The first
+// frames come from the pre-cache the player was given, the rest straight from the test sample, as if the
+// SD ring buffer always had the frame ready. The stream manager itself (ring, card reads) is not covered.
+static std::vector<int16_t> left, right;
+int16_t VoiceStreamManager::getSample(int, int channel, unsigned int absFrame, short const* preCacheBase,
+                                      unsigned int preCacheFrames)
 {
-    return 0; // resident samples only: never reached
+    if (absFrame < preCacheFrames && preCacheBase != nullptr)
+        return preCacheBase[absFrame];
+    const std::vector<int16_t>& s = channel > 0 ? right : left;
+    return absFrame < s.size() ? s[absFrame] : 0;
 }
 bool VoiceStreamManager::getSlicePreCache(int, unsigned char, int, unsigned int, short const*&, unsigned int&) const
 {
@@ -151,6 +159,8 @@ int main(int argc, char** argv)
     float att = 1.0f, dec = 0.0f, sus = 1.0f, rel = 30.0f;
     std::vector<Auto> autos;
     int renote = -1, renoteBlock = -1;
+    int stream = 0, precache = 4096;
+    int akStretch = 100, akCycle = 800; // Akaizer: stretch in percent, cycle length in samples
 
     for (int i = 5; i < argc; i++)
     {
@@ -193,6 +203,10 @@ int main(int argc, char** argv)
         else if (k == "gshape") in.granular.shape = (uint8_t)v;
         else if (k == "gtype") in.granular.type = (uint8_t)v;
         else if (k == "tempo") mtProject.values.globalTempo = v;
+        else if (k == "akstretch") akStretch = (int)v;
+        else if (k == "akcycle") akCycle = (int)v;
+        else if (k == "stream") stream = (int)v;
+        else if (k == "precache") precache = (int)v;
         else if (k == "att") att = v;
         else if (k == "dec") dec = v;
         else if (k == "sus") sus = v;
@@ -216,7 +230,6 @@ int main(int argc, char** argv)
         for (int s = 0; s < in.sliceNumber; s++)
             in.slices[s] = (uint16_t)((65535u * (uint32_t)s) / in.sliceNumber);
     }
-    static std::vector<int16_t> left, right;
     left = makeSample(length, 1);
     right = makeSample(length, 2);
     in.sample.length = length;
@@ -224,7 +237,8 @@ int main(int argc, char** argv)
     mtProject.sampleMemory[0].address[0] = left.data();
     mtProject.sampleMemory[0].address[1] = right.data();
     mtProject.sampleMemory[0].isStereo = true;
-    mtProject.sampleMemory[0].isStreamed = false;
+    mtProject.sampleMemory[0].isStreamed = stream != 0;
+    mtProject.sampleMemory[0].preCacheFrames = stream != 0 ? (uint32_t)precache : 0;
 
     AudioPlayMemory::initNotesLookup(false);
     AudioPlayMemory::initGranularShapeLookup();
@@ -239,6 +253,11 @@ int main(int argc, char** argv)
     player.envelopeSustain(sus);
     player.envelopeRelease(rel);
 
+    if (in.playMode == playModeAkaizer)
+    {
+        player.setAkaizerStretchOverride((uint16_t)akStretch);
+        player.setAkaizerCycleOverride((uint16_t)akCycle);
+    }
     player.envelopeNoteOn(0, (int8_t)note);
     for (int b = 0; b < held + released; b++)
     {
@@ -259,6 +278,8 @@ int main(int argc, char** argv)
                 else if (a.op == "wtwin") player.setWavetableWindow((int16_t)v);
                 else if (a.op == "gpos") player.setGranularPosition((uint16_t)v);
                 else if (a.op == "grain") player.setGranularGrainLength((uint16_t)v);
+                else if (a.op == "akstretch") player.setAkaizerStretchOverride((uint16_t)v);
+                else if (a.op == "akcycle") player.setAkaizerCycleOverride((uint16_t)v);
                 else
                 {
                     fprintf(stderr, "unknown auto op %s\n", a.op.c_str());

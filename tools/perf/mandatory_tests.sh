@@ -99,6 +99,12 @@ playback_test() {
 }
 [[ -f tools/perf/test_playback_math.cpp ]] && run "sample-playback arithmetic candidates" playback_test
 
+granular_index_test() {
+  rm -f /tmp/tw_gi
+  g++ -std=gnu++20 -O2 $(brk granindex) tools/perf/test_granular_index.cpp -o /tmp/tw_gi && /tmp/tw_gi
+}
+[[ -f tools/perf/test_granular_index.cpp ]] && run "granular envelope index: exact form against the division, every input" granular_index_test
+
 sample_test() { bash tools/perf/dsp/run_sample_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/sample_equivalence.txt"; }
 [[ -f tools/perf/dsp/run_sample_checks.sh ]] && run "sample player: baseline against candidate, sample for sample" sample_test
 
