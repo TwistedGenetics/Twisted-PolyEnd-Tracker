@@ -62,7 +62,8 @@ AUDIO_CORE_FLASH void AudioPlayMemory::playWavetable(uint8_t instrIdx, int8_t no
     AudioInterrupts();
 }
 
-AUDIO_CORE_FLASH audio_block_t* AudioPlayMemory::updateWavetable()
+// EXPERIMENT (review 09, item 5; isolated branch, not adopted): the wavetable routine in ITC fast RAM
+AUDIO_CORE_RAM audio_block_t* AudioPlayMemory::updateWavetable()
 {
     audio_block_t* block = nullptr;
     int16_t* in = nullptr;
