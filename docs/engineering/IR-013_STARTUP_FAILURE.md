@@ -185,6 +185,8 @@ Limits: nothing is traced before `main()`, by design (no new code was added to t
 - The reset handler, `SystemInit`, the bootloader, the memory map, heap and stack sizes, sample memory.
 - A fault before the display starts gives an endless silent restart loop (TWP-054). Breaking that loop would need new code in the earliest start-up path, so nothing is proposed until the cause is confirmed.
 
+> **Superseded by review 06.** The three builds below (`15ec684`) must not be used. The current builds, the Build A package and the six pre-flash checks are in **REVIEW_06_PREFLIGHT.md**. Two statements in this document were corrected by that work: the boot trace's "cleared after 5 s in the main loop" was in fact 5 s of uptime (now fixed), and section 6 item 1 should add that a v1.20.1 report never contains the fault address (TWP-056).
+
 ## 8. Proposed diagnostic builds (do not flash before review)
 
 All three are from `fix/ir-013-startup` `15ec684`. Tracker+ figures.

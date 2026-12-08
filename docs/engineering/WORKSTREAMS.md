@@ -60,3 +60,18 @@ All six workstreams have commits. Nothing is merged to `main`. Nothing has been 
 - **P2, P5:** their profiling builds carry the same defect and must take the correction before any is used. Their release-flag code is unaffected.
 - **P1, P3, P4:** unaffected by this defect; their heads are unchanged since review 05 (`28c1b12`, `86ed54f`, `a280afc`). No new candidate was added in this round: the round went to IR-013.
 - No build from any branch has yet been started successfully on a Tracker.
+
+## Status at review 06 (2026-12-08)
+
+The corrected start-up rules (linker check, start-up gate, mandatory test gate) are now on **every** workstream branch. P2, P5 and P6 are contained in `fix/ir-013-startup` and were fast-forwarded to it; P1, P3 and P4 had it merged in.
+
+| WS | Branch (head) | This round | Evidence | Not done |
+|---|---|---|---|---|
+| P1 | `perf/p1-synth-engines` (`4e6d42e`) | Start-up rules merged. DSP check corrected so that it can fail (TWP-057), and shown failing on purpose. JUNO, REESE, SUB still bit-exact. | CI 48153212062; deliberate failure 48147531864 | **No new candidate.** CRAFTY optimisation not started: its render harness is not yet in CI. |
+| P2 | `perf/p2-memory` (`7d78123`) | Start-up defect removed from its profiling code | CI of the fix branch | Shared-buffer lifetimes still need the hardware figures |
+| P3 | `perf/p3-sample-playback` (`7e66664`) | Start-up rules merged; playback test now mandatory | CI 48153225240 | **Granular playback, wavetable interpolation, sample engine: not started.** They need a render harness for `AudioPlayMemory` first. |
+| P4 | `perf/p4-compiler-dsp` (`a315f40`) | Maths-call report; two new experiments (TWP-060) | CI 48147671264, 48147683363, 48147740063; merged head 48153236118 | Timing on hardware |
+| P5 | `perf/p5-scheduling` (`7d78123`) | Start-up defect removed | CI of the fix branch | Audio graph processing: not started |
+| P6 | `perf/p6-bench-automation` (`7d78123`) | Review 06 pre-flash checks; Build A package | REVIEW_06_PREFLIGHT.md | Hardware |
+
+Plainly: this round went to the six pre-flash checks and to making the gates real. Of the seven parallel priorities review 06 listed, compiler experiments advanced; CRAFTY, granular playback, wavetable interpolation, audio graph and sample engine did not, and shared-buffer analysis is waiting for hardware. The next step for the DSP items is the two render harnesses (CRAFTY, `AudioPlayMemory`), so that candidates can be compared bit for bit as JUNO, REESE and SUB are.

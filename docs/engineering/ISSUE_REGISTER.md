@@ -65,6 +65,11 @@ This register covers three sources:
 | TWP-053 | Nothing checked what runs before `main` | IR-013 | ? | Fixed – awaiting review (linker check and CI gate) |
 | TWP-054 | A fault before the display starts gives an endless, silent restart loop | IR-013 | ? | Open (recorded limitation) |
 | TWP-055 | No build from the programme branches had ever been started on a Tracker, and the submissions did not say so | IR-013 | ? | Process corrected; start-up check is now the first hardware step |
+| TWP-056 | Crash recorder's full RAM record never passed its own check (also in v1.20.1) | Review 06 (item 1, found while testing) | ? | Fixed on `fix/ir-013-startup` – awaiting review |
+| TWP-057 | DSP check script tested `grep`'s exit status, not the comparison's; host-test failures did not fail CI | Review 06 (item 5) | ? | Fixed – awaiting review |
+| TWP-058 | Boot trace could overwrite a waiting crash record; its "finished" timer measured uptime | Review 06 (items 1, 2) | ? | Fixed – awaiting review |
+| TWP-059 | Start-up audit missed a write made through a tail call | Review 06 (item 4, found by the defective-image test) | ? | Fixed – awaiting review |
+| TWP-060 | `-fno-math-errno` on four engine files: 400 fewer maths-library call sites; equivalence on the target unproven | Review 06 (compiler experiments) | ? | Experiment recorded; nothing adopted |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -675,3 +680,53 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Evidence:** the review 05 submission listed the runner and the package as untested on hardware. It did not state the wider fact that no build from any programme branch, profiling or release-flag, had ever been started on a unit. The owner's first flash was therefore also the first start-up test.
 - **Correction (process):** the first hardware step for any branch is the smallest build (A) as a start-up check. The hardware instructions say what a failed start looks like, how to recover, and what to send back. Every submission states plainly which builds have and have not been started on hardware.
 - **Review status:** Process corrected
+
+### TWP-056 The crash recorder's full RAM record never passed its own check
+- **Source:** `platforms/imx/source/TwistedCrash.cpp`, `twCrashCapture` (in v1.20.1 too)
+- **Evidence:** host test T7 (`tools/perf/test_crash_trace.cpp`) failed when first written. The record's check word was computed while the magic word was still zero, and the magic word was set afterwards. At the next start the check, which covers the magic word, could never match. Only the short copy in the SNVS registers was ever used.
+- **Consequence:** every `/TwistedCrash.txt` entry written so far has `bfar 00000000`, `sp 00000000` and a shortened step list, whatever happened. **This applies to any entry the owner's card holds from 8 December:** it can show `pc`, `lr` and `cfsr`, but not the fault address.
+- **Correction (`1a0fb5d`, `fix/ir-013-startup`):** magic word set before the check word. One-line reorder. v1.20.1 is not changed.
+- **Limit:** the full record lives in RAM that the bootloader may reuse during a firmware update; then the short copy is still what is reported.
+- **Review status:** Fixed – awaiting review
+
+### TWP-057 Test failures did not reach the CI conclusion; the DSP check could not fail
+- **Source:** `tools/perf/build_reports.sh` (ended with `exit 0`; tests ran inside it); `tools/perf/dsp/run_dsp_checks.sh` on P1 (`compare_engine.py ... | grep -v ... || STATUS=1`)
+- **Evidence:** review 06 item 5; code reading. The `||` tested `grep`, which succeeds whenever it prints a line. A "NOT BIT-EXACT" verdict left the status at 0 and the script printed "overall: PASS".
+- **Effect on past results:** none found. Every DSP verdict reported in reviews 04 and 05 was read from the log line "verdict: BIT-EXACT" for each engine, not from the script's status. But the gate was not a gate.
+- **Correction:** `tools/perf/mandatory_tests.sh` and a workflow step that fails; `${PIPESTATUS[0]}` in the DSP script. Shown by three deliberate-failure CI runs (REVIEW_06_PREFLIGHT.md §5).
+- **Review status:** Fixed – awaiting review
+
+### TWP-058 Boot trace: evidence handling and timer
+- **Source:** `TwistedCrash.cpp`, `PlatformTrackerIMX.cpp` at `15ec684`
+- **Evidence:** review 06 items 1 and 2. Both concerns were correct: a stage mark could be written over the registers after a waiting record had been taken into RAM only, and "finished" was `millis() > 5000`, which is uptime.
+- **Correction (`1a0fb5d`):** REVIEW_06_PREFLIGHT.md §1 and §2. 33 host checks; six deliberate faults each caught.
+- **Review status:** Fixed – awaiting review
+
+### TWP-059 Start-up audit missed a write made through a tail call
+- **Source:** `tools/perf/startup_audit.py` at `1a0fb5d`
+- **Evidence:** defective test image 5 passed the audit (CI run 48149670469).
+- **Correction (`7d78123`):** a branch to another function's entry counts as a call; calls are followed three levels deep. Image 5 now fails the gate (run 48151565756); the shape is a self-test case.
+- **Limit:** calls through pointers and virtual functions are not followed.
+- **Review status:** Fixed – awaiting review
+
+### TWP-060 Compiler experiment: `-fno-math-errno` on four engine files
+- **Source:** `perf/p4-compiler-dsp`, CI runs 48147671264 (as built), 48147683363 (`-fno-math-errno`), 48147740063 (`-fbuiltin -fno-math-errno`), all at `bb0e1b3`, files `JunoSynthVoice.cpp`, `ReeseSynthVoice.cpp`, `SubSynthVoice.cpp`, `ChiptuneSynthVoice.cpp`
+- **Evidence (static, whole Tracker+ image, call sites):**
+
+| | As built | `-fno-math-errno` | `-fbuiltin -fno-math-errno` |
+|---|---|---|---|
+| `lroundf` | 402 | 38 | 38 |
+| `powf` | 80 | 61 | 61 |
+| `expf` | 64 | 47 | 47 |
+| Other maths calls (`roundf` 21, `sinf` 14, `log10f` 12, `fabsf` 12, …) | unchanged | unchanged | unchanged |
+| Flash | 2 301 748 B | 2 301 076 B (−672) | 2 295 124 B (−6 624) |
+| JUNO render function | 3 916 B | 3 792 B | 3 784 B |
+| REESE render function | 6 104 B | 5 856 B | 5 864 B |
+| ITC, DTC | unchanged | unchanged | unchanged |
+
+- **What the option does:** it tells the compiler that maths functions do not set `errno`. `lroundf` then becomes one FPU instruction instead of a library call, and repeated calls of `powf`/`expf` with the same arguments are merged. It is not one of the value-changing options (the workflow still refuses those).
+- **Not shown:** that the output is identical on the Tracker. In-range `lroundf` is the same by definition; out-of-range or NaN inputs may differ between the instruction and the library. The host comparison cannot settle this, because the host uses a different maths library in both builds.
+- **Not shown:** any speed change.
+- **Decision:** nothing adopted. Needs the owner's ruling on whether a per-file `-fno-math-errno` is acceptable under "no unsafe floating-point optimisations", and then E07, E08, E10, E11 on hardware with a loopback comparison.
+- **Also learned:** the firmware is built with `-fno-builtin`. In C++ engine code that matters little (the standard library's own forms are still expanded); the whole image has only 12 `fabsf` and 2 `sqrtf` call sites. The stand-out is `lroundf`, 402 sites.
+- **Review status:** Experiment recorded

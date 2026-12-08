@@ -116,6 +116,21 @@ The release-flag P6 build matches the instrumentation build in every fast-RAM re
 - **Rule (IR-013):** nothing may be placed in external RAM `.bss` or `.data`, and no object in external RAM may have a constructor. The reset handler writes those before the SDRAM controller is set up. Enforced by the linker and by CI.
 - The memory map, heap, stack and `SAMPLE_MEMORY_SIZE` are unchanged.
 
+### 1f. Review 06 builds (Tracker+)
+
+| Build | Commit | CI run | ITC | DTC | OC | External RAM `.bss` | Flash |
+|---|---|---|---|---|---|---|---|
+| v1.20.1 | `1dff845` | (baseline) | 127 656 B | 352 572 B | 27 212 B | 0 B | 2 300 284 B |
+| A: release flags + boot trace | `7d78123` | 48153175688 | 127 688 B | 352 572 B (**+0**) | 27 244 B | 0 B | 2 302 060 B |
+| B: profiler, no runner | `7d78123` | 48153186609 | 128 112 B | 352 580 B (+8) | 27 248 B | 0 B | 2 314 876 B |
+| C: profiler + runner | `7d78123` | 48153199426 | 128 112 B | 352 580 B (+8) | 27 252 B | 0 B | 2 331 828 B |
+| P1 with the start-up rules | `4e6d42e` | 48153212062 | 127 688 B | 352 572 B (+0) | 27 244 B | 0 B | 2 302 028 B |
+| P3 with the start-up rules | `7e66664` | 48153225240 | 127 688 B | 352 572 B (+0) | 27 244 B | 0 B | 2 301 708 B |
+| P4 with the start-up rules | `a315f40` | 48153236118 | 127 688 B | 352 572 B (+0) | 27 244 B | 0 B | 2 301 748 B |
+
+- The review 06 changes to the boot trace cost 232 B of flash in Build A and nothing in any RAM region.
+- FlexRAM split, heap, stack and `SAMPLE_MEMORY_SIZE` are unchanged on every branch.
+
 ## 2. Tracker Mini (IMX)
 
 | Region | Baseline used | `27e1349` release | `74098ae` release | Δ (`74098ae`) | `74098ae` profiling |

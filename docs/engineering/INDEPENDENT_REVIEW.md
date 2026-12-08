@@ -325,4 +325,61 @@
 
 | # | Finding | Severity | Developer response | Status |
 |---|---|---|---|---|
+| 1 | Verify boot-trace register handling cannot destroy real crash evidence | High | Two weaknesses found and corrected; 33 host checks | TWP-056, TWP-058, awaiting review |
+| 2 | Verify the clearing timer measures time after start-up, not uptime | High | It measured uptime; corrected and tested | TWP-058, awaiting review |
+| 3 | Verify deferred external RAM initialisation completes before every consumer | High | Consumers listed; storage detached before clearing; test T22 | Awaiting review |
+| 4 | Demonstrate the start-up audit on deliberately defective images | High | Six images built; a gap found (tail call) and closed | TWP-059, awaiting review |
+| 5 | Confirm host-test and DSP-test failures reach the CI conclusion | High | They did not; corrected; three deliberate-failure runs | TWP-057, awaiting review |
+| 6 | Dedicated Build A recovery and testing package | High | Built by CI, contents enforced | Awaiting review |
+| 7 | Resume P1–P5; apply the start-up rules to every profiling branch | Medium | Rules on all six branches; compiler experiments; **no new DSP candidate** | WORKSTREAMS.md |
+
+## Outcome (review 06, `15ec684` / `48491fd`)
+
+- Premature external SDRAM access accepted as the leading hypothesis; not confirmed until there is hardware evidence.
+- Correction conditionally accepted (NOINIT placement, deferred construction, linker assertions, start-up audit).
+- Six checks before further flashing. Sequence A → B → C; Build A not skipped; explicit owner action and a successful result at each stage.
+- Resume P1–P5. No previous profiling firmware to be flashed.
+
+## Review request 7 (pre-flash checks for Build A)
+
+| Item | Value |
+|---|---|
+| Date submitted | 2026-12-08 |
+| Branches and heads | `fix/ir-013-startup` `7d78123` (= `perf/p2-memory`, `perf/p5-scheduling`, `perf/p6-bench-automation`); `perf/p1-synth-engines` `4e6d42e`; `perf/p3-sample-playback` `7e66664`; `perf/p4-compiler-dsp` `a315f40`; `test/ir-013-audit-selftest` `61b12c2` (never merged); `perf/phase0-1` (this documentation). `main` unchanged at `1dff845`. Bootloader untouched. |
+| CI (current heads) | 48153175688 (A), 48153186609 (B), 48153199426 (C), 48153212062 (P1), 48153225240 (P3), 48153236118 (P4): all succeeded |
+| CI (must fail, and did) | 48145677120, 48145689067, 48147531864 (deliberate test failures); 48151512587, 48151526614, 48151538596, 48151552560, 48151565756 (defective images) |
+| Proposed for flashing, after clearance | **Build A only:** `TrackerPlus_BOOT_7d78123.ptf`, SHA-256 `b2649ff69c0c7f30b1c9eadc2e9117429a3c9c7a18cd2f69f150c4980b3f9919`, in artifact `start-check-package-build-A` of run 48153175688 |
+| Claims | The root cause is a hypothesis. **No build of this programme has yet started on a Tracker.** No performance claim. |
+
+### Where each item is
+
+| Review 06 asked for | Where |
+|---|---|
+| Items 1 to 6 | REVIEW_06_PREFLIGHT.md, sections 1 to 6 |
+| Hardware sequence A → B → C | REVIEW_06_PREFLIGHT.md "Hardware sequence"; HARDWARE_TEST_PLAN.md banner |
+| Failed start-up evidence preserved | Package instructions section E; IR-013_STARTUP_FAILURE.md §9 |
+| P1–P5 and the start-up rules on every branch | WORKSTREAMS.md "Status at review 06"; TWP-060 |
+
+### Points for the reviewer
+
+1. **TWP-056** changes the crash recorder in Build A (one-line reorder), beyond what review 06 asked. It was found by the new test and makes the evidence from a failed start better. Please accept or reject it explicitly.
+2. A record held in the SNVS registers is released only when the report file could be opened. If the card is missing, the same record is reported again at the next start.
+3. The audit tolerates two constructors because they are unchanged from v1.20.1, by name. A change to either would need the list revisiting.
+4. **TWP-060:** is a per-file `-fno-math-errno` within the programme's floating-point restriction? It changes no in-range result, but it is one of the options `-ffast-math` contains.
+5. The developer still cannot say how the owner's unit behaves with two `.ptf` files in `/Firmware` during reset-button recovery. The instructions say to recover as on 8 December and to report the steps.
+6. P1–P5 progress this round is thin, and the document says so.
+
+### Owner actions
+
+1. **Do not flash until the reviewer clears Build A.**
+2. Now, without flashing: copy `/TwistedCrash.txt` from the SD card if it exists, and send it.
+3. After clearance: download `start-check-package-build-A` from run 48153175688 and follow its `INSTRUCTIONS.html` (about 10 minutes). Send back what section D or E asks for.
+4. Say how you recovered on 8 December (which files were in `/Firmware`, was the power kept on).
+5. Decide: is `-fno-math-errno` acceptable for experiments (TWP-060)?
+6. Still open: PT-001–034 register; `recovery/v1.20.1` tag; SDRAM target; CRAFTY delay decision.
+
+### Reviewer findings (review 07)
+
+| # | Finding | Severity | Developer response | Status |
+|---|---|---|---|---|
 | — | — | — | — | — |

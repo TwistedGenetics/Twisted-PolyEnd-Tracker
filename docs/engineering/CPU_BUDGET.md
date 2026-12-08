@@ -104,3 +104,10 @@ ITC, DTC and OC are the same in both builds. Whether `-O3` is faster is unknown.
 New measuring point (P5): `sd_stream_gap`, the time between two services of the SD stream in the main loop.
 
 The order of work after the first hardware run is unchanged: rank engines by measured share against these budgets, then time each candidate against the baseline, three runs each.
+
+## 7. Review 06 update
+
+Still no measurement: no build has run on hardware. New static evidence only:
+
+- Compiler experiment TWP-060: `-fno-math-errno` on four engine files removes 364 `lroundf` call sites and merges 36 repeated `powf`/`expf` calls in the Tracker+ image. Equivalence on the target and speed are both unproven. Nothing adopted.
+- Maths-library call sites in the whole Tracker+ image, as built: `lroundf` 402, `powf` 80, `expf` 64, `roundf` 21, `sinf` 14, `log10f` 12, `fabsf` 12, `pow` 7, `exp2f` 7, `cosf` 7, `logf` 5, `floorf` 5, `tanf` 4, `sqrtf` 2, `log2f` 2, `fmod` 2, `ceilf` 2, `fmodf` 1, `exp` 1. These are sites, not how often each runs.

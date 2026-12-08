@@ -140,6 +140,22 @@ All five runs succeeded; all three products built in each. On the fix branch the
 
 Earlier runs of the fix branch failed as intended or by developer error, and are superseded: 48136134626, 48136165506, 48136197571 (the first version of the gate also failed on two constructors that are in v1.20.1 and only store a pointer); 48137699862, 48137715752, 48137731288 (same, and a host test that the correction had broken, fixed in `15ec684`); 48139485074 to 48139519206 cancelled.
 
+### 4f. Review 06 builds
+
+| Branch | Build | Commit | CI run | Tracker+ `.ptf` SHA-256 |
+|---|---|---|---|---|
+| `fix/ir-013-startup` | **A: release flags + boot trace (the only build proposed for flashing)** | `7d78123` | **48153175688** | **`b2649ff69c0c7f30b1c9eadc2e9117429a3c9c7a18cd2f69f150c4980b3f9919`** |
+| `fix/ir-013-startup` | B: profiling, runner compiled out | `7d78123` | 48153186609 | `79ce50eea580ad6bdee22c56e3ce5c5e77dac310f626adde4e07a80fee2ebf5e` |
+| `fix/ir-013-startup` | C: profiling + runner | `7d78123` | 48153199426 | `f6db0b87df2a55144b8287d8f26dd9379b4f32d488d58305cc5b7c0b2ed6ecdb` |
+| `perf/p1-synth-engines` | release flags | `4e6d42e` | 48153212062 | `eaa8ad6275339ce61a6bc491d3bf34f8f2781454084706edac6b82705d8bfb84` |
+| `perf/p3-sample-playback` | release flags | `7e66664` | 48153225240 | `6caf4a8119586ab1b497024a81790ddfb6b5a407e45b39f52d65444cea1b72cf` |
+| `perf/p4-compiler-dsp` | release flags | `a315f40` | 48153236118 | `4de4857222443ca60a58a23645d6f7f7e1a7cee55c45eb1c83a36a35f0bfec4b` |
+| `perf/p2-memory`, `perf/p5-scheduling`, `perf/p6-bench-automation` | fast-forwarded to `fix/ir-013-startup` | `7d78123` | as the fix branch | as the fix branch |
+
+All six runs succeeded; all three products built in each; mandatory tests passed (11 on the fix branch and P4, 12 on P1 and P3); the start-up gate passed. **None of these builds has been started on hardware.**
+
+Runs that failed on purpose, as evidence (REVIEW_06_PREFLIGHT.md): 48145677120, 48145689067, 48147531864 (deliberate test failures); 48151512587 to 48151565756 (deliberately defective images). Superseded or void runs are listed there too.
+
 ## 5. Runtime baseline
 
 **Not measured yet.** No hardware run has been made. Phase 2 needs the owner's Tracker+ to run B01–B16 with the profiling build `TrackerPlus_PERF_27e1349.ptf`. The audio path at `27e1349` is the same as at `1dff845`: only counters on failure branches were added (DSP_VALIDATION.md §2). Its figures are therefore the baseline figures, plus the profiler's stated own cost.

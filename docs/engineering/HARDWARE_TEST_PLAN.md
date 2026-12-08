@@ -1,5 +1,7 @@
 # Hardware Test Plan and Readiness (review 05)
 
+> **Review 06 (2026-12-08):** still suspended. The sequence is **Build A → B → C**, one at a time, each needing the reviewer's clearance, the owner's own action and a successful result. Build A's package and all six pre-flash checks are in **REVIEW_06_PREFLIGHT.md**. No earlier profiling firmware may be flashed.
+>
 > **SUSPENDED (IR-013, 2026-12-08).** The package below (`edea604`) **did not start** on the owner's Tracker+ and must not be used. No firmware from this programme is to be flashed until independent review of **IR-013_STARTUP_FAILURE.md**. The proposed replacement builds and their order are in section 8 of that document.
 
 **Status: suspended.** The first attempt failed at start-up, before the smoke test could run. v1.20.1 was restored with the reset button.
