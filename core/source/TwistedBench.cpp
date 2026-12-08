@@ -1,7 +1,8 @@
 // Twisted: benchmark project builder and runner (see TwistedBench.h)
 #include "TwistedBench.h"
 
-#ifdef TWISTED_PERF
+// TWISTED_NO_BENCH: profiling build without the benchmark runner (IR-013 minimal diagnostic build)
+#if defined(TWISTED_PERF) && !defined(TWISTED_NO_BENCH)
 
 #include "Platform.h"
 #include "Profiler.h"
@@ -17,15 +18,20 @@
 #include "Synth.h"
 #endif
 #include <stdio.h>
+#include <new>
 #include <stdlib.h>
 #include <string.h>
 
 #ifdef PLATFORM_IMX
 #include <cr_section_macros.h>
-// Twisted: nothing of this in DTC, whose free space is the stack's margin
-#define TW_BENCH_BSS __BSS(EXTERNAL_RAM)
+// Twisted: nothing of this in DTC, whose free space is the stack's margin.
+// IR-013: external RAM data must be NOINIT (never .bss or .data): the reset handler
+// zeroes .bss before the SDRAM controller is set up. Cleared by hand on first use.
+#define TW_BENCH_EXT_NOINIT __NOINIT(EXTERNAL_RAM)
+#define TW_BENCH_OC_BSS     __BSS(SRAM_OC)
 #else
-#define TW_BENCH_BSS
+#define TW_BENCH_EXT_NOINIT
+#define TW_BENCH_OC_BSS
 #endif
 
 #ifndef FW_BUILD_TAG
@@ -39,9 +45,16 @@ constexpr const char* kSamplesPath = "/PerfBench/Samples";
 constexpr uint8_t kTempo = 170;
 constexpr uint8_t kSteps = 64;
 
-TW_BENCH_BSS uint8_t hashBuffer[8192];
-TW_BENCH_BSS TwSha256 hasher;
-TW_BENCH_BSS char tagText[48];
+TW_BENCH_EXT_NOINIT uint8_t hashBuffer[8192];
+// TwSha256 has a constructor. A static object of that type in external RAM would be constructed
+// before main(), that is before the SDRAM controller is set up (IR-013). So only raw storage is
+// static; the object is constructed in it on the runner's first update.
+TW_BENCH_EXT_NOINIT alignas(TwSha256) uint8_t hasherStore[sizeof(TwSha256)];
+TwSha256& hasher()
+{
+    return *reinterpret_cast<TwSha256*>(hasherStore);
+}
+TW_BENCH_EXT_NOINIT char tagText[48];
 
 FileSystem* fsys()
 {
@@ -141,7 +154,7 @@ class FirmwareHost final : public twbench::Host
         if (!isOpen)
             return false;
         hashFile = fh;
-        hasher.reset();
+        hasher().reset();
         return true;
     }
     int hashStep(char hexOut[65]) override
@@ -149,13 +162,13 @@ class FirmwareHost final : public twbench::Host
         const int32_t n = fsys()->readFile(hashBuffer, sizeof(hashBuffer), hashFile);
         if (n > 0)
         {
-            hasher.update(hashBuffer, (size_t)n);
+            hasher().update(hashBuffer, (size_t)n);
             return 0;
         }
         fsys()->closeFile(hashFile);
         if (n < 0)
             return -1;
-        hasher.finishHex(hexOut);
+        hasher().finishHex(hexOut);
         return 1;
     }
 
@@ -315,14 +328,22 @@ void FirmwareHost::applySpec(const twbench::ProjectSpec& spec)
 }
 
 FirmwareHost firmwareHost;
-TW_BENCH_BSS twbench::Runner runner; // plain zeroed data: starts in State::kWaitBoot
+TW_BENCH_EXT_NOINIT twbench::Runner runner; // plain data; all zero = State::kWaitBoot
+TW_BENCH_OC_BSS bool runnerReady;             // internal RAM .bss: zeroed by the reset handler
 
 } // namespace
 
 void twistedBenchUpdate()
 {
-    if (runner.host == nullptr)
+    if (!runnerReady)
+    {
+        // first call, from the main loop: SDRAM is running by now
+        memset(static_cast<void*>(&runner), 0, sizeof(runner));
+        memset(tagText, 0, sizeof(tagText));
+        new (hasherStore) TwSha256;
+        runnerReady = true;
         runner.init(&firmwareHost);
+    }
     runner.update();
 }
 

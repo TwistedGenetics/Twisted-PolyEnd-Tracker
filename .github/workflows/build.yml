@@ -12,6 +12,14 @@ on:
         description: 'Developer profiling build (TWISTED_PERF): writes /TwistedPerf.txt. Never released.'
         type: boolean
         default: false
+      bench_runner:
+        description: 'With perf_build: include the automated benchmark runner. Off = minimal diagnostic build (IR-013).'
+        type: boolean
+        default: true
+      boot_trace:
+        description: 'IR-013: record the last start-up stage reached, for /TwistedCrash.txt. Never released.'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -82,12 +90,24 @@ jobs:
             TAG="CE_${SHORT_SHA}"
             if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.perf_build }}" == "true" ]]; then
               TAG="PERF_${SHORT_SHA}"
+              if [[ "${{ inputs.bench_runner }}" != "true" ]]; then TAG="DIAG_${SHORT_SHA}"; fi
+            elif [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.boot_trace }}" == "true" ]]; then
+              TAG="BOOT_${SHORT_SHA}"
             fi
             POSTFIX_ARGS="ORIGINAL_POSTFIX=${TAG} PLUS_POSTFIX=${TAG} MINI_POSTFIX=${TAG}"
           fi
           if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.perf_build }}" == "true" && -z "${RELEASE_VER}" ]]; then
             # Twisted: developer profiling build (Performance Recovery Programme); never a release
             export CUSTOM_DEFINES="-DTWISTED_PERF=1"
+            if [[ "${{ inputs.bench_runner }}" != "true" ]]; then
+              # IR-013: minimal diagnostic build, benchmark runner compiled out
+              export CUSTOM_DEFINES="${CUSTOM_DEFINES} -DTWISTED_NO_BENCH=1"
+            fi
+          fi
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.boot_trace }}" == "true" && -z "${RELEASE_VER}" ]]; then
+            export CUSTOM_DEFINES="${CUSTOM_DEFINES:-} -DTWISTED_BOOT_TRACE=1"
+          fi
+          if [[ -n "${CUSTOM_DEFINES:-}" ]]; then
             echo "CUSTOM_DEFINES=${CUSTOM_DEFINES}" >> "$GITHUB_ENV"
           fi
           make all $POSTFIX_ARGS 2>&1 | tee build_output.log
@@ -132,6 +152,9 @@ jobs:
             echo "PR_SUMMARY_B64=$(base64 -w 0 pr_summary.md)"
           fi
 
+      - name: Start-up safety gate (IR-013) - nothing may touch external RAM before main
+        run: bash tools/perf/startup_audit.sh --strict
+
       - name: Engineering reports (sizes, symbols, stack, map, hashes)
         if: always()
         run: bash tools/perf/build_reports.sh
@@ -144,13 +167,13 @@ jobs:
           path: build/reports/
 
       - name: Hardware test package (profiling builds)
-        if: github.event_name == 'workflow_dispatch' && inputs.perf_build
+        if: github.event_name == 'workflow_dispatch' && inputs.perf_build && inputs.bench_runner
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/perf/make_hw_package.sh
 
       - name: Upload hardware test package
-        if: github.event_name == 'workflow_dispatch' && inputs.perf_build
+        if: github.event_name == 'workflow_dispatch' && inputs.perf_build && inputs.bench_runner
         uses: actions/upload-artifact@v4
         with:
           name: hardware-test-package

@@ -29,6 +29,7 @@ enum Type : uint32_t
     kUsageFault,
     kFreeze,
     kOutOfMemory,
+    kBootStage, // IR-013: start-up did not reach the main loop; "pc" holds the last stage reached
 };
 
 struct Record
@@ -88,6 +89,21 @@ void snvsClear()
 {
     SNVS->LPGPR[2] = 0;
 }
+
+#ifdef TWISTED_BOOT_TRACE
+// IR-013: the last start-up stage reached, in the same registers and layout as a crash record, so that whichever
+// firmware starts next (this one, or the v1.20.1 recovery firmware) reports it in /TwistedCrash.txt. Only called
+// from main(), after twCrashInit() has taken any earlier record. A real fault overwrites it with its own record.
+void snvsBootStage(uint32_t stage)
+{
+    SNVS->LPGPR[3] = stage;
+    SNVS->LPGPR[4] = 0;
+    SNVS->LPGPR[5] = 0;
+    SNVS->LPGPR[6] = 0;
+    SNVS->LPGPR[7] = 0;
+    SNVS->LPGPR[2] = (kSnvsMagic << 16) | (static_cast<uint32_t>(kBootStage) << 8);
+}
+#endif
 
 uint32_t checksum(const Record& r)
 {
@@ -182,6 +198,23 @@ extern "C"
         armed = on ? 1u : 0u;
     }
 
+    // IR-013 boot trace (builds with TWISTED_BOOT_TRACE only; otherwise these do nothing)
+    void twBootStage(uint32_t stage)
+    {
+#ifdef TWISTED_BOOT_TRACE
+        snvsBootStage(stage);
+#else
+        (void)stage;
+#endif
+    }
+    void twBootDone()
+    {
+#ifdef TWISTED_BOOT_TRACE
+        if ((SNVS->LPGPR[2] >> 8) == ((kSnvsMagic << 8) | static_cast<uint32_t>(kBootStage)))
+            snvsClear();
+#endif
+    }
+
     void twCrashCrumb(uint32_t id)
     {
         const uint32_t h = crumbHead;
@@ -225,7 +258,8 @@ extern "C"
         havePending = false;
         const Record& r = pending;
         static const char* const kTypes[] = { "?", "hard fault", "memory fault", "bus fault", "usage fault",
-                                              "freeze (main loop stuck 10 s)", "out of heap memory" };
+                                              "freeze (main loop stuck 10 s)", "out of heap memory",
+                                              "start-up did not finish (pc = last stage reached)" };
         const char* type = r.type < sizeof(kTypes) / sizeof(kTypes[0]) ? kTypes[r.type] : "?";
         const uint32_t exc = r.xpsr & 0x1FFu;
         int n = snprintf(out, len,

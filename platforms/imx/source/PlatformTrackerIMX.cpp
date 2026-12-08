@@ -68,6 +68,8 @@ extern "C"
 {
     void twCrashOutOfMemory(size_t size, void* caller);
     void twCrashInit();
+    void twBootStage(uint32_t stage); // IR-013 boot trace; does nothing unless TWISTED_BOOT_TRACE
+    void twBootDone();
     void twCrashHeartbeat();
 }
 
@@ -119,12 +121,14 @@ __attribute__((used)) = { 0xdeadbeef };
 int main(void)
 {
     twCrashInit(); // a report from before a restart (TwistedCrash.cpp)
+    twBootStage(1); // IR-013: main() reached
 
     /* Init board hardware. */
     BOARD_ConfigMPU();
     BOARD_InitBootPins();
     BOARD_InitBootClocks();
     BOARD_InitBootPeripherals();
+    twBootStage(2); // board set up: clocks, pins, SDRAM controller
 
     mainCpu.setFrequency(CPU_FREQ);
 
@@ -148,14 +152,23 @@ int main(void)
     initHardware(
       &platform, updateBuffers, updateInputBuffers, trackerInstance->getStartDisplayFunc());
 
+    twBootStage(3); // hardware and display started
     platform.init();
+    twBootStage(4); // platform ready
     trackerInstance->init(&platform);
+    twBootStage(5); // application ready
     enableMallocCheck = true;
     DevConsole_Init(&platform);
+    bool bootReported = false;
 
     while (1)
     {
         twCrashHeartbeat();
+        if (!bootReported && timeControl.millis() > 5000)
+        {
+            twBootDone(); // the main loop has run for 5 s: start-up finished
+            bootReported = true;
+        }
         usb->update();
         DevConsole_Update();
 #ifdef BLINK_LED_ENABLED

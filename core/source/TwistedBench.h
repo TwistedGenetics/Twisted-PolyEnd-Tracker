@@ -9,7 +9,7 @@
 #ifndef SOURCE_TWISTEDBENCH_H_
 #define SOURCE_TWISTEDBENCH_H_
 
-#ifdef TWISTED_PERF
+#if defined(TWISTED_PERF) && !defined(TWISTED_NO_BENCH)
 // Main loop, between the file manager's update and the interface's update
 void twistedBenchUpdate();
 #else

@@ -21,12 +21,16 @@
 #ifdef PLATFORM_IMX
 #include <cr_section_macros.h>
 // Twisted: perf data stays out of DTC, whose free space is the stack's overflow
-// margin (MEMORY_BUDGET.md). SRAM_OC and external RAM .bss are zeroed at start-up.
-#define TW_PERF_OC_BSS  __BSS(SRAM_OC)
-#define TW_PERF_EXT_BSS __BSS(EXTERNAL_RAM)
+// margin (MEMORY_BUDGET.md). SRAM_OC .bss is zeroed by the reset handler.
+// IR-013: nothing may be placed in external RAM .bss or .data. The reset handler
+// zeroes and copies those before main(), and the SDRAM controller is only set up
+// in main() (BOARD_InitBootPeripherals). External RAM data is NOINIT, like every
+// other SDRAM object in the firmware, and is cleared by hand once SDRAM is running.
+#define TW_PERF_OC_BSS     __BSS(SRAM_OC)
+#define TW_PERF_EXT_NOINIT __NOINIT(EXTERNAL_RAM)
 #else
 #define TW_PERF_OC_BSS
-#define TW_PERF_EXT_BSS
+#define TW_PERF_EXT_NOINIT
 #endif
 
 // extern uint32_t _estack;
@@ -65,12 +69,13 @@ struct ScratchWatch
     bool pluginCodeLoaded;
     bool pluginCodeStale;
 };
-TW_PERF_EXT_BSS ScratchWatch scratchWatch;
+TW_PERF_EXT_NOINIT ScratchWatch scratchWatch;
+TW_PERF_OC_BSS bool scratchWatchReady; // set by Profiler::init, after scratchWatch is cleared
 } // namespace
 
 extern "C" void twScratchUse(int owner)
 {
-    if (owner < 0 || owner >= TW_SCRATCH_OWNERS)
+    if (owner < 0 || owner >= TW_SCRATCH_OWNERS || !scratchWatchReady)
         return;
     ScratchWatch& w = scratchWatch;
     w.uses[owner]++;
@@ -141,8 +146,13 @@ void Profiler::init()
         setPeriod(AUDIO_BLOCK_SAMPLES);
         clearStats(stats);
 #ifdef TWISTED_PERF
-        static TW_PERF_EXT_BSS Window windowStore[2];
-        static TW_PERF_EXT_BSS ReportSlot slotStore[kReportSlots];
+        static TW_PERF_EXT_NOINIT Window windowStore[2];
+        static TW_PERF_EXT_NOINIT ReportSlot slotStore[kReportSlots];
+        // NOINIT: cleared here, after the SDRAM controller is running (IR-013)
+        memset(static_cast<void*>(windowStore), 0, sizeof(windowStore));
+        memset(static_cast<void*>(slotStore), 0, sizeof(slotStore));
+        memset(static_cast<void*>(&scratchWatch), 0, sizeof(scratchWatch));
+        scratchWatchReady = true;
         timer = nullptr; // nothing measured until set up
         attachStorage(windowStore, slotStore);
         timer = platform->getTimer();
