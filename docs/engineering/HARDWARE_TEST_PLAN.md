@@ -1,5 +1,7 @@
 # Hardware Test Plan and Readiness (review 05)
 
+> **Review 07 (2026-12-08): Build A is approved for controlled owner testing.** Firmware `TrackerPlus_BOOT_7d78123.ptf`, SHA-256 `b2649ff69c0c7f30b1c9eadc2e9117429a3c9c7a18cd2f69f150c4980b3f9919`. **Recommended package: CI run 48171851153** (artifact `start-check-package-build-A`): the same firmware, with recovery instructions that keep only the recovery firmware in `/Firmware`. Builds B and C are not approved. Details: REVIEW_07_STATUS.md.
+>
 > **Review 06 (2026-12-08):** still suspended. The sequence is **Build A → B → C**, one at a time, each needing the reviewer's clearance, the owner's own action and a successful result. Build A's package and all six pre-flash checks are in **REVIEW_06_PREFLIGHT.md**. No earlier profiling firmware may be flashed.
 >
 > **SUSPENDED (IR-013, 2026-12-08).** The package below (`edea604`) **did not start** on the owner's Tracker+ and must not be used. No firmware from this programme is to be flashed until independent review of **IR-013_STARTUP_FAILURE.md**. The proposed replacement builds and their order are in section 8 of that document.

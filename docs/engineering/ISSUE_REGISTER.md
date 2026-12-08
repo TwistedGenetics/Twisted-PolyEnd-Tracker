@@ -70,6 +70,9 @@ This register covers three sources:
 | TWP-058 | Boot trace could overwrite a waiting crash record; its "finished" timer measured uptime | Review 06 (items 1, 2) | ? | Fixed – awaiting review |
 | TWP-059 | Start-up audit missed a write made through a tail call | Review 06 (item 4, found by the defective-image test) | ? | Fixed – awaiting review |
 | TWP-060 | `-fno-math-errno` on four engine files: 400 fewer maths-library call sites; equivalence on the target unproven | Review 06 (compiler experiments) | ? | Experiment recorded; nothing adopted |
+| TWP-061 | CRAFTY: ladder/303 gains formed for every sample; LO-FI divides per sample | Review 07 (CRAFTY optimisation) | ? | Candidates on `perf/p1-synth-engines`; bit-exact on host; speed unmeasured |
+| TWP-062 | Wavetable playback loop keeps its counters in object members | Review 07 (wavetable interpolation) | ? | Identified by reading; not implemented |
+| TWP-063 | A held crash record was released when the report file opened, not when the write was verified | Review 07 | ? | Fixed for Builds B and C (`ebafd6e`); Build A as approved |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -729,4 +732,28 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Not shown:** any speed change.
 - **Decision:** nothing adopted. Needs the owner's ruling on whether a per-file `-fno-math-errno` is acceptable under "no unsafe floating-point optimisations", and then E07, E08, E10, E11 on hardware with a loopback comparison.
 - **Also learned:** the firmware is built with `-fno-builtin`. In C++ engine code that matters little (the standard library's own forms are still expanded); the whole image has only 12 `fabsf` and 2 `sqrtf` call sites. The stand-out is `lroundf`, 402 sites.
+- **Review 07:** bounded per-file experiments approved, subject to errno analysis, numerical validation and DSP comparisons. Done as far as the host allows: REVIEW_07_STATUS.md §4. `lroundf` against the inline instruction, every float value: 0 differ (CI 48169054273); the linked library routine's disassembly matches the tested transcription.
 - **Review status:** Experiment recorded
+
+### TWP-061 CRAFTY: ladder/303 gains and LO-FI division per sample
+- **Source:** `core/synth/crafty/cr_filter.c` `cr_filt_run` (ladder and 303 branches); `core/synth/crafty/cr_synth.c` `cr_synth_render` (LO-FI modifier)
+- **Evidence:** code reading. For every sample the 303 formed `G × 1.08`, `G × 0.94`, `G × 0.9` and `1 + k × 0.3`; the ladder formed `1 + k × 0.35`. `G` and `k` change only in `cr_filt_set`, once per control tick of 16 samples. LO-FI divided by a step count that is always a power of two (256 … 8).
+- **Proposed correction (`fbc0960`, `perf/p1-synth-engines`):** the four products are stored by `cr_filt_set` (four more floats in `cr_filt_t`); LO-FI multiplies by the reciprocal, which for a power of two is the exact quotient.
+- **DSP comparison:** see REVIEW_07_STATUS.md §5. Cases: all 64 presets; 12 filter types × 2 resonances and 16 modifiers × 3 amounts on 8 presets; 3 notes × 3 velocities each; the lowest and highest notes; automation of cutoff, resonance, filter type, modifier, amount and preset; one 10-minute render.
+- **Sensitivity:** three deliberate faults (ladder gain 0.36, 303 stage 1.09, LO-FI reciprocal × 1.0001) each change 26.9 M to 118 M samples (local runs).
+- **Size of the gain:** small: a few multiplies and one add per sample per voice for these filter types, one division for LO-FI. CRAFTY's oscillator loop already keeps its per-block values out of the sample loop. **No speed measurement.**
+- **Memory:** `cr_filt_t` grows by 16 B; the CRAFTY pool in external RAM grows with it (figure in MEMORY_BUDGET.md §1g). Sample memory is not touched.
+- **Review status:** Candidate – awaiting hardware comparison and review
+
+### TWP-062 Wavetable playback loop keeps its counters in object members
+- **Source:** `core/libs/Audio/play_memory_wavetable.cpp`, `updateWavetable`, the 128-sample loop
+- **Evidence:** code reading. The loop is integer fixed-point already. Its counters and flags (`iPitchCounter`, `currentSampelValue`, `interpolationDif`, `interpolationCondition`, `wavetableWindowSize`) are members of the player object, written through `this` for every sample while the output is written through another pointer.
+- **Proposed correction:** hold them in local variables for the block and store them back at the end; same integer arithmetic, so the same samples.
+- **Not done:** no implementation. It needs an old-against-new test of the loop, and whether the compiler already keeps them in registers has not been checked in the disassembly.
+- **Review status:** Identified
+
+### TWP-063 Held crash record released on open, not on a verified write
+- **Evidence:** review 07.
+- **Correction (`ebafd6e`, for Builds B and C):** `twCrashWriteVerified`: opened, every byte accepted, and the file reopened after closing is longer by exactly the report's length. Otherwise the record stays in the SNVS registers.
+- **Build A:** unchanged, because it was approved as built. Limit recorded in REVIEW_07_STATUS.md §3.
+- **Review status:** Fixed – awaiting review

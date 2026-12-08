@@ -131,6 +131,18 @@ The release-flag P6 build matches the instrumentation build in every fast-RAM re
 - The review 06 changes to the boot trace cost 232 B of flash in Build A and nothing in any RAM region.
 - FlexRAM split, heap, stack and `SAMPLE_MEMORY_SIZE` are unchanged on every branch.
 
+### 1g. Review 07 builds (Tracker+)
+
+| Build | Commit | CI run | ITC | DTC | OC | External RAM | Flash |
+|---|---|---|---|---|---|---|---|
+| P1 before the CRAFTY candidates | `4e6d42e` | 48153212062 | 127 688 B | 352 572 B | 27 244 B | 67 069 416 B | 2 302 028 B |
+| P1 with the CRAFTY candidates (TWP-061) | `fbc0960` | 48169008056 | 127 584 B (−104) | 352 572 B (+0) | 27 244 B | 67 069 480 B (+64) | 2 302 044 B (+16) |
+| Fix branch, Build B configuration (verified write, TWP-063) | `ebafd6e` | 48169083607 | 128 112 B | 352 580 B | 27 248 B | — | 2 314 924 B (+48) |
+| P4 with the `lroundf` test | `9c8a24e` | 48169054273 | 127 688 B | 352 572 B | 27 244 B | — | 2 301 748 B |
+
+- The CRAFTY candidate adds four floats to each CRAFTY filter: +64 B of external RAM in the CRAFTY pool. `SAMPLE_MEMORY_SIZE` is unchanged. Free external RAM in a release-flag build: 39 448 B before, 39 384 B after.
+- FlexRAM split, heap and stack are unchanged on every branch.
+
 ## 2. Tracker Mini (IMX)
 
 | Region | Baseline used | `27e1349` release | `74098ae` release | Δ (`74098ae`) | `74098ae` profiling |

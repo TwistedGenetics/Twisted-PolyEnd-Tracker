@@ -378,7 +378,29 @@
 5. Decide: is `-fno-math-errno` acceptable for experiments (TWP-060)?
 6. Still open: PT-001–034 register; `recovery/v1.20.1` tag; SDRAM target; CRAFTY delay decision.
 
-### Reviewer findings (review 07)
+### Reviewer findings (review 07 and its addendum)
+
+| # | Finding | Developer response | Status |
+|---|---|---|---|
+| 1 | Build A conditionally approved; B and C on hold | Firmware unchanged; package instructions corrected | REVIEW_07_STATUS.md §1 |
+| 2 | Verify write completion before clearing retained crash evidence | Done for B and C (`ebafd6e`); Build A as approved | TWP-063 |
+| 3 | Document limits of constructor analysis and crash-record persistence | REVIEW_07_STATUS.md §3 | Done |
+| 4 | Recovery instructions: only the recovery firmware in `/Firmware` | Done in the package, with a verifier check | Done |
+| 5 | Bounded `-fno-math-errno` experiments with analysis and validation | REVIEW_07_STATUS.md §4 | Host evidence complete; target comparison open |
+| 6 | Owner's crash log; meaning of reset reason 00000002 | REVIEW_07_STATUS.md §0 | Recorded against IR-013; inconclusive |
+| 7 | Accelerate P1–P5 | CRAFTY candidates and comparison; `lroundf` validation. P3 and P5 implementation not reached this round. | REVIEW_07_STATUS.md §5 |
+
+## Review request 8
+
+One page: **REVIEW_07_STATUS.md**. Heads: `fix/ir-013-startup` `ebafd6e` (= P2, P5, P6); P1 `fbc0960`; P3 `7e66664`; P4 `9c8a24e`; `pkg/build-a-approved` (packaging only). `main` unchanged at `1dff845`.
+
+Points for the reviewer:
+
+1. Which Build A package should the owner follow? The firmware is the same in all three; the developer recommends the latest because of the recovery rule and the expected restart message.
+2. TWP-061 (CRAFTY) adds 64 B of external RAM outside sample memory. Acceptable?
+3. P3 (granular, wavetable, playback loops) and P5 (SD service, GUI) have no new code this round. The next step is a host render harness for the sample player, so that those changes can be checked sample for sample like the synth engines.
+
+### Reviewer findings (review 08)
 
 | # | Finding | Severity | Developer response | Status |
 |---|---|---|---|---|

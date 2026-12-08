@@ -7,7 +7,7 @@
 | Working branch | `perf/phase0-1` (nothing merged to `main`) |
 | Baseline tooling branch | `perf/baseline-1dff845` (baseline + reports only, no firmware code change) |
 | Roles | ChatGPT: engineering authority and independent reviewer. Claude: primary developer. Product owner (Jamie): final approval |
-| Status | **Review 06 (2026-12-08):** premature external SDRAM access accepted as the leading hypothesis, not confirmed. Six pre-flash checks answered (REVIEW_06_PREFLIGHT.md); Build A package ready. **Flashing stays suspended until the reviewer clears Build A; then A → B → C, one at a time.** No build has yet started on hardware. No performance improvement is claimed. No production merge, bootloader change, overclocking or sample-capacity change. |
+| Status | **Review 07 (2026-12-08): Build A approved for controlled owner hardware testing; B and C not approved.** Recommended package: CI run 48171851153 (same firmware as run 48153175688). The root cause remains a hypothesis until there is hardware evidence. P1–P5 continue in parallel (REVIEW_07_STATUS.md §5). No build has yet started on hardware. No performance improvement is claimed. No production merge, bootloader change, overclocking, global fast-math or sample-capacity change. |
 
 ## 1. Objectives
 

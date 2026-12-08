@@ -149,6 +149,10 @@ Other candidates considered:
 2. **After independent review only:** the corrected builds of section 8, in order. If build A or B starts, and the failed build did not, the cause is confirmed as far as a black-box test can.
 3. A debugger on the unit would settle it directly. None is available.
 
+### 6a. Evidence received: the owner's crash log (review 07 addendum)
+
+Two identical entries: "Twisted Tracker v1.20.1: restarted without a record, reset reason 00000002". Reset reason 2 is `SRC_SRSR` bit 1, `lockup_sysresetreq`: a CPU lockup or a software restart; the register does not say which. No record survived. **Inconclusive:** consistent with the hypothesis, no further support for it, and possibly nothing more than the software restart that follows every firmware installation. Full reading: REVIEW_07_STATUS.md §0.
+
 ## 7. Corrective action (`fix/ir-013-startup`, commit `15ec684`)
 
 Not merged anywhere. Based on `edea604`.

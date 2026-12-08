@@ -75,3 +75,16 @@ The corrected start-up rules (linker check, start-up gate, mandatory test gate) 
 | P6 | `perf/p6-bench-automation` (`7d78123`) | Review 06 pre-flash checks; Build A package | REVIEW_06_PREFLIGHT.md | Hardware |
 
 Plainly: this round went to the six pre-flash checks and to making the gates real. Of the seven parallel priorities review 06 listed, compiler experiments advanced; CRAFTY, granular playback, wavetable interpolation, audio graph and sample engine did not, and shared-buffer analysis is waiting for hardware. The next step for the DSP items is the two render harnesses (CRAFTY, `AudioPlayMemory`), so that candidates can be compared bit for bit as JUNO, REESE and SUB are.
+
+## Status at review 07 (2026-12-08)
+
+See REVIEW_07_STATUS.md §5 for the table of what was and was not done against each priority.
+
+| WS | Branch (head) | This round |
+|---|---|---|
+| P1 | `perf/p1-synth-engines` (`fbc0960`) | CRAFTY candidates (TWP-061); CRAFTY in the DSP comparison; option experiment comparison |
+| P2 | `perf/p2-memory` (`ebafd6e`) | Fast-forwarded; nothing new |
+| P3 | `perf/p3-sample-playback` (`7e66664`) | Wavetable candidate identified (TWP-062); nothing implemented |
+| P4 | `perf/p4-compiler-dsp` (`9c8a24e`) | `lroundf` validation for the `-fno-math-errno` experiment |
+| P5 | `perf/p5-scheduling` (`ebafd6e`) | Fast-forwarded; nothing new |
+| P6 | `perf/p6-bench-automation` (`ebafd6e`) | Verified write before releasing crash evidence (TWP-063); Build A package |
