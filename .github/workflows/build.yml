@@ -28,6 +28,10 @@ on:
         description: 'With firmware_ref: the approved SHA-256 the built Tracker+ firmware must have, or the run fails'
         type: string
         default: ''
+      symbolicate:
+        description: 'With firmware_ref: fault addresses (hex, space separated) to look up in the Tracker+ image of that exact build'
+        type: string
+        default: ''
       selftest_break:
         description: 'CI self-test only: make one mandatory test fail on purpose (profiler, runner, crash, audit, sha, playback, dsp)'
         type: string
@@ -175,6 +179,32 @@ jobs:
             echo "PR_TARGET_NUMBER=${{ github.event.pull_request.number }}"
             echo "PR_SUMMARY_B64=$(base64 -w 0 pr_summary.md)"
           fi
+
+      - name: Symbolicate fault addresses against this exact image
+        if: github.event_name == 'workflow_dispatch' && inputs.symbolicate != ''
+        run: |
+          set -u
+          TC=agt/10.3/bin/arm-none-eabi-
+          AXF=platforms/imx/build-PLUS/TrackerPlus.axf
+          echo "===== symbolicate"
+          echo "commit: $(git rev-parse HEAD)"
+          sha256sum build/TrackerPlus_*.ptf
+          if [[ -n "${{ inputs.expect_fw_sha }}" ]]; then
+            GOT=$(sha256sum build/TrackerPlus_*.ptf | head -1 | cut -d' ' -f1)
+            if [[ "$GOT" == "${{ inputs.expect_fw_sha }}" ]]; then echo "image check: this is the firmware that ran on the unit ($GOT)"; else echo "image check: MISMATCH, got $GOT"; fi
+          fi
+          for A in ${{ inputs.symbolicate }}; do
+            echo
+            echo "== address 0x$A"
+            ${TC}addr2line -f -C -i -p -e "$AXF" "0x$A"
+            SYM=$(${TC}nm -S -C --defined-only "$AXF" | awk -v a="$A" 'BEGIN{t=strtonum("0x" a); t-=t%2} {s=strtonum("0x"$1); z=strtonum("0x"$2); if ($3 ~ /[tTwW]/ && z>0 && t>=s-(s%2) && t<s-(s%2)+z) {print $1, $2; exit}}')
+            if [[ -n "$SYM" ]]; then
+              S=$(echo "$SYM" | cut -d' ' -f1); Z=$(echo "$SYM" | cut -d' ' -f2)
+              echo "-- function at 0x$S, size 0x$Z; disassembly around the address:"
+              ${TC}objdump -d -C --start-address=$(( 0x$A - 0x30 - (0x$A % 2) )) --stop-address=$(( 0x$A + 0x14 )) "$AXF" | grep -E "^\s*[0-9a-f]+:" | sed 's/\t/ /g'
+            fi
+          done
+          echo "===== end symbolicate"
 
       - name: Start-up safety gate (IR-013) - nothing may touch external RAM before main
         run: bash tools/perf/startup_audit.sh --strict
