@@ -217,6 +217,7 @@ jobs:
           path: build/HardwareTestPackage/
 
       - name: Upload Firmware Artifacts (.ptf)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.startup_defect != '') }}  # never publish a deliberately defective image
         uses: actions/upload-artifact@v4
         with:
           name: polyend-tracker-ce-firmware
