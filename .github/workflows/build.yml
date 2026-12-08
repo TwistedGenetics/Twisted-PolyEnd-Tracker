@@ -78,6 +78,10 @@ jobs:
           fi
           make all $POSTFIX_ARGS 2>&1 | tee build_output.log
 
+      - name: Start-up audit (IR-013, report only)
+        if: always()
+        run: bash tools/perf/startup_audit.sh || true
+
       - name: Build reference .ptfx Sample Editor plugins
         run: |
           make ptfx
