@@ -21,12 +21,16 @@
 #ifdef PLATFORM_IMX
 #include <cr_section_macros.h>
 // Twisted: perf data stays out of DTC, whose free space is the stack's overflow
-// margin (MEMORY_BUDGET.md). SRAM_OC and external RAM .bss are zeroed at start-up.
-#define TW_PERF_OC_BSS  __BSS(SRAM_OC)
-#define TW_PERF_EXT_BSS __BSS(EXTERNAL_RAM)
+// margin (MEMORY_BUDGET.md). SRAM_OC .bss is zeroed by the reset handler.
+// IR-013: nothing may be placed in external RAM .bss or .data. The reset handler
+// zeroes and copies those before main(), and the SDRAM controller is only set up
+// in main() (BOARD_InitBootPeripherals). External RAM data is NOINIT, like every
+// other SDRAM object in the firmware, and is cleared by hand once SDRAM is running.
+#define TW_PERF_OC_BSS     __BSS(SRAM_OC)
+#define TW_PERF_EXT_NOINIT __NOINIT(EXTERNAL_RAM)
 #else
 #define TW_PERF_OC_BSS
-#define TW_PERF_EXT_BSS
+#define TW_PERF_EXT_NOINIT
 #endif
 
 // extern uint32_t _estack;
@@ -51,6 +55,58 @@ extern "C" __attribute__((noinline)) void twPerfCount(volatile uint32_t* counter
     // LDREX/STREX on Cortex-M4/M7: safe against every interrupt priority, no masking
     __atomic_fetch_add(counter, 1u, __ATOMIC_RELAXED);
 }
+
+#ifdef TWISTED_PERF
+// Shared scratch buffer watch (TWP-042); see TwistedPerf.h. Since boot.
+namespace
+{
+struct ScratchWatch
+{
+    uint32_t uses[TW_SCRATCH_OWNERS];
+    uint32_t usedWhileStreamActive[TW_SCRATCH_OWNERS];
+    uint32_t pluginCodeAreaReused;   // another user wrote from offset 0 while plug-in code was loaded
+    uint32_t pluginRunAfterReuse;    // the plug-in work area was handed out after that, with no reload
+    bool pluginCodeLoaded;
+    bool pluginCodeStale;
+};
+TW_PERF_EXT_NOINIT ScratchWatch scratchWatch;
+TW_PERF_OC_BSS bool scratchWatchReady; // set by Profiler::init, after scratchWatch is cleared
+} // namespace
+
+extern "C" void twScratchWatchReset(void)
+{
+    memset(static_cast<void*>(&scratchWatch), 0, sizeof(scratchWatch));
+    scratchWatchReady = true;
+}
+
+extern "C" void twScratchUse(int owner)
+{
+    if (owner < 0 || owner >= TW_SCRATCH_OWNERS || !scratchWatchReady)
+        return;
+    ScratchWatch& w = scratchWatch;
+    w.uses[owner]++;
+    if (owner != TW_SCRATCH_SD_STREAM && twSdStreamActive())
+        w.usedWhileStreamActive[owner]++;
+    switch (owner)
+    {
+        case TW_SCRATCH_PTFX_CODE:
+            w.pluginCodeLoaded = true;
+            w.pluginCodeStale = false;
+            break;
+        case TW_SCRATCH_PTFX_WORK:
+            if (w.pluginCodeStale)
+                w.pluginRunAfterReuse++;
+            break;
+        default: // every other user writes from offset 0, over the plug-in code area
+            if (w.pluginCodeLoaded && !w.pluginCodeStale)
+            {
+                w.pluginCodeStale = true;
+                w.pluginCodeAreaReused++;
+            }
+            break;
+    }
+}
+#endif
 
 // Orders memory accesses against the audio interrupt (same core, so the compiler is
 // the only thing that could reorder them).
@@ -96,8 +152,19 @@ void Profiler::init()
         setPeriod(AUDIO_BLOCK_SAMPLES);
         clearStats(stats);
 #ifdef TWISTED_PERF
-        static TW_PERF_EXT_BSS Window windowStore[2];
-        static TW_PERF_EXT_BSS ReportSlot slotStore[kReportSlots];
+        static TW_PERF_EXT_NOINIT Window windowStore[2];
+        static TW_PERF_EXT_NOINIT ReportSlot slotStore[kReportSlots];
+        // NOINIT: cleared here, after the SDRAM controller is running (IR-013).
+        // Review 06: nothing may use this storage before it is cleared and attached. The audio interrupt reaches
+        // it only through `windows` / `slots`, which are null until attachStorage() below. Detach first, so that
+        // this also holds if init() were ever called a second time.
+        timer = nullptr;
+        windows = nullptr;
+        slots = nullptr;
+        interruptFence();
+        memset(static_cast<void*>(windowStore), 0, sizeof(windowStore));
+        memset(static_cast<void*>(slotStore), 0, sizeof(slotStore));
+        twScratchWatchReset();
         timer = nullptr; // nothing measured until set up
         attachStorage(windowStore, slotStore);
         timer = platform->getTimer();
@@ -669,6 +736,17 @@ void Profiler::addMainTime(MainSlot slot, uint32_t cyclesValue)
     m.count++;
 }
 
+void Profiler::sdStreamServiced(uint32_t startCycles, uint32_t endCycles)
+{
+    addMainTime(kMainSdStream, endCycles - startCycles);
+    if (haveSdService)
+    {
+        addMainTime(kMainSdStreamGap, startCycles - lastSdServiceEnd);
+    }
+    lastSdServiceEnd = endCycles;
+    haveSdService = true;
+}
+
 uint32_t Profiler::windowPercentileTenths(const Window& w, uint32_t permille)
 {
     uint64_t total = 0;
@@ -820,6 +898,7 @@ void Profiler::takeClosedWindow()
     // Start the next window's main-loop figures
     memset(mainStats, 0, sizeof(mainStats));
     haveMainLoopStart = false;
+    haveSdService = false;
     heapFreeMin = heapFreeNow;
     syncFillStart = twPerfCounters.streamSyncFill;
     syncFallbackStart = twPerfCounters.streamSyncFallback;
@@ -993,6 +1072,20 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
               (unsigned long)(c.audioIrqOffCount - irqOffCountStart),
               (double)c.audioIrqOffMaxCycles / cpu, (unsigned long)c.audioIrqOffMaxCaller,
               (unsigned long)(c.audioIrqOffFromHandler - irqOffHandlerStart));
+    if (scratchWatchReady) // (always true here: reports exist only after init; kept as a guard, IR-013)
+    {
+        const ScratchWatch& sw = scratchWatch;
+        uint32_t whileStream = 0;
+        for (int i = 0; i < TW_SCRATCH_OWNERS; i++)
+            whileStream += sw.usedWhileStreamActive[i];
+        PERF_LINE("scratch_buffer_since_boot: stream %lu, project_browser %lu, patch_list %lu, "
+                  "ptfx_scan %lu, ptfx_code %lu, ptfx_work %lu, export %lu; used_while_stream_active "
+                  "%lu; ptfx_code_area_reused %lu; ptfx_run_after_reuse %lu\r\n",
+                  (unsigned long)sw.uses[0], (unsigned long)sw.uses[1], (unsigned long)sw.uses[2],
+                  (unsigned long)sw.uses[3], (unsigned long)sw.uses[4], (unsigned long)sw.uses[5],
+                  (unsigned long)sw.uses[6], (unsigned long)whileStream,
+                  (unsigned long)sw.pluginCodeAreaReused, (unsigned long)sw.pluginRunAfterReuse);
+    }
     PERF_LINE("heap_free_min_bytes: %lu, heap_free_now_bytes: %lu\r\n",
               (unsigned long)(heapFreeMin == (size_t)-1 ? heapFreeNow : heapFreeMin),
               (unsigned long)heapFreeNow);
@@ -1013,7 +1106,7 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
 
     static const char* const kSlotNames[kMainSlotCount] = {
       "sd_stream", "display",   "backlight", "exporter",   "slice_detector",
-      "file_mgr",  "interface", "sequencer", "bench_runner", "update_all", "loop_period"};
+      "file_mgr",  "interface", "sequencer", "bench_runner", "sd_stream_gap", "update_all", "loop_period"};
     PERF_LINE("main_loop: name max_us mean_us count\r\n");
     for (int i = 0; i < kMainSlotCount; i++)
     {
@@ -1127,6 +1220,16 @@ struct SdReportSink : Profiler::ReportSink
 };
 SdReportSink sdReportSink;
 } // namespace
+
+int Profiler::pendingReports() const
+{
+    int n = (closePending || closedReady) ? 1 : 0;
+    for (int i = 0; slots != nullptr && i < kReportSlots; i++)
+    {
+        n += slots[i].used ? 1 : 0;
+    }
+    return n;
+}
 
 void Profiler::serviceReport()
 {

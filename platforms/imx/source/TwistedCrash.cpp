@@ -4,7 +4,7 @@
 // processor was into memory that survives a reset, then restarts the Tracker. The next start writes the report to
 // /TwistedCrash.txt on the SD card and says so on screen.
 
-#include "fsl_device_registers.h"
+#include "fsl_device_registers.h" // host tests supply a stand-in (tools/perf/stubs)
 
 #include <cstddef>
 #include <cstdint>
@@ -29,6 +29,7 @@ enum Type : uint32_t
     kUsageFault,
     kFreeze,
     kOutOfMemory,
+    kBootStage, // IR-013: start-up did not reach the main loop; "pc" holds the last stage reached
 };
 
 struct Record
@@ -89,6 +90,21 @@ void snvsClear()
     SNVS->LPGPR[2] = 0;
 }
 
+#ifdef TWISTED_BOOT_TRACE
+// IR-013: the last start-up stage reached, in the same registers and layout as a crash record, so that whichever
+// firmware starts next (this one, or the v1.20.1 recovery firmware) reports it in /TwistedCrash.txt. Only called
+// from main(), after twCrashInit() has taken any earlier record. A real fault overwrites it with its own record.
+void snvsBootStage(uint32_t stage)
+{
+    SNVS->LPGPR[3] = stage;
+    SNVS->LPGPR[4] = 0;
+    SNVS->LPGPR[5] = 0;
+    SNVS->LPGPR[6] = 0;
+    SNVS->LPGPR[7] = 0;
+    SNVS->LPGPR[2] = (kSnvsMagic << 16) | (static_cast<uint32_t>(kBootStage) << 8);
+}
+#endif
+
 uint32_t checksum(const Record& r)
 {
     const uint32_t* w = reinterpret_cast<const uint32_t*>(&r);
@@ -105,6 +121,15 @@ volatile uint32_t armed = 0;
 uint32_t lastBeat = 0, lastBeatMs = 0;
 bool capturing = false;
 uint32_t oomFree = 0;
+
+#ifdef TWISTED_BOOT_TRACE
+// IR-013 boot trace state (internal RAM .bss)
+constexpr uint32_t kBootSettleMs = 5000; // main-loop time after which start-up counts as finished
+bool traceHeld = false;   // a real record from before this start is still in the SNVS registers: do not touch them
+bool loopSeen = false;    // the main loop has come round at least once
+bool bootFinished = false;
+uint32_t loopStartMs = 0;
+#endif
 } // namespace
 
 extern "C"
@@ -123,7 +148,7 @@ extern "C"
                 rec.lr = frame[5];
                 rec.pc = frame[6];
                 rec.xpsr = frame[7];
-                rec.sp = reinterpret_cast<uint32_t>(frame);
+                rec.sp = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(frame));
             }
             rec.cfsr = SCB->CFSR;
             rec.hfsr = SCB->HFSR;
@@ -135,8 +160,10 @@ extern "C"
             for (int i = 0; i < kCrumbs; i++)
                 rec.crumbs[i] = crumbs[i];
             rec.crumbHead = crumbHead;
-            rec.sum = checksum(rec);
+            // TWP-056: the magic word is part of the checksum, so it must be set first. v1.20.1 set it after, so
+            // its full RAM record never passed the check at the next start and only the short SNVS form was used.
             rec.magic = kMagic;
+            rec.sum = checksum(rec);
             snvsSave(rec);
             __DSB();
         }
@@ -149,8 +176,8 @@ extern "C"
     void twCrashOutOfMemory(size_t size, void* caller)
     {
         uint32_t frame[8] = {};
-        frame[5] = reinterpret_cast<uint32_t>(caller);
-        frame[6] = reinterpret_cast<uint32_t>(caller);
+        frame[5] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(caller));
+        frame[6] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(caller));
         struct mallinfo mi = mallinfo();
         oomFree = static_cast<uint32_t>(mi.fordblks);
         twCrashCapture(frame, kOutOfMemory, static_cast<uint32_t>(size));
@@ -182,6 +209,63 @@ extern "C"
         armed = on ? 1u : 0u;
     }
 
+    // IR-013 boot trace (builds with TWISTED_BOOT_TRACE only; otherwise these do nothing)
+    // Rules (review 06):
+    //  - a stage mark is only written when the SNVS registers hold no real record. While a record from before
+    //    this start is waiting to be written to the card (traceHeld), the registers are left alone;
+    //  - a real fault always overwrites a stage mark (twCrashCapture -> snvsSave);
+    //  - clearing only ever removes a stage mark, never a real record.
+    void twBootStage(uint32_t stage)
+    {
+#ifdef TWISTED_BOOT_TRACE
+        if (!traceHeld && !bootFinished)
+            snvsBootStage(stage);
+#else
+        (void)stage;
+#endif
+    }
+    void twBootDone()
+    {
+#ifdef TWISTED_BOOT_TRACE
+        bootFinished = true;
+        if ((SNVS->LPGPR[2] >> 8) == ((kSnvsMagic << 8) | static_cast<uint32_t>(kBootStage)))
+            snvsClear();
+#endif
+    }
+    // Called on every pass of the main loop. Start-up counts as finished once the main loop has been running for
+    // kBootSettleMs, measured from its first pass, not from power-on.
+    void twBootLoopTick(uint32_t nowMs)
+    {
+#ifdef TWISTED_BOOT_TRACE
+        if (bootFinished)
+            return;
+        if (!loopSeen)
+        {
+            loopSeen = true;
+            loopStartMs = nowMs;
+            return;
+        }
+        if (nowMs - loopStartMs >= kBootSettleMs)
+            twBootDone();
+#else
+        (void)nowMs;
+#endif
+    }
+    // The caller of twCrashTakeReport says whether the report reached the card.
+    void twCrashReportDelivered(int written)
+    {
+#ifdef TWISTED_BOOT_TRACE
+        if (traceHeld && written)
+        {
+            snvsClear();
+            traceHeld = false; // (start-up is long over by now; no stage mark is written after this)
+            bootFinished = true;
+        }
+#else
+        (void)written;
+#endif
+    }
+
     void twCrashCrumb(uint32_t id)
     {
         const uint32_t h = crumbHead;
@@ -205,6 +289,19 @@ extern "C"
         }
         rec.magic = 0;
         snvsClear();
+#ifdef TWISTED_BOOT_TRACE
+        // IR-013: with the boot trace, a record of a real fault stays in the SNVS registers until its report has
+        // been written to the card (twCrashReportDelivered). If this start fails too, the record is not lost, and
+        // no stage mark is written over it. A stage mark from the last start is not held: it is reported once.
+        traceHeld = false;
+        loopSeen = false;
+        bootFinished = false;
+        if (havePending && pending.type != kBootStage)
+        {
+            snvsSave(pending);
+            traceHeld = true;
+        }
+#endif
     }
 
     // the report as text (once), or 0
@@ -225,7 +322,8 @@ extern "C"
         havePending = false;
         const Record& r = pending;
         static const char* const kTypes[] = { "?", "hard fault", "memory fault", "bus fault", "usage fault",
-                                              "freeze (main loop stuck 10 s)", "out of heap memory" };
+                                              "freeze (main loop stuck 10 s)", "out of heap memory",
+                                              "start-up did not finish (pc = last stage reached)" };
         const char* type = r.type < sizeof(kTypes) / sizeof(kTypes[0]) ? kTypes[r.type] : "?";
         const uint32_t exc = r.xpsr & 0x1FFu;
         int n = snprintf(out, len,
@@ -249,6 +347,7 @@ extern "C"
         return n;
     }
 
+#ifndef TWISTED_HOST_TEST
     __attribute__((naked)) void HardFault_Handler(void)
     {
         __asm volatile("tst lr, #4\n"
@@ -289,4 +388,15 @@ extern "C"
                        "movs r2, #0\n"
                        "b twCrashCapture\n");
     }
+#else
+    // host test: what a restart would wipe, and whether the RAM copy of a record survives it
+    void twCrashTestRestart(int keepRam)
+    {
+        capturing = false;
+        havePending = false;
+        crumbHead = 0;
+        if (!keepRam)
+            std::memset(&rec, 0xA5, sizeof(rec));
+    }
+#endif
 }

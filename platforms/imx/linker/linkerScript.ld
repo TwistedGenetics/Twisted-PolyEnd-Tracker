@@ -361,3 +361,10 @@ SECTIONS
     _image_end = LOADADDR(.data) + SIZEOF(.data);
     _image_size = _image_end - _image_start;
 }
+
+/* Twisted IR-013: the reset handler copies .data and zeroes .bss before main(), and the SDRAM
+ * controller is only set up in main(). Anything placed in external RAM .data or .bss would be
+ * written before the memory exists. External RAM objects must be NOINIT. This check adds
+ * nothing to the image. */
+ASSERT(SIZEOF(.bss_RAM4) == 0, "IR-013: external RAM .bss must be empty; use __NOINIT(EXTERNAL_RAM)")
+ASSERT(SIZEOF(.data_RAM4) == 0, "IR-013: external RAM .data must be empty; use __NOINIT(EXTERNAL_RAM)")

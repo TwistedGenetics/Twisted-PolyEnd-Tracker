@@ -108,7 +108,7 @@ class Profiler
     static constexpr uint32_t kHistOverflow = kHistBins - 1; // 200 % and above
     static constexpr int kEngineSlots = 14; // polysynth::InstrumentTypeId 0..kLastSynth
     static constexpr int kReportSlots = 2;
-    static constexpr int kReportCap = 3072;
+    static constexpr int kReportCap = 4096;
     static constexpr uint8_t kMaxWriteAttempts = 3;
     static constexpr uint32_t kPercentileOverflow = UINT32_MAX;
 
@@ -123,6 +123,7 @@ class Profiler
         kMainInterface,
         kMainSequencer,
         kMainBench,
+        kMainSdStreamGap, // time the SD stream went without service (perf P5)
         kMainUpdateTotal,
         kMainLoopPeriod,
         kMainSlotCount
@@ -196,6 +197,10 @@ class Profiler
     // Main loop only
     void mainLoopBegin();
     void addMainTime(MainSlot slot, uint32_t cycles);
+    // One engine.updateSdStream() call, from start to end. Also records how long the
+    // stream had gone without service: that gap, not the call itself, is what decides
+    // whether a streaming voice runs dry (perf P5).
+    void sdStreamServiced(uint32_t startCycles, uint32_t endCycles);
     void update(bool playing); // run boundaries, handoff, heap / stack watch
     void serviceReport();      // writes one waiting report if it is safe now
     void setReportSink(ReportSink* sink) { reportSink = sink; }
@@ -205,6 +210,8 @@ class Profiler
     void markBoundary(const char* reason) { requestClose(reason); }
     static uint32_t crc32(const void* data, size_t length, uint32_t crc = 0);
     const ReportTelemetry& telemetry() const { return reportTelemetry; }
+    // Reports not yet on the card: waiting slots plus a window still being handed over
+    int pendingReports() const;
     // In 0.1 % of the deadline; kPercentileOverflow when it falls in the 200 %+ bin
     static uint32_t windowPercentileTenths(const Window& w, uint32_t permille);
 #endif
@@ -266,6 +273,8 @@ class Profiler
     // Main loop state
     MainStat mainStats[kMainSlotCount]{};
     uint32_t mainLoopStart = 0;
+    uint32_t lastSdServiceEnd = 0;
+    bool haveSdService = false;
     bool haveMainLoopStart = false;
     bool wasPlaying = false;
     bool playingNow = false;

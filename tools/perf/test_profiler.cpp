@@ -42,6 +42,10 @@ void disableAudioInterrupt()
     fakeAudioIrqEnabled = false;
 }
 bool isAudioInterruptEnabled() { return fakeAudioIrqEnabled; }
+#ifdef TWISTED_PERF
+static int fakeStreamActive = 0;
+extern "C" int twSdStreamActive(void) { return fakeStreamActive; }
+#endif
 
 static FakeTimer ft;
 static int fails = 0;
@@ -504,6 +508,73 @@ int main()
         CHECK(fakeDisableCalls == 1 && fakeEnableCalls == 1 && fakeAudioIrqEnabled);
     }
 
+    // T22 (IR-013, review 06): before the external RAM storage is attached, every entry point the audio
+    // interrupt and the main loop can reach must leave it alone. A profiler with a timer but no storage is the
+    // state the firmware is in from power-on until Profiler::init has cleared and attached the storage.
+    {
+        Profiler* early = make();
+        twProfilerHostSetup(early, &ft);
+        CHECK(early->reportSlot(0) == nullptr);
+        for (int i = 0; i < 4; i++)
+        {
+            runBlock(early, 1000, 100);
+            early->engineRendered(3, 1234);
+            early->sdStreamServiced(10, 20);
+            early->mainLoopBegin();
+            early->addMainTime(Profiler::kMainFileManager, 50);
+            early->markBoundary("early");
+            early->setRunLabel("early");
+            early->update(i & 1);
+            early->serviceReport();
+        }
+        CHECK(early->pendingReports() == 0);
+        CHECK(!early->handoffDone());
+        CHECK(early->reportSlot(0) == nullptr);
+    }
+
+    // T21 (perf P2, TWP-042): the scratch buffer watch
+    {
+        twScratchUse(TW_SCRATCH_PTFX_CODE);        // before the watch is switched on: must be ignored (IR-013)
+        twScratchWatchReset();                     // what Profiler::init does once external RAM is usable
+        twScratchUse(TW_SCRATCH_PTFX_CODE);        // a plug-in is loaded
+        twScratchUse(TW_SCRATCH_PTFX_WORK);        // and run: fine
+        twScratchUse(TW_SCRATCH_PROJECT_BROWSER);  // the browser writes over the code area
+        twScratchUse(TW_SCRATCH_PTFX_WORK);        // run again with no reload: flagged
+        twScratchUse(TW_SCRATCH_PTFX_CODE);        // reloaded
+        twScratchUse(TW_SCRATCH_PTFX_WORK);        // fine again
+        fakeStreamActive = 1;
+        twScratchUse(TW_SCRATCH_PATCH_LIST);       // taken while a preview stream is running: flagged
+        twScratchUse(TW_SCRATCH_SD_STREAM);
+        fakeStreamActive = 0;
+        Profiler* sc = make();
+        twProfilerHostSetup(sc, &ft);
+        sc->attachStorage(winStore, slotStore);
+        sc->requestClose("scratch");
+        runBlock(sc, 1000, 0);
+        sc->update(false);
+        const std::string rs(sc->reportSlot(0)->text, sc->reportSlot(0)->used ? sc->reportSlot(0)->length : 0);
+        CHECK(rs.find("scratch_buffer_since_boot: stream 1, project_browser 1, patch_list 1, ptfx_scan 0, "
+                      "ptfx_code 2, ptfx_work 3, export 0; used_while_stream_active 1; "
+                      "ptfx_code_area_reused 2; ptfx_run_after_reuse 1") != std::string::npos);
+        CHECK(rs.find("=== end ") != std::string::npos); // still fits its slot
+    }
+
+    // T20 (perf P5): SD stream service time and the gap between services
+    {
+        Profiler* sd = make();
+        twProfilerHostSetup(sd, &ft);
+        sd->attachStorage(winStore, slotStore);
+        sd->sdStreamServiced(1000, 1600);       // 1 us long
+        sd->sdStreamServiced(601600, 602200);   // 1000 us after the last one ended
+        sd->sdStreamServiced(602200 + 6000, 602200 + 6600); // 10 us gap
+        sd->requestClose("sd");
+        runBlock(sd, 1000, 0);
+        sd->update(false);
+        const std::string rs(sd->reportSlot(0)->text, sd->reportSlot(0)->used ? sd->reportSlot(0)->length : 0);
+        CHECK(rs.find("  sd_stream 1.0 1.0 3") != std::string::npos);
+        CHECK(rs.find("  sd_stream_gap 1000.0 505.0 2") != std::string::npos);
+    }
+
     // T16 (IR-005): calibration runs the real start / stop code (counting timer reads)
     {
         Profiler* cal = make();
@@ -526,6 +597,9 @@ int main()
     }
 #endif
 
+#ifdef TW_SELFTEST_BREAK
+    CHECK(!"deliberate failure for the CI self-test");
+#endif
     printf(fails ? "%d FAILED\n" : "all profiler checks passed\n", fails);
     return fails != 0;
 }

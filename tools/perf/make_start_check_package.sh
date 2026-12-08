@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Twisted Performance Recovery Programme - start-up check package (IR-013, review 06 item 6).
+# One build per package: Build A (boot trace only) or Build B (profiler, no benchmark runner).
+# Contains only: that firmware, the recovery firmware, the card's /Firmware folder,
+# the verifier, printable instructions and a SHA-256 manifest. No benchmark files.
+set -euo pipefail
+RECOVERY_TAG=v1.20.1
+RECOVERY_FILE=TrackerPlus_Twisted_1.20.1.ptf
+RECOVERY_SHA=3c44815daa728c4860e6f97b987ee064950a93cd102d4b7f89a4e46955dc32da
+SHA=$(git rev-parse --short=7 HEAD)
+
+if ls build/TrackerPlus_BOOT_*.ptf >/dev/null 2>&1; then
+  STEP=A; FW=$(ls build/TrackerPlus_BOOT_*.ptf | head -1)
+  WHAT="Build A is the v1.20.1 firmware with a start-up trace and a few failure counters added. It has no profiler and no benchmark runner."
+  PREVIOUS=""
+  ALSO=""
+  D_EXTRA=""
+  D_FILES=""
+  MEANING="If Build A starts, the build process and the start-up trace are sound on your Tracker, and Build B can be reviewed for flashing. If it does not start, the fault is not in the profiling code, and TwistedCrash.txt should say how far the start-up got."
+elif ls build/TrackerPlus_DIAG_*.ptf >/dev/null 2>&1; then
+  STEP=B; FW=$(ls build/TrackerPlus_DIAG_*.ptf | head -1)
+  WHAT="Build B adds the profiler, which writes its figures to a file on the card. The benchmark runner is not in it."
+  PREVIOUS=", and only after Build A has started on your Tracker and you have been told that result is accepted"
+  ALSO=" and <span class=\"file\">/TwistedPerf.txt</span> (the profiler's report)"
+  D_EXTRA=" Then stop playback and wait 30 seconds."
+  D_FILES=", and <span class=\"file\">/TwistedPerf.txt</span>"
+  MEANING="If Build B starts, the profiler's start-up is sound, and together with the failed build of 8 December that confirms the cause as far as a test without a debugger can. If it does not start, TwistedCrash.txt should say which stage it reached."
+else
+  echo "::error::no Build A (BOOT) or Build B (DIAG) firmware in build/: nothing to package"; exit 1
+fi
+if ls build/TrackerPlus_PERF_*.ptf >/dev/null 2>&1; then echo "::error::unexpected PERF firmware beside the start-check build"; exit 1; fi
+
+PKG="build/StartCheckPackage_$STEP"
+rm -rf "$PKG"
+mkdir -p "$PKG/1_BUILD_${STEP}_FIRMWARE" "$PKG/2_RECOVERY_FIRMWARE" "$PKG/3_SD_CARD/Firmware" "$PKG/4_TOOLS"
+cp "$FW" "$PKG/1_BUILD_${STEP}_FIRMWARE/"
+FW_NAME=$(basename "$FW")
+FW_SHA=$(sha256sum "$FW" | cut -d' ' -f1)
+
+gh release download "$RECOVERY_TAG" -p "$RECOVERY_FILE" -D "$PKG/2_RECOVERY_FIRMWARE" --clobber
+GOT=$(sha256sum "$PKG/2_RECOVERY_FIRMWARE/$RECOVERY_FILE" | cut -d' ' -f1)
+if [[ "$GOT" != "$RECOVERY_SHA" ]]; then
+  echo "::error::recovery firmware hash $GOT does not match the recorded $RECOVERY_SHA"; exit 1
+fi
+cp "$FW" "$PKG/2_RECOVERY_FIRMWARE/$RECOVERY_FILE" "$PKG/3_SD_CARD/Firmware/"
+cp tools/perf/package/verify_package.py "$PKG/4_TOOLS/"
+
+python3 - "$PKG/INSTRUCTIONS.html" <<PY
+import sys
+t = open("tools/perf/package/START_CHECK.html", encoding="utf-8").read()
+for k, v in {
+    "__STEP__": """$STEP""", "__COMMIT__": """$SHA""", "__WHAT__": """$WHAT""", "__PREVIOUS__": """$PREVIOUS""",
+    "__ALSO__": """$ALSO""", "__D_EXTRA__": """$D_EXTRA""", "__D_FILES__": """$D_FILES""", "__MEANING__": """$MEANING""",
+    "__FW_FILE__": """$FW_NAME""", "__FW_SHA__": """$FW_SHA""",
+    "__RECOVERY_FILE__": """$RECOVERY_FILE""", "__RECOVERY_SHA__": """$RECOVERY_SHA""",
+}.items():
+    t = t.replace(k, v)
+assert "__" not in t.replace("__init__", ""), "unfilled placeholder"
+open(sys.argv[1], "w", encoding="utf-8").write(t)
+PY
+
+# Only what is necessary: fail if anything else got in
+EXPECT=$(printf '%s\n' "./1_BUILD_${STEP}_FIRMWARE/$FW_NAME" "./2_RECOVERY_FIRMWARE/$RECOVERY_FILE" "./3_SD_CARD/Firmware/$FW_NAME" "./3_SD_CARD/Firmware/$RECOVERY_FILE" "./4_TOOLS/verify_package.py" "./INSTRUCTIONS.html" | sort)
+HAVE=$(cd "$PKG" && find . -type f | sort)
+if [[ "$EXPECT" != "$HAVE" ]]; then echo "::error::unexpected package contents"; echo "$HAVE"; exit 1; fi
+
+( cd "$PKG" && find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256 )
+python3 "$PKG/4_TOOLS/verify_package.py" "$PKG" --card "$PKG/3_SD_CARD"
+echo "== start-up check package, Build $STEP, $SHA"
+cat "$PKG/MANIFEST.sha256"
+echo "STEP=$STEP" >> "${GITHUB_ENV:-/dev/null}"

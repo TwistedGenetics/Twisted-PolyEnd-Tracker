@@ -23,7 +23,8 @@ class SampleImport : public FileManagerOperation
     bool importSampleToProject(char* filePath,
                                char* fileName,
                                uint8_t instrumentSlot,
-                               SampleChannelMode sampleMode);
+                               SampleChannelMode sampleMode,
+                               SampleLoadMode loadMode = SampleLoadMode::kRam);
 
   private:
     enum SampleImportStep
