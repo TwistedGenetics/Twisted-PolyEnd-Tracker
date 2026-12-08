@@ -80,43 +80,12 @@ fi
 # Linker region usage lines from the build log, when there is one
 [[ -f build_output.log ]] && grep -E "Building|Memory region|FLASH:|RAM:|EXTERNAL_RAM:|QSPI_FLASH:|SRAM_DTC:|SRAM_ITC:|SRAM_OC:" build_output.log > "$OUT/linker_regions.txt"
 
-# Host test of the profiler arithmetic (runs on the build machine, not the Tracker)
-if command -v g++ >/dev/null; then
-  ( cd core
-    INC="-I./include -I./config -I./source -I./synth -I./libs -I./libs/Audio -I./libs/Audio/utility -I./interface -I./FileManager -I./AudioEngine -I../util/include -I../util/3rdparty -I../synth/include -I../platforms/imx/source"
-    echo 'extern "C" { void _vStackTop(void){} void _vStackBase(void){} }' > /tmp/tw_stk.cpp
-    FLAGS="-std=gnu++20 -Wall -Wextra -Wno-deprecated-declarations -pthread -DPLATFORM_IMX -DTW_PROFILER_NO_STACK_SCAN -DTW_PROFILER_TEST_HOOK=twTestHook -DTW_PROFILER_TEST_READ_HOOK=twTestReadHook -DFW_VER_MAJOR=0 -DFW_VER_MINOR=0 -DFW_VER_PATCH=0"
-    for D in "" "-DTWISTED_PERF=1"; do
-      for OPT in "-O2" "-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined"; do
-        echo "[host test ${D:-release} ${OPT}]"
-        g++ $FLAGS $OPT $D $INC source/Profiler.cpp ../tools/perf/test_profiler.cpp /tmp/tw_stk.cpp -o /tmp/tw_tp \
-          && ASAN_OPTIONS=detect_leaks=0 TW_PERF_DUMP=/tmp/tw_perf_sample.txt /tmp/tw_tp; echo "exit status: $?"
-      done
-    done
-    echo "[analysis tool on the formatter's own output: expect 3 valid, 1 rejected]"
-    python3 ../tools/perf/analyze_perf.py /tmp/tw_perf_sample.txt --out /tmp/tw_perf_summary; echo "exit status: $?"
-    echo "[SHA-256 used for the on-card recovery firmware check, against sha256sum]"
-    printf '#include "TwistedSha256.h"\n#include <cstdio>\nint main(int,char**v){FILE*f=fopen(v[1],"rb");TwSha256 s;unsigned char b[5000];size_t n;while((n=fread(b,1,sizeof b,f))>0)s.update(b,n);char h[65];s.finishHex(h);puts(h);}\n' > /tmp/tw_sha.cpp
-    if [[ -f source/TwistedSha256.h ]] && g++ -std=c++17 -O2 -Isource /tmp/tw_sha.cpp -o /tmp/tw_sha; then
-      for f in source/Profiler.cpp /dev/null ../tools/perf/bench/REFERENCE_MANIFEST.sha256; do
-        [[ "$(/tmp/tw_sha $f)" == "$(sha256sum $f | cut -d' ' -f1)" ]] && echo "sha256 match: $f" || echo "sha256 MISMATCH: $f"
-      done
-    fi
-    if [[ -f source/TwistedBenchCore.cpp ]]; then
-      echo "[benchmark runner state machine, mock card and firmware, ASan+UBSan]"
-      g++ -std=gnu++20 -O1 -g -Wall -Wextra -fsanitize=address,undefined -DTWISTED_BENCH_HOST_TEST -I./source \
-        source/TwistedBenchCore.cpp ../tools/perf/test_bench_runner.cpp -o /tmp/tw_tbr \
-        && ASAN_OPTIONS=detect_leaks=0 /tmp/tw_tbr; echo "exit status: $?"
-    fi
-    echo "[loopback analyser self-test]"
-    python3 ../tools/perf/analyze_loopback.py --self-test; echo "exit status: $?"
-  ) > "$OUT/profiler_host_test.txt" 2>&1
-fi
+# Host tests are run by tools/perf/mandatory_tests.sh, which fails the build (review 06).
 ls -l "$OUT"
 
 # Also print the short reports into the CI log, so they can be read without
 # downloading the artifact
-for f in toolchain_and_flags.txt hashes.txt linker_regions.txt profiler_host_test.txt TrackerPlus_perf_placement.txt \
+for f in toolchain_and_flags.txt hashes.txt linker_regions.txt TrackerPlus_perf_placement.txt \
          TrackerPlus_sections.txt TrackerMini_sections.txt PolyendTracker_sections.txt; do
   [[ -f "$OUT/$f" ]] && { echo "===== $f"; cat "$OUT/$f"; }
 done

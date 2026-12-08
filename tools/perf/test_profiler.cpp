@@ -508,6 +508,30 @@ int main()
         CHECK(fakeDisableCalls == 1 && fakeEnableCalls == 1 && fakeAudioIrqEnabled);
     }
 
+    // T22 (IR-013, review 06): before the external RAM storage is attached, every entry point the audio
+    // interrupt and the main loop can reach must leave it alone. A profiler with a timer but no storage is the
+    // state the firmware is in from power-on until Profiler::init has cleared and attached the storage.
+    {
+        Profiler* early = make();
+        twProfilerHostSetup(early, &ft);
+        CHECK(early->reportSlot(0) == nullptr);
+        for (int i = 0; i < 4; i++)
+        {
+            runBlock(early, 1000, 100);
+            early->engineRendered(3, 1234);
+            early->sdStreamServiced(10, 20);
+            early->mainLoopBegin();
+            early->addMainTime(Profiler::kMainFileManager, 50);
+            early->markBoundary("early");
+            early->setRunLabel("early");
+            early->update(i & 1);
+            early->serviceReport();
+        }
+        CHECK(early->pendingReports() == 0);
+        CHECK(!early->handoffDone());
+        CHECK(early->reportSlot(0) == nullptr);
+    }
+
     // T21 (perf P2, TWP-042): the scratch buffer watch
     {
         twScratchUse(TW_SCRATCH_PTFX_CODE);        // before the watch is switched on: must be ignored (IR-013)
@@ -573,6 +597,9 @@ int main()
     }
 #endif
 
+#ifdef TW_SELFTEST_BREAK
+    CHECK(!"deliberate failure for the CI self-test");
+#endif
     printf(fails ? "%d FAILED\n" : "all profiler checks passed\n", fails);
     return fails != 0;
 }

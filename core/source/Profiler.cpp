@@ -154,7 +154,14 @@ void Profiler::init()
 #ifdef TWISTED_PERF
         static TW_PERF_EXT_NOINIT Window windowStore[2];
         static TW_PERF_EXT_NOINIT ReportSlot slotStore[kReportSlots];
-        // NOINIT: cleared here, after the SDRAM controller is running (IR-013)
+        // NOINIT: cleared here, after the SDRAM controller is running (IR-013).
+        // Review 06: nothing may use this storage before it is cleared and attached. The audio interrupt reaches
+        // it only through `windows` / `slots`, which are null until attachStorage() below. Detach first, so that
+        // this also holds if init() were ever called a second time.
+        timer = nullptr;
+        windows = nullptr;
+        slots = nullptr;
+        interruptFence();
         memset(static_cast<void*>(windowStore), 0, sizeof(windowStore));
         memset(static_cast<void*>(slotStore), 0, sizeof(slotStore));
         twScratchWatchReset();
@@ -1065,6 +1072,7 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
               (unsigned long)(c.audioIrqOffCount - irqOffCountStart),
               (double)c.audioIrqOffMaxCycles / cpu, (unsigned long)c.audioIrqOffMaxCaller,
               (unsigned long)(c.audioIrqOffFromHandler - irqOffHandlerStart));
+    if (scratchWatchReady) // (always true here: reports exist only after init; kept as a guard, IR-013)
     {
         const ScratchWatch& sw = scratchWatch;
         uint32_t whileStream = 0;

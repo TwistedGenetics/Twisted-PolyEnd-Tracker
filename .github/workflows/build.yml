@@ -20,6 +20,10 @@ on:
         description: 'IR-013: record the last start-up stage reached, for /TwistedCrash.txt. Never released.'
         type: boolean
         default: false
+      selftest_break:
+        description: 'CI self-test only: make one mandatory test fail on purpose (profiler, runner, crash, audit, sha, playback, dsp)'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -155,6 +159,11 @@ jobs:
       - name: Start-up safety gate (IR-013) - nothing may touch external RAM before main
         run: bash tools/perf/startup_audit.sh --strict
 
+      - name: Mandatory host tests - any failure fails the build
+        env:
+          TW_SELFTEST_BREAK: ${{ github.event_name == 'workflow_dispatch' && inputs.selftest_break || '' }}
+        run: bash tools/perf/mandatory_tests.sh
+
       - name: Engineering reports (sizes, symbols, stack, map, hashes)
         if: always()
         run: bash tools/perf/build_reports.sh
@@ -165,6 +174,19 @@ jobs:
         with:
           name: engineering-reports
           path: build/reports/
+
+      - name: Start-up check package (Build A or Build B)
+        if: github.event_name == 'workflow_dispatch' && inputs.boot_trace && !(inputs.perf_build && inputs.bench_runner)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/perf/make_start_check_package.sh
+
+      - name: Upload start-up check package
+        if: github.event_name == 'workflow_dispatch' && inputs.boot_trace && !(inputs.perf_build && inputs.bench_runner)
+        uses: actions/upload-artifact@v4
+        with:
+          name: start-check-package-build-${{ env.STEP }}
+          path: build/StartCheckPackage_${{ env.STEP }}/
 
       - name: Hardware test package (profiling builds)
         if: github.event_name == 'workflow_dispatch' && inputs.perf_build && inputs.bench_runner

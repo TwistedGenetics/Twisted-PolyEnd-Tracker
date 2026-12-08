@@ -69,7 +69,7 @@ extern "C"
     void twCrashOutOfMemory(size_t size, void* caller);
     void twCrashInit();
     void twBootStage(uint32_t stage); // IR-013 boot trace; does nothing unless TWISTED_BOOT_TRACE
-    void twBootDone();
+    void twBootLoopTick(uint32_t nowMs);
     void twCrashHeartbeat();
 }
 
@@ -159,16 +159,11 @@ int main(void)
     twBootStage(5); // application ready
     enableMallocCheck = true;
     DevConsole_Init(&platform);
-    bool bootReported = false;
 
     while (1)
     {
         twCrashHeartbeat();
-        if (!bootReported && timeControl.millis() > 5000)
-        {
-            twBootDone(); // the main loop has run for 5 s: start-up finished
-            bootReported = true;
-        }
+        twBootLoopTick(timeControl.millis()); // IR-013: start-up finished after 5 s of main loop
         usb->update();
         DevConsole_Update();
 #ifdef BLINK_LED_ENABLED

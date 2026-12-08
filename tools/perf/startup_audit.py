@@ -22,6 +22,90 @@ def run(*cmd):
     return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
 
 
+# instructions whose first operand is read, not written
+READS_FIRST = ("str", "strb", "strh", "strd", "stm", "stmia", "stmdb", "vstr", "vstm", "push", "cmp", "cmn",
+               "tst", "teq", "bx", "cbz", "cbnz", "tbb", "tbh")
+
+def ext_uses(text, ext_base, ext_end, notes=None):
+    """What a function does with external RAM addresses. A simple straight-line register trace:
+    returns (accessed, passed, taken), each a set of addresses.
+      accessed: used as the base of a load or store        -> the memory itself is touched
+      passed:   in r0-r3 at a call                           -> the callee may touch it
+      taken:    built in a register (for example to be stored as a pointer) and not used as above
+    """
+    lit = {}
+    for line in text.splitlines():
+        m = re.match(r"^\s*([0-9a-f]+):\s+[0-9a-f]{8}\s+\.word\s+0x([0-9a-f]{8})", line)
+        if m:
+            lit[int(m.group(1), 16)] = int(m.group(2), 16)
+    accessed, passed, taken = set(), set(), set()
+    reg, low = {}, {}
+    recent = []
+    if notes is None:
+        notes = []
+    notes.clear()
+
+    def is_ext(v):
+        return ext_base <= v < ext_end
+
+    for line in text.splitlines():
+        m = re.match(r"^\s*[0-9a-f]+:\s+(?:[0-9a-f]{4}\s+){1,2}\s*(\S+)\s*(.*)$", line)
+        if not m:
+            continue
+        op, args = m.group(1).lower(), m.group(2)
+        recent.append(line.strip().replace("\t", " "))
+        del recent[:-8]
+        base_op = op.split(".")[0]
+        operands = args.split(";")[0]
+        # a memory operand whose base register holds an external RAM address
+        for b in re.findall(r"\[(\w+)", operands):
+            if b in reg:
+                accessed.add(reg[b])
+                notes.append(("access", reg[b], list(recent)))
+        if base_op in ("bl", "blx"):
+            for r in ("r0", "r1", "r2", "r3"):
+                if r in reg:
+                    passed.add(reg[r])
+                    notes.append(("in %s at the call" % r, reg[r], list(recent)))
+            for r in ("r0", "r1", "r2", "r3", "ip", "r12", "lr"):
+                reg.pop(r, None)
+            continue
+        first = re.match(r"\s*(\w+)", operands)
+        dest = first.group(1) if first else None
+        lm = re.search(r"\[pc, #\d+\]\s*;\s*\(([0-9a-f]+)", args)
+        if base_op.startswith("ldr") and lm:
+            v = lit.get(int(lm.group(1), 16))
+            if v is not None and is_ext(v):
+                reg[dest] = v
+                taken.add(v)
+            else:
+                reg.pop(dest, None)
+            continue
+        mm = re.match(r"\s*(\w+),\s*#(\d+)", operands)
+        if base_op == "movw" and mm:
+            low[mm.group(1)] = int(mm.group(2))
+            reg.pop(mm.group(1), None)
+            continue
+        if base_op == "movt" and mm:
+            v = (int(mm.group(2)) << 16) | low.get(mm.group(1), 0)
+            if is_ext(v):
+                reg[mm.group(1)] = v
+                taken.add(v)
+            continue
+        if dest is None or base_op in READS_FIRST or re.match(r"^b(eq|ne|cs|cc|mi|pl|vs|vc|hi|ls|ge|lt|gt|le)?$",
+                                                                base_op):
+            continue
+        # register to register: follow a copy or an add of a constant, otherwise the value is gone
+        cp = re.match(r"\s*(\w+),\s*(\w+)(?:,\s*#(\d+))?\s*$", operands)
+        if cp and cp.group(2) in reg and base_op in ("mov", "mov.w", "add", "adds", "add.w", "addw"):
+            reg[dest] = reg[cp.group(2)] + (int(cp.group(3)) if cp.group(3) else 0)
+        else:
+            reg.pop(dest, None)
+    taken -= accessed
+    taken -= passed
+    return accessed, passed, taken
+
+
 def main():
     if len(sys.argv) < 3:
         print(__doc__)
@@ -148,87 +232,6 @@ def main():
                                          "--stop-address=0x%x" % ((addr & ~1) + size), axf)
         return name, disasm_cache[name]
 
-    # instructions whose first operand is read, not written
-    READS_FIRST = ("str", "strb", "strh", "strd", "stm", "stmia", "stmdb", "vstr", "vstm", "push", "cmp", "cmn",
-                   "tst", "teq", "bx", "cbz", "cbnz", "tbb", "tbh")
-
-    def ext_uses(text):
-        """What a function does with external RAM addresses. A simple straight-line register trace:
-        returns (accessed, passed, taken), each a set of addresses.
-          accessed: used as the base of a load or store        -> the memory itself is touched
-          passed:   in r0-r3 at a call                           -> the callee may touch it
-          taken:    built in a register (for example to be stored as a pointer) and not used as above
-        """
-        lit = {}
-        for line in text.splitlines():
-            m = re.match(r"^\s*([0-9a-f]+):\s+[0-9a-f]{8}\s+\.word\s+0x([0-9a-f]{8})", line)
-            if m:
-                lit[int(m.group(1), 16)] = int(m.group(2), 16)
-        accessed, passed, taken = set(), set(), set()
-        reg, low = {}, {}
-        recent = []
-        notes.clear()
-
-        def is_ext(v):
-            return ext_base <= v < ext_end
-
-        for line in text.splitlines():
-            m = re.match(r"^\s*[0-9a-f]+:\s+(?:[0-9a-f]{4}\s+){1,2}\s*(\S+)\s*(.*)$", line)
-            if not m:
-                continue
-            op, args = m.group(1).lower(), m.group(2)
-            recent.append(line.strip().replace("\t", " "))
-            del recent[:-8]
-            base_op = op.split(".")[0]
-            operands = args.split(";")[0]
-            # a memory operand whose base register holds an external RAM address
-            for b in re.findall(r"\[(\w+)", operands):
-                if b in reg:
-                    accessed.add(reg[b])
-                    notes.append(("access", reg[b], list(recent)))
-            if base_op in ("bl", "blx"):
-                for r in ("r0", "r1", "r2", "r3"):
-                    if r in reg:
-                        passed.add(reg[r])
-                        notes.append(("in %s at the call" % r, reg[r], list(recent)))
-                for r in ("r0", "r1", "r2", "r3", "ip", "r12", "lr"):
-                    reg.pop(r, None)
-                continue
-            first = re.match(r"\s*(\w+)", operands)
-            dest = first.group(1) if first else None
-            lm = re.search(r"\[pc, #\d+\]\s*;\s*\(([0-9a-f]+)", args)
-            if base_op.startswith("ldr") and lm:
-                v = lit.get(int(lm.group(1), 16))
-                if v is not None and is_ext(v):
-                    reg[dest] = v
-                    taken.add(v)
-                else:
-                    reg.pop(dest, None)
-                continue
-            mm = re.match(r"\s*(\w+),\s*#(\d+)", operands)
-            if base_op == "movw" and mm:
-                low[mm.group(1)] = int(mm.group(2))
-                reg.pop(mm.group(1), None)
-                continue
-            if base_op == "movt" and mm:
-                v = (int(mm.group(2)) << 16) | low.get(mm.group(1), 0)
-                if is_ext(v):
-                    reg[mm.group(1)] = v
-                    taken.add(v)
-                continue
-            if dest is None or base_op in READS_FIRST or re.match(r"^b(eq|ne|cs|cc|mi|pl|vs|vc|hi|ls|ge|lt|gt|le)?$",
-                                                                    base_op):
-                continue
-            # register to register: follow a copy or an add of a constant, otherwise the value is gone
-            cp = re.match(r"\s*(\w+),\s*(\w+)(?:,\s*#(\d+))?\s*$", operands)
-            if cp and cp.group(2) in reg and base_op in ("mov", "mov.w", "add", "adds", "add.w", "addw"):
-                reg[dest] = reg[cp.group(2)] + (int(cp.group(3)) if cp.group(3) else 0)
-            else:
-                reg.pop(dest, None)
-        taken -= accessed
-        taken -= passed
-        return accessed, passed, taken
-
     notes = []
 
     def sym_at(v):
@@ -249,7 +252,7 @@ def main():
         if name is None:
             continue
         found = []  # (kind, address, via)
-        acc, pas, tak = ext_uses(text)
+        acc, pas, tak = ext_uses(text, ext_base, ext_end, notes)
         own_notes = list(notes)
         found += [("ACCESSES", v, name) for v in acc] + [("PASSES TO A CALL", v, name) for v in pas]
         found += [("takes the address of", v, name) for v in tak]
@@ -257,7 +260,7 @@ def main():
         for m in re.finditer(r"\bbl\s+([0-9a-f]+)\s+<", text):
             cname, ctext = disasm(int(m.group(1), 16))
             if cname:
-                acc, pas, tak = ext_uses(ctext)
+                acc, pas, tak = ext_uses(ctext, ext_base, ext_end)
                 found += [("ACCESSES", v, cname) for v in acc] + [("PASSES TO A CALL", v, cname) for v in pas]
         if not found:
             continue

@@ -97,6 +97,7 @@ static void twistedWriteCrashReport()
             fs->writeFile(text, static_cast<size_t>(n), fh);
             fs->closeFile(fh);
         }
+        twCrashReportDelivered(isOpen ? 1 : 0); // IR-013: only then is the record's SNVS copy released
     }
     mtPopups.show(0, "Restarted after a freeze", "Details: TwistedCrash.txt");
 }

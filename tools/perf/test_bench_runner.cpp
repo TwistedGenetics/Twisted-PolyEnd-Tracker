@@ -619,6 +619,9 @@ int main()
         CHECK(nc.toFinal() && nc.r.state == State::kOff && nc.m.touched.empty());
     }
 
+#ifdef TW_SELFTEST_BREAK
+    CHECK(!"deliberate failure for the CI self-test");
+#endif
     printf("benchmark runner: %d checks, %d failed\n", checks, fails);
     return fails != 0;
 }
