@@ -107,58 +107,78 @@ AUDIO_CORE_FLASH audio_block_t* AudioPlayMemory::updateWavetable()
 
         int16_t* in_interpolation = in + 1;
 
+        // Twisted P3 (TWP-062): the loop's counters and flags are kept in local variables for the block
+        // and stored back once at the end. They used to be read and written through `this` for every
+        // sample. Same types, same operations in the same order, so the same samples
+        // (tools/perf/dsp/compare_sample.py, wavetable groups).
+        const uint32_t smoothingLength = constrainsInSamples.pitchSmoothing;
+        const float smoothingStep = pitchSmoothingControl;
+        const float pitchMax = wt_notes[MAX_NOTE - 1];
+        const float pitchMin = wt_notes[MIN_NOTE];
+        const decltype(interpolationCondition) noInterpolation = interpolationCondition;
+        const decltype(wavetableWindowSize) windowSize = wavetableWindowSize;
+        decltype(pitchSmoothingControlCounter) smoothingCounter = pitchSmoothingControlCounter;
+        decltype(pitchControl) pitch = pitchControl;
+        decltype(iPitchCounter) position = iPitchCounter;
+        decltype(currentSampelValue) sampleValue = currentSampelValue;
+        decltype(interpolationDif) difference = interpolationDif;
+
         for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
         {
             //*********************************** GLIDE HANDLE
-            if (constrainsInSamples.pitchSmoothing)
+            if (smoothingLength)
             {
-                if (pitchSmoothingControlCounter <= constrainsInSamples.pitchSmoothing)
+                if (smoothingCounter <= smoothingLength)
                 {
-                    pitchControl += pitchSmoothingControl;
-                    if (pitchControl > wt_notes[MAX_NOTE - 1])
+                    pitch += smoothingStep;
+                    if (pitch > pitchMax)
                     {
-                        pitchControl = wt_notes[MAX_NOTE - 1];
-                        pitchSmoothingControlCounter = constrainsInSamples.pitchSmoothing;
+                        pitch = pitchMax;
+                        smoothingCounter = smoothingLength;
                     }
-                    else if (pitchControl < wt_notes[MIN_NOTE])
+                    else if (pitch < pitchMin)
                     {
-                        pitchControl = wt_notes[MIN_NOTE];
-                        pitchSmoothingControlCounter = constrainsInSamples.pitchSmoothing;
+                        pitch = pitchMin;
+                        smoothingCounter = smoothingLength;
                     }
-                    castPitchControl = (int32_t)pitchControl;
-                    pitchFraction = pitchControl - (int32_t)pitchControl;
+                    castPitchControl = (int32_t)pitch;
+                    pitchFraction = pitch - (int32_t)pitch;
 
                     currentFractionPitchControl = pitchFraction * MAX_16BIT;
 
-                    pitchSmoothingControlCounter++;
+                    smoothingCounter++;
                 }
             }
 
             //***************************************************************************************
             // poczatek przetwarzania pitchCountera
-            currentSampelValue = *(in + iPitchCounter);
+            sampleValue = *(in + position);
 
-            if (interpolationCondition)
-                interpolationDif = 0;
+            if (noInterpolation)
+                difference = 0;
             else
-                interpolationDif = (*(in_interpolation + iPitchCounter) - currentSampelValue);
+                difference = (*(in_interpolation + position) - sampleValue);
 
-            *out++ = currentSampelValue +
-                     (int32_t)(((currentFractionPitchCounter >> 2) * interpolationDif) >> 14);
+            *out++ = sampleValue + (int32_t)(((currentFractionPitchCounter >> 2) * difference) >> 14);
 
-            iPitchCounter += castPitchControl;
+            position += castPitchControl;
             currentFractionPitchCounter += currentFractionPitchControl;
             if (currentFractionPitchCounter >= MAX_16BIT)
             {
                 currentFractionPitchCounter -= MAX_16BIT;
-                iPitchCounter++;
+                position++;
             }
 
-            if (iPitchCounter >= wavetableWindowSize)
+            if (position >= windowSize)
             {
-                iPitchCounter -= wavetableWindowSize;
+                position -= windowSize;
             }
         }
+        pitchSmoothingControlCounter = smoothingCounter;
+        pitchControl = pitch;
+        iPitchCounter = position;
+        currentSampelValue = sampleValue;
+        interpolationDif = difference;
         next = currentStartAddress + pointsInSamples.start;
         fPitchCounter = (float)currentFractionPitchCounter / MAX_16BIT;
 

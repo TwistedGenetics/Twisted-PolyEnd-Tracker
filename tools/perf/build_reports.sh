@@ -80,6 +80,17 @@ fi
 # Linker region usage lines from the build log, when there is one
 [[ -f build_output.log ]] && grep -E "Building|Memory region|FLASH:|RAM:|EXTERNAL_RAM:|QSPI_FLASH:|SRAM_DTC:|SRAM_ITC:|SRAM_OC:" build_output.log > "$OUT/linker_regions.txt"
 
+# Sample-player routines: where each lives and how big it is (P3)
+if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]]; then
+  {
+    echo "== AudioPlayMemory update routines, Tracker+: size address name (0x0... = ITC fast RAM, 0x6... = flash)"
+    "${TOOLCHAIN}nm" -S -C platforms/imx/build-PLUS/TrackerPlus.axf \
+      | grep -E "AudioPlayMemory::(update[A-Za-z]*|envelopeUpdate|lowerVolume3dB)\(" \
+      | awk '{sz=strtonum("0x"$2); a=$1; $1=$2=$3=""; printf "%7d  %s %s\n", sz, a, $0}' | sort -k3
+  } > "$OUT/sample_player_functions.txt"
+  echo "===== sample_player_functions.txt"; cat "$OUT/sample_player_functions.txt"
+fi
+
 # Host tests are run by tools/perf/mandatory_tests.sh, which fails the build (review 06).
 ls -l "$OUT"
 
