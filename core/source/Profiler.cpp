@@ -73,6 +73,12 @@ TW_PERF_EXT_NOINIT ScratchWatch scratchWatch;
 TW_PERF_OC_BSS bool scratchWatchReady; // set by Profiler::init, after scratchWatch is cleared
 } // namespace
 
+extern "C" void twScratchWatchReset(void)
+{
+    memset(static_cast<void*>(&scratchWatch), 0, sizeof(scratchWatch));
+    scratchWatchReady = true;
+}
+
 extern "C" void twScratchUse(int owner)
 {
     if (owner < 0 || owner >= TW_SCRATCH_OWNERS || !scratchWatchReady)
@@ -151,8 +157,7 @@ void Profiler::init()
         // NOINIT: cleared here, after the SDRAM controller is running (IR-013)
         memset(static_cast<void*>(windowStore), 0, sizeof(windowStore));
         memset(static_cast<void*>(slotStore), 0, sizeof(slotStore));
-        memset(static_cast<void*>(&scratchWatch), 0, sizeof(scratchWatch));
-        scratchWatchReady = true;
+        twScratchWatchReset();
         timer = nullptr; // nothing measured until set up
         attachStorage(windowStore, slotStore);
         timer = platform->getTimer();

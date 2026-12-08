@@ -510,6 +510,8 @@ int main()
 
     // T21 (perf P2, TWP-042): the scratch buffer watch
     {
+        twScratchUse(TW_SCRATCH_PTFX_CODE);        // before the watch is switched on: must be ignored (IR-013)
+        twScratchWatchReset();                     // what Profiler::init does once external RAM is usable
         twScratchUse(TW_SCRATCH_PTFX_CODE);        // a plug-in is loaded
         twScratchUse(TW_SCRATCH_PTFX_WORK);        // and run: fine
         twScratchUse(TW_SCRATCH_PROJECT_BROWSER);  // the browser writes over the code area

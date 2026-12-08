@@ -74,6 +74,8 @@ extern "C"
 {
 #endif
     void twScratchUse(int owner);
+    // Clears the watch and switches it on. Called by Profiler::init, once external RAM is usable (IR-013).
+    void twScratchWatchReset(void);
     int twSdStreamActive(void); // defined beside the audio engine's SD stream
 #ifdef __cplusplus
 }
