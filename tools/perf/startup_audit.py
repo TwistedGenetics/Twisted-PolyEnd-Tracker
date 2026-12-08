@@ -62,7 +62,10 @@ def ext_uses(text, ext_base, ext_end, notes=None):
             if b in reg:
                 accessed.add(reg[b])
                 notes.append(("access", reg[b], list(recent)))
-        if base_op in ("bl", "blx"):
+        # a call: bl / blx, or a tail call (an unconditional branch to the entry of another function,
+        # shown by the disassembler as <name> with no +offset)
+        tail = base_op in ("b", "b.w", "b.n") and re.search(r"^\s*[0-9a-f]+\s+<[^+>]+>\s*$", operands) is not None
+        if base_op in ("bl", "blx") or tail:
             for r in ("r0", "r1", "r2", "r3"):
                 if r in reg:
                     passed.add(reg[r])
@@ -104,6 +107,41 @@ def ext_uses(text, ext_base, ext_end, notes=None):
     taken -= accessed
     taken -= passed
     return accessed, passed, taken
+
+
+CALL_RE = re.compile(r"\b(?:bl|blx|b|b\.w|b\.n)\s+([0-9a-f]+)\s+<([^+>]+)>")
+
+
+def trace_constructor(addr, disasm, ext_base, ext_end, depth=3):
+    """Everything a constructor does with external RAM addresses, following direct calls and tail calls
+    up to `depth` levels. disasm(addr) -> (name, text) or (None, "").
+    Returns (name, found, notes): found is a list of (kind, address, function it happens in)."""
+    name, text = disasm(addr)
+    if name is None:
+        return None, [], []
+    notes = []
+    acc, pas, tak = ext_uses(text, ext_base, ext_end, notes)
+    own_notes = list(notes)
+    found = [("ACCESSES", v, name) for v in acc] + [("PASSES TO A CALL", v, name) for v in pas]
+    found += [("takes the address of", v, name) for v in tak]
+    seen = {name}
+    todo = [(text, 1)]
+    while todo:
+        ftext, level = todo.pop()
+        if level > depth:
+            continue
+        for m in CALL_RE.finditer(ftext):
+            cname, ctext = disasm(int(m.group(1), 16))
+            if cname is None or cname in seen:
+                continue
+            seen.add(cname)
+            cnotes = []
+            acc, pas, tak = ext_uses(ctext, ext_base, ext_end, cnotes)
+            found += [("ACCESSES", v, cname) for v in acc] + [("PASSES TO A CALL", v, cname) for v in pas]
+            if acc or pas:
+                own_notes += cnotes[:2]
+            todo.append((ctext, level + 1))
+    return name, found, own_notes
 
 
 def main():
@@ -232,8 +270,6 @@ def main():
                                          "--stop-address=0x%x" % ((addr & ~1) + size), axf)
         return name, disasm_cache[name]
 
-    notes = []
-
     def sym_at(v):
         best = None
         for a, s, t, n in syms:
@@ -248,20 +284,9 @@ def main():
     pointer_only = 0
     tolerated = 0
     for c in ctors:
-        name, text = disasm(c)
+        name, found, own_notes = trace_constructor(c, disasm, ext_base, ext_end)
         if name is None:
             continue
-        found = []  # (kind, address, via)
-        acc, pas, tak = ext_uses(text, ext_base, ext_end, notes)
-        own_notes = list(notes)
-        found += [("ACCESSES", v, name) for v in acc] + [("PASSES TO A CALL", v, name) for v in pas]
-        found += [("takes the address of", v, name) for v in tak]
-        # one level of direct calls
-        for m in re.finditer(r"\bbl\s+([0-9a-f]+)\s+<", text):
-            cname, ctext = disasm(int(m.group(1), 16))
-            if cname:
-                acc, pas, tak = ext_uses(ctext, ext_base, ext_end)
-                found += [("ACCESSES", v, cname) for v in acc] + [("PASSES TO A CALL", v, cname) for v in pas]
         if not found:
             continue
         bad = [f for f in found if f[0] != "takes the address of"]
@@ -292,7 +317,7 @@ def main():
             print("  FAIL: " + p)
         print("  startup audit: FAIL")
         return 1 if strict else 0
-    print("  startup audit: PASS (nothing found that touches external RAM before main; constructor check is a\n  straight-line trace of each constructor and its direct calls, not a proof)")
+    print("  startup audit: PASS (nothing found that touches external RAM before main; constructor check is a\n  straight-line trace of each constructor and the functions it calls, three levels deep; not a proof)")
     return 0
 
 
