@@ -130,6 +130,8 @@ def main():
         if len(lim) == 2 and lim["__init_array_end"] > lim["__preinit_array_start"]:
             ctors = words(lim["__preinit_array_start"], lim["__init_array_end"])
     print("  %d entries" % len(ctors))
+    names = sorted(by_addr.get(c & ~1, "0x%08x" % c) for c in ctors)
+    print("  names: " + " ".join(names))
 
     disasm_cache = {}
 
