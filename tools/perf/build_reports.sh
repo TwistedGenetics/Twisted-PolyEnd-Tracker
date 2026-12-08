@@ -89,6 +89,9 @@ if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]]; then
     "${TOOLCHAIN}objdump" -d platforms/imx/build-PLUS/TrackerPlus.axf \
       | grep -oE "blx?[[:space:]]+[0-9a-f]+ <(sqrtf|sqrt|powf|pow|expf|exp|logf|log|log2f|log10f|sinf|cosf|tanf|tanhf|fmodf|fmod|floorf|ceilf|roundf|lroundf|fabsf|atanf|atan2f|exp2f)>" \
       | sed -E 's/.*<(.*)>/\1/' | sort | uniq -c | sort -rn
+    echo
+    echo "== the library's lroundf as linked (for test_lround_equiv.cpp; absent if every call was expanded inline)"
+    "${TOOLCHAIN}objdump" -d --disassemble=lroundf platforms/imx/build-PLUS/TrackerPlus.axf | grep -E "^\s*[0-9a-f]+:" | sed 's/\t/ /g' | head -60
   } > "$OUT/engine_function_sizes.txt"
 fi
 

@@ -99,6 +99,12 @@ playback_test() {
 }
 [[ -f tools/perf/test_playback_math.cpp ]] && run "sample-playback arithmetic candidates" playback_test
 
+lround_test() {
+  rm -f /tmp/tw_lr
+  g++ -std=gnu++20 -O2 $(brk lround) tools/perf/test_lround_equiv.cpp -o /tmp/tw_lr && /tmp/tw_lr
+}
+[[ -f tools/perf/test_lround_equiv.cpp ]] && run "lroundf: library routine against the inline instruction, every float value" lround_test
+
 dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/dsp_equivalence.txt"; }
 [[ -f tools/perf/dsp/run_dsp_checks.sh ]] && run "deterministic DSP comparisons" dsp_test
 
