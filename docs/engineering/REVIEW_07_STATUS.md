@@ -33,7 +33,7 @@ So the log is **inconclusive**. It is consistent with the premature-SDRAM hypoth
 
 **A consequence that matters for Build A.** The same code is in Build A. On its first start after installation it will very probably show the pop-up "Restarted after a freeze" and add the same line to `/TwistedCrash.txt`. That is the software restart of the installer, **not a failed start**. The first two Build A packages did not say so and called that message a sign of a failed attempt, which would have made a good result look bad. Corrected in the third package (section 1).
 
-**Useful from the owner, when convenient:** how many times v1.20.1 has been installed or restarted by a firmware update on that card (for example once on 8 December during recovery and once before). If that number is two, the two entries are explained.
+**Owner's answer (2026-12-08):** v1.20.1 was installed twice on that card. Two installations, two entries: the lines are the software restart after each installation. **The log therefore carries no information about the failed build.** The hypothesis stands as before, neither supported nor weakened by it. It does confirm that an installation produces this line, so Build A's first start should add a third.
 
 ## 1. Build A: one approved firmware, three packages
 
