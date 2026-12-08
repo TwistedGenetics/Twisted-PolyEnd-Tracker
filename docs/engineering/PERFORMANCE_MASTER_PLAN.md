@@ -7,7 +7,7 @@
 | Working branch | `perf/phase0-1` (nothing merged to `main`) |
 | Baseline tooling branch | `perf/baseline-1dff845` (baseline + reports only, no firmware code change) |
 | Roles | ChatGPT: engineering authority and independent reviewer. Claude: primary developer. Product owner (Jamie): final approval |
-| Status | Review 04: JUNO and REESE conditionally accepted for further validation; all six workstreams active. Delivered for review 05: commits on P1–P6, host-tested benchmark runner, smoke-only package, extended DSP comparisons. **Nothing has run on hardware. No performance improvement is claimed. No production merge. No overclocking, bootloader or memory-map change.** |
+| Status | **IR-013 (2026-12-08): the first diagnostic firmware did not start on the owner's Tracker+; v1.20.1 was restored. Owner flashing is suspended until independent review.** Probable cause found from the binaries (external RAM written before `main`); correction and stepwise builds prepared, unverified on hardware. No performance improvement is claimed. No production merge. No overclocking, bootloader or memory-map change. |
 
 ## 1. Objectives
 

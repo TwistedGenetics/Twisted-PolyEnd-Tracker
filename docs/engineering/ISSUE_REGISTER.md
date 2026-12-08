@@ -41,7 +41,7 @@ This register covers three sources:
 | TWP-029 | Offline export does not prove real-time integrity | IR-012 | ? | Tools and procedure delivered; hardware pending |
 | TWP-030 | JUNO chorus phase in software double per sample | Review 02 (P1), review 03 priority 1 | ? | Candidate on `perf/p1-synth-engines`; renders bit-exact on host, one rounding-tie difference recorded in TWP-046; speed unmeasured |
 | TWP-031 | SDRAM recovery target cannot be met without sample memory | Review 02 (memory) | ? | Owner decision |
-| TWP-032 | Benchmark runner buffers landed in DTC | (found in CI) | ? | Fixed |
+| TWP-032 | Benchmark runner buffers landed in DTC | (found in CI) | ? | Fixed, **but the fix caused TWP-052**; corrected again on `fix/ir-013-startup` |
 | TWP-033 | Stock engines are a prebuilt proprietary library | Review 02 (P1) | ? | Constraint |
 | TWP-034 | Wavetable engine type not selectable | Review 02 (engine suite) | ? | Recorded; E-suite is E01–E12 |
 | TWP-035 | Benchmark runner not yet run on hardware | Review 02 (P6) | ? | Open risk |
@@ -61,6 +61,10 @@ This register covers three sources:
 | TWP-049 | `-O3` on four engine files: size cost known, speed unknown | Review 04 (P4) | ? | Experiment recorded; no change adopted |
 | TWP-050 | SD stream service gap was not measured | Review 04 (P5) | ? | Instrumented |
 | TWP-051 | CRAFTY delay line runs when its mix is zero | Review 04 (P1: CRAFTY, inactive effects) | ? | Open (changes behaviour; needs a decision) |
+| TWP-052 | **Diagnostic firmware does not start on the Tracker+** (external RAM written before `main`) | **IR-013** (hardware defect report, 2026-12-08) | ? | Probable cause found; correction built; **not verified on hardware; flashing suspended** |
+| TWP-053 | Nothing checked what runs before `main` | IR-013 | ? | Fixed – awaiting review (linker check and CI gate) |
+| TWP-054 | A fault before the display starts gives an endless, silent restart loop | IR-013 | ? | Open (recorded limitation) |
+| TWP-055 | No build from the programme branches had ever been started on a Tracker, and the submissions did not say so | IR-013 | ? | Process corrected; start-up check is now the first hardware step |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -488,6 +492,7 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
   - The recovery firmware is in the package.
 - **Test requirements:** Hardware session 1. Check `RunLog.txt` and that every planned run has a valid record.
 - **Review 05 note:** the runner's decisions are now host-tested (TWP-044). What remains untested is the firmware side of the interface and the Play-key cancel on a real unit.
+- **IR-013 (2026-12-08):** the first hardware attempt failed before the runner could start (TWP-052). The runner is still untested on hardware.
 - **Review status:** Open risk
 
 ### TWP-036 MK66 build break: `NVIC_GetEnableIRQ` missing
@@ -641,3 +646,32 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Evidence:** CRAFTY's other effects (EraCrush, phaser, chorus, reverb, OTT, distortion) already return at once when switched off. The delay always reads, filters and writes its line.
 - **Why it is not a simple candidate:** skipping it while the mix is zero would change what is heard when the mix is turned up again (the line would hold older audio). That is a behaviour change, so it needs the owner's decision, not just a comparison.
 - **Review status:** Open
+
+### TWP-052 Diagnostic firmware does not start on the Tracker+ (IR-013)
+- **Source:** `core/source/Profiler.cpp` and `core/source/TwistedBench.cpp` at `edea604` (`__BSS(EXTERNAL_RAM)`; `TwSha256 hasher` with a constructor)
+- **Evidence:** owner's hardware report: after installing `TrackerPlus_PERF_edea604.ptf` the unit showed a black screen and nothing lit; v1.20.1 was restored with the reset button. Binary audit (CI runs 48139436832 and 48139465290): the failed image zeroes 25 348 B at `0x80000000` in the reset handler and runs a constructor that writes external RAM, both before `main`; v1.20.1 does neither. The SDRAM controller is set up in `main`.
+- **Severity:** Critical
+- **Cause:** probable, not proven on hardware. Full investigation: **IR-013_STARTUP_FAILURE.md**.
+- **Introduced by:** the developer, when profiler and runner data were moved from fast RAM to external RAM (TWP-032 and the profiler's windows before it).
+- **Correction (`fix/ir-013-startup`, `15ec684`):** all of it `__NOINIT`, cleared by hand after start-up; no constructor on external RAM objects. Three build levels A, B, C for stepwise hardware checking, with a boot-stage trace.
+- **Test requirements:** independent review, then builds A → B → C on the owner's unit. `/TwistedCrash.txt` from the card first, which needs no flashing.
+- **Measured results:** CI only. External RAM `.bss` 0 B in all corrected images; start-up audit passes; host tests pass.
+- **Review status:** Awaiting review. **Owner flashing suspended.**
+
+### TWP-053 Nothing checked what runs before `main` (IR-013)
+- **Evidence:** TWP-052 passed every build, host test and package check.
+- **Correction (`15ec684`):** `ASSERT` in the i.MX linker script that external RAM `.bss` and `.data` are empty; `tools/perf/startup_audit.py` run by CI as a gate, which also traces every static constructor for external RAM use. Constructors unchanged from v1.20.1 are reported but tolerated.
+- **Limits:** the constructor trace is a straight-line register trace of each constructor and its direct calls. It is a strong check, not a proof.
+- **Review status:** Fixed – awaiting review
+
+### TWP-054 A fault before the display starts gives an endless, silent restart loop (IR-013)
+- **Source:** `platforms/imx/source/TwistedCrash.cpp` (records, then restarts); watchdogs disabled in `SystemInit`
+- **Evidence:** code reading. A fault that happens again on every start, before anything is shown, restarts for ever. A hang is not restarted at all.
+- **Severity:** Medium (the owner sees a dead unit and has nothing to go on; recovery by the reset button still works)
+- **Proposed correction:** none yet. A loop breaker would be new code in the earliest start-up path. The boot-stage trace (`TWISTED_BOOT_TRACE`) gives evidence for stages inside `main`.
+- **Review status:** Open
+
+### TWP-055 No programme build had ever been started on a Tracker (IR-013)
+- **Evidence:** the review 05 submission listed the runner and the package as untested on hardware. It did not state the wider fact that no build from any programme branch, profiling or release-flag, had ever been started on a unit. The owner's first flash was therefore also the first start-up test.
+- **Correction (process):** the first hardware step for any branch is the smallest build (A) as a start-up check. The hardware instructions say what a failed start looks like, how to recover, and what to send back. Every submission states plainly which builds have and have not been started on hardware.
+- **Review status:** Process corrected

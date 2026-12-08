@@ -287,4 +287,42 @@
 
 | # | Finding | Severity | Developer response | Status |
 |---|---|---|---|---|
+| IR-013 | Diagnostic firmware `TrackerPlus_PERF_edea604.ptf` did not start on the owner's Tracker+ (black screen, nothing lit; v1.20.1 restored by the reset button) | Critical | Investigation and correction: IR-013_STARTUP_FAILURE.md; TWP-052 to TWP-055 | Awaiting review; flashing suspended |
+
+## Review request 6 (IR-013 root cause and corrective action)
+
+| Item | Value |
+|---|---|
+| Date submitted | 2026-12-08 |
+| Branches and heads | `fix/ir-013-startup` `15ec684`; `audit/ir-013-stable-1.20.1` `b63c733`; `audit/ir-013-failed-edea604` `8d9dfe9`; `perf/phase0-1` (this documentation). `main` unchanged at `1dff845`. Bootloader untouched. |
+| CI | 48139436832 (v1.20.1 audit), 48139465290 (failed build audit), 48139706502 (A), 48139723673 (B), 48139741327 (C): all succeeded |
+| Claims | **The cause is probable, not proven.** No corrected build has been started on hardware. No performance claim. |
+
+### What is submitted
+
+| Review asked for | Where |
+|---|---|
+| Start-up and initialisation sequence | IR-013_STARTUP_FAILURE.md §3 |
+| External SDRAM initialisation; static placement and zero-initialisation; linker configuration | §3, §4, §5 |
+| Profiler and TwistedBench initialisation; watchdog and fault handling; stack and heap | §5 |
+| Differences between the stable and diagnostic binaries | §4 (audit of both images) |
+| Cause not assumed without evidence | §4.3 (shown / not shown), §6 (what would confirm or refute) |
+| Minimal diagnostic firmware, runner disabled | §8, build B |
+| Instrumentation introduced incrementally | §8, builds A → B → C; boot-stage trace §7 |
+| Failed firmware and evidence preserved | §9 |
+| Owner flashing suspended | HARDWARE_TEST_PLAN.md banner |
+| P1–P5 continue | WORKSTREAMS.md "Status after IR-013": unaffected, but no new candidate this round |
+| Bootloader and production firmware untouched | Yes |
+
+### Owner actions (none involves flashing)
+
+1. **Do not flash anything** from this programme until the reviewer says so.
+2. Look on the SD card for `/TwistedCrash.txt` and send it if it is there (IR-013 document §6).
+3. Keep the downloaded `hardware-test-package` zip of run 47082449547 as evidence.
+4. Still open: the PT-001–034 register; the `recovery/v1.20.1` tag; the SDRAM target; the CRAFTY delay decision.
+
+### Reviewer findings (review 06)
+
+| # | Finding | Severity | Developer response | Status |
+|---|---|---|---|---|
 | — | — | — | — | — |

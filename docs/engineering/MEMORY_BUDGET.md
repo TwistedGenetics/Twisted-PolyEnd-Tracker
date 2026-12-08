@@ -102,6 +102,20 @@ The release-flag P6 build matches the instrumentation build in every fast-RAM re
 - FlexRAM split, heap size, stack size and `SAMPLE_MEMORY_SIZE` are unchanged on every branch.
 - Heap minimum and stack high-water are still unmeasured: they come from the hardware run.
 
+### 1e. IR-013 builds (Tracker+)
+
+| Build | Commit | CI run | ITC | DTC | OC | External RAM `.bss` | External RAM total | Flash |
+|---|---|---|---|---|---|---|---|---|
+| v1.20.1 source, audited | `b63c733` | 48139436832 | 127 656 B | 352 572 B | 27 212 B | **0 B** | 67 069 416 B | 2 300 284 B |
+| Failed build, audited | `8d9dfe9` (= `edea604` source) | 48139465290 | 128 112 B | 352 580 B | 27 244 B | **25 348 B** | 67 094 792 B | 2 331 292 B |
+| A: release flags + boot trace | `15ec684` | 48139706502 | 127 688 B | 352 572 B (+0) | 27 244 B | 0 B | 67 069 416 B | 2 301 828 B |
+| B: profiler, no runner | `15ec684` | 48139723673 | 128 112 B | 352 580 B (+8) | 27 248 B | 0 B | 67 081 608 B | 2 314 612 B |
+| C: profiler + runner | `15ec684` | 48139741327 | 128 112 B | 352 580 B (+8) | 27 252 B | 0 B | 67 094 760 B | 2 331 564 B |
+
+- The correction costs 4 B (B) and 8 B (C) of OC RAM for two "cleared" flags, and nothing in DTC or ITC.
+- **Rule (IR-013):** nothing may be placed in external RAM `.bss` or `.data`, and no object in external RAM may have a constructor. The reset handler writes those before the SDRAM controller is set up. Enforced by the linker and by CI.
+- The memory map, heap, stack and `SAMPLE_MEMORY_SIZE` are unchanged.
+
 ## 2. Tracker Mini (IMX)
 
 | Region | Baseline used | `27e1349` release | `74098ae` release | Δ (`74098ae`) | `74098ae` profiling |

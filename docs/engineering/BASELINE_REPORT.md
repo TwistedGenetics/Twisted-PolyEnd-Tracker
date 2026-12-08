@@ -126,6 +126,20 @@ All eight runs succeeded, and all three products built and linked in each. On P6
 
 Two earlier P6 runs (47082340585, 47082355204) were cancelled by the developer: a merge had dropped a closing brace in a test file. Fixed in `edea604`. CI does not fail on a host-test failure, so the developer checks each test's exit status in the log; making CI fail by itself is a pending improvement.
 
+### 4e. IR-013 builds
+
+| Branch | Build | Commit | CI run | Tracker+ `.ptf` SHA-256 |
+|---|---|---|---|---|
+| `audit/ir-013-stable-1.20.1` | v1.20.1 source + audit tool only | `b63c733` | 48139436832 | (audit only; not for flashing) |
+| `audit/ir-013-failed-edea604` | failed source + audit tool only, profiling | `8d9dfe9` | 48139465290 | (audit only; not for flashing) |
+| `fix/ir-013-startup` | A: release flags + boot trace | `15ec684` | 48139706502 | `2f645d181b58bd64e99699c251743cca7c8ab305da8396c41a76eb7bd2a53c2a` |
+| `fix/ir-013-startup` | B: profiling, runner compiled out | `15ec684` | 48139723673 | `901290b5eeab5bea5500859bb24551e849abe9f34724e00d513e7ff778bc3da8` |
+| `fix/ir-013-startup` | C: profiling + runner | `15ec684` | 48139741327 | `a37b468b21aa817542f26e242609a52c1d1ffbc4841707e724dccccc30dcd766` |
+
+All five runs succeeded; all three products built in each. On the fix branch the start-up gate, the profiler tests, the runner tests (248 checks, 0 failed) and the package check passed. **None of these builds has been started on hardware.**
+
+Earlier runs of the fix branch failed as intended or by developer error, and are superseded: 48136134626, 48136165506, 48136197571 (the first version of the gate also failed on two constructors that are in v1.20.1 and only store a pointer); 48137699862, 48137715752, 48137731288 (same, and a host test that the correction had broken, fixed in `15ec684`); 48139485074 to 48139519206 cancelled.
+
 ## 5. Runtime baseline
 
 **Not measured yet.** No hardware run has been made. Phase 2 needs the owner's Tracker+ to run B01–B16 with the profiling build `TrackerPlus_PERF_27e1349.ptf`. The audio path at `27e1349` is the same as at `1dff845`: only counters on failure branches were added (DSP_VALIDATION.md §2). Its figures are therefore the baseline figures, plus the profiler's stated own cost.

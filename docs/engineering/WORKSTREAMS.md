@@ -52,3 +52,11 @@ All six workstreams have commits. Nothing is merged to `main`. Nothing has been 
 | P4 | `perf/p4-compiler-dsp` (`a280afc`) | Per-file option mechanism; engine function-size report; first `-O3` experiment (TWP-049) | CI 47081743172 and 47081758489: flash +7 616 B, ITC/DTC unchanged | Timing of both builds on hardware |
 | P5 | `perf/p5-scheduling` (`2233966`) | SD stream service-gap timing (TWP-050). No scheduling change: none is justified without figures. | CI 47082502115; profiler test T20 | Hardware figures |
 | P6 | `perf/p6-bench-automation` (`edea604`) | Runner logic separated and host-tested (TWP-044); smoke-only package (TWP-045); P2 and P5 instrumentation merged in | CI 47082449547 (**owner package**), 47082462533 (release flags) | Owner smoke test |
+
+## Status after IR-013 (2026-12-08)
+
+- **Hardware testing is suspended.** The first diagnostic firmware did not start (IR-013_STARTUP_FAILURE.md).
+- **P6:** correction and stepwise builds on `fix/ir-013-startup` (`15ec684`), awaiting review.
+- **P2, P5:** their profiling builds carry the same defect and must take the correction before any is used. Their release-flag code is unaffected.
+- **P1, P3, P4:** unaffected by this defect; their heads are unchanged since review 05 (`28c1b12`, `86ed54f`, `a280afc`). No new candidate was added in this round: the round went to IR-013.
+- No build from any branch has yet been started successfully on a Tracker.

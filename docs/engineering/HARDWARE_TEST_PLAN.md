@@ -1,6 +1,8 @@
 # Hardware Test Plan and Readiness (review 05)
 
-**Status: ready for a controlled owner smoke test. Not yet run on any Tracker.** No result from it is a performance improvement; it measures the baseline.
+> **SUSPENDED (IR-013, 2026-12-08).** The package below (`edea604`) **did not start** on the owner's Tracker+ and must not be used. No firmware from this programme is to be flashed until independent review of **IR-013_STARTUP_FAILURE.md**. The proposed replacement builds and their order are in section 8 of that document.
+
+**Status: suspended.** The first attempt failed at start-up, before the smoke test could run. v1.20.1 was restored with the reset button.
 
 The owner's steps are the printable `INSTRUCTIONS.html` in the package (numbered steps). This page records the package, the review 03 checks and what is still unproven.
 
