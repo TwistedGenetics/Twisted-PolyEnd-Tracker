@@ -58,6 +58,11 @@ void cr_filt_set(cr_filt_t *f, uint32_t type, float hz, float res, float m)
     case CR_F_303:
         f->k = type == CR_F_303 ? res * 3.4f : res * 4.1f;      /* the 303 never quite self-oscillates */
         f->drive = type == CR_F_303 ? 1.8f : 1.f;
+        /* Twisted P1 (TWP-061): the same products cr_filt_run used to form for every sample */
+        f->G1 = f->G * 1.08f;
+        f->G2 = f->G * 0.94f;
+        f->G4 = f->G * 0.9f;
+        f->og = type == CR_F_303 ? 1.f + f->k * 0.3f : 1.f + f->k * 0.35f;
         {   /* morph: four mixes of the stages, crossfaded (Xpander-style) */
             float x = f->m * 3.f;
             uint32_t seg = (uint32_t)x;
@@ -145,12 +150,12 @@ CR_HOT float cr_filt_run(cr_filt_t *f, float x)
         }
         u = cr_tanh(x * f->drive - f->k * fbk);
         if (f->type == CR_F_303) {                              /* mismatched stages */
-            y1 = onepole(&f->s[0], f->G * 1.08f, u);
-            y2 = onepole(&f->s[1], f->G * 0.94f, y1);
+            y1 = onepole(&f->s[0], f->G1, u);
+            y2 = onepole(&f->s[1], f->G2, y1);
             y3 = onepole(&f->s[2], f->G, y2);
-            y4 = onepole(&f->s[3], f->G * 0.9f, y3);
+            y4 = onepole(&f->s[3], f->G4, y3);
             f->y4 = y4;
-            return (f->w[0] * y4 + f->w[1] * y3 + f->w[2] * y2 + f->w[3] * 2.f * (y1 - y2)) * (1.f + f->k * 0.3f);
+            return (f->w[0] * y4 + f->w[1] * y3 + f->w[2] * y2 + f->w[3] * 2.f * (y1 - y2)) * f->og;
         }
         y1 = onepole(&f->s[0], f->G, u);
         y2 = onepole(&f->s[1], f->G, y1);
@@ -158,8 +163,7 @@ CR_HOT float cr_filt_run(cr_filt_t *f, float x)
         y4 = onepole(&f->s[3], f->G, y3);
         f->y4 = y4;
         (void)y3;
-        return (f->w[0] * y4 + f->w[1] * y2 + f->w[2] * 2.f * (y1 - y2) + f->w[3] * (u - 2.f * y1 + y2)) *
-               (1.f + f->k * 0.35f);
+        return (f->w[0] * y4 + f->w[1] * y2 + f->w[2] * 2.f * (y1 - y2) + f->w[3] * (u - 2.f * y1 + y2)) * f->og;
     }
     case CR_F_FORMANT: {
         float y = 0.f;

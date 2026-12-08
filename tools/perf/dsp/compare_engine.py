@@ -56,7 +56,25 @@ def sub_cases():
     return cases
 
 
-ENGINES = {"juno": juno_cases, "reese": reese_cases, "sub": sub_cases}
+def crafty_cases():
+    # Parameter id = CRAFTY patch index + 1. Choice knobs: 0 keeps the preset's value, n picks choice n-1.
+    # 8 = oscillator modifier (16 modes), 4 = its amount, 65 = filter type (12), 13 = cutoff, 14 = resonance.
+    cases = []
+    for preset in range(64):
+        cases.append((f"preset {preset:2d}", [f"0={preset}"]))
+    for preset in (0, 9, 18, 27, 36, 45, 54, 63):
+        for ftype in range(12):
+            for res in (0, 60):
+                cases.append((f"preset {preset:2d}, filter {ftype:2d}, resonance +{res}",
+                              [f"0={preset}", f"65={ftype + 1}", f"14={res}"]))
+        for om in range(16):
+            for amt in (0, 50, 127):
+                cases.append((f"preset {preset:2d}, modifier {om:2d}, amount +{amt}",
+                              [f"0={preset}", f"8={om + 1}", f"4={amt}"]))
+    return cases
+
+
+ENGINES = {"juno": juno_cases, "reese": reese_cases, "sub": sub_cases, "crafty": crafty_cases}
 # (label, settings, seconds held, note)
 LONG = {
     "juno": [("30 s, chorus I+II", ["0=0", "27=4"], 30, 60), ("30 s, chorus I", ["0=0", "27=2"], 30, 60),
@@ -69,6 +87,12 @@ LONG = {
             ("drive type and drive automated", ["0=0", "auto=14,1,4,2,42,int", "auto=13,1,128,1,43,int"], 120, 36),
             ("fold, drive, crush and preset automated", ["14=3", "auto=13,1,128,1,44,int", "auto=15,1,128,7,45,int", "auto=0,0,12,60,46,int"], 120, 48),
             ("10 min, fold, full drive", ["0=0", "14=3", "13=128"], 600, 36)],
+    "crafty": [("ladder filter, cutoff and resonance automated", ["0=0", "65=2", "auto=13,-60,60,1,51,int", "auto=14,0,100,3,52,int"], 60, 48),
+               ("303 filter, cutoff automated every block", ["0=5", "65=4", "auto=13,-60,60,1,53,int"], 60, 36),
+               ("filter type switched every 7 blocks", ["0=9", "auto=65,1,12,7,54,int"], 60, 48),
+               ("LO-FI modifier, amount automated every block", ["0=0", "8=15", "auto=4,0,127,1,55,int"], 60, 48),
+               ("modifier, amount and preset automated", ["auto=8,1,16,5,56,int", "auto=4,0,127,2,57,int", "auto=0,0,63,40,58,int"], 120, 60),
+               ("10 min, ladder filter", ["0=0", "65=2", "14=40"], 600, 36)],
     "reese": [("distortion amount automated every block, soft", ["0=0", "27=0", "auto=28,0,1,1,21"], 60, 36),
               ("amount automated every block, hard", ["0=0", "27=1", "auto=28,0,1,1,22"], 60, 36),
               ("amount automated every block, fold", ["0=0", "27=2", "auto=28,0,1,1,23"], 60, 36),
