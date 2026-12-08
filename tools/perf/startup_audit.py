@@ -7,7 +7,7 @@ inside main() (BOARD_InitBootPeripherals). So nothing may touch external RAM bef
 main():
 
   1. .bss_RAM4 and .data_RAM4 (external RAM) must be empty;
-  2. no static constructor may refer to an external RAM address.
+  2. no static constructor may read or write external RAM (storing a pointer to it is harmless).
 
 Reports only; nothing here changes the firmware.
 Usage: startup_audit.py <toolchain-prefix> <image.axf> [--strict]
@@ -146,27 +146,78 @@ def main():
                                          "--stop-address=0x%x" % ((addr & ~1) + size), axf)
         return name, disasm_cache[name]
 
-    def ext_refs(text):
-        """External RAM addresses a function builds: literal-pool words and movw/movt pairs."""
-        refs = set()
-        low = {}
+    STORES = ("str", "strb", "strh", "strd", "stm", "stmia", "stmdb", "vstr", "vstm", "push", "cmp", "cmn", "tst",
+              "teq", "b", "bx", "cbz", "cbnz")
+
+    def ext_uses(text):
+        """What a function does with external RAM addresses. A simple straight-line register trace:
+        returns (accessed, passed, taken), each a set of addresses.
+          accessed: used as the base of a load or store        -> the memory itself is touched
+          passed:   in r0-r3 at a call                           -> the callee may touch it
+          taken:    built in a register (for example to be stored as a pointer) and not used as above
+        """
+        lit = {}
         for line in text.splitlines():
-            m = re.search(r"\.word\s+0x([0-9a-f]{8})", line)
+            m = re.match(r"^\s*([0-9a-f]+):\s+[0-9a-f]{8}\s+\.word\s+0x([0-9a-f]{8})", line)
             if m:
-                v = int(m.group(1), 16)
-                if ext_base <= v < ext_end:
-                    refs.add(v)
+                lit[int(m.group(1), 16)] = int(m.group(2), 16)
+        accessed, passed, taken = set(), set(), set()
+        reg, low = {}, {}
+
+        def is_ext(v):
+            return ext_base <= v < ext_end
+
+        for line in text.splitlines():
+            m = re.match(r"^\s*[0-9a-f]+:\s+(?:[0-9a-f]{4}\s+){1,2}\s*(\S+)\s*(.*)$", line)
+            if not m:
                 continue
-            m = re.search(r"\bmovw\s+(\w+),\s*#(\d+)", line)
-            if m:
-                low[m.group(1)] = int(m.group(2))
+            op, args = m.group(1).lower(), m.group(2)
+            base_op = op.split(".")[0]
+            operands = args.split(";")[0]
+            # a memory operand whose base register holds an external RAM address
+            for b in re.findall(r"\[(\w+)", operands):
+                if b in reg:
+                    accessed.add(reg[b])
+            if base_op in ("bl", "blx"):
+                for r in ("r0", "r1", "r2", "r3"):
+                    if r in reg:
+                        passed.add(reg[r])
+                for r in ("r0", "r1", "r2", "r3", "ip", "r12", "lr"):
+                    reg.pop(r, None)
                 continue
-            m = re.search(r"\bmovt\s+(\w+),\s*#(\d+)", line)
-            if m:
-                v = (int(m.group(2)) << 16) | low.get(m.group(1), 0)
-                if ext_base <= v < ext_end:
-                    refs.add(v)
-        return refs
+            first = re.match(r"\s*(\w+)", operands)
+            dest = first.group(1) if first else None
+            lm = re.search(r"\[pc, #\d+\]\s*;\s*\(([0-9a-f]+)", args)
+            if base_op.startswith("ldr") and lm:
+                v = lit.get(int(lm.group(1), 16))
+                if v is not None and is_ext(v):
+                    reg[dest] = v
+                    taken.add(v)
+                else:
+                    reg.pop(dest, None)
+                continue
+            mm = re.match(r"\s*(\w+),\s*#(\d+)", operands)
+            if base_op == "movw" and mm:
+                low[mm.group(1)] = int(mm.group(2))
+                reg.pop(mm.group(1), None)
+                continue
+            if base_op == "movt" and mm:
+                v = (int(mm.group(2)) << 16) | low.get(mm.group(1), 0)
+                if is_ext(v):
+                    reg[mm.group(1)] = v
+                    taken.add(v)
+                continue
+            if dest is None or base_op.startswith(STORES):
+                continue
+            # register to register: follow a copy or an add of a constant, otherwise the value is gone
+            cp = re.match(r"\s*(\w+),\s*(\w+)(?:,\s*#(\d+))?\s*$", operands)
+            if cp and cp.group(2) in reg and base_op in ("mov", "mov.w", "add", "adds", "add.w", "addw"):
+                reg[dest] = reg[cp.group(2)] + (int(cp.group(3)) if cp.group(3) else 0)
+            else:
+                reg.pop(dest, None)
+        taken -= accessed
+        taken -= passed
+        return accessed, passed, taken
 
     def sym_at(v):
         best = None
@@ -175,29 +226,42 @@ def main():
                 best = n
         return best or "?"
 
-    flagged = 0
+    touching = 0
+    pointer_only = 0
     for c in ctors:
         name, text = disasm(c)
         if name is None:
             continue
-        found = {}
-        for v in ext_refs(text):
-            found[v] = name
+        found = []  # (kind, address, via)
+        acc, pas, tak = ext_uses(text)
+        found += [("ACCESSES", v, name) for v in acc] + [("PASSES TO A CALL", v, name) for v in pas]
+        found += [("takes the address of", v, name) for v in tak]
         # one level of direct calls
         for m in re.finditer(r"\bbl\s+([0-9a-f]+)\s+<", text):
             cname, ctext = disasm(int(m.group(1), 16))
             if cname:
-                for v in ext_refs(ctext):
-                    found.setdefault(v, cname)
-        if found:
-            flagged += 1
-            for v, via in sorted(found.items()):
-                print("  %s\n      refers to external RAM 0x%08x (%s)%s"
-                      % (name, v, sym_at(v), "" if via == name else " via " + via))
-    if flagged:
-        problems.append("%d static constructor(s) refer to external RAM (they run before main)" % flagged)
-    else:
-        print("  none refers to an external RAM address (constructor bodies and their direct calls)")
+                acc, pas, tak = ext_uses(ctext)
+                found += [("ACCESSES", v, cname) for v in acc] + [("PASSES TO A CALL", v, cname) for v in pas]
+        if not found:
+            continue
+        bad = [f for f in found if f[0] != "takes the address of"]
+        if bad:
+            touching += 1
+        else:
+            pointer_only += 1
+        print("  %s" % name)
+        for kind, v, via in sorted(set(found), key=lambda f: (f[1], f[0])):
+            print("      %s external RAM 0x%08x (%s)%s" % (kind, v, sym_at(v), "" if via == name else " in " + via))
+        if bad:
+            lines = [l for l in text.splitlines() if re.match(r"^\s*[0-9a-f]+:", l)]
+            print("      disassembly (first %d of %d lines):" % (min(len(lines), 40), len(lines)))
+            for l in lines[:40]:
+                print("        " + l.strip().replace("\t", " "))
+    if touching:
+        problems.append("%d static constructor(s) access external RAM, or pass its address to a call, before main"
+                        % touching)
+    print("  summary: %d constructor(s) touch external RAM; %d only take an address (a pointer is stored, the "
+          "memory is not touched)" % (touching, pointer_only))
 
     print("\n== verdict")
     if problems:
@@ -205,7 +269,7 @@ def main():
             print("  FAIL: " + p)
         print("  startup audit: FAIL")
         return 1 if strict else 0
-    print("  startup audit: PASS (nothing in this image touches external RAM before main, as far as this audit sees)")
+    print("  startup audit: PASS (nothing found that touches external RAM before main; constructor check is a\n  straight-line trace of each constructor and its direct calls, not a proof)")
     return 0
 
 
