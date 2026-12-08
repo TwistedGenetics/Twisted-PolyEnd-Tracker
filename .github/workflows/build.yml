@@ -20,6 +20,14 @@ on:
         description: 'IR-013: record the last start-up stage reached, for /TwistedCrash.txt. Never released.'
         type: boolean
         default: false
+      firmware_ref:
+        description: 'Packaging only: build the firmware from this exact commit (an approved build), with the packaging files of this branch'
+        type: string
+        default: ''
+      expect_fw_sha:
+        description: 'With firmware_ref: the approved SHA-256 the built Tracker+ firmware must have, or the run fails'
+        type: string
+        default: ''
       selftest_break:
         description: 'CI self-test only: make one mandatory test fail on purpose (profiler, runner, crash, audit, sha, playback, dsp)'
         type: string
@@ -47,6 +55,18 @@ jobs:
             echo "::error::Please remove AI assistant 'Co-authored-by:' trailers from your commit messages so the repository Contributors list only credits human contributors."
             exit 1
           fi
+
+      - name: Use an approved commit for the firmware (packaging files stay from this branch)
+        if: github.event_name == 'workflow_dispatch' && inputs.firmware_ref != ''
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pkgfiles
+          cp tools/perf/make_start_check_package.sh /tmp/pkgfiles/
+          cp -r tools/perf/package /tmp/pkgfiles/package
+          echo "packaging files from $(git rev-parse HEAD)"
+          git checkout -q --detach "${{ inputs.firmware_ref }}"
+          echo "firmware source and build tools from $(git rev-parse HEAD)"
+          [[ "$(git rev-parse HEAD)" == "${{ inputs.firmware_ref }}" ]]
 
       - name: Cache GNU Arm Embedded Toolchain 10.3-2021.10
         id: cache-toolchain
@@ -179,7 +199,16 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.boot_trace && !(inputs.perf_build && inputs.bench_runner)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash tools/perf/make_start_check_package.sh
+          TW_EXPECT_FW_SHA: ${{ inputs.expect_fw_sha }}
+        run: |
+          if [[ -d /tmp/pkgfiles ]]; then
+            # approved firmware, corrected packaging: only the packaging files change
+            cp /tmp/pkgfiles/make_start_check_package.sh tools/perf/make_start_check_package.sh
+            rm -rf tools/perf/package && cp -r /tmp/pkgfiles/package tools/perf/package
+            git status --short
+            [[ -n "${TW_EXPECT_FW_SHA}" ]] || { echo "::error::firmware_ref needs expect_fw_sha"; exit 1; }
+          fi
+          bash tools/perf/make_start_check_package.sh
 
       - name: Upload start-up check package
         if: github.event_name == 'workflow_dispatch' && inputs.boot_trace && !(inputs.perf_build && inputs.bench_runner)

@@ -32,7 +32,7 @@ if ls build/TrackerPlus_PERF_*.ptf >/dev/null 2>&1; then echo "::error::unexpect
 
 PKG="build/StartCheckPackage_$STEP"
 rm -rf "$PKG"
-mkdir -p "$PKG/1_BUILD_${STEP}_FIRMWARE" "$PKG/2_RECOVERY_FIRMWARE" "$PKG/3_SD_CARD/Firmware" "$PKG/4_TOOLS"
+mkdir -p "$PKG/1_BUILD_${STEP}_FIRMWARE" "$PKG/2_RECOVERY_FIRMWARE" "$PKG/3_SD_CARD/Firmware" "$PKG/4_TOOLS" "$PKG/5_RECOVERY_CARD/Firmware"
 cp "$FW" "$PKG/1_BUILD_${STEP}_FIRMWARE/"
 FW_NAME=$(basename "$FW")
 FW_SHA=$(sha256sum "$FW" | cut -d' ' -f1)
@@ -43,7 +43,14 @@ if [[ "$GOT" != "$RECOVERY_SHA" ]]; then
   echo "::error::recovery firmware hash $GOT does not match the recorded $RECOVERY_SHA"; exit 1
 fi
 cp "$FW" "$PKG/2_RECOVERY_FIRMWARE/$RECOVERY_FILE" "$PKG/3_SD_CARD/Firmware/"
+# Review 07: during reset-button recovery /Firmware must hold only the recovery firmware
+cp "$PKG/2_RECOVERY_FIRMWARE/$RECOVERY_FILE" "$PKG/5_RECOVERY_CARD/Firmware/"
 cp tools/perf/package/verify_package.py "$PKG/4_TOOLS/"
+# An approved build is packaged only if it is byte for byte the approved file
+if [[ -n "${TW_EXPECT_FW_SHA:-}" && "$FW_SHA" != "$TW_EXPECT_FW_SHA" ]]; then
+  echo "::error::firmware hash $FW_SHA is not the approved $TW_EXPECT_FW_SHA"; exit 1
+fi
+[[ -n "${TW_EXPECT_FW_SHA:-}" ]] && echo "firmware is the approved file: $FW_SHA"
 
 python3 - "$PKG/INSTRUCTIONS.html" <<PY
 import sys
@@ -60,12 +67,18 @@ open(sys.argv[1], "w", encoding="utf-8").write(t)
 PY
 
 # Only what is necessary: fail if anything else got in
-EXPECT=$(printf '%s\n' "./1_BUILD_${STEP}_FIRMWARE/$FW_NAME" "./2_RECOVERY_FIRMWARE/$RECOVERY_FILE" "./3_SD_CARD/Firmware/$FW_NAME" "./3_SD_CARD/Firmware/$RECOVERY_FILE" "./4_TOOLS/verify_package.py" "./INSTRUCTIONS.html" | sort)
+EXPECT=$(printf '%s\n' "./1_BUILD_${STEP}_FIRMWARE/$FW_NAME" "./2_RECOVERY_FIRMWARE/$RECOVERY_FILE" "./3_SD_CARD/Firmware/$FW_NAME" "./3_SD_CARD/Firmware/$RECOVERY_FILE" "./4_TOOLS/verify_package.py" "./5_RECOVERY_CARD/Firmware/$RECOVERY_FILE" "./INSTRUCTIONS.html" | sort)
 HAVE=$(cd "$PKG" && find . -type f | sort)
 if [[ "$EXPECT" != "$HAVE" ]]; then echo "::error::unexpected package contents"; echo "$HAVE"; exit 1; fi
 
 ( cd "$PKG" && find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256 )
 python3 "$PKG/4_TOOLS/verify_package.py" "$PKG" --card "$PKG/3_SD_CARD"
+python3 "$PKG/4_TOOLS/verify_package.py" "$PKG" --recovery-card "$PKG/5_RECOVERY_CARD"
+# the check must refuse a card that still has another firmware file on it
+if python3 "$PKG/4_TOOLS/verify_package.py" "$PKG" --recovery-card "$PKG/3_SD_CARD" > /tmp/rc_neg.txt 2>&1; then
+  echo "::error::recovery-card check accepted a card with two firmware files"; exit 1
+fi
+echo "recovery-card check refuses the two-file card: $(tail -1 /tmp/rc_neg.txt)"
 echo "== start-up check package, Build $STEP, $SHA"
 cat "$PKG/MANIFEST.sha256"
 echo "STEP=$STEP" >> "${GITHUB_ENV:-/dev/null}"
