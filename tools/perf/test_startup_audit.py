@@ -10,7 +10,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from startup_audit import ext_uses  # noqa: E402
+from startup_audit import ext_uses, trace_constructor  # noqa: E402
 
 BASE, END = 0x80000000, 0x84000000
 CASES = [
@@ -70,6 +70,17 @@ CASES = [
 """),
 ]
 
+CASES.append(("address in r0 at a tail call (branch to another function's entry)", (0, 1, 0), """
+600a9000:	4801      	ldr	r0, [pc, #4]	; (600a9008 <t+0x8>)
+600a9002:	f000 b801 	b.w	600a6000 <twDefectFill>
+600a9008:	80100000 	.word	0x80100000
+"""))
+CASES.append(("branch inside the same function is not a call", (0, 0, 1), """
+600aa000:	4802      	ldr	r0, [pc, #8]	; (600aa00c <u+0xc>)
+600aa002:	e7fe      	b.n	600aa002 <u+0x2>
+600aa00c:	80100000 	.word	0x80100000
+"""))
+
 failed = 0
 for name, expect, text in CASES:
     acc, pas, tak = ext_uses(text, BASE, END)
@@ -78,8 +89,32 @@ for name, expect, text in CASES:
     failed += 0 if ok else 1
     print("%s  %s  (accessed, passed, pointer-only) = %s%s" % ("ok  " if ok else "FAIL", name, got,
                                                                "" if ok else ", expected %s" % (expect,)))
+# Following calls: the constructor itself is clean; a function it calls (two levels down, the second
+# through a tail call) writes external RAM. This is the shape the first defective-image run missed.
+FAKE = {
+    0x600b0000: ("ctor", """
+600b0000:	b508      	push	{r3, lr}
+600b0002:	f000 f805 	bl	600b0010 <helper>
+600b0006:	bd08      	pop	{r3, pc}
+"""),
+    0x600b0010: ("helper", """
+600b0010:	2000      	movs	r0, #0
+600b0012:	f000 b805 	b.w	600b0020 <fill.constprop.0>
+"""),
+    0x600b0020: ("fill.constprop.0", """
+600b0020:	4b01      	ldr	r3, [pc, #4]	; (600b0028 <fill.constprop.0+0x8>)
+600b0022:	6018      	str	r0, [r3, #0]
+600b0024:	4770      	bx	lr
+600b0028:	80200000 	.word	0x80200000
+"""),
+}
+n, found, _ = trace_constructor(0x600b0000, lambda a: FAKE.get(a & ~1, (None, "")), BASE, END)
+ok = any(k == "ACCESSES" and via == "fill.constprop.0" for k, v, via in found)
+failed += 0 if ok else 1
+print("%s  write in a function two calls down, reached by a tail call  -> %s" % ("ok  " if ok else "FAIL", found))
+NCASES = len(CASES) + 1
 if os.environ.get("TW_SELFTEST_BREAK") == "audit":
     print("FAIL  deliberate failure for the CI self-test")
     failed += 1
-print("startup audit self-test: %d cases, %d failed" % (len(CASES), failed))
+print("startup audit self-test: %d cases, %d failed" % (NCASES, failed))
 sys.exit(1 if failed else 0)
