@@ -57,14 +57,14 @@
   <tr><th>You see</th><th>It means</th><th>Do</th></tr>
   <tr><td><b>The Tracker starts as usual</b> (logo, then your project screen)</td><td>Build __STEP__ starts</td><td>Go to section D</td></tr>
   <tr><td><b>Black screen, nothing lit, for 60 seconds</b></td><td>Build __STEP__ did not start</td><td>Go to section E</td></tr>
-  <tr><td>A message such as "Restarted after a freeze"</td><td>It started, after at least one failed attempt</td><td>Note the exact words. Go to section D.</td></tr>
+  <tr><td>It starts, and shows <b>"Restarted after a freeze"</b></td><td><b>Expected the first time after installing.</b> The installer restarts the Tracker by software, and the firmware reports any such restart with this message. It adds one line to <span class="file">/TwistedCrash.txt</span>: "restarted without a record, reset reason 00000002". That line alone is not a fault.</td><td>Go to section D. If the message appears again on a later start, note that.</td></tr>
   <tr><td>Anything else (stuck logo, flicker, restarts over and over)</td><td>Partial start</td><td>Note what you see and for how long. Go to section E.</td></tr>
 </table>
 
 <h2>D. If it started</h2>
 <ol start="9">
   <li><span class="tick"></span>Leave it on for <b>2 minutes</b>. Open a project and press Play for a few bars. Press a few pads.__D_EXTRA__</li>
-  <li><span class="tick"></span>Switch off in the normal way. Switch on again. It should start as usual a second time.</li>
+  <li><span class="tick"></span>Switch off in the normal way. Switch on again. It should start as usual a second time, <b>without</b> the "Restarted after a freeze" message. Note whether the message appeared.</li>
   <li><span class="tick"></span>Switch off. Card into the computer. Copy <span class="file">/TwistedCrash.txt</span> if it exists__D_FILES__.</li>
   <li><span class="tick"></span><b>Send:</b> "Build __STEP__ started", the files from the step before (or "no TwistedCrash.txt"), and anything unusual you saw.</li>
   <li>You can leave Build __STEP__ installed, or go back to v1.20.1 (Config → Firmware → Firmware update → <span class="file">__RECOVERY_FILE__</span>). <b>Do not install any other build</b> until you are told the next one is cleared.</li>
