@@ -8,6 +8,14 @@ on:
     branches: [ main ]
   workflow_dispatch:
     inputs:
+      tuned_files:
+        description: 'P4 experiment: file names to build with extra options (e.g. "JunoSynthVoice.cpp SubSynthVoice.cpp")'
+        type: string
+        default: ''
+      tuned_options:
+        description: 'P4 experiment: the extra options (e.g. "-O3"). No unsafe floating-point options.'
+        type: string
+        default: ''
       perf_build:
         description: 'Developer profiling build (TWISTED_PERF): writes /TwistedPerf.txt. Never released.'
         type: boolean
@@ -142,7 +150,16 @@ jobs:
           if [[ -n "${CUSTOM_DEFINES:-}" ]]; then
             echo "CUSTOM_DEFINES=${CUSTOM_DEFINES}" >> "$GITHUB_ENV"
           fi
-          make all $POSTFIX_ARGS 2>&1 | tee build_output.log
+          TUNED_ARGS=()
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.tuned_files }}" && -z "${RELEASE_VER}" ]]; then
+            case "${{ inputs.tuned_options }}" in
+              *fast-math*|*unsafe-math*|*finite-math*|*associative-math*|*reciprocal-math*|*Ofast*)
+                echo "::error::unsafe floating-point options are not allowed"; exit 1 ;;
+            esac
+            TUNED_ARGS=("TW_TUNED_FILES=${{ inputs.tuned_files }}" "TW_TUNED_OPTIONS=${{ inputs.tuned_options }}")
+            echo "P4 experiment: ${TUNED_ARGS[*]}"
+          fi
+          make all $POSTFIX_ARGS "${TUNED_ARGS[@]}" 2>&1 | tee build_output.log
 
       - name: Build reference .ptfx Sample Editor plugins
         run: |
