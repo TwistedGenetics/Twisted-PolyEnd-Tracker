@@ -771,3 +771,29 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Why no change yet:** the size of the cost is unmeasured. Sending nothing would also stop the voice's filter from running on silence, so its state would no longer decay between notes; whether anything audible depends on that has to be established first. Not bit-exact by construction, so it needs a decision as well as a measurement.
 - **Next step:** measure it. The profiling build's per-node timing (B-suite idle and one-voice benchmarks) will show the cost of idle voices directly.
 - **Review status:** Found; unmeasured
+
+### TWP-067 Build B: heap damage after selecting synth instruments (two faults on the unit)
+- **Source:** not located. Fault sites: C library `_mallinfo_r` (called from `Profiler::watchMemory`, once a second); `cDisplay::setControlValue` from `cInstrumentEditor::showSynthPatchEditorScreen` (`SynthPatchEditor.cpp:1152`).
+- **Evidence:** owner's Build B run (`TrackerPlus_DIAG_d3eacc3.ptf`, SHA-256 `aec9d6c7…17e5`); addresses looked up in a rebuild of that commit whose image hash matched (CI run 48190428871).
+  - Hard fault after 138 s: pc `60213d3a` = `_mallinfo_r`, the instruction that reads the next free-list link; bfar `0e2b01d0` is that link. Steps: `32` ×8 (CRAFTY table builds).
+  - Memory fault after 265 s: pc `60176fe2` = `cDisplay::setControlValue`, reading the control's virtual table through `43202f05`, which is not an address. The control (`bgLabel`) is a live heap object. Steps: CRAFTY scan, instance, table walk, then the patch editor screen.
+  - The 1,718,651,077-byte free-heap figure is the same unchecked walk adding up a damaged list (the heap is 138,752 bytes).
+- **What this establishes:** the heap was damaged before each fault. Neither fault site is the cause.
+- **What it does not establish:** what did the damage, or whether v1.20.1 has it. The synth, CRAFTY, display and patch editor sources are identical between `1dff845` and `d3eacc3`. Build B adds a once-a-second walk of the free list (read only), the profiler's report writing, and different timing. v1.20.1 never walks the list in normal use, so it would not show the second fault even with the same damage.
+- **Open lines:** (1) an allocator call from an interrupt while the main loop is inside the allocator: the C library's lock did nothing, and the prebuilt synth library allocates (29 `operator new`, 35 `operator delete` references); (2) a write past the end of a heap block or through a stale pointer in the instrument-replacement path; (3) stack reaching the heap (needs the stack figure from the owner's `/TwistedPerf.txt`).
+- **Correction so far (`18a46e6`, merged into the consolidated candidate `f97436a`):** the allocator's lock is real (interrupts held off for its list work, nesting, state restored); the heap watch follows the free list with every link checked (host-tested, 22 checks) and a damaged list is recorded as its own crash type with the last steps, within a second; allocator calls from interrupts are counted with the interrupt's number; `/TwistedPerf.txt` gains `heap_check` and `clock_check` lines.
+- **Not yet shown:** that the crashes are gone. Line (1) is closed by the lock if it is the cause; lines (2) and (3) are not, but will now be reported close to the moment of damage.
+- **Review status:** Open – cause not found; hardening built, not yet run on hardware
+
+### TWP-068 Audio interrupt held off for 244.9 ms (Build B measurement)
+- **Source:** `core/synth/Synth.cpp` (`setInstrumentType`, `setVoiceCount`, `initPatch`: voices are destroyed and built with the audio interrupt off); caller address is in the owner's `/TwistedPerf.txt`, not yet supplied.
+- **Evidence:** Build B `audio_irq_off` maximum 244,878.6 us: about 84 audio blocks with no audio processing.
+- **Next step:** identify the caller from the report, then build the new voices before the interrupt is held off and swap them in.
+- **Review status:** Measured; fix not started
+
+### TWP-069 The stock firmware runs the processor at 720 MHz
+- **Source:** `platforms/imx/config/config.h:4` (`CPU_FREQ 720000000`), `PlatformTrackerIMX.cpp:133` (`mainCpu.setFrequency(CPU_FREQ)`), `Drivers/Cpu.cpp`. From Polyend's source (commit `873a4ec`); not changed by this fork.
+- **Evidence:** code reading. `clock_config.c` starts at 528 MHz; `main` then sets the ARM PLL to 12 MHz × 60 with both dividers at 1. `SystemCoreClockUpdate()` reads the registers back, and the profiler takes its cycles-per-microsecond from that, after the change. The cycle counter runs on the same clock, so the profiler's conversion is consistent with the registers.
+- **Not yet shown:** the measured rate. Blocks counted against the audio clock give it: `audio_window_ms` ÷ `audio_blocks` should be 2.9025 ms. Needs the owner's `/TwistedPerf.txt`; the next build prints it as `clock_check`.
+- **Note for review:** 720 MHz is above the 528/600 MHz that NXP lists for this processor family (to be confirmed against the data sheet and the part marking). The programme's "do not overclock" rule has been kept in the sense that nothing was raised; whether the stock setting should stay is the owner's decision.
+- **Review status:** Found; awaiting measurement and decision
