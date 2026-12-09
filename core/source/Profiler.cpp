@@ -19,6 +19,9 @@
 #endif
 #include "TwistedCrash.h"
 #include "TwistedHeap.h"
+#if defined(PLATFORM_IMX) && defined(FEATURE_SYNTH) && defined(TWISTED_PERF) && !defined(TW_PROFILER_NO_STACK_SCAN)
+extern "C" { volatile unsigned long long twCrProf[8]; }
+#endif
 
 #ifdef PLATFORM_IMX
 #include <cr_section_macros.h>
@@ -1143,6 +1146,24 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
     }
 #endif
 
+#if defined(PLATFORM_IMX) && defined(FEATURE_SYNTH) && defined(TWISTED_PERF) && !defined(TW_PROFILER_NO_STACK_SCAN)
+    {
+        // CRAFTY by stage: one sample in sixteen is timed. Since boot, read twice to avoid a torn value.
+        unsigned long long v[8], v2[8];
+        do
+        {
+            for (int i = 0; i < 8; i++) v[i] = twCrProf[i];
+            for (int i = 0; i < 8; i++) v2[i] = twCrProf[i];
+        } while (memcmp(v, v2, sizeof v) != 0);
+        if (v[4] != 0 && v[5] != 0)
+        {
+            PERF_LINE("crafty_stages_cycles_since_boot: control_per_call %.0f, per_sample: oscillators %.0f, "
+                      "filter_chain %.0f, effects %.0f (%lu samples timed)\r\n",
+                      (double)v[0] / (double)v[4], (double)v[1] / (double)v[5], (double)v[2] / (double)v[6],
+                      (double)v[3] / (double)v[7], (unsigned long)v[5]);
+        }
+    }
+#endif
     PERF_LINE("engines: name renders mean_us max_us mean_pct_of_period\r\n");
     for (int i = 0; i < kEngineSlots; i++)
     {

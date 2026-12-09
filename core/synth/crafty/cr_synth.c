@@ -491,6 +491,14 @@ static inline float wrap1(float p)
 static inline float hann(float p) { return 0.5f - 0.5f * cr_sin_turn(p + 0.25f < 1.f ? p + 0.25f : p - 0.75f); }
 static inline float ror(float p, float m) { return p < m ? 0.5f * p / m : 0.5f + 0.5f * (p - m) / (1.f - m); }
 
+/* Twisted (developer builds): where a rendered sample's time goes. One sample in each control block is
+ * timed, stage by stage; nothing in the sound depends on it. The Tracker+ wrapper supplies the clock. */
+#ifndef CR_PROF_NOW
+#define CR_PROF_NOW() 0u
+#define CR_PROF_ADD(stage, t0, t1) ((void)0)
+#define CR_PROF_ON 0
+#endif
+
 CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
 {
     const float sc = cr_wt_scale();
@@ -502,7 +510,9 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
         uint32_t bm;
         uint32_t wa1, wb1, wa2, wb2;
         float m1, m2;
+        uint32_t pt0 = CR_PROF_NOW(), pt1 = 0u, pt2 = 0u, pt3 = 0u;
         control(s);
+        CR_PROF_ADD(0, pt0, CR_PROF_NOW());
         if (!s->t1 || !s->t2) {
             for (k = 0; k < 2u * len; k++)
                 lr[2u * done + k] = 0.f;
@@ -539,6 +549,9 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
         np = s->npair;
         for (k = 0; k < len; k++) {
             float sum = 0.f, y, nz = 0.f;
+            const int prof = CR_PROF_ON && k == 0u;
+            if (prof)
+                pt0 = CR_PROF_NOW();
             if (s->noise2) {
                 float wn = rndf(s);
                 s->noise_lp += ncol * (wn - s->noise_lp);
@@ -671,6 +684,8 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
                 sum += x + (w2 - x) * mix;
             }
             y = np > 1u ? sum * 0.5f : sum;
+            if (prof)
+                pt1 = CR_PROF_NOW();
             if (s->sub_lv > 0.f) {             /* the sub, before the filter: it is part of the sound */
                 float f = s->sub_p, dt = s->sub_inc, v;
                 s->sub_p += dt;
@@ -695,9 +710,15 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
                 float d = cr_tanh(y * s->dist_g) * (1.f - 0.25f * s->dist_mix);
                 y += (d - y) * s->dist_mix;
             }
-            y = cr_fx_era(&s->fx, y);          /* EraCrush: the sampler's converter */
+            /* Twisted P1: EraCrush and the phaser are functions in another file (on the Tracker+, in flash);
+             * when they are off they return their input, so they are not called (the same tests they make) */
+            if (s->fx.era)
+                y = cr_fx_era(&s->fx, y);      /* EraCrush: the sampler's converter */
             y *= amp0 + damp * (float)k;
-            y = cr_fx_phaser(&s->fx, y);
+            if (!(s->fx.ph_mix <= 0.f))
+                y = cr_fx_phaser(&s->fx, y);
+            if (prof)
+                pt2 = CR_PROF_NOW();
             /* the delay (mono, its time glides: moving it bends the echoes like tape) */
             {
                 float rp, f, wet, a0, a1;
@@ -729,6 +750,12 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
                 cr_fx_ott(&s->fx, &L, &R);
                 lr[2u * (done + k)] = cr_soft(L * 0.8f);
                 lr[2u * (done + k) + 1u] = cr_soft(R * 0.8f);
+            }
+            if (prof) {
+                pt3 = CR_PROF_NOW();
+                CR_PROF_ADD(1, pt0, pt1);
+                CR_PROF_ADD(2, pt1, pt2);
+                CR_PROF_ADD(3, pt2, pt3);
             }
         }
         s->amp_prev = s->amp;
