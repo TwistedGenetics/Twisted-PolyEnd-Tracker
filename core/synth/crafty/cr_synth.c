@@ -339,7 +339,8 @@ static uint32_t mip(float inc)
     return l;
 }
 
-static void control(cr_synth_t *s)
+/* Twisted: never inlined into cr_synth_render, which runs from ITC: the control work stays in flash, where it was */
+static __attribute__((noinline)) void control(cr_synth_t *s)
 {
     float src[CR_NSRC], dep[CR_NSRC], mod[CR_ND];
     uint32_t i, d;
@@ -561,6 +562,9 @@ static inline float ror(float p, float m) { return p < m ? 0.5f * p / m : 0.5f +
 #define CR_PROF_ADD(stage, t0, t1) ((void)0)
 #define CR_PROF_ON 0
 #endif
+#ifndef CR_PROF_ADDN /* a stage timed over n samples at once (the effects, block-wise) */
+#define CR_PROF_ADDN(stage, t0, t1, n) ((void)(n), CR_PROF_ADD(stage, t0, t1))
+#endif
 
 CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
 {
@@ -574,6 +578,7 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
         uint32_t wa1, wb1, wa2, wb2;
         float m1, m2;
         uint32_t pt0 = CR_PROF_NOW(), pt1 = 0u, pt2 = 0u, pt3 = 0u;
+        float yb[CR_CTRL];                       /* Twisted (perf): the mono signal, into the effects block-wise */
         control(s);
         CR_PROF_ADD(0, pt0, CR_PROF_NOW());
         if (!s->t1 || !s->t2) {
@@ -780,8 +785,6 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
             y *= amp0 + damp * (float)k;
             if (!(s->fx.ph_mix <= 0.f))
                 y = cr_fx_phaser(&s->fx, y);
-            if (prof)
-                pt2 = CR_PROF_NOW();
             /* the delay (mono, its time glides: moving it bends the echoes like tape) */
             {
                 float rp, f, wet, a0, a1;
@@ -805,21 +808,28 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
                 s->dl_w = (s->dl_w + 1u) & (CR_DLY_LEN - 1u);
                 y += (wet - y) * s->dl_mix;
             }
-            /* from here stereo: the chorus, the reverb, OTT */
-            {
-                float L, R;
-                cr_fx_chorus(&s->fx, y, &L, &R);
-                cr_fx_reverb(&s->fx, &L, &R);
-                cr_fx_ott(&s->fx, &L, &R);
-                lr[2u * (done + k)] = cr_soft(L * 0.8f);
-                lr[2u * (done + k) + 1u] = cr_soft(R * 0.8f);
-            }
-            if (prof) {
-                pt3 = CR_PROF_NOW();
+            yb[k] = y;
+            if (prof) {                        /* Twisted: stage 2 now ends after the delay (stage 3: block-wise) */
+                pt2 = CR_PROF_NOW();
                 CR_PROF_ADD(1, pt0, pt1);
                 CR_PROF_ADD(2, pt1, pt2);
-                CR_PROF_ADD(3, pt2, pt3);
             }
+        }
+        /* from here stereo: the chorus, the reverb, OTT. Twisted (perf): a control block at a time -- each effect
+         * depends only on its input and its own state, and its settings change only in control(), so taking
+         * the block effect by effect gives every sample exactly as taking it sample by sample did */
+        {
+            float Lb[CR_CTRL], Rb[CR_CTRL];
+            pt2 = CR_PROF_NOW();
+            cr_fx_chorus_block(&s->fx, yb, Lb, Rb, len);
+            cr_fx_reverb_block(&s->fx, Lb, Rb, len);
+            cr_fx_ott_block(&s->fx, Lb, Rb, len);
+            for (k = 0; k < len; k++) {
+                lr[2u * (done + k)] = cr_soft(Lb[k] * 0.8f);
+                lr[2u * (done + k) + 1u] = cr_soft(Rb[k] * 0.8f);
+            }
+            pt3 = CR_PROF_NOW();
+            CR_PROF_ADDN(3, pt2, pt3, len);
         }
         s->amp_prev = s->amp;
         done += len;

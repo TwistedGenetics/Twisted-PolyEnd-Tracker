@@ -54,3 +54,7 @@ float cr_fx_phaser(cr_fx_t *f, float x);               /* mono */
 void cr_fx_chorus(cr_fx_t *f, float x, float *l, float *r);
 void cr_fx_reverb(cr_fx_t *f, float *l, float *r);     /* in place */
 void cr_fx_ott(cr_fx_t *f, float *l, float *r);        /* in place */
+/* Twisted (perf): the same, a control block of n samples at a time (cr_synth_render) */
+void cr_fx_chorus_block(cr_fx_t *f, const float *x, float *l, float *r, uint32_t n);
+void cr_fx_reverb_block(cr_fx_t *f, float *l, float *r, uint32_t n);
+void cr_fx_ott_block(cr_fx_t *f, float *l, float *r, uint32_t n);

@@ -5,6 +5,10 @@
 
 #define FS 44100.f
 
+#ifndef CR_FX_BLOCK /* Twisted: where the chorus and OTT block functions go (the Tracker+: see crafty_cr_fx.c) */
+#define CR_FX_BLOCK
+#endif
+
 static float xclampf(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
 static float soft3(float x)            /* cubic soft clip: unity at 0, flat at +-1.5 */
 {
@@ -213,13 +217,9 @@ static float tap(const int16_t *buf, uint32_t len, uint32_t w, float d)
     return (a0 + (a1 - a0) * fr) * (1.f / 16384.f);
 }
 
-void cr_fx_chorus(cr_fx_t *f, float x, float *l, float *r)
+static inline __attribute__((always_inline)) void chorus_one(cr_fx_t *f, float x, float *l, float *r)
 {
     float tri, dl, dr, wl, wr, c = 0.007f * FS;                          /* 7 ms in the middle */
-    if (f->ch_mix <= 0.f) {
-        *l = *r = x;
-        return;
-    }
     f->cho[f->cho_w] = (int16_t)(xclampf(x, -1.99f, 1.99f) * 16384.f);
     f->ch_lfo += f->ch_inc;
     if (f->ch_lfo >= 1.f)
@@ -234,16 +234,35 @@ void cr_fx_chorus(cr_fx_t *f, float x, float *l, float *r)
     *r = x * (1.f - 0.5f * f->ch_mix) + wr * f->ch_mix * 0.8f;
 }
 
+void cr_fx_chorus(cr_fx_t *f, float x, float *l, float *r)
+{
+    if (f->ch_mix <= 0.f) {
+        *l = *r = x;
+        return;
+    }
+    chorus_one(f, x, l, r);
+}
+
+/* Twisted (perf): a control block at a time (its settings do not change within one), each sample as above */
+CR_FX_BLOCK void cr_fx_chorus_block(cr_fx_t *f, const float *x, float *l, float *r, uint32_t n)
+{
+    uint32_t k;
+    if (f->ch_mix <= 0.f) {
+        for (k = 0; k < n; k++)
+            l[k] = r[k] = x[k];
+        return;
+    }
+    for (k = 0; k < n; k++)
+        chorus_one(f, x[k], &l[k], &r[k]);
+}
+
 #ifndef CR_HOT
 #define CR_HOT
 #endif
-CR_HOT void cr_fx_reverb(cr_fx_t *f, float *l, float *r)
+static inline __attribute__((always_inline)) void reverb_one(cr_fx_t *f, const vmode_t *v, float *l, float *r)
 {
-    const vmode_t *v = &VM[f->vmode];
     float in = 0.5f * (*l + *r), d, y[8], fb[8], wl = 0.f, wr = 0.f;
     uint32_t i;
-    if (f->vmix <= 0.f)
-        return;
     /* the delays glide to their lengths (moving SIZE bends the tail, no clicks). Twisted P1: once a pass
      * moves none of them, the same pass would move none again (the same values in, the same values out) */
     if (!f->vsettled) {
@@ -339,14 +358,28 @@ CR_HOT void cr_fx_reverb(cr_fx_t *f, float *l, float *r)
     *r += (wr - *r) * f->vmix;
 }
 
-void cr_fx_ott(cr_fx_t *f, float *l, float *r)
+void cr_fx_reverb(cr_fx_t *f, float *l, float *r)
+{
+    if (f->vmix <= 0.f)
+        return;
+    reverb_one(f, &VM[f->vmode], l, r);
+}
+
+/* Twisted (perf): a control block at a time (its settings do not change within one), each sample as above */
+CR_HOT void cr_fx_reverb_block(cr_fx_t *f, float *l, float *r, uint32_t n)
+{
+    const vmode_t *v = &VM[f->vmode];
+    uint32_t k;
+    if (f->vmix <= 0.f)
+        return;
+    for (k = 0; k < n; k++)
+        reverb_one(f, v, &l[k], &r[k]);
+}
+
+static inline __attribute__((always_inline)) void ott_one(cr_fx_t *f, float *l, float *r)
 {
     float b[2][3], peak[3], g[3];
     uint32_t c, k;
-    if (f->ott <= 0.f) {
-        f->ot_tick = 0;
-        return;
-    }
     for (c = 0; c < 2u; c++) {                                            /* three bands: < 120 Hz, mid, > 2.5 kHz */
         float x = c ? *r : *l, rest;
         f->ot_lo[c] += 0.0170f * (x - f->ot_lo[c]);
@@ -372,4 +405,25 @@ void cr_fx_ott(cr_fx_t *f, float *l, float *r)
     f->ot_tick++;
     *l = (b[0][0] * g[0] + b[0][1] * g[1] + b[0][2] * g[2] * 1.1f) * f->ot_mk * 0.6f + *l * (1.f - f->ott) * 0.4f;
     *r = (b[1][0] * g[0] + b[1][1] * g[1] + b[1][2] * g[2] * 1.1f) * f->ot_mk * 0.6f + *r * (1.f - f->ott) * 0.4f;
+}
+
+void cr_fx_ott(cr_fx_t *f, float *l, float *r)
+{
+    if (f->ott <= 0.f) {
+        f->ot_tick = 0;
+        return;
+    }
+    ott_one(f, l, r);
+}
+
+/* Twisted (perf): a control block at a time (its settings do not change within one), each sample as above */
+CR_FX_BLOCK void cr_fx_ott_block(cr_fx_t *f, float *l, float *r, uint32_t n)
+{
+    uint32_t k;
+    if (f->ott <= 0.f) {
+        f->ot_tick = 0;
+        return;
+    }
+    for (k = 0; k < n; k++)
+        ott_one(f, &l[k], &r[k]);
 }

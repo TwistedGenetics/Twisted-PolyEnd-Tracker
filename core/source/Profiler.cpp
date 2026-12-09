@@ -1181,7 +1181,7 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
         if (v[4] != 0 && v[5] != 0)
         {
             PERF_LINE("crafty_stages_cycles_since_boot: control_per_call %.0f, per_sample: oscillators %.0f, "
-                      "filter_chain %.0f, effects %.0f (%lu samples timed)\r\n",
+                      "filter_chain_and_delay %.0f, chorus_reverb_ott %.0f (%lu samples timed)\r\n",
                       (double)v[0] / (double)v[4], (double)v[1] / (double)v[5], (double)v[2] / (double)v[6],
                       (double)v[3] / (double)v[7], (unsigned long)v[5]);
         }

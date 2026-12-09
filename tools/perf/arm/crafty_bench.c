@@ -55,7 +55,7 @@ int main(void)
     printf("total: %lu million instructions\n", (unsigned long)(total_ticks * 40u / 1000000u));
 #ifdef TW_BENCH_STAGES
     if (tw_prof[4] && tw_prof[5])
-        printf("stages (instructions): control %lu per call; per sample: oscillators %lu, sub+filter+dist+era+phaser %lu, delay+chorus+reverb+ott %lu\n",
+        printf("stages (instructions): control %lu per call; per sample: oscillators %lu, sub+filter+dist+era+phaser+delay %lu, chorus+reverb+ott %lu\n",
                (unsigned long)(tw_prof[0] * 40u / tw_prof[4]), (unsigned long)(tw_prof[1] * 40u / tw_prof[5]),
                (unsigned long)(tw_prof[2] * 40u / tw_prof[6]), (unsigned long)(tw_prof[3] * 40u / tw_prof[7]));
 #endif
