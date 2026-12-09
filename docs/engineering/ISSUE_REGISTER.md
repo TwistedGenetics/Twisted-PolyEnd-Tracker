@@ -76,6 +76,9 @@ This register covers three sources:
 | TWP-064 | Idle sample voices send a block of zeros through filter, amplifier and mixers every block | Review 08 (audio graph investigation) | ? | Found by reading; unmeasured; no change made |
 | TWP-065 | Granular envelope index: one integer division per sample | Review 09 (item 4) | ? | Investigated: exact form exists (all inputs checked); not applied, no evidence of gain |
 | TWP-066 | Wavetable and granular routines run from flash; control-rate routines occupy ITC | Review 09 (items 5, 6) | ? | Experiment `exp/itc-wavetable` builds; cold ITC list recorded; nothing adopted until measured |
+| TWP-067 | Build B: heap damage after selecting synth instruments (two faults) | Build B hardware run | ? | Open: cause not found; allocator lock, checked heap walk and damage record built (`18a46e6`), not yet run on hardware |
+| TWP-068 | Audio interrupt held off for 244.9 ms | Build B hardware run | ? | Measured; caller not yet identified; fix not started |
+| TWP-069 | Stock firmware runs the processor at 720 MHz | Build B clock check | ? | Found by reading; measurement and owner decision pending |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
