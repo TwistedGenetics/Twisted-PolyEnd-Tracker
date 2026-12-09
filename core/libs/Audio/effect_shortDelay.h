@@ -40,6 +40,10 @@ class AudioEffectShortDelay : public AudioStream
     }
 
   private:
+    // Twisted (perf, idle): effect_shortDelay.cpp, twDelayIdle (in flash; no data in the object)
+    bool twIdleSkip(int16_t outputLeft[], int16_t outputRight[], int sampleCount);
+    void twIdleAfter(uint32_t headStart, int sampleCount);
+
     struct FilterCoeffs
     {
         int32_t a0;

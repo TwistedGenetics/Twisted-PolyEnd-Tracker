@@ -6,6 +6,53 @@
 
 int16_t zeroblock[AUDIO_BLOCK_SAMPLES];
 
+// Twisted (perf, idle): silence in the block(s) and in the stored samples, and xpeak at 0: every sample of
+// the block would take the same step. If one step leaves the gain as it was (settled), the whole block
+// does too: the outputs are g * 0, and only the gain sum changes, added up sample by sample as in the loop.
+// Then the block is done here (in flash, once a block) and the loop does not run. Bit-exact (tools/perf/arm).
+static bool twLimiterZero(const int16_t* block, const int16_t* stored)
+{
+    for (int i = 0; i < LIMITER_DELAY; i++)
+        if (stored[i] != 0)
+            return false;
+    for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i += 2)
+    {
+        uint32_t w;
+        __builtin_memcpy(&w, block + i, 4);
+        if (w != 0u)
+            return false;
+    }
+    return true;
+}
+
+AUDIO_CORE_FLASH bool AudioEffectLimiter::twIdleBlock(const int16_t* mainData, const int16_t* sideData)
+{
+    if (xpeak != 0u || !twLimiterZero(mainData, sideData ? outputStorageBuffer : inputStorageBuffer) ||
+        (sideData != nullptr && !twLimiterZero(sideData, inputStorageBuffer)))
+        return false;
+    // one sample with silence in: the loop's own arithmetic
+    const uint16_t a1 = 0;
+    const float coeff1 = (a1 > xpeak) ? attackTime : releaseTime;
+    const uint16_t xpeak1 = (1 - coeff1) * xpeak + coeff1 * a1;
+    const float localf = threshold / (float)xpeak1;
+    const float f1 = (localf < 1.0f) ? localf : 1.0f;
+    const float coeff2 = (f1 < g) ? attackTime : releaseTime;
+    const float g1 = (1 - coeff2) * g + coeff2 * f1;
+    if (xpeak1 != 0u || !(g1 == g))
+        return false;
+    float sum = sumGain;
+    for (int n = 0; n < AUDIO_BLOCK_SAMPLES; n++)
+        sum += g1;
+    a = a1;
+    xpeak = xpeak1;
+    coeff = coeff2;
+    f = f1;
+    g = g1;
+    sumGain = sum;
+    // the stored samples stay 0 (zeros shifted in); the outputs stay 0
+    return true;
+}
+
 AUDIO_CORE_FLASH void AudioEffectLimiter::begin()
 {
     setAttack(mtProject.values.limiterAttack);
@@ -84,7 +131,7 @@ AUDIO_CORE_RAM void AudioEffectLimiter::processSidechain()
     inputData = sidechainBlock ? sidechainBlock->data : zeroblock;
     outputData = inputBlock->data;
 
-    for (uint8_t n = 0; n < AUDIO_BLOCK_SAMPLES; n++)
+    for (uint8_t n = twIdleBlock(outputData, inputData) ? AUDIO_BLOCK_SAMPLES : 0; n < AUDIO_BLOCK_SAMPLES; n++)
     {
         a = (*inputData < 0) ? -*inputData : *inputData;
 
@@ -151,7 +198,7 @@ AUDIO_CORE_RAM void AudioEffectLimiter::processMainStream()
     }
     inputData = inputBlock->data;
 
-    for (uint8_t n = 0; n < AUDIO_BLOCK_SAMPLES; n++)
+    for (uint8_t n = twIdleBlock(inputData, nullptr) ? AUDIO_BLOCK_SAMPLES : 0; n < AUDIO_BLOCK_SAMPLES; n++)
     {
         a = (*inputData < 0) ? -*inputData : *inputData;
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Twisted: CRAFTY, JUNO, REESE and SUB from the baseline and from this tree, each built with the
+# Twisted: CRAFTY, JUNO, REESE, SUB and the audio graph's master section (graph_bench.cpp) from the baseline and from this tree, each built with the
 # firmware's compiler and options and run on QEMU's Cortex-M7. Every case's hash must be equal.
 #   compare_arm.sh <baseline commit> <report file>
 # TW_ARM_GCC: the compiler's bin directory (CI: agt/10.3/bin). TW_SELFTEST_BREAK=arm: the candidate's
@@ -9,7 +9,7 @@ BASE_REF=$1; OUT=$2; ROOT=$(git rev-parse --show-toplevel); HERE="$ROOT/tools/pe
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 git cat-file -e "$BASE_REF^{commit}" 2>/dev/null || git fetch -q --depth=1 origin "$BASE_REF" || true
 mkdir -p "$TMP/base"
-git archive "$BASE_REF" core/synth core/include core/config core/source core/libs/crafty core/makefile synth/include util/include util/3rdparty | tar -x -C "$TMP/base"
+git archive "$BASE_REF" core synth/include util/include util/3rdparty | tar -x -C "$TMP/base"
 h() { grep "hash" "$1" | sed 's/, [0-9]* instructions.*//'; }
 m() { grep "instructions per block" "$1" | sed 's/.*, \([0-9]*\) instructions.*/\1/' | awk '{s+=$1} END {if (NR) printf "%.0f", s/NR; else print "none"}'; }
 {
@@ -32,6 +32,16 @@ juno JunoSynthVoice.cpp createJunoSynth
 reese ReeseSynthVoice.cpp createReeseSynth
 sub SubSynthVoice.cpp createSubSynth
 LIST
+  # the master section: send mixers, delay, reverb, track and send mixers, meters, output limiters; every
+  # phase's hash covers the output, the meters and the objects' own state at the phase's end
+  bash "$HERE/run_graph.sh" "$TMP/base" "$TMP/graph_base.txt" || STATUS=1
+  bash "$HERE/run_graph.sh" "$ROOT" "$TMP/graph_cand.txt" || STATUS=1
+  D=$(diff <(h "$TMP/graph_base.txt") <(h "$TMP/graph_cand.txt") | grep -c '^>')
+  echo "graph: $D of $(h "$TMP/graph_cand.txt" | wc -l) cases differ; instructions per block, mean: baseline $(m "$TMP/graph_base.txt"), candidate $(m "$TMP/graph_cand.txt")"
+  for PH in sound tail silence change; do
+    echo "  graph phase $PH, instructions per block, mean: baseline $(grep " $PH:" "$TMP/graph_base.txt" | sed 's/.*, \([0-9]*\) instructions.*/\1/' | awk '{s+=$1} END {if (NR) printf "%.0f", s/NR}'), candidate $(grep " $PH:" "$TMP/graph_cand.txt" | sed 's/.*, \([0-9]*\) instructions.*/\1/' | awk '{s+=$1} END {if (NR) printf "%.0f", s/NR}')"
+  done
+  [[ "$D" == 0 && $(h "$TMP/graph_cand.txt" | wc -l) -gt 0 ]] || STATUS=1
   echo "overall: $([[ $STATUS == 0 ]] && echo PASS || echo FAIL)"
 } 2>&1 | tee "$OUT"
 grep -q "^overall: PASS" "$OUT"

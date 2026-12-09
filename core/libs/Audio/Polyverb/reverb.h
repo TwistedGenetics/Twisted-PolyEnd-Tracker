@@ -35,6 +35,7 @@
 
 #include "fx_engine.h"
 #include "util.h"
+#include <cstring>
 
 class Reverb
 {
@@ -55,6 +56,38 @@ class Reverb
     static constexpr size_t GetBufferSize() { return E::GetSize() * sizeof(uint16_t); }
 
     inline __attribute__((always_inline)) void Process(int16_t* left, int16_t* right, size_t size)
+    {
+        ProcessT<false>(left, right, size);
+    }
+
+    // Twisted (perf, idle): the same processing, also returning every value it wrote to the rings OR-ed
+    // together (0: it wrote only zeros). AudioEffectPolyverb runs it, out of fast RAM, on silent input only.
+    inline __attribute__((always_inline)) uint32_t ProcessTracked(int16_t* left, int16_t* right, size_t size)
+    {
+        return ProcessT<true>(left, right, size);
+    }
+
+    // Twisted (perf, idle): a block that is not processed: the engine's pointers and LFO move on as
+    // Process moves them. Only for a reverb whose rings hold only zeros, whose filters' block-long
+    // sequence repeats, with silent input (AudioEffectPolyverb): processing would change nothing else.
+    inline void Idle(size_t size)
+    {
+        for (size_t i = 0; i < size; i++)
+        {
+            engine_.Advance();
+        }
+    }
+
+    // Twisted: the loop filters' states, as bits (compared before and after a block)
+    inline void GetLpBits(uint32_t* bits) const
+    {
+        __builtin_memcpy(&bits[0], &lp_decay_0_, 4);
+        __builtin_memcpy(&bits[1], &lp_decay_1_, 4);
+        __builtin_memcpy(&bits[2], &lp_decay_2_, 4);
+    }
+
+    template<bool kTrack>
+    inline __attribute__((always_inline)) uint32_t ProcessT(int16_t* left, int16_t* right, size_t size)
     {
         // This is the Griesinger topology described in the Dattorro paper
         // (4 AP diffusers on the input, then a loop of 2x 2AP+1Delay).
@@ -98,6 +131,7 @@ class Reverb
 
         float delta;
         float delta_sum = 0.0f;
+        uint32_t written = 0u;
 
         for (size_t i = 0; i < size; i++)
         {
@@ -156,6 +190,10 @@ class Reverb
             delta = (wet * 32768 - *right) * amount;
             *right += delta;
             delta_sum += abs(delta);
+            if (kTrack)
+            {
+                written |= c.written_;
+            }
 
             ++left;
             ++right;
@@ -165,6 +203,7 @@ class Reverb
         lp_decay_1_ = lp_1;
         lp_decay_2_ = lp_2;
         last_update_delta_ = delta_sum / size;
+        return written;
     }
 
     inline void SetAmount(float amount) { amount_ = amount; }

@@ -40,9 +40,27 @@ class AudioEffectPolyverb : public AudioStream
     void unblockUpdate() { isBlockedUpdate = false; }
 
   private:
+    // Twisted (perf, idle): silence in, rings that hold only zeros (every position rewritten with 0 since
+    // the last sound: kIdleZeroed blocks of 128 samples cover the 16384-sample rings) and loop filters whose
+    // state comes back to the same bits after a block (their tiny remainders repeat) give a block that changes
+    // nothing but the pointers and the LFO: such blocks are not processed (kIdleSettled), bit for bit as
+    // before. idleBlocks counts the blocks that wrote only zeros; it sits in the padding after
+    // isBlockedUpdate, so the object (in DTC) keeps its size.
+    static constexpr uint8_t kIdleZeroed = 128;
+    static constexpr uint8_t kIdleSettled = 255;
+    void processSilence(int16_t* left, int16_t* right);
+    // a setting changes the filters' sequence: back to checking it (the rings stay zero)
+    void idleRecheck()
+    {
+        __asm__ volatile("" ::: "memory"); // the setting is stored first
+        if (idleBlocks > kIdleZeroed)
+            idleBlocks = kIdleZeroed;
+    }
+
     audio_block_t* inputQueueArray[2];
     Reverb reverb;
     uint16_t* buffer;
     uint16_t* buffer2;
     bool isBlockedUpdate;
+    volatile uint8_t idleBlocks = 0;
 };

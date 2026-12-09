@@ -124,6 +124,12 @@ class FxEngine
 
     static constexpr size_t GetSize() { return size; }
 
+    // Twisted (perf): every index into the ring is a non-negative int (the write pointer, a line's base,
+    // offsets >= 0), and size is a power of two, so x % size is x & (size - 1): the same index, without the
+    // instructions a signed remainder needs
+    static_assert((size & (size - 1)) == 0, "the ring is a power of two");
+    static inline uint32_t Wrap(int32_t x) { return static_cast<uint32_t>(x) & static_cast<uint32_t>(size - 1); }
+
     void Reset()
     {
         std::fill(&buffer_[0], &buffer_[size], 0);
@@ -193,13 +199,14 @@ class FxEngine
         {
             STATIC_ASSERT(D::base + D::length <= size, delay_memory_full);
             T w = DataType<format>::Compress(accumulator_);
+            written_ |= w;
             if (offset == -1)
             {
-                buffer_[(write_ptr_ + D::base + D::length - 1) % size] = w;
+                buffer_[Wrap(write_ptr_ + D::base + D::length - 1)] = w;
             }
             else
             {
-                buffer_[(write_ptr_ + D::base + offset) % size] = w;
+                buffer_[Wrap(write_ptr_ + D::base + offset)] = w;
             }
             accumulator_ *= scale;
         }
@@ -209,13 +216,14 @@ class FxEngine
         {
             STATIC_ASSERT(D::base + D::length <= size, delay_memory_full);
             T w = DataType<format>::Compress(accumulator_);
+            written_ |= w;
             if (offset == -1)
             {
-                buffer2_[(write_ptr2_ + D::base + D::length - 1) % size] = w;
+                buffer2_[Wrap(write_ptr2_ + D::base + D::length - 1)] = w;
             }
             else
             {
-                buffer2_[(write_ptr2_ + D::base + offset) % size] = w;
+                buffer2_[Wrap(write_ptr2_ + D::base + offset)] = w;
             }
             accumulator_ *= scale;
         }
@@ -265,11 +273,11 @@ class FxEngine
             T r;
             if (offset == -1)
             {
-                r = buffer_[(write_ptr_ + D::base + D::length - 1) % size];
+                r = buffer_[Wrap(write_ptr_ + D::base + D::length - 1)];
             }
             else
             {
-                r = buffer_[(write_ptr_ + D::base + offset) % size];
+                r = buffer_[Wrap(write_ptr_ + D::base + offset)];
             }
             float r_f = DataType<format>::Decompress(r);
             previous_read_ = r_f;
@@ -283,11 +291,11 @@ class FxEngine
             T r;
             if (offset == -1)
             {
-                r = buffer2_[(write_ptr2_ + D::base + D::length - 1) % size];
+                r = buffer2_[Wrap(write_ptr2_ + D::base + D::length - 1)];
             }
             else
             {
-                r = buffer2_[(write_ptr2_ + D::base + offset) % size];
+                r = buffer2_[Wrap(write_ptr2_ + D::base + offset)];
             }
             float r_f = DataType<format>::Decompress(r);
             previous_read_ = r_f;
@@ -318,9 +326,9 @@ class FxEngine
             STATIC_ASSERT(D::base + D::length <= size, delay_memory_full);
             MAKE_INTEGRAL_FRACTIONAL(offset);
             float a = DataType<format>::Decompress(
-              buffer_[(write_ptr_ + offset_integral + D::base) % size]);
+              buffer_[Wrap(write_ptr_ + offset_integral + D::base)]);
             float b = DataType<format>::Decompress(
-              buffer_[(write_ptr_ + offset_integral + D::base + 1) % size]);
+              buffer_[Wrap(write_ptr_ + offset_integral + D::base + 1)]);
             float x = a + (b - a) * offset_fractional;
             previous_read_ = x;
             accumulator_ += x * scale;
@@ -332,9 +340,9 @@ class FxEngine
             STATIC_ASSERT(D::base + D::length <= size, delay_memory_full);
             MAKE_INTEGRAL_FRACTIONAL(offset);
             float a = DataType<format>::Decompress(
-              buffer2_[(write_ptr2_ + offset_integral + D::base) % size]);
+              buffer2_[Wrap(write_ptr2_ + offset_integral + D::base)]);
             float b = DataType<format>::Decompress(
-              buffer2_[(write_ptr2_ + offset_integral + D::base + 1) % size]);
+              buffer2_[Wrap(write_ptr2_ + offset_integral + D::base + 1)]);
             float x = a + (b - a) * offset_fractional;
             previous_read_ = x;
             accumulator_ += x * scale;
@@ -347,9 +355,9 @@ class FxEngine
             offset += amplitude * lfo_value_[index];
             MAKE_INTEGRAL_FRACTIONAL(offset);
             float a = DataType<format>::Decompress(
-              buffer_[(write_ptr_ + offset_integral + D::base) % size]);
+              buffer_[Wrap(write_ptr_ + offset_integral + D::base)]);
             float b = DataType<format>::Decompress(
-              buffer_[(write_ptr_ + offset_integral + D::base + 1) % size]);
+              buffer_[Wrap(write_ptr_ + offset_integral + D::base + 1)]);
             float x = a + (b - a) * offset_fractional;
             previous_read_ = x;
             accumulator_ += x * scale;
@@ -362,15 +370,16 @@ class FxEngine
             offset += amplitude * lfo_value_[index];
             MAKE_INTEGRAL_FRACTIONAL(offset);
             float a = DataType<format>::Decompress(
-              buffer2_[(write_ptr2_ + offset_integral + D::base) % size]);
+              buffer2_[Wrap(write_ptr2_ + offset_integral + D::base)]);
             float b = DataType<format>::Decompress(
-              buffer2_[(write_ptr2_ + offset_integral + D::base + 1) % size]);
+              buffer2_[Wrap(write_ptr2_ + offset_integral + D::base + 1)]);
             float x = a + (b - a) * offset_fractional;
             previous_read_ = x;
             accumulator_ += x * scale;
         }
 
       public:
+        uint32_t written_; // Twisted: every value written to the rings this sample, OR-ed (0: only zeros)
         float accumulator_;
         float previous_read_;
         float lfo_value_[2];
@@ -399,6 +408,7 @@ class FxEngine
         {
             write_ptr2_ += size;
         }
+        c->written_ = 0u;
         c->accumulator_ = 0.0f;
         c->previous_read_ = 0.0f;
         c->buffer_ = buffer_;
@@ -414,6 +424,26 @@ class FxEngine
         {
             // c->lfo_value_[0] = lfo_[0].value();
             c->lfo_value_[1] = lfo_[1].value();
+        }
+    }
+
+    // Twisted (perf, idle): Start's changes to the engine itself -- the write pointers and the LFO --
+    // for a sample that is not processed (Reverb::Idle)
+    inline void Advance()
+    {
+        --write_ptr_;
+        if (write_ptr_ < 0)
+        {
+            write_ptr_ += size;
+        }
+        --write_ptr2_;
+        if (write_ptr2_ < 0)
+        {
+            write_ptr2_ += size;
+        }
+        if ((write_ptr_ & 30) == 0)
+        {
+            lfo_[1].Next();
         }
     }
 

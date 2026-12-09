@@ -21,6 +21,7 @@ SECTIONS
   __data_load = LOADADDR(.data);
   .data : { __data_start = .; *(.data*) . = ALIGN(4); __data_end = .; } > RAM AT > CODE
   .bss (NOLOAD) : { __bss_start = .; *(.bss*) *(COMMON) . = ALIGN(8); __bss_end = .; } > RAM
+  .noinit (NOLOAD) : { *(.noinit*) . = ALIGN(8); } > RAM   /* the reverb's first buffer (graph bench): not zeroed, as on the Tracker */
   end = .; _end = .;
   __stack_top = ORIGIN(RAM) + LENGTH(RAM);
   __heap_limit = __stack_top - 0x10000;

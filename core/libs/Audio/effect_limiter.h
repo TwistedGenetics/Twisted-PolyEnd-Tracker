@@ -24,6 +24,7 @@ class AudioEffectLimiter : public AudioStream
 
     void processSidechain();
     void processMainStream();
+    bool twIdleBlock(const int16_t* mainData, const int16_t* sideData); // Twisted (perf, idle)
     void blockUpdate();
     void unblockUpdate();
 
