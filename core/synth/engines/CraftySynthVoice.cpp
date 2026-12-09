@@ -175,17 +175,46 @@ int poolIndexOf(const cr_inst_t* in)
     return -1;
 }
 
-cr_inst_t* takeInstance()
+// Twisted (TWP-068): a CRAFTY voice is made inside the synth's audio-interrupt-off section (instrument
+// change, voice count), and cr_inst_init clears a 190 KB instance and builds its two wavetables there: the
+// long part of the hold. Free instances are therefore set up ahead of time by the main loop
+// (prepareInstances), and takeInstance uses one that is ready. cr_inst_init's result does not depend on
+// when it runs or on what the memory held before, so the voice starts from the same state either way.
+bool craftyPoolReady[kPoolSize] = {};
+
+void prepareInstances() // main loop; one instance a call
 {
     for (int i = 0; i < kPoolSize; i++)
     {
+        if (!craftyPoolUsed[i] && !craftyPoolReady[i])
+        {
+            cr_inst_init(reinterpret_cast<cr_inst_t*>(craftyPool[i]));
+            craftyPoolReady[i] = true;
+            return;
+        }
+    }
+}
+
+cr_inst_t* takeInstance()
+{
+    int pick = -1;
+    for (int i = 0; i < kPoolSize && pick < 0; i++) // one that is ready, if there is one
+        if (!craftyPoolUsed[i] && craftyPoolReady[i])
+            pick = i;
+    for (int i = 0; i < kPoolSize && pick < 0; i++)
         if (!craftyPoolUsed[i])
+            pick = i;
+    if (pick >= 0)
+    {
+        const int i = pick;
         {
             auto* in = reinterpret_cast<cr_inst_t*>(craftyPool[i]);
             for (int k = 0; k < 2; k++)
                 fileWant[i][k] = fileLoaded[i][k] = fileSeen[i][k] = 0;
             twCrashCrumb(kCrumbCraftyInstance);
-            cr_inst_init(in);
+            if (!craftyPoolReady[i])
+                cr_inst_init(in);
+            craftyPoolReady[i] = false; // in use: set up again after it is given back
             cr_inst_set_user(in, userArea());
             craftyPoolUsed[i] = true;
             craftyRequestScanImpl(); // pick up any new wavetables in the folder
@@ -621,6 +650,7 @@ void craftyBuildTablesImpl()
 
 void craftyServiceImpl()
 {
+    prepareInstances(); // TWP-068
     FileSystem* fs = Tracker::getInstance()->getPlatform()->getFileSystem();
     if (fs == nullptr || fs->isAsyncReadBusy())
         return;
