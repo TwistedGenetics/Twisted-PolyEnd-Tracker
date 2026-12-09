@@ -1399,6 +1399,13 @@ void cInstrumentEditor::showSynthPatchSection(bool refreshList)
         int macroId = 0;
         for (const auto& macro : metadata.macros)
         {
+            // Twisted (TWP-067): an engine whose sections already fill the grid (CRAFTY has 16) left idx at
+            // the end of the four lists, and the first macro was then written one entry past each of them:
+            // into the next heap blocks. That is the heap damage behind the Build B faults.
+            if (idx >= kMaxSynthSectionStringsCount)
+            {
+                break;
+            }
             if (macroId != *polysynth::Patch::SystemMacroId::kPressure)
             {
                 snprintf(&sectionNamesBufor[kMaxSynthListStringLen * idx],
