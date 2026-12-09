@@ -629,6 +629,7 @@ void Profiler::voiceRendered(int instrumentTypeId, uint32_t renderCycles)
     e.voiceRenders++;
 }
 
+#if defined(PLATFORM_IMX) && !defined(TW_PROFILER_NO_STACK_SCAN) // the Tracker itself, not the host tests
 extern "C" uint32_t twPerfNow(void) { return Profiler::getInstance()->cycles(); }
 extern "C" void twPerfVoice(int instrumentTypeId, uint32_t cycles)
 {
@@ -637,6 +638,7 @@ extern "C" void twPerfVoice(int instrumentTypeId, uint32_t cycles)
         Profiler::getInstance()->voiceRendered(instrumentTypeId, cycles);
     }
 }
+#endif
 
 uint32_t Profiler::msNow()
 {
