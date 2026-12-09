@@ -33,6 +33,11 @@ typedef struct {
     float vlen[8], vlen_t[8], vg, vgl[8], vdense, vcos, vsin, vdiff, vmix, vlp, vhp, vlpz[8], vhpz[8], vmod_ph, vmod_inc, vmod_d;
     float vout_g, vdrive, vmo[8];
     uint32_t vtick;
+    /* Twisted P1: the lines' glide has stopped moving (an update changed none of them; until an argument of
+     * cr_fx_set changes, every later update would change none either), the saturator per line, 1 / drive */
+    uint32_t vsettled;
+    uint8_t vsat[8];
+    float vdrive_r, vgin[8];
     /* OTT */
     float ott, ot_lo[2], ot_hi[2], ot_env[3], ot_g[3], ot_mk;
     uint32_t ot_tick;

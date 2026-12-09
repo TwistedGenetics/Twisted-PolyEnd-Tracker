@@ -56,8 +56,10 @@ void cr_fx_init(cr_fx_t *f, int16_t *mem)
     f->line = mem;
     f->diff = mem + 8u * CR_VLINE;
     f->cho = f->diff + 4u * CR_VDIFF;
-    for (i = 0; i < 8u; i++)
+    for (i = 0; i < 8u; i++) {
         f->vlen[i] = f->vlen_t[i] = 1000.f;
+        f->vgin[i] = (i & 1u) ? -0.35f : 0.35f;   /* Twisted P1: the line inputs' gains (cr_fx_reverb) */
+    }
     f->er_q = 2048.f;
 }
 
@@ -133,6 +135,11 @@ void cr_fx_set(cr_fx_t *f, uint32_t era, float crush, float phmix, float phrate,
         f->vmod_d = v->mdepth * 0.001f * FS * vmod;
         f->vdrive = v->drive;
         f->vout_g = 0.5f;
+        /* Twisted P1: what cr_fx_reverb tested and divided for every line of every sample */
+        f->vdrive_r = 1.f / f->vdrive;
+        for (i = 0; i < 8u; i++)
+            f->vsat[i] = (uint8_t)(f->vgl[i] > 0.97f || f->vdrive > 1.f);
+        f->vsettled = 0;   /* the targets may have moved */
     }
     f->vmix = vmix;
     f->ott = ott;
@@ -237,17 +244,28 @@ CR_HOT void cr_fx_reverb(cr_fx_t *f, float *l, float *r)
     uint32_t i;
     if (f->vmix <= 0.f)
         return;
-    /* the delays glide to their lengths (moving SIZE bends the tail, no clicks) */
-    for (i = 0; i < 8u; i++)
-        f->vlen[i] += (f->vlen_t[i] - f->vlen[i]) * 0.0005f;
-    /* input diffusion: 4 all-passes */
-    d = in;
-    for (i = 0; i < 4u; i++) {
-        int16_t *buf = f->diff + i * CR_VDIFF;
-        float dz = (float)buf[(f->dw - DIFF_LEN[i]) & (CR_VDIFF - 1u)] * (1.f / 16384.f), g = f->vdiff, u = d + g * dz;
-        buf[f->dw] = (int16_t)(xclampf(u, -1.99f, 1.99f) * 16384.f);
-        d = dz - g * u;
+    /* the delays glide to their lengths (moving SIZE bends the tail, no clicks). Twisted P1: once a pass
+     * moves none of them, the same pass would move none again (the same values in, the same values out) */
+    if (!f->vsettled) {
+        uint32_t moved = 0;
+        for (i = 0; i < 8u; i++) {
+            const float was = f->vlen[i];
+            f->vlen[i] += (f->vlen_t[i] - f->vlen[i]) * 0.0005f;
+            moved |= (uint32_t)(f->vlen[i] != was);
+        }
+        f->vsettled = moved == 0u;
     }
+    /* input diffusion: 4 all-passes. Twisted P1: the loops of this function written out one step at a time,
+     * each step's arithmetic as it was (the bloom modes' line loop stays a loop: its weights come from the index) */
+    d = in;
+#define DIFFUSE(I) do { \
+        int16_t *buf = f->diff + (I) * CR_VDIFF; \
+        float dz = (float)buf[(f->dw - DIFF_LEN[I]) & (CR_VDIFF - 1u)] * (1.f / 16384.f), g = f->vdiff, u = d + g * dz; \
+        buf[f->dw] = (int16_t)(xclampf(u, -1.99f, 1.99f) * 16384.f); \
+        d = dz - g * u; \
+    } while (0)
+    DIFFUSE(0); DIFFUSE(1); DIFFUSE(2); DIFFUSE(3);
+#undef DIFFUSE
     f->dw = (f->dw + 1u) & (CR_VDIFF - 1u);
     /* the lines, read (modulated: the sweeps worked out every 8 samples) */
     if ((f->vtick++ & 7u) == 0u) {
@@ -260,43 +278,59 @@ CR_HOT void cr_fx_reverb(cr_fx_t *f, float *l, float *r)
             f->vmo[i] = f->vmod_d * (1.f + cr_sin_turn(ph));
         }
     }
-    for (i = 0; i < 8u; i++)
-        y[i] = tap(f->line + i * CR_VLINE, CR_VLINE, f->vw, f->vlen[i] + f->vmo[i]);
+#define TAP(I) y[I] = tap(f->line + (I) * CR_VLINE, CR_VLINE, f->vw, f->vlen[I] + f->vmo[I])
+    TAP(0); TAP(1); TAP(2); TAP(3); TAP(4); TAP(5); TAP(6); TAP(7);
+#undef TAP
     /* the feedback: rotations mixing the lines (DENSITY: their angle, 45 degrees all the way to a Hadamard), then
      * the mode's permutation: an orthogonal matrix, so the loop loses only what DECAY and the filters take */
     {
         float h[8], a, b2, c = f->vcos, sn = f->vsin;
-        uint32_t st, j;
         for (i = 0; i < 8u; i++)
             h[i] = y[i];
-        for (st = 1; st < 8u; st <<= 1)
-            for (i = 0; i < 8u; i += 2u * st)
-                for (j = i; j < i + st; j++) {
-                    a = h[j];
-                    b2 = h[j + st];
-                    h[j] = a * c + b2 * sn;
-                    h[j + st] = b2 * c - a * sn;
-                }
+#define BF(J, ST) do { a = h[J]; b2 = h[(J) + (ST)]; h[J] = a * c + b2 * sn; h[(J) + (ST)] = b2 * c - a * sn; } while (0)
+        BF(0, 1); BF(2, 1); BF(4, 1); BF(6, 1);          /* the order the loops took */
+        BF(0, 2); BF(1, 2); BF(4, 2); BF(5, 2);
+        BF(0, 4); BF(1, 4); BF(2, 4); BF(3, 4);
+#undef BF
         for (i = 0; i < 8u; i++)
             fb[i] = h[(uint32_t)v->src[i]] * f->vgl[i];
     }
-    for (i = 0; i < 8u; i++) {
-        float x = fb[i];
-        f->vlpz[i] += f->vlp * (x - f->vlpz[i]);                          /* loop low pass */
-        f->vhpz[i] += f->vhp * (f->vlpz[i] - f->vhpz[i]);                 /* loop high pass */
-        x = f->vlpz[i] - f->vhpz[i];
-        if (v->bloom ? i < 2u : 1)
-            x += d * (v->bloom ? 0.7f : ((i & 1u) ? -0.35f : 0.35f));
-        if (f->vgl[i] > 0.97f || f->vdrive > 1.f)                         /* the saturator holds the sustain modes */
-            x = soft3(x * f->vdrive) * (1.f / f->vdrive);
-        f->line[i * CR_VLINE + f->vw] = (int16_t)(xclampf(x, -1.99f, 1.99f) * 16384.f);
-        if (v->bloom) {
-            float w = 0.4f + 0.15f * (float)i;
-            if (i & 1u) wr += y[i] * w; else wl += y[i] * w;
-        } else if (i & 1u)
-            wr += (i & 2u) ? -y[i] : y[i];
-        else
-            wl += (i & 2u) ? -y[i] : y[i];
+    if (v->bloom) {
+        for (i = 0; i < 8u; i++) {
+            float x = fb[i];
+            f->vlpz[i] += f->vlp * (x - f->vlpz[i]);                          /* loop low pass */
+            f->vhpz[i] += f->vhp * (f->vlpz[i] - f->vhpz[i]);                 /* loop high pass */
+            x = f->vlpz[i] - f->vhpz[i];
+            if (i < 2u)
+                x += d * 0.7f;
+            if (f->vsat[i])                                                   /* the saturator holds the sustain modes */
+                x = soft3(x * f->vdrive) * f->vdrive_r;
+            f->line[i * CR_VLINE + f->vw] = (int16_t)(xclampf(x, -1.99f, 1.99f) * 16384.f);
+            {
+                float w = 0.4f + 0.15f * (float)i;
+                if (i & 1u) wr += y[i] * w; else wl += y[i] * w;
+            }
+        }
+    } else {
+#define LINE(I) do { \
+            float x = fb[I]; \
+            f->vlpz[I] += f->vlp * (x - f->vlpz[I]); \
+            f->vhpz[I] += f->vhp * (f->vlpz[I] - f->vhpz[I]); \
+            x = f->vlpz[I] - f->vhpz[I]; \
+            x += d * f->vgin[I];   /* a value, not a constant: the compiler may not fold it (the multiply-add must stay as it was) */ \
+            if (f->vsat[I]) \
+                x = soft3(x * f->vdrive) * f->vdrive_r; \
+            f->line[(I) * CR_VLINE + f->vw] = (int16_t)(xclampf(x, -1.99f, 1.99f) * 16384.f); \
+        } while (0)
+        LINE(0); wl += y[0];
+        LINE(1); wr += y[1];
+        LINE(2); wl += -y[2];
+        LINE(3); wr += -y[3];
+        LINE(4); wl += y[4];
+        LINE(5); wr += y[5];
+        LINE(6); wl += -y[6];
+        LINE(7); wr += -y[7];
+#undef LINE
     }
     f->vw = (f->vw + 1u) & (CR_VLINE - 1u);
     wl *= f->vout_g;

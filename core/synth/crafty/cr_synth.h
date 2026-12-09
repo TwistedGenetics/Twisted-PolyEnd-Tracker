@@ -27,6 +27,9 @@
 typedef struct {
     uint8_t st;                        /* 0 off, 1 attack, 2 decay / sustain, 3 release */
     float lv, rel0;
+    /* Twisted P1: each stage's step, from its time alone, as last worked out (valid bits 1 a, 2 d, 4 r) */
+    float ca, cinc, cd, ckd, cr, ckr;
+    uint32_t cvalid;
 } cr_env_t;
 
 typedef struct {
@@ -45,6 +48,12 @@ typedef struct {
     uint32_t noise2;                   /* Wave 2 is the sine / noise bank */
     cr_pair_t pr[CR_PAIRS];
     uint32_t npair;                    /* 1 when SPREAD is 0 (one pair does: the others would be the same) */
+    /* Twisted P1: control()'s last inputs for the pitches, the sub, the filter and the delay time; when they
+     * are the same, what they set is already set (0 valid: nothing cached yet, as cr_synth_init leaves it) */
+    float pc_n1, pc_n2, sc_n1, fc_cut, fc_res, fc_morph, dc_time, dc_tempo;
+    uint32_t pc_sp, pc_np, sc_band, fc_type, dc_sync, pc_valid, sc_valid, fc_valid, dc_valid;
+    float lc_r[2], lc_hz[2];           /* Twisted P1: a free-running LFO's rate, from RATE alone */
+    uint32_t lc_valid[2];
     /* notes */
     uint8_t held[CR_NHELD], nheld, note, gate, legato_ok;
     float vel, pitch, target, bend;    /* pitch in semitones (MIDI note numbers) */

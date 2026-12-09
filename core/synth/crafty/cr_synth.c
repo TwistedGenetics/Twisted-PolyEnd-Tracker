@@ -252,17 +252,32 @@ static void env_run(cr_env_t *e, float a, float d, float sus, float r)
 {
     switch (e->st) {
     case 1:
-        e->lv += DT / env_time(a);
+        if (!(e->cvalid & 1u) || a != e->ca) {   /* Twisted P1: the steps below depend on the stage's time alone */
+            e->ca = a;
+            e->cinc = DT / env_time(a);
+            e->cvalid |= 1u;
+        }
+        e->lv += e->cinc;
         if (e->lv >= 1.f) {
             e->lv = 1.f;
             e->st = 2;
         }
         break;
     case 2:
-        e->lv = sus + (e->lv - sus) * cr_exp2f(-DT * 9.97f / env_time(d));
+        if (!(e->cvalid & 2u) || d != e->cd) {
+            e->cd = d;
+            e->ckd = cr_exp2f(-DT * 9.97f / env_time(d));
+            e->cvalid |= 2u;
+        }
+        e->lv = sus + (e->lv - sus) * e->ckd;
         break;
     case 3:
-        e->lv *= cr_exp2f(-DT * 9.97f / env_time(r));
+        if (!(e->cvalid & 4u) || r != e->cr) {
+            e->cr = r;
+            e->ckr = cr_exp2f(-DT * 9.97f / env_time(r));
+            e->cvalid |= 4u;
+        }
+        e->lv *= e->ckr;
         if (e->lv < 1e-4f) {
             e->lv = 0.f;
             e->st = 0;
@@ -291,12 +306,26 @@ static float lfo_shape(cr_synth_t *s, uint32_t i, float sh)
 static float lfo_hz(cr_synth_t *s, uint32_t i, float r)
 {
     uint32_t sync = er(s, i ? CR_D_L2SYNC : CR_D_L1SYNC) >= 64u;
+    if (!i && !sync) {                 /* Twisted P1: a free LFO 1's rate depends on RATE alone */
+        if (!s->lc_valid[0] || r != s->lc_r[0]) {
+            s->lc_r[0] = r;
+            s->lc_hz[0] = 0.02f * cr_exp2f(r * 10.64f);
+            s->lc_valid[0] = 1u;
+        }
+        return s->lc_hz[0];
+    }
     if (!i)
-        return sync ? L1_SYNC[(uint32_t)(r * 15.99f)] * s->tempo * (1.f / 240.f)
-                    : 0.02f * cr_exp2f(r * 10.64f);
+        return L1_SYNC[(uint32_t)(r * 15.99f)] * s->tempo * (1.f / 240.f);
     if (r >= 0.5f)                     /* LFO 2's second half: a ratio of the note (into audio rate) */
         return L2_ROOT[(uint32_t)((r - 0.5f) * 15.99f)] * note_hz(s->pitch);
-    return sync ? L2_SYNC[(uint32_t)(r * 15.99f)] * s->tempo * (1.f / 60.f) : 0.02f * cr_exp2f(r * 2.f * 10.64f);
+    if (sync)
+        return L2_SYNC[(uint32_t)(r * 15.99f)] * s->tempo * (1.f / 60.f);
+    if (!s->lc_valid[1] || r != s->lc_r[1]) {   /* Twisted P1: as LFO 1 */
+        s->lc_r[1] = r;
+        s->lc_hz[1] = 0.02f * cr_exp2f(r * 2.f * 10.64f);
+        s->lc_valid[1] = 1u;
+    }
+    return s->lc_hz[1];
 }
 
 static uint32_t mip(float inc)
@@ -399,6 +428,14 @@ static void control(cr_synth_t *s)
             } else
                 s->npair = 4;
         }
+        /* Twisted P1: the increments and mip levels below depend only on n1, n2, SPREAD (the offsets) and the
+         * pair count; when none has changed since the last block, they are what they would be set to */
+        if (!s->pc_valid || n1 != s->pc_n1 || n2 != s->pc_n2 || sp != s->pc_sp || s->npair != s->pc_np) {
+        s->pc_n1 = n1;
+        s->pc_n2 = n2;
+        s->pc_sp = sp;
+        s->pc_np = s->npair;
+        s->pc_valid = 1u;
         for (i = 0; i < s->npair; i++) {
             cr_pair_t *p = &s->pr[i];
             float f1 = note_hz(n1 + off[i]), f2 = note_hz(n2 + off[i]);
@@ -411,12 +448,19 @@ static void control(cr_synth_t *s)
             p->lv1 = mip(p->inc1);
             p->lv2 = mip(p->inc2);
         }
+        }
         /* the sub: one or two octaves under OSC A's note (its middle, without the spread), its own wave */
         {
             float lv = e[CR_D_SUBLVL];
-            s->sub_inc = note_hz(n1 - 12.f * (float)(1u + cr_band(er(s, CR_D_SUBOCT), 2))) * (1.f / FS);
-            if (s->sub_inc > 0.25f)
-                s->sub_inc = 0.25f;
+            uint32_t band = cr_band(er(s, CR_D_SUBOCT), 2);
+            if (!s->sc_valid || n1 != s->sc_n1 || band != s->sc_band) {   /* Twisted P1: as for the pairs */
+                s->sc_n1 = n1;
+                s->sc_band = band;
+                s->sc_valid = 1u;
+                s->sub_inc = note_hz(n1 - 12.f * (float)(1u + band)) * (1.f / FS);
+                if (s->sub_inc > 0.25f)
+                    s->sub_inc = 0.25f;
+            }
             s->sub_lv = lv * lv * 0.9f;
             s->sub_w = cr_band(er(s, CR_D_SUBWAVE), 3);
         }
@@ -424,7 +468,17 @@ static void control(cr_synth_t *s)
     /* the filter (its type, cutoff with the filter EG, resonance, morph) */
     {
         float cut = clamp01(e[CR_D_CUT] + (e[CR_D_FEGAMT] - 0.5f) * 2.f * s->env[0].lv);
-        cr_filt_set(&s->filt, cr_band(er(s, CR_D_FTYPE), CR_NFTYPE), 20.f * cr_exp2f(cut * 10.f), e[CR_D_RES], e[CR_D_MORPH]);
+        uint32_t ft = cr_band(er(s, CR_D_FTYPE), CR_NFTYPE);
+        /* Twisted P1: cr_filt_set sets the coefficients from these four alone (and clears the states only when
+         * the type changes): with all four the same as last time, it would set what is already there */
+        if (!s->fc_valid || ft != s->fc_type || cut != s->fc_cut || e[CR_D_RES] != s->fc_res || e[CR_D_MORPH] != s->fc_morph) {
+            s->fc_type = ft;
+            s->fc_cut = cut;
+            s->fc_res = e[CR_D_RES];
+            s->fc_morph = e[CR_D_MORPH];
+            s->fc_valid = 1u;
+            cr_filt_set(&s->filt, ft, 20.f * cr_exp2f(cut * 10.f), e[CR_D_RES], e[CR_D_MORPH]);
+        }
     }
     /* the amp: AMP EG amount (bipolar; at 0 it drones) times the volume */
     {
@@ -442,14 +496,23 @@ static void control(cr_synth_t *s)
         float d = e[CR_D_DIST];
         s->dist_g = 1.f + 30.f * d * d;
         s->dist_mix = d * 8.f > 1.f ? 1.f : d * 8.f;
-        if (er(s, CR_D_DSYNC) >= 64u)
-            s->dl_target = D_SYNC[(uint32_t)(e[CR_D_DTIME] * 8.99f)] * 60.f / s->tempo * FS;
-        else
-            s->dl_target = 0.0005f * cr_exp2f(e[CR_D_DTIME] * 10.55f) * FS;
-        if (s->dl_target > (float)(CR_DLY_LEN - 8u))
-            s->dl_target = (float)(CR_DLY_LEN - 8u);
-        if (s->dl_target < 1.f)
-            s->dl_target = 1.f;
+        {   /* Twisted P1: the delay time depends on SYNC, TIME and the tempo alone */
+            uint32_t sync = er(s, CR_D_DSYNC) >= 64u;
+            if (!s->dc_valid || sync != s->dc_sync || e[CR_D_DTIME] != s->dc_time || s->tempo != s->dc_tempo) {
+                s->dc_sync = sync;
+                s->dc_time = e[CR_D_DTIME];
+                s->dc_tempo = s->tempo;
+                s->dc_valid = 1u;
+                if (sync)
+                    s->dl_target = D_SYNC[(uint32_t)(e[CR_D_DTIME] * 8.99f)] * 60.f / s->tempo * FS;
+                else
+                    s->dl_target = 0.0005f * cr_exp2f(e[CR_D_DTIME] * 10.55f) * FS;
+                if (s->dl_target > (float)(CR_DLY_LEN - 8u))
+                    s->dl_target = (float)(CR_DLY_LEN - 8u);
+                if (s->dl_target < 1.f)
+                    s->dl_target = 1.f;
+            }
+        }
         s->dl_fb = e[CR_D_DFB] * 0.9f;
         s->dl_mix = e[CR_D_DMIX];
     }
