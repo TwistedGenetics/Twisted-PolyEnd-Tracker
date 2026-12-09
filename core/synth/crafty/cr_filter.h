@@ -25,7 +25,6 @@ typedef struct {
     uint32_t type;
     /* coefficients (cr_filt_set) */
     float g, k, a1, a2, a3, G, m, w[4], drive, q, crush;
-    float G1, G2, G4, og;   /* Twisted P1: the ladder's per-stage gains and output gain, worked out in cr_filt_set */
     float fg[3], fa1[3], fa2[3], fa3[3], fk[3], fgain[3];   /* FORMANT's three, DUAL PEAK's second */
     float apc, comb_d, comb_fb, comb_lp;
     uint32_t nap;

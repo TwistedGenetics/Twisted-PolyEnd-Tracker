@@ -78,9 +78,14 @@ endif
 # an unsafe floating-point option.
 TW_TUNED_FILES ?=
 TW_TUNED_OPTIONS ?=
+# Twisted (TWP-060, adopted per file): these engines are built with -fno-math-errno, which lets the compiler
+# turn lroundf into one FPU instruction and merge repeated maths calls. Checked: none of them reads errno;
+# lroundf against the instruction for every float value (test_lround_equiv.cpp); each engine rendered with
+# and without the option, sample for sample (run_dsp_checks.sh). Not global.
+TW_NOERRNO_FILES ?= JunoSynthVoice.cpp ReeseSynthVoice.cpp SubSynthVoice.cpp
 
 $(OBJ_DIR)/%.o: %.cpp
-	$(TOOLCHAIN)c++ $(DEFINES) $(INCLUDES) $(CPP_OPTIONS) $(COMPILER_OPTIONS) $(if $(filter $(TW_TUNED_FILES),$(notdir $<)),$(TW_TUNED_OPTIONS)) -o "$@" "$<"
+	$(TOOLCHAIN)c++ $(DEFINES) $(INCLUDES) $(CPP_OPTIONS) $(COMPILER_OPTIONS) $(if $(filter $(TW_TUNED_FILES),$(notdir $<)),$(TW_TUNED_OPTIONS)) $(if $(filter $(TW_NOERRNO_FILES),$(notdir $<)),-fno-math-errno) -o "$@" "$<"
 
 $(OBJ_DIR)/%.o: %.c
 	$(TOOLCHAIN)gcc $(DEFINES) $(INCLUDES) $(CC_OPTIONS) $(COMPILER_OPTIONS) -o "$@" "$<"

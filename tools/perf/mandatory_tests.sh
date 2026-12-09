@@ -113,6 +113,8 @@ granular_index_test() {
 
 sample_test() { bash tools/perf/dsp/run_sample_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/sample_equivalence.txt"; }
 [[ -f tools/perf/dsp/run_sample_checks.sh ]] && run "sample player: baseline against candidate, sample for sample" sample_test
+sample_fma_test() { TW_DSP_FP="-ffp-contract=fast -mfma" bash tools/perf/dsp/run_sample_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/sample_equivalence_fma.txt"; }
+[[ -f tools/perf/dsp/run_sample_checks.sh ]] && grep -qw fma /proc/cpuinfo && run "sample player, multiply-add fused as in the firmware" sample_fma_test
 
 lround_test() {
   rm -f /tmp/tw_lr
@@ -120,8 +122,20 @@ lround_test() {
 }
 [[ -f tools/perf/test_lround_equiv.cpp ]] && run "lroundf: library routine against the inline instruction, every float value" lround_test
 
+double_phase_test() {
+  rm -f /tmp/tw_dp
+  g++ -std=gnu++20 -O2 $(brk phase) -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -Icore/include -Icore/config -Icore/source -Icore/synth -Icore/synth/engines -Icore/libs -Iutil/include -Iutil/3rdparty -Isynth/include tools/perf/dsp/test_double_phase.cpp -o /tmp/tw_dp && /tmp/tw_dp
+}
+[[ -f tools/perf/dsp/test_double_phase.cpp ]] && run "JUNO chorus phase: fixed point against the double loop, step for step" double_phase_test
+
 dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/dsp_equivalence.txt"; }
 [[ -f tools/perf/dsp/run_dsp_checks.sh ]] && run "deterministic DSP comparisons" dsp_test
+# The firmware's compiler fuses a multiply and an add into one rounding where it can (GNU C's default,
+# -ffp-contract=fast, with the FPU's VFMA). A change that moves a multiply away from its add changes that
+# rounding without changing the source's arithmetic, and the pass above (fusing off) cannot see it.
+# The same comparisons again with fusing on, so that such a change shows up as a difference.
+dsp_fma_test() { TW_DSP_FP="-ffp-contract=fast -mfma" bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/dsp_equivalence_fma.txt"; }
+[[ -f tools/perf/dsp/run_dsp_checks.sh ]] && grep -qw fma /proc/cpuinfo && run "deterministic DSP comparisons, multiply-add fused as in the firmware" dsp_fma_test
 
 {
   echo

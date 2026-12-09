@@ -192,6 +192,110 @@ inline float phaseToFloat(uint64_t x)
     return static_cast<float>(top) * scale;
 }
 
+// Twisted (perf P1, review of Build E): a phase in [0, 1) that steps exactly as the double
+//     cph += step; if (cph >= 1.0) cph -= 1.0;
+// does, rounding included, without double arithmetic (which this FPU does in library calls).
+// The value is held in 96-bit fixed point (hi: 2^-1 .. 2^-64, lo: 2^-65 .. 2^-96): every value
+// the double loop can reach fits (a step of at least 2^-40 and a start that is a double of at
+// least 2^-40 or zero), and each sum is rounded to 53 significant bits, ties to even, as the
+// double addition rounds it. read() is (float)cph. Checked against the double loop in test_phase.cpp.
+struct DoublePhase
+{
+    uint64_t hi = 0;
+    uint32_t lo = 0;
+    uint64_t stepHi = 0;
+    uint32_t stepLo = 0;
+
+    static void split(double v, uint64_t& h, uint32_t& l) // v in [0, 1), exactly
+    {
+        const double s = v * 18446744073709551616.0; // exact (a power of two)
+        h = static_cast<uint64_t>(s);
+        l = static_cast<uint32_t>((s - static_cast<double>(h)) * 4294967296.0); // both exact
+    }
+    void start(double phase, double step)
+    {
+        split(phase, hi, lo);
+        split(step, stepHi, stepLo);
+    }
+    float read() const { return phaseToFloat(hi | (lo != 0u ? 1u : 0u)); } // lo: below float's rounding bit
+    void advance()
+    {
+        // the exact sum, 1 + 96 bits
+        const uint32_t l = lo + stepLo;
+        const uint64_t h = hi + stepHi + (l < lo ? 1u : 0u);
+        const bool one = h < hi; // the sum reached 1 (it stays below 2)
+        uint64_t H = h, L = static_cast<uint64_t>(l) << 32; // 128-bit view, the low 32 bits zero
+        int drop;                                          // bits below the result's last place
+        if (one)
+            drop = 128 - 52; // [1, 2): the last place is 2^-52
+        else
+        {
+            const int k = H != 0u ? __builtin_clzll(H) + 1 : 64 + __builtin_clzll(L) + 1; // in [2^-k, 2^-(k-1))
+            drop = 128 - (k + 52);
+        }
+        if (drop > 0)
+        {
+            // round to nearest, ties to even, at bit 'drop'
+            bool up, tie, odd;
+            if (drop >= 64)
+            {
+                const int d = drop - 64; // the whole of L and the low d bits of H go (d < 64)
+                if (d == 0)
+                {
+                    up = (L >> 63) != 0u;               // the first dropped bit
+                    tie = up && (L << 1) == 0u;         // ... and nothing below it
+                    odd = (H & 1u) != 0u;
+                }
+                else
+                {
+                    const uint64_t mask = ~0ull >> (64 - d);
+                    const uint64_t half = 1ull << (d - 1);
+                    const uint64_t rem = H & mask;
+                    up = rem > half || (rem == half && L != 0u);
+                    tie = rem == half && L == 0u;
+                    odd = ((H >> d) & 1u) != 0u;
+                    H &= ~mask;
+                }
+                if (tie)
+                    up = odd;
+                L = 0u;
+                if (up)
+                {
+                    const uint64_t before = H;
+                    H += d != 0 ? (1ull << d) : 1u;
+                    if (H < before) // rounded up to 1 (or to 2)
+                    {
+                        hi = 0u; // 1.0 - 1.0, or (2.0 cannot happen: the sum stays below 2 - 2^-53)
+                        lo = 0u;
+                        return;
+                    }
+                }
+            }
+            else
+            {
+                const int d = drop; // the low d bits of L go (d > 32: the low 32 are zero)
+                const uint64_t mask = ~0ull >> (64 - d);
+                const uint64_t half = 1ull << (d - 1);
+                const uint64_t rem = L & mask;
+                tie = rem == half;
+                odd = ((L >> d) & 1u) != 0u;
+                up = rem > half || (tie && odd);
+                L &= ~mask;
+                if (up)
+                {
+                    const uint64_t before = L;
+                    L += 1ull << d;
+                    if (L < before)
+                        H++; // cannot carry out of H: the value is below 2^-12 here
+                }
+            }
+        }
+        hi = H;
+        lo = static_cast<uint32_t>(L >> 32);
+        // (one: the value was in [1, 2); dropping the carry is the "cph -= 1.0", exact)
+    }
+};
+
 inline float noteToInc(float note) { return 440.0f * std::exp2((note - 69.0f) / 12.0f) / kSr; }
 // times 1 ms .. 10 s over 0..127 (DREADNOUGHT's envelope scale)
 inline float valueToMs(int v) { return std::pow(1.075254f, static_cast<float>(std::clamp(v, 0, 127))); }

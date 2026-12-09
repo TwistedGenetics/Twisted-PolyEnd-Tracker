@@ -27,7 +27,7 @@ CAND_EXTRA=""
 [[ "${TW_SELFTEST_BREAK:-}" == "dsp" ]] && CAND_EXTRA="-DTW_SELFTEST_BREAK=1"
 
 build() { # tree engineFile header createFn outBinary [extra flag]
-  ( cd "$1/core" && g++ -w -std=gnu++20 -O2 -ffp-contract=off -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX ${6:-} \
+  ( cd "$1/core" && g++ -w -std=gnu++20 -O2 ${TW_DSP_FP:--ffp-contract=off} -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX ${6:-} \
       "-DENGINE_HEADER=\"$3\"" -DENGINE_CREATE="$4" \
       -I./include -I./config -I./source -I./synth -I./synth/engines -I./synth/crafty -I./libs -I./libs/crafty \
       -I../util/include -I../util/3rdparty -I../synth/include \
@@ -39,7 +39,7 @@ build() { # tree engineFile header createFn outBinary [extra flag]
 build_crafty() { # tree outBinary [extra flag]
   local t="$1" out="$2" extra="${3:-}" d
   d=$(mktemp -d -p "$TMP")
-  local F="-w -O2 -ffp-contract=off -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX -I./include -I./config -I./source -I./synth -I./synth/engines -I./synth/crafty -I./libs -I./libs/crafty -I../util/include -I../util/3rdparty -I../synth/include"
+  local F="-w -O2 ${TW_DSP_FP:--ffp-contract=off} -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX -I./include -I./config -I./source -I./synth -I./synth/engines -I./synth/crafty -I./libs -I./libs/crafty -I../util/include -I../util/3rdparty -I../synth/include"
   ( cd "$t/core" || exit 1
     for c in synth/crafty/*.c; do gcc $F -c "$c" -o "$d/$(basename "$c" .c).o" || exit 1; done
     g++ -std=gnu++20 $F -c synth/engines/CraftyTables.cpp -o "$d/tables.o" || exit 1
@@ -51,7 +51,7 @@ build_crafty() { # tree outBinary [extra flag]
 
 {
   echo "DSP equivalence, candidate $(git rev-parse HEAD) against baseline $BASE_REF"
-  echo "host: $(g++ --version | head -1), -O2 -ffp-contract=off"
+  echo "host: $(g++ --version | head -1), -O2 ${TW_DSP_FP:--ffp-contract=off}"
   echo
   STATUS=0
   # engine  source file  header  factory
@@ -95,15 +95,17 @@ LIST
   # that what the option lets the compiler do (merge repeated maths calls, expand rounding inline) leaves
   # every sample the same. It does not replace a comparison on the Tracker's own maths library.
   if [[ "${TW_DSP_FLAG_EXPERIMENT:-1}" == "1" ]]; then
-    echo "== option experiment: -fno-math-errno, same source with and without (not a candidate; informational)"
+    # Adopted for these three files in the candidate (core/makefile TW_NOERRNO_FILES), so a change in output is a failure.
+    echo "== -fno-math-errno: same source with and without (adopted per file: a difference fails)"
     while read -r NAME FILE HEADER CREATE; do
       [[ -z "$NAME" ]] && continue
       if build "$ROOT" "$FILE" "$HEADER" "$CREATE" "$TMP/${NAME}_plain" && build "$ROOT" "$FILE" "$HEADER" "$CREATE" "$TMP/${NAME}_noerrno" "-fno-math-errno"; then
         echo "-- $NAME"
         python3 "$ROOT/tools/perf/dsp/compare_engine.py" "$NAME" "$TMP/${NAME}_plain" "$TMP/${NAME}_noerrno" | grep "^cases:\|^samples that differ\|^verdict" | sed 's/^verdict:/option verdict:/'
-        [[ ${PIPESTATUS[0]} -eq 0 ]] || echo "-- $NAME: the option changes the output on the host"
+        [[ ${PIPESTATUS[0]} -eq 0 ]] || { echo "-- $NAME: the option changes the output on the host"; STATUS=1; }
       else
         echo "-- $NAME: BUILD FAILED"
+        STATUS=1
       fi
     done <<'LIST'
 juno JunoSynthVoice.cpp JunoSynthVoice.h createJunoSynth

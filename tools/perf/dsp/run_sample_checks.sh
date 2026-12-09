@@ -27,7 +27,7 @@ build() { # tree outBinary [extra flag]
   ( cd "$t/core" || exit 1
     # the firmware's own include path (core/makefile), plus the host stand-in for the ARM helper header
     inc="-I$ROOT/tools/perf/dsp/host $(grep -m1 '^INCLUDES=' makefile | sed 's/^INCLUDES=//' | tr ' ' '\n' | grep '^-I' | sed 's|\${POLYUTIL_DIR}|../util|;s|\${POLYSYNTH_DIR}|../synth|' | tr '\n' ' ') -I../platforms/imx/source"
-    local F="-w -std=gnu++20 -O2 -ffp-contract=off -DPLATFORM_IMX -DFEATURE_SYNTH -DFMT_HEADER_ONLY -DFW_VER_MAJOR=1 -DFW_VER_MINOR=20 -DFW_VER_PATCH=1 -DFW_VER_BETA=255 -DTWISTED_HOST_TEST -include cassert -include dspinst.h -Dstatic_assert(...)="
+    local F="-w -std=gnu++20 -O2 ${TW_DSP_FP:--ffp-contract=off} -DPLATFORM_IMX -DFEATURE_SYNTH -DFMT_HEADER_ONLY -DFW_VER_MAJOR=1 -DFW_VER_MINOR=20 -DFW_VER_PATCH=1 -DFW_VER_BETA=255 -DTWISTED_HOST_TEST -include cassert -include dspinst.h -Dstatic_assert(...)="
     for f in libs/Audio/play_memory*.cpp libs/Audio/effect_envelope.cpp source/util_math.cpp source/mtWavetableEnvelopes.cpp; do
       g++ $F $inc -c "$f" -o "$d/$(basename "$f" .cpp).o" || exit 1
     done
@@ -39,7 +39,7 @@ CAND_EXTRA=""
 [[ "${TW_SELFTEST_BREAK:-}" == "sample" ]] && CAND_EXTRA="-DTW_SELFTEST_BREAK=1"
 {
   echo "Sample-player equivalence, candidate $(git rev-parse HEAD) against baseline $BASE_REF"
-  echo "host: $(g++ --version | head -1), -O2 -ffp-contract=off"
+  echo "host: $(g++ --version | head -1), -O2 ${TW_DSP_FP:--ffp-contract=off}"
   echo
   STATUS=0
   if git diff --quiet "$BASE_REF" HEAD -- core/libs/Audio/play_memory.h core/libs/Audio/play_memory.cpp core/libs/Audio/play_memory_akaizer.cpp core/libs/Audio/play_memory_beat_slice.cpp core/libs/Audio/play_memory_granular.cpp core/libs/Audio/play_memory_loop_backward.cpp core/libs/Audio/play_memory_loop_forward.cpp core/libs/Audio/play_memory_loop_pingpong.cpp core/libs/Audio/play_memory_single_shot.cpp core/libs/Audio/play_memory_slice.cpp core/libs/Audio/play_memory_wavetable.cpp core/libs/Audio/effect_envelope.cpp; then
