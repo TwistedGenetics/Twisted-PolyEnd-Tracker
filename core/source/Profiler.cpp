@@ -17,6 +17,8 @@
 #ifdef TWISTED_PERF
 #include "interruptsControl.h"
 #endif
+#include "TwistedCrash.h"
+#include "TwistedHeap.h"
 
 #ifdef PLATFORM_IMX
 #include <cr_section_macros.h>
@@ -182,7 +184,12 @@ void Profiler::init()
 
 size_t Profiler::freeRamBytes()
 {
+#if defined(PLATFORM_IMX) && !defined(TW_PROFILER_NO_STACK_SCAN)
+    uint32_t freeBytes = 0;
+    return twHeapCheck(&freeBytes) ? freeBytes : 0; // TWP-067: 0 when the list is damaged
+#else
     return mallinfo().fordblks;
+#endif
 }
 
 size_t Profiler::maxStackBytes()
@@ -774,7 +781,19 @@ uint32_t Profiler::windowPercentileTenths(const Window& w, uint32_t permille)
 
 void Profiler::watchMemory()
 {
+#if defined(PLATFORM_IMX) && !defined(TW_PROFILER_NO_STACK_SCAN)
+    // TWP-067: mallinfo() follows the allocator's free list unchecked: on Build B it faulted
+    // there and reported 1.7 GB free. The checked walk reports a damaged list instead.
+    uint32_t freeBytes = 0;
+    if (!twHeapCheck(&freeBytes))
+    {
+        twCrashHeapDamaged(twHeapStats.badAddr, __builtin_return_address(0));
+        return;
+    }
+    heapFreeNow = freeBytes;
+#else
     heapFreeNow = mallinfo().fordblks;
+#endif
     if (heapFreeNow < heapFreeMin)
     {
         heapFreeMin = heapFreeNow;
@@ -1090,6 +1109,21 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
               (unsigned long)(heapFreeMin == (size_t)-1 ? heapFreeNow : heapFreeMin),
               (unsigned long)heapFreeNow);
     PERF_LINE("stack_high_water_bytes_since_boot: %lu of 20480\r\n", (unsigned long)stackMax);
+#if defined(PLATFORM_IMX) && !defined(TW_PROFILER_NO_STACK_SCAN)
+    // TWP-067: heap safety, since boot
+    PERF_LINE("heap_check: free_chunks %lu, allocator_calls_from_interrupts %lu (first exception %lu), "
+              "allocator_lock_max_us %.1f\r\n",
+              (unsigned long)twHeapStats.freeChunks, (unsigned long)twHeapStats.handlerCalls,
+              (unsigned long)twHeapStats.firstHandlerIpsr, (double)twHeapStats.lockMaxCycles / cpu);
+    // The clock, checked against the audio converter's own crystal-derived block rate
+    // (the first block of a window may carry no interval, so this reads low by at most 1/blocks)
+    if (a.blocks > 100 && a.minLength == a.maxLength && a.minLength != 0)
+    {
+        PERF_LINE("clock_check: %.1f cycles per sample measured, %.1f expected at %lu MHz\r\n",
+                  (double)a.sumIntervalCycles / ((double)a.blocks * a.minLength),
+                  (double)cpu * 1000000.0 / 44100.0, (unsigned long)cpu);
+    }
+#endif
 
     PERF_LINE("engines: name renders mean_us max_us mean_pct_of_period\r\n");
     for (int i = 0; i < kEngineSlots; i++)

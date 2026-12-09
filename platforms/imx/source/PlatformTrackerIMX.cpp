@@ -63,6 +63,7 @@ extern "C" void updateUsbOutputBuffers(void* left, void* right, int count);
 extern "C" void updateUsbInputBuffers(void* data, int count);
 
 extern void* _malloc_r(struct _reent* r, size_t sz);
+#include "TwistedHeap.h"
 
 extern "C"
 {
@@ -74,6 +75,76 @@ extern "C"
 }
 
 bool enableMallocCheck = false;
+
+// Twisted (TWP-067): the allocator's lock. The C library calls these around every malloc,
+// free, realloc and mallinfo; its own versions do nothing, which leaves the heap with no
+// protection if anything allocates from an interrupt while the main loop is inside the
+// allocator. Interrupts are held off for the allocator's own list work only (it never
+// waits on anything), and the state on entry is put back, so this nests and is safe to
+// call with interrupts already off.
+TwHeapStats twHeapStats;
+static uint32_t twMallocDepth;
+static uint32_t twMallocPrimask;
+static uint32_t twMallocStart;
+
+extern "C"
+{
+    void __malloc_lock(struct _reent*)
+    {
+        const uint32_t primask = __get_PRIMASK();
+        __disable_irq();
+        if (twMallocDepth++ == 0)
+        {
+            twMallocPrimask = primask;
+            twMallocStart = DWT->CYCCNT;
+            const uint32_t ipsr = __get_IPSR() & 0x1FFu;
+            if (ipsr != 0u)
+            {
+                if (twHeapStats.handlerCalls == 0u)
+                    twHeapStats.firstHandlerIpsr = ipsr;
+                twHeapStats.handlerCalls = twHeapStats.handlerCalls + 1u;
+            }
+        }
+    }
+
+    void __malloc_unlock(struct _reent*)
+    {
+        if (twMallocDepth != 0 && --twMallocDepth == 0)
+        {
+            const uint32_t held = DWT->CYCCNT - twMallocStart;
+            if (held > twHeapStats.lockMaxCycles)
+                twHeapStats.lockMaxCycles = held;
+            if (twMallocPrimask == 0u)
+                __enable_irq();
+        }
+    }
+
+    // the C library's free list (newlib-nano) and the linker's heap bounds
+    extern uint32_t* __malloc_free_list;
+    extern uint8_t _pvHeapStart, _pvHeapLimit;
+}
+
+bool twHeapCheck(uint32_t* freeBytes)
+{
+    uint32_t total = 0, chunks = 0, bad = 0;
+    __malloc_lock(nullptr);
+    const bool ok = twHeapWalk(
+      static_cast<uint32_t>(reinterpret_cast<uintptr_t>(__malloc_free_list)),
+      static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&_pvHeapStart)),
+      static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&_pvHeapLimit)),
+      [](uint32_t a) { return *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(a)); }, &total,
+      &chunks, &bad);
+    __malloc_unlock(nullptr);
+    if (!ok)
+    {
+        twHeapStats.badAddr = bad;
+        twHeapStats.damaged = 1u;
+        return false;
+    }
+    twHeapStats.freeChunks = chunks;
+    *freeBytes = total;
+    return true;
+}
 
 void* malloc(size_t size)
 {
