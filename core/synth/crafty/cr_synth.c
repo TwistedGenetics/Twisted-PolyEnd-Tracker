@@ -468,6 +468,12 @@ static inline float rd(const int16_t *a, const int16_t *b, float m, float ph)
     k0 = (uint32_t)k & 255u;
     k1 = (k0 + 1u) & 255u;
     va = (float)a[k0] + (float)(a[k1] - a[k0]) * f;
+    /* Twisted P1: with the wave position exactly on a wave (m == 0) the second wave adds (vb - va) * 0,
+     * which leaves va as it is, so it is not read. va is never -0 (an int16 plus a product), so the sum
+     * could not have changed its sign either. Half the table reads for a patch that sits on one wave,
+     * and for the noise, which passes the same wave twice with m = 0. */
+    if (m == 0.f)
+        return va;
     vb = (float)b[k0] + (float)(b[k1] - b[k0]) * f;
     return va + (vb - va) * m;
 }
@@ -492,7 +498,7 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
     while (done < n) {
         uint32_t k, len = n - done < CR_CTRL ? n - done : CR_CTRL, i, om, np;
         float *e = s->eff, w1x, w2x, mix, a, ratio, crush_l, ncol, ngain, amp0, damp, ba, bsync;
-        float lofi_qn, lofi_rq;
+        float lofi_qn, lofi_rq, derez_inc;
         uint32_t bm;
         uint32_t wa1, wb1, wa2, wb2;
         float m1, m2;
@@ -522,6 +528,7 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
         lofi_qn = (float)(256u >> (uint32_t)(a * 5.f));
         lofi_rq = 1.f / lofi_qn;
         crush_l = cr_exp2f(15.f - 14.f * a);
+        derez_inc = cr_exp2f(-a * 8.f);          /* Twisted P1: the same value DEREZ worked out for every sample */
         ncol = e[CR_D_W2] < 0.5f ? 0.03f : 0.03f + 0.97f * (e[CR_D_W2] - 0.5f) * 2.f;
         ngain = cr_exp2f(-0.5f * cr_log2f(ncol)) * 0.6f;
         amp0 = s->amp_prev;
@@ -642,7 +649,7 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
                     }
                     case CR_OM_SFOLD: x = cr_sin_turn(cr_frac(x * (1.f + a * 8.f) * 0.25f)); break;
                     case CR_OM_DEREZ:
-                        p->hacc += cr_exp2f(-a * 8.f);
+                        p->hacc += derez_inc;
                         if (p->hacc >= 1.f) {
                             p->hacc -= 1.f;
                             p->hold = x;

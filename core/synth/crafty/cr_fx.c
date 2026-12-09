@@ -91,6 +91,11 @@ void cr_fx_set(cr_fx_t *f, uint32_t era, float crush, float phmix, float phrate,
         g = cr_tanf(3.14159265f * xclampf(post, 50.f, 0.45f * FS) / FS);
         f->er_post_g = g;
         f->er_post_k = 1.f / m[4];
+        /* Twisted P1: the output filter's three coefficients, as cr_fx_era formed them for every sample
+         * (one division a sample); they depend only on the two values above */
+        f->er_a1 = 1.f / (1.f + g * (g + f->er_post_k));
+        f->er_a2 = g * f->er_a1;
+        f->er_a3 = g * f->er_a2;
     }
     /* phaser, chorus */
     f->ph_mix = phmix;
@@ -154,7 +159,7 @@ float cr_fx_era(cr_fx_t *f, float x)
     }
     /* the machine's output filter: a 2-pole low pass on the held samples */
     {
-        float g = f->er_post_g, k = f->er_post_k, a1 = 1.f / (1.f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+        const float a1 = f->er_a1, a2 = f->er_a2, a3 = f->er_a3;
         v3 = f->er_hold - f->er_s2;
         v1 = a1 * f->er_s1 + a2 * v3;
         v2 = f->er_s2 + a2 * f->er_s1 + a3 * v3;

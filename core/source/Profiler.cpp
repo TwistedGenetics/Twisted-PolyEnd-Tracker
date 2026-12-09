@@ -371,6 +371,14 @@ void Profiler::recordBlock(AudioStats& s, uint32_t elapsed, uint32_t util, int b
     if (countInterval)
     {
         s.sumIntervalCycles += pendingInterval;
+        // The clock check uses only intervals that ran undisturbed: a held-off or late
+        // callback says nothing about the processor's speed
+        if (pendingInterval > intervalPeriod - intervalPeriod / 4 && pendingInterval < intervalPeriod + intervalPeriod / 4)
+        {
+            s.clockCycles += pendingInterval;
+            s.clockNominal += intervalPeriod;
+            s.clockBlocks++;
+        }
         if (pendingInterval > s.maxIntervalCycles)
             s.maxIntervalCycles = pendingInterval;
         // The interval spans the previous block, so it is judged by that block's period
@@ -555,6 +563,7 @@ void Profiler::attachStorage(Window* pair, ReportSlot* reportSlots)
     }
     syncFillStart = twPerfCounters.streamSyncFill;
     syncFallbackStart = twPerfCounters.streamSyncFallback;
+    stopCountStart = twPerfCounters.audioStopCount;
     irqOffCountStart = twPerfCounters.audioIrqOffCount;
     irqOffHandlerStart = twPerfCounters.audioIrqOffFromHandler;
 }
@@ -923,6 +932,9 @@ void Profiler::takeClosedWindow()
     syncFallbackStart = twPerfCounters.streamSyncFallback;
     irqOffCountStart = twPerfCounters.audioIrqOffCount;
     irqOffHandlerStart = twPerfCounters.audioIrqOffFromHandler;
+    stopCountStart = twPerfCounters.audioStopCount;
+    twPerfCounters.audioStopMaxCycles = 0;
+    twPerfCounters.audioStopMaxCaller = 0;
     twPerfCounters.audioIrqOffMaxCycles = 0; // only written from thread mode, like here
     twPerfCounters.audioIrqOffMaxCaller = 0;
     windowOpenedBy = closeReason;
@@ -1091,6 +1103,12 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
               (unsigned long)(c.audioIrqOffCount - irqOffCountStart),
               (double)c.audioIrqOffMaxCycles / cpu, (unsigned long)c.audioIrqOffMaxCaller,
               (unsigned long)(c.audioIrqOffFromHandler - irqOffHandlerStart));
+    // TWP-068: the file manager stops the audio engine on purpose (project open, save, sample load).
+    // Those holds are kept apart, so that audio_irq_off above is only the unintended ones.
+    // (A hold longer than 5.9 s wraps the cycle counter and reads short.)
+    PERF_LINE("audio_engine_stops: %lu, longest %.1f ms (caller 0x%08lx)\r\n",
+              (unsigned long)(c.audioStopCount - stopCountStart), (double)c.audioStopMaxCycles / cpu / 1000.0,
+              (unsigned long)c.audioStopMaxCaller);
     if (scratchWatchReady) // (always true here: reports exist only after init; kept as a guard, IR-013)
     {
         const ScratchWatch& sw = scratchWatch;
@@ -1116,12 +1134,12 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
               (unsigned long)twHeapStats.freeChunks, (unsigned long)twHeapStats.handlerCalls,
               (unsigned long)twHeapStats.firstHandlerIpsr, (double)twHeapStats.lockMaxCycles / cpu);
     // The clock, checked against the audio converter's own crystal-derived block rate
-    // (the first block of a window may carry no interval, so this reads low by at most 1/blocks)
-    if (a.blocks > 100 && a.minLength == a.maxLength && a.minLength != 0)
+    // Only uninterrupted callback intervals count (review of Build D).
+    if (a.clockBlocks > 100 && a.clockNominal != 0)
     {
-        PERF_LINE("clock_check: %.1f cycles per sample measured, %.1f expected at %lu MHz\r\n",
-                  (double)a.sumIntervalCycles / ((double)a.blocks * a.minLength),
-                  (double)cpu * 1000000.0 / 44100.0, (unsigned long)cpu);
+        PERF_LINE("clock_check: %.2f MHz measured over %lu uninterrupted intervals (%lu set)\r\n",
+                  (double)cpu * (double)a.clockCycles / (double)a.clockNominal, (unsigned long)a.clockBlocks,
+                  (unsigned long)cpu);
     }
 #endif
 

@@ -19,7 +19,7 @@
 typedef struct {
     /* EraCrush */
     uint32_t era;
-    float er_inc, er_ph, er_hold, er_q, er_mu, er_munorm, er_g, er_post_g, er_post_k, er_s1, er_s2, er_t1, er_t2, er_mk;
+    float er_inc, er_ph, er_hold, er_q, er_mu, er_munorm, er_g, er_post_g, er_post_k, er_a1, er_a2, er_a3, er_s1, er_s2, er_t1, er_t2, er_mk;
     /* phaser */
     float ph_lfo, ph_inc, ph_mix, ph_ap[4], ph_fb;
     /* chorus */

@@ -12,6 +12,7 @@
 static uint32_t audioIrqOffStart;
 static uint32_t audioIrqOffCaller;
 static bool audioIrqOff;
+static bool audioIrqOffIntended;
 
 static inline bool inHandlerMode()
 {
@@ -32,6 +33,16 @@ AUDIO_CORE_FLASH void enableAudioInterrupt()
     {
         audioIrqOff = false;
         const uint32_t held = DWT->CYCCNT - audioIrqOffStart;
+        if (audioIrqOffIntended) // TWP-068: the file manager's own stop of the audio engine
+        {
+            twPerfCounters.audioStopCount = twPerfCounters.audioStopCount + 1u;
+            if (held > twPerfCounters.audioStopMaxCycles)
+            {
+                twPerfCounters.audioStopMaxCycles = held;
+                twPerfCounters.audioStopMaxCaller = audioIrqOffCaller;
+            }
+            return;
+        }
         twPerfCounters.audioIrqOffCount = twPerfCounters.audioIrqOffCount + 1u;
         if (held > twPerfCounters.audioIrqOffMaxCycles)
         {
@@ -59,6 +70,7 @@ AUDIO_CORE_FLASH void disableAudioInterrupt()
     {
         audioIrqOffStart = DWT->CYCCNT;
         audioIrqOffCaller = (uint32_t)__builtin_return_address(0);
+        audioIrqOffIntended = twPerfCounters.audioStopIntended != 0u;
         audioIrqOff = true;
     }
 #endif

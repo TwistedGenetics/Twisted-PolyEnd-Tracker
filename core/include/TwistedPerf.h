@@ -40,6 +40,11 @@ extern "C"
         volatile uint32_t audioIrqOffMaxCycles; // longest, reset by the profiler per window
         volatile uint32_t audioIrqOffMaxCaller; // return address of the disable behind it
         volatile uint32_t audioIrqOffFromHandler;
+        // TWP-068: holds that began while the file manager had stopped the audio engine on purpose
+        volatile uint32_t audioStopCount;
+        volatile uint32_t audioStopMaxCycles;
+        volatile uint32_t audioStopMaxCaller;
+        volatile uint32_t audioStopIntended; // set by stopAudioEngine, cleared by startAudioEngine
     } TwPerfCounters;
 
     extern TwPerfCounters twPerfCounters;

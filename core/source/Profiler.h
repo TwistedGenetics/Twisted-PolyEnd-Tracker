@@ -65,6 +65,9 @@ class Profiler
         uint64_t sumCycles;
         uint64_t sumUtil;
         uint64_t sumIntervalCycles; // start-to-start time covered
+        uint64_t clockCycles;       // the same, uninterrupted intervals only (within a quarter of nominal) ...
+        uint64_t clockNominal;      // ... and what those intervals should have measured
+        uint32_t clockBlocks;
         uint32_t blocks;
         uint32_t overruns;          // longer than the block's own period
         uint32_t overCeiling;       // above kCeilingPercent of the block's period
@@ -294,6 +297,7 @@ class Profiler
     uint32_t syncFillStart = 0;
     uint32_t syncFallbackStart = 0;
     uint32_t irqOffCountStart = 0;
+    uint32_t stopCountStart = 0;
     uint32_t irqOffHandlerStart = 0;
     size_t heapFreeMin = (size_t)-1;
     size_t heapFreeNow = 0;

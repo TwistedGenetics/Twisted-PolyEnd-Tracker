@@ -9,6 +9,7 @@
 #include "mtSequencer.h"
 
 #include "TwistedCrash.h"
+#include "TwistedPerf.h"
 #ifdef TWISTED_PERF
 #include "Profiler.h"
 #endif
@@ -655,6 +656,7 @@ void cFileManager::stopAudioEngine()
     engine.clearDelay();
     engine.clearReverb();
 
+    twPerfCounters.audioStopIntended = 1u; // TWP-068: this hold is on purpose (profiler bookkeeping only)
     AudioNoInterrupts();
 }
 
@@ -662,6 +664,7 @@ void cFileManager::startAudioEngine()
 {
 
     AudioInterrupts();
+    twPerfCounters.audioStopIntended = 0u;
 
     engine.attachUpdateTimer();
 
