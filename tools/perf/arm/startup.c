@@ -27,3 +27,4 @@ void Reset_Handler(void)
 #define TIMER0 ((volatile uint32_t *)0x40000000u)
 void tw_timer_start(void) { TIMER0[2] = 0xFFFFFFFFu; TIMER0[1] = 0xFFFFFFFFu; TIMER0[0] = 1u; }
 uint32_t tw_timer_now(void) { return 0xFFFFFFFFu - TIMER0[1]; }
+void *__dso_handle = 0; /* C++ static destructors (never run here) */

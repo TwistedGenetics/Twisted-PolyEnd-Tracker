@@ -357,15 +357,12 @@ class JunoSynthVoice : public PresetVoice<JunoSynthVoice, JunoParamId>
         static const float CR[4] = { 0.0f, 0.513f, 0.863f, 9.75f }, CD[4] = { 0.0f, 80.0f, 80.0f, 9.0f };
         const int hp = p[JP_HPF] & 3, ch = p[JP_CHORUS] & 3;
         const float ha = HA[hp], og = p[JP_LEVEL] * (0.3f / 100.0f), cdep = CD[ch];
-        // Twisted (perf P1, H-01): the chorus's phase is kept as a 0.64 fixed-point
-        // fraction of a cycle. It starts from the same double value on every tick and
-        // advances by the same step, but the per-sample work is integer and float only
-        // (the CPU has no double-precision FPU, so a double here cost three library
-        // calls per sample per voice). DoublePhase steps and rounds exactly as the double
-        // did (review of Build E: the earlier 64-bit phase could round a tie differently).
+        // Twisted (review of Build E): the chorus phase is the original double again. Checked on the
+        // firmware's own compiler (tools/perf/arm): the 64-bit fixed-point phase of Builds D and E rounded
+        // differently from it (51 of 120 cases differ), and an exact fixed-point replacement costs more
+        // instructions than the double does.
+        double cph = std::fmod(t0 * CR[ch], 1.0);
         const double cstep = CR[ch] / kSr;
-        DoublePhase cphase;
-        cphase.start(std::fmod(t0 * CR[ch], 1.0), cstep);
 
         for (int i = 0; i < len; i++)
         {
@@ -417,8 +414,10 @@ class JunoSynthVoice : public PresetVoice<JunoSynthVoice, JunoParamId>
             {
                 cb[cw & (kChorusLen - 1)] =
                   static_cast<int16_t>(v > 1.99f ? 32600 : (v < -1.99f ? -32600 : static_cast<int>(v * 16384.0f)));
-                const float t = cphase.read();
-                cphase.advance();
+                const float t = static_cast<float>(cph);
+                cph += cstep;
+                if (cph >= 1.0)
+                    cph -= 1.0;
                 const float tri2 = 4.0f * std::fabs(t - 0.5f) - 1.0f;
                 const float dL = 155.0f + cdep * tri2, dR = 155.0f - cdep * tri2;
                 const int il = static_cast<int>(dL), ir = static_cast<int>(dR);

@@ -204,9 +204,15 @@ jobs:
       - name: Start-up safety gate (IR-013) - nothing may touch external RAM before main
         run: bash tools/perf/startup_audit.sh --strict
 
+      - name: Emulator for the engine checks on the firmware's own compiler (QEMU, Cortex-M7)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q qemu-system-arm
+
       - name: Mandatory host tests - any failure fails the build
         env:
           TW_SELFTEST_BREAK: ${{ github.event_name == 'workflow_dispatch' && inputs.selftest_break || '' }}
+          TW_ARM_GCC: ${{ github.workspace }}/agt/10.3/bin
         run: bash tools/perf/mandatory_tests.sh
 
       - name: Engineering reports (sizes, symbols, stack, map, hashes)

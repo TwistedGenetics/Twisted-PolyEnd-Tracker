@@ -35,6 +35,9 @@ static void one(const char *name, uint32_t preset, int ftype, int res, uint32_t 
         cr_inst_render(&inst, lr, 128);
         for (int i = 0; i < 256; i++) { uint32_t u; memcpy(&u, &lr[i], 4); h = (h ^ u) * 1099511628211ull; }
     }
+#ifdef TW_SELFTEST_BREAK
+    if (preset == 0u && note == 36u && ftype < 0) h ^= 1u; /* CI self-test: one case must come out different */
+#endif
     t = tw_timer_now() - t0;
     total_ticks += t;
     printf("%s preset %lu ftype %d res %d note %lu: hash %08lx%08lx, %lu instructions per block\n", name, (unsigned long)preset, ftype,
