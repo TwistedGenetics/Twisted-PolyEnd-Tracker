@@ -10,6 +10,7 @@
 // DRIVE (SOFT, HARD, FOLD, RECT), CRUSH, TONE, and the clean-sub SPLIT: below the split frequency the signal goes
 // round the dirt untouched. Plus an LFO on the cutoff (for the WOBBLE preset and friends).
 
+#include "TwistedVoiceTimer.h"
 #include "config.h"
 #ifdef FEATURE_SYNTH
 
@@ -201,6 +202,7 @@ class SubSynthVoice : public PresetVoice<SubSynthVoice, SubParamId>
                           AudioBufferStereoRef outputBuffer,
                           std::span<AudioBufferRef>) final
     {
+        TW_VOICE_TIMER(InstrumentTypeId::kSubSynth); // Twisted: developer builds only
         auto out = outputBuffer[0];
         if (!isActive()) // Twisted: silent: nothing to work out
         {

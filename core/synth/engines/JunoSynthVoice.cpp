@@ -9,6 +9,7 @@
 // The HPF and the chorus are linear, so running them per voice (the chorus's sweep from one clock for all voices)
 // sounds as the Juno's single ones do. The LFO's DELAY counts from each voice's own key.
 
+#include "TwistedVoiceTimer.h"
 #include "config.h"
 #ifdef FEATURE_SYNTH
 
@@ -219,6 +220,7 @@ class JunoSynthVoice : public PresetVoice<JunoSynthVoice, JunoParamId>
                           AudioBufferStereoRef outputBuffer,
                           std::span<AudioBufferRef>) final
     {
+        TW_VOICE_TIMER(InstrumentTypeId::kJunoSynth); // Twisted: developer builds only
         auto outL = outputBuffer[0];
         auto outR = outputBuffer[1];
         bpm = ctx.tempo > 1.0f ? ctx.tempo : 120.0f;

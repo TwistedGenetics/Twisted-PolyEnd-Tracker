@@ -16,6 +16,10 @@ on:
         description: 'With perf_build: include the automated benchmark runner. Off = minimal diagnostic build (IR-013).'
         type: boolean
         default: true
+      crafty_stages:
+        description: 'With perf_build: CRAFTY times its own render stages. Adds work to the render; not for CPU comparisons.'
+        type: boolean
+        default: false
       boot_trace:
         description: 'IR-013: record the last start-up stage reached, for /TwistedCrash.txt. Never released.'
         type: boolean
@@ -126,6 +130,10 @@ jobs:
             if [[ "${{ inputs.bench_runner }}" != "true" ]]; then
               # IR-013: minimal diagnostic build, benchmark runner compiled out
               export CUSTOM_DEFINES="${CUSTOM_DEFINES} -DTWISTED_NO_BENCH=1"
+            fi
+            if [[ "${{ inputs.crafty_stages }}" == "true" ]]; then
+              # CRAFTY times its own stages (adds work to its render: not for CPU comparisons)
+              export CUSTOM_DEFINES="${CUSTOM_DEFINES} -DTWISTED_CR_STAGES=1"
             fi
           fi
           if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.boot_trace }}" == "true" && -z "${RELEASE_VER}" ]]; then

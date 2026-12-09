@@ -144,6 +144,8 @@ class Profiler
         uint64_t sumCycles;
         uint32_t maxCycles;
         uint32_t renders;
+        uint64_t sumVoiceCycles; // inside the voices' own renderVoiceAudio (TwistedVoiceTimer.h)
+        uint32_t voiceRenders;
     };
 
     // One measurement window. The audio interrupt writes only the active one.
@@ -196,6 +198,7 @@ class Profiler
 
     // Audio interrupt (synth render) only
     void engineRendered(int instrumentTypeId, uint32_t cycles);
+    void voiceRendered(int instrumentTypeId, uint32_t cycles);
 
     // Main loop only
     void mainLoopBegin();

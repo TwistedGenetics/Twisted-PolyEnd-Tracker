@@ -19,7 +19,7 @@
 #endif
 #include "TwistedCrash.h"
 #include "TwistedHeap.h"
-#if defined(PLATFORM_IMX) && defined(FEATURE_SYNTH) && defined(TWISTED_PERF) && !defined(TW_PROFILER_NO_STACK_SCAN)
+#if defined(PLATFORM_IMX) && defined(FEATURE_SYNTH) && defined(TWISTED_PERF) && defined(TWISTED_CR_STAGES) && !defined(TW_PROFILER_NO_STACK_SCAN)
 extern "C" { volatile unsigned long long twCrProf[8]; }
 #endif
 
@@ -617,6 +617,27 @@ void Profiler::engineRendered(int instrumentTypeId, uint32_t renderCycles)
     e.renders++;
 }
 
+void Profiler::voiceRendered(int instrumentTypeId, uint32_t renderCycles)
+{
+    Window* w = windows;
+    if (w == nullptr || instrumentTypeId < 0 || instrumentTypeId >= kEngineSlots)
+    {
+        return;
+    }
+    EngineStat& e = w[activeWindow].engines[instrumentTypeId];
+    e.sumVoiceCycles += renderCycles;
+    e.voiceRenders++;
+}
+
+extern "C" uint32_t twPerfNow(void) { return Profiler::getInstance()->cycles(); }
+extern "C" void twPerfVoice(int instrumentTypeId, uint32_t cycles)
+{
+    if (!AudioStream::renderMode)
+    {
+        Profiler::getInstance()->voiceRendered(instrumentTypeId, cycles);
+    }
+}
+
 uint32_t Profiler::msNow()
 {
     Timer* t = timer;
@@ -1146,7 +1167,7 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
     }
 #endif
 
-#if defined(PLATFORM_IMX) && defined(FEATURE_SYNTH) && defined(TWISTED_PERF) && !defined(TW_PROFILER_NO_STACK_SCAN)
+#if defined(PLATFORM_IMX) && defined(FEATURE_SYNTH) && defined(TWISTED_PERF) && defined(TWISTED_CR_STAGES) && !defined(TW_PROFILER_NO_STACK_SCAN)
     {
         // CRAFTY by stage: one sample in sixteen is timed. Since boot, read twice to avoid a torn value.
         unsigned long long v[8], v2[8];
@@ -1164,7 +1185,7 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
         }
     }
 #endif
-    PERF_LINE("engines: name renders mean_us max_us mean_pct_of_period\r\n");
+    PERF_LINE("engines: name renders mean_us max_us mean_pct_of_period [voices voice_mean_us voice_us_per_render]\r\n");
     for (int i = 0; i < kEngineSlots; i++)
     {
         const EngineStat& e = w.engines[i];
@@ -1173,6 +1194,15 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
             continue;
         }
         const double meanCycles = (double)e.sumCycles / e.renders;
+        if (e.voiceRenders != 0)
+        {
+            // part time, then the voices' own time: per voice call, and summed per part render
+            PERF_LINE("  %s %lu %.1f %.1f %.2f %lu %.1f %.1f\r\n", kEngineNames[i], (unsigned long)e.renders,
+                      meanCycles / cpu, (double)e.maxCycles / cpu, 100.0 * meanCycles / period,
+                      (unsigned long)e.voiceRenders, (double)e.sumVoiceCycles / e.voiceRenders / cpu,
+                      (double)e.sumVoiceCycles / e.renders / cpu);
+            continue;
+        }
         PERF_LINE("  %s %lu %.1f %.1f %.2f\r\n", kEngineNames[i], (unsigned long)e.renders,
                   meanCycles / cpu, (double)e.maxCycles / cpu, 100.0 * meanCycles / period);
     }

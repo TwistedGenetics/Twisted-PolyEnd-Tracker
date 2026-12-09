@@ -8,6 +8,7 @@
 // 8 banks), read in the file manager's idle time. The knobs move the chosen voice: BRIGHT (the modulators' levels),
 // TIME (every envelope rate), ATTACK and RELEASE (the carriers'), plus the algorithm, feedback, the LFO and transpose.
 
+#include "TwistedVoiceTimer.h"
 #include "config.h"
 #ifdef FEATURE_SYNTH
 
@@ -196,6 +197,7 @@ class FmSynthVoice : public sdk::CustomSynthVoice<FmSynthVoice, FmParamId>
                           AudioBufferStereoRef outputBuffer,
                           std::span<AudioBufferRef>) final
     {
+        TW_VOICE_TIMER(InstrumentTypeId::kFmSynth); // Twisted: developer builds only
         auto out = outputBuffer[0];
         if (!s)
         {

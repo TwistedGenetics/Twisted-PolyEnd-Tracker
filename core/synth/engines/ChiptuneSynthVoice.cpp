@@ -1,3 +1,4 @@
+#include "TwistedVoiceTimer.h"
 #include "config.h"
 #ifdef FEATURE_SYNTH
 
@@ -169,6 +170,7 @@ class ChiptuneSynthVoice : public sdk::CustomSynthVoice<ChiptuneSynthVoice, Chip
                           AudioBufferStereoRef outputBuffer,
                           std::span<AudioBufferRef> /*auxOutBuffer*/) final
     {
+        TW_VOICE_TIMER(InstrumentTypeId::kChiptuneSynth); // Twisted: developer builds only
         auto out = outputBuffer[0];
         if (envStage == EnvStage::kIdle)
         {

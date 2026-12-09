@@ -12,6 +12,7 @@
 // Each instance needs ~190 KB (wavetables and effect memory). Up to four live in a pool in external
 // RAM, taken from the sample memory (see SAMPLE_MEMORY_SIZE in mtStructs.h).
 
+#include "TwistedVoiceTimer.h"
 #include "config.h"
 #ifdef FEATURE_SYNTH
 
@@ -825,6 +826,7 @@ class CraftySynthVoice : public sdk::CustomSynthVoice<CraftySynthVoice, CraftyPa
                           AudioBufferStereoRef outputBuffer,
                           std::span<AudioBufferRef> /*auxOutBuffer*/) final
     {
+        TW_VOICE_TIMER(InstrumentTypeId::kCraftySynth); // Twisted: developer builds only
         auto outL = outputBuffer[0];
         auto outR = outputBuffer[1];
         if (in == nullptr)

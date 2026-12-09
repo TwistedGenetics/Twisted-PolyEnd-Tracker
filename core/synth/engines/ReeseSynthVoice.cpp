@@ -13,6 +13,7 @@
 // away from the preset's, and shows the value it ends up at. Changing PRESET changes the sound at
 // once while keeping your tweaks.
 
+#include "TwistedVoiceTimer.h"
 #include "config.h"
 #ifdef FEATURE_SYNTH
 
@@ -278,6 +279,7 @@ class ReeseSynthVoice : public sdk::CustomSynthVoice<ReeseSynthVoice, ReeseParam
                           AudioBufferStereoRef outputBuffer,
                           std::span<AudioBufferRef> /*auxOutBuffer*/) final
     {
+        TW_VOICE_TIMER(InstrumentTypeId::kReeseSynth); // Twisted: developer builds only
         auto out = outputBuffer[0];
         auto outR = outputBuffer[1];
         if (!isActive()) // Twisted: silent: nothing to work out
