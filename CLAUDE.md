@@ -1,0 +1,22 @@
+# Twisted PolyEnd Tracker (Jamie's fork of Polyend Tracker CE, for his Tracker+) — rules for Claude
+
+Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT writes the instructions and reviews · Claude implements and never accepts its own work.
+
+## Start of every chat
+1. Read STATUS.md, plus TASK.md if it exists. Open nothing else until the task needs it.
+2. TASK.md rules apply to the current task only. If TASK.md conflicts with this file, ask Jamie.
+
+## Reading budget
+- Never read ISSUE_REGISTER.md (470 lines) or INDEPENDENT_REVIEW.md whole. Search them for the ID you need (`grep -n "IR-013" docs/engineering/*.md`).
+- Open only the docs/engineering files the task names. TWISTED_SONG_MODE.md, UPCOMING.md and CHANGELOG.md are for feature work only.
+- Leave util/3rdparty and upstream libraries alone unless the task is in there.
+- For a failed build, fetch only the failure (`gh run view <id> --log-failed`) and filter to the error lines. Never read whole CI logs.
+
+## Standing rules
+- Changes to audio code must leave the sound unchanged, or change it only in a way Jamie has approved (docs/engineering/DSP_VALIDATION.md).
+  No speed gained by lowering quality: no cuts to sample rate, interpolation or bit depth.
+- Don't change established project formats, or reduce resident sample memory, without Jamie's approval.
+- Nothing merges to main without Jamie's approval. Work happens on perf/*, fix/* and pkg/* branches.
+- Builds start automatically only for main (push or PR) and tags. Other branches are built by running "Build Tracker CE Firmware" manually.
+- A docs-only commit to main has `[skip ci]` in its message. Run `git pull --rebase` before every push: another session may be on the same branch.
+- Keep replies short. Show diffs or targeted edits, never whole files.
