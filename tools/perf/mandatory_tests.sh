@@ -6,7 +6,7 @@
 #
 #   tools/perf/mandatory_tests.sh        (from the repository root)
 #
-# TW_SELFTEST_BREAK=<profiler|runner|crash|audit|sha|playback|dsp> makes that one test fail on
+# TW_SELFTEST_BREAK=<profiler|runner|crash|audit|sha|playback|dsp|heap> makes that one test fail on
 # purpose, to prove that a failure reaches the workflow conclusion. Never set otherwise.
 set -u
 OUT=build/reports
@@ -77,6 +77,12 @@ runner_test() {
       source/TwistedBenchCore.cpp ../tools/perf/test_bench_runner.cpp -o /tmp/tw_tbr ) && /tmp/tw_tbr
 }
 [[ -f core/source/TwistedBenchCore.cpp ]] && run "benchmark runner state machine (mock card and firmware)" runner_test
+
+heap_walk_test() {
+  rm -f /tmp/tw_hw
+  g++ -std=gnu++20 -Wall -Wextra $SAN $(brk heap) -Icore/include tools/perf/test_heap_walk.cpp -o /tmp/tw_hw && /tmp/tw_hw
+}
+[[ -f tools/perf/test_heap_walk.cpp ]] && run "checked heap walk (TWP-067)" heap_walk_test
 
 crash_test() { # defines
   rm -f /tmp/tw_ct

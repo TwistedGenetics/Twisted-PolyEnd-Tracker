@@ -7,6 +7,7 @@ extern "C"
 {
     void twCrashArm(int on);       // watch the main loop (only while the file manager is idle)
     void twCrashCrumb(uint32_t id); // the last few steps, kept in the report
+    void twCrashHeapDamaged(uint32_t badLink, void* caller); // TWP-067: record it and restart
     int twCrashTakeReport(char* out, int len, const char* version);
     void twCrashReportDelivered(int written); // after the report from twCrashTakeReport was (or was not) written
 }

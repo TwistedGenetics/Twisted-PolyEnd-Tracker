@@ -36,6 +36,12 @@ extern "C"
     void twCrashTestRestart(int keepRam);
 }
 
+bool twHeapCheck(uint32_t* freeBytes) // TWP-067: stand-in for the firmware's checked heap walk
+{
+    *freeBytes = 4321;
+    return true;
+}
+
 static int checks = 0, failed = 0;
 #define CHECK(c)                                                                                                   \
     do                                                                                                             \

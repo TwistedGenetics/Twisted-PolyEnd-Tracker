@@ -12,6 +12,8 @@
 #include <cstring>
 #include <malloc.h>
 
+bool twHeapCheck(uint32_t* freeBytes); // TWP-067 (TwistedHeap.h): the heap's free bytes, false if its list is damaged
+
 extern volatile uint32_t msTicks;
 extern volatile uint32_t cyclesTicks;
 
@@ -30,6 +32,7 @@ enum Type : uint32_t
     kFreeze,
     kOutOfMemory,
     kBootStage, // IR-013: start-up did not reach the main loop; "pc" holds the last stage reached
+    kHeapDamaged, // TWP-067: the heap's free list failed its check; "size" holds the bad link
 };
 
 struct Record
@@ -178,9 +181,19 @@ extern "C"
         uint32_t frame[8] = {};
         frame[5] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(caller));
         frame[6] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(caller));
-        struct mallinfo mi = mallinfo();
-        oomFree = static_cast<uint32_t>(mi.fordblks);
+        uint32_t freeBytes = 0;
+        oomFree = twHeapCheck(&freeBytes) ? freeBytes : 0xFFFFFFFFu; // all ones: the list itself is damaged
         twCrashCapture(frame, kOutOfMemory, static_cast<uint32_t>(size));
+    }
+
+    // TWP-067: the once-a-second heap check found the free list damaged. Recorded and restarted at once,
+    // while the steps still show what ran in the last second, rather than left to fault somewhere unrelated.
+    void twCrashHeapDamaged(uint32_t badLink, void* caller)
+    {
+        uint32_t frame[8] = {};
+        frame[5] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(caller));
+        frame[6] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(caller));
+        twCrashCapture(frame, kHeapDamaged, badLink);
     }
 
     // from the SysTick interrupt (the highest priority), every millisecond
@@ -323,7 +336,8 @@ extern "C"
         const Record& r = pending;
         static const char* const kTypes[] = { "?", "hard fault", "memory fault", "bus fault", "usage fault",
                                               "freeze (main loop stuck 10 s)", "out of heap memory",
-                                              "start-up did not finish (pc = last stage reached)" };
+                                              "start-up did not finish (pc = last stage reached)",
+                                              "heap damaged (size = the bad link; steps = what ran before)" };
         const char* type = r.type < sizeof(kTypes) / sizeof(kTypes[0]) ? kTypes[r.type] : "?";
         const uint32_t exc = r.xpsr & 0x1FFu;
         int n = snprintf(out, len,
