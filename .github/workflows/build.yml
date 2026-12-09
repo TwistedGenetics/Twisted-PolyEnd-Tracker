@@ -195,7 +195,7 @@ jobs:
           name: engineering-reports
           path: build/reports/
 
-      - name: Start-up check package (Build A or Build B)
+      - name: Start-up check package (Build A or the consolidated candidate, Build D)
         if: github.event_name == 'workflow_dispatch' && inputs.boot_trace && !(inputs.perf_build && inputs.bench_runner)
         env:
           GH_TOKEN: ${{ github.token }}
