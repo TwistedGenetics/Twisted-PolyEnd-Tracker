@@ -800,3 +800,16 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Not yet shown:** the measured rate. Blocks counted against the audio clock give it: `audio_window_ms` ÷ `audio_blocks` should be 2.9025 ms. Needs the owner's `/TwistedPerf.txt`; the next build prints it as `clock_check`.
 - **Note for review:** 720 MHz is above the 528/600 MHz that NXP lists for this processor family (to be confirmed against the data sheet and the part marking). The programme's "do not overclock" rule has been kept in the sense that nothing was raised; whether the stock setting should stay is the owner's decision.
 - **Review status:** Found; awaiting measurement and decision
+
+#### TWP-067 update: a cause found by code reading (`5f1a3bc`)
+- `cInstrumentEditor::showSynthPatchSection` (`SynthPatchEditor.cpp`) fills four 16-entry lists with an engine's sections and then its macros. The section loop stops at 16; the macro loop checked only after writing. CRAFTY has exactly 16 sections, so each time its editor was opened the first macro was written to entry 16: `"M1 Cutoff"` past `sectionNamesBufor`, a pointer past `sectionNamesList`, an int past `sectionIds` (three heap blocks) and a byte past `sectionImgList`.
+- Match with the fault: the memory fault read a virtual table through `43202f05`; `"M1 C"` as a word is `4320314d`.
+- Same code in v1.20.1 (editor file identical; CRAFTY has 16 sections there too).
+- Fix: the macro loop stops before writing when the lists are full. Consequence unchanged from before: CRAFTY's macros do not appear in the section grid (they never validly did). Making room for them is a layout decision for the owner.
+- Stack exhaustion: ruled out by the recorded high-water mark, 9,185 of 20,480 bytes.
+- Not shown: that this is the only source of heap damage. The allocator lock and the checked heap walk stay in.
+- **Review status:** Fix built (`99e10b2`, consolidated candidate); not yet run on hardware. Not classed as resolved.
+
+#### TWP-068 update: callers identified in the Build B image (CI run 48198083451)
+- `60197803`: `ProjectOpen::openProjectInit` (`ProjectOpen.cpp:143`, after `stopAudioEngine()`): audio is stopped on purpose while a project opens.
+- `6010ab85`: `Synth::setInstrumentType` (`Synth.cpp:283`): `assignPatch` with the audio interrupt off, where the new engine's voices are built.
