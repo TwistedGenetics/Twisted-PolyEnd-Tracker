@@ -544,6 +544,8 @@ static inline float rd(const int16_t *a, const int16_t *b, float m, float ph)
 
 static inline float wrap1(float p)
 {
+    if (p >= 0.f && p < 1.f)        /* Twisted (OD-008): in [0, 1) already (most calls): the tests below leave it */
+        return p;
     if (p >= 1.f)
         p -= 1.f;
     if (p < 0.f)
@@ -614,7 +616,18 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
         bm = cr_band(er(s, CR_D_BMODE), 5);       /* OSC B's modifier: A's last sample modulates B */
         ba = e[CR_D_BAMT];
         bsync = 1.f + ba * 3.f;                  /* SYNC TO A: B up to 2 octaves above, restarted with A */
+        /* Twisted (OD-008): the modifier in use (5: none), for the tests "ba > 0 && bm == n" of every sample */
+        const uint32_t bsel = ba > 0.f ? bm : 5u;
         np = s->npair;
+        /* Twisted (OD-008): each pair's four waves, as the loop below looked them up for every sample (the mip
+         * levels and the tables change only in control()) */
+        const int16_t *pa1[CR_PAIRS], *pb1[CR_PAIRS], *pa2[CR_PAIRS], *pb2[CR_PAIRS];
+        for (i = 0; i < np; i++) {
+            pa1[i] = s->t1->w[wa1][s->pr[i].lv1];
+            pb1[i] = s->t1->w[wb1][s->pr[i].lv1];
+            pa2[i] = s->t2->w[wa2][s->pr[i].lv2];
+            pb2[i] = s->t2->w[wb2][s->pr[i].lv2];
+        }
         for (k = 0; k < len; k++) {
             float sum = 0.f, y, nz = 0.f;
             const int prof = CR_PROF_ON && k == 0u;
@@ -627,7 +640,7 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
             }
             for (i = 0; i < np; i++) {
                 cr_pair_t *p = &s->pr[i];
-                const int16_t *A1 = s->t1->w[wa1][p->lv1], *B1 = s->t1->w[wb1][p->lv1];
+                const int16_t *A1 = pa1[i], *B1 = pb1[i];
                 float w2, x, ph;
                 /* Wave 2 (the modulator), through its own modifier (0.4): A's last sample is its modulator */
                 {
@@ -638,9 +651,9 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
                         p->pm -= 1.f;
                         wrapped = 1;
                     }
-                    if (ba > 0.f && bm == 0u)      /* FM FROM A: through zero */
+                    if (bsel == 0u)      /* FM FROM A: through zero */
                         p->p2 = wrap1(p->p2 + p->inc2 * (1.f + ba * 6.f * la));
-                    else if (ba > 0.f && bm == 2u) {   /* SYNC TO A */
+                    else if (bsel == 2u) {   /* SYNC TO A */
                         p->p2 = wrap1(p->p2 + p->inc2 * bsync);
                         if (wrapped)
                             p->p2 = 0.f;
@@ -649,16 +662,16 @@ CR_HOT void cr_synth_render(cr_synth_t *s, float *lr, uint32_t n)
                         if (p->p2 >= 1.f)
                             p->p2 -= 1.f;
                     }
-                    rp = (ba > 0.f && bm == 1u) ? wrap1(p->p2 + ba * 1.5f * la) : p->p2;   /* PM FROM A */
+                    rp = (bsel == 1u) ? wrap1(p->p2 + ba * 1.5f * la) : p->p2;   /* PM FROM A */
                     if (s->noise2) {
                         float sn = rd(s->t2->w[0][0], s->t2->w[0][0], 0.f, rp) * sc, nm = e[CR_D_W2] * 2.f;
                         nm = nm > 1.f ? 1.f : nm;
                         w2 = sn + (nz - sn) * nm;
                     } else
-                        w2 = rd(s->t2->w[wa2][p->lv2], s->t2->w[wb2][p->lv2], m2, rp) * sc;
-                    if (ba > 0.f && bm == 3u)      /* RING WITH A */
+                        w2 = rd(pa2[i], pb2[i], m2, rp) * sc;
+                    if (bsel == 3u)      /* RING WITH A */
                         w2 += (w2 * la - w2) * ba;
-                    else if (ba > 0.f && bm == 4u) /* WAVEFOLD: B folded on itself */
+                    else if (bsel == 4u) /* WAVEFOLD: B folded on itself */
                         w2 = cr_sin_turn(cr_frac(w2 * (1.f + ba * 8.f) * 0.25f));
                 }
                 /* Wave 1 through the modifier */

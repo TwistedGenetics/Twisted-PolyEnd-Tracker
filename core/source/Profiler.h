@@ -93,6 +93,11 @@ class Profiler
     // Audio interrupt only
     void startMeasuringAudio();
     void stopMeasuringAudio(int blockSamples = AUDIO_BLOCK_SAMPLES);
+#ifdef TWISTED_PERF
+    // Twisted (developer builds): the end of a part of the block (0 MIDI, 1 sequencer, 2 engine update; the
+    // rest is the render), for the parts of the slowest block and each part's own maximum
+    void audioMark(int part);
+#endif
     void audioCallbackSkipped(); // no audio work this time (render mode)
 
     // Main loop: applied by the audio interrupt at its next block
@@ -158,6 +163,9 @@ class Profiler
         uint32_t streamMissStart, streamMissEnd;
         uint32_t periodCycles; // latest period in this window
         uint32_t closeCycles;  // cycle counter when the audio interrupt closed it (IR-010)
+        uint32_t peakParts[4]; // the slowest block's MIDI, sequencer, engine update, render
+        uint32_t peakTotal;
+        uint32_t partMax[4];   // each part's own maximum
     };
 
     static constexpr uint32_t kNoOffset = UINT32_MAX;
@@ -247,6 +255,7 @@ class Profiler
     bool haveInterval = false;
     bool measuring = false;
     bool resetPending = false; // a reset taken at start, applied inside the bracket at stop
+    uint32_t marks[3] = {};    // audioMark (TWISTED_PERF)
 
     // Set by the main loop, cleared by the audio interrupt
     volatile bool resetRequest = true;

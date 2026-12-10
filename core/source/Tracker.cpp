@@ -235,6 +235,9 @@ void TrackerImpl::updateAudioBuffers(void* left, void* right, int length)
     }
     Profiler::getInstance()->startMeasuringAudio();
     midiUpdate();
+#ifdef TWISTED_PERF
+    Profiler::getInstance()->audioMark(0);
+#endif
 
     // Exact hardware I2S sample rate:
     // - IMX (Tracker+ and Tracker Mini): PLL4 = 24 MHz * (37 + 15168/24000) / 2 / 4 / 10 / 256 = 44100.0 Hz
@@ -247,8 +250,14 @@ void TrackerImpl::updateAudioBuffers(void* left, void* right, int length)
 
     float updateIntervalSeconds = length / kAudioSampleRate;
     sequencer.tick(updateIntervalSeconds);
+#ifdef TWISTED_PERF
+    Profiler::getInstance()->audioMark(1);
+#endif
 
     engine.update();
+#ifdef TWISTED_PERF
+    Profiler::getInstance()->audioMark(2);
+#endif
 
     engine.updateAudioBuffers(left, right, length);
     Profiler::getInstance()->stopMeasuringAudio(length);

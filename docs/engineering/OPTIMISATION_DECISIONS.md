@@ -143,3 +143,23 @@ Change:            the first input with sound after a shared zero block becomes 
 DSP validation:    voice 0 of 54, graph 0 of 72 differ.
 Benchmarks:        voice mean 161,892 -> 161,898.
 Decision:          proposed
+
+## After Build G hardware results (10 Dec 2026, TASK.md: worst case first)
+Branch `perf/optimised-candidate`: `5c7a615` (OD-007, OD-003 follow-up) taken in, then the changes below. ITC, Tracker+ release (local build): 126,512 B -> 128,880 B (+2,368 B; 2,184 B free). DTC, OC, external RAM unchanged.
+ARM (compare_arm.sh against `1dff845`): CRAFTY 0 of 350 (30 new reverb cases: every mode, saturating and sustaining settings, SIZE moved mid-note), JUNO/REESE/SUB 0 of 120 each, graph 0 of 72, voice 0 of 54.
+
+### OD-008 CRAFTY sounding path: the reverb and the oscillators
+Issue(s):          TASK.md (peak CPU; worst case first)
+Finding:           a CRAFTY voice is the heaviest thing a block can hold: up to 300,599 instructions a block (heavy presets, 4 pairs, reverb on), 4 voices in the pool. With the reverb on, it took 1,020-1,110 instructions a sample, about half the voice (instruction trace on the emulator, by source line).
+Change:            reverb: `tap` always inlined (it was a call into flash, 8 a sample; the chorus's 2 too); the copy into the butterflies and the mode's feedback permutation written out (3 permutations in the table; any other takes the old loop); the bloom modes' line loop written out, its multiply-adds and weights as the explicit fused operations the compiler formed. Oscillators: each pair's 4 wave pointers once a control block, not every sample; `wrap1` returns at once when the phase is already in [0, 1) (the tests after it leave such a phase as it is, -0 and NaN included); one integer selector for the 5 "ba > 0 && bm == n" tests.
+Restrictions check: none touched. Same arithmetic in the same order; placement unchanged.
+Memory cost:       ITC +2,368 B (reverb block +1,912, of which the bloom loop 1,080; render +464).
+DSP validation:    ARM 0 differ (above). Mutation check: line 5's bloom weight rounded unfused: 28 of 350 cases differ.
+Benchmarks:        reverb alone (emulator, per sample): 1,020-1,110 -> 778-871 (-18% to -28%; bloom modes most). CRAFTY bench: mean 157,119 -> 140,103 (-10.8%), heaviest case 300,599 -> 261,458 (-13.0%) instructions a block. Hardware: not measured.
+Result:            this commit
+Decision:          proposed
+
+### OD-009 Where the slowest block's time goes (developer builds only)
+Change:            TWISTED_PERF builds mark the end of MIDI, the sequencer and the engine update in the audio callback; TwistedPerf.txt gains `audio_slowest_block_us` (the slowest block's four parts) and `audio_part_max_us` (each part's own maximum). Release builds unchanged.
+Why:               Build G's 99.6% peak (167 blocks above 80%, mean 55%) cannot be traced to a part from the summary; the next consolidated run shows it.
+Decision:          proposed

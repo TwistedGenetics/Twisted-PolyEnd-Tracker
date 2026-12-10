@@ -205,7 +205,8 @@ float cr_fx_phaser(cr_fx_t *f, float x)
     return x + (y - x) * f->ph_mix;
 }
 
-static float tap(const int16_t *buf, uint32_t len, uint32_t w, float d)
+/* Twisted (OD-008): always inlined (it was a call in flash, 8 a reverb sample and 2 a chorus sample, from ITC) */
+static inline __attribute__((always_inline)) float tap(const int16_t *buf, uint32_t len, uint32_t w, float d)
 {
     float rp = (float)w - d, fr, a0, a1;
     uint32_t r0;
@@ -260,7 +261,19 @@ CR_FX_BLOCK void cr_fx_chorus_block(cr_fx_t *f, const float *x, float *l, float 
 #ifndef CR_HOT
 #define CR_HOT
 #endif
-static inline __attribute__((always_inline)) void reverb_one(cr_fx_t *f, const vmode_t *v, float *l, float *r)
+/* Twisted (OD-008): which of the table's three feedback permutations a mode uses (0: another, taken by the loop) */
+static inline __attribute__((always_inline)) uint32_t perm_of(const vmode_t *v)
+{
+    static const int8_t P1[8] = {1, 0, 3, 2, 5, 4, 7, 6}, P2[8] = {0, 1, 2, 3, 4, 5, 6, 7}, P3[8] = {6, 7, 0, 1, 2, 3, 4, 5};
+    uint32_t i, e1 = 1, e2 = 1, e3 = 1;
+    for (i = 0; i < 8u; i++) {
+        e1 &= v->src[i] == P1[i];
+        e2 &= v->src[i] == P2[i];
+        e3 &= v->src[i] == P3[i];
+    }
+    return e1 ? 1u : e2 ? 2u : e3 ? 3u : 0u;
+}
+static inline __attribute__((always_inline)) void reverb_one(cr_fx_t *f, const vmode_t *v, uint32_t perm, float *l, float *r)
 {
     float in = 0.5f * (*l + *r), d, y[8], fb[8], wl = 0.f, wr = 0.f;
     uint32_t i;
@@ -305,32 +318,49 @@ static inline __attribute__((always_inline)) void reverb_one(cr_fx_t *f, const v
      * the mode's permutation: an orthogonal matrix, so the loop loses only what DECAY and the filters take */
     {
         float h[8], a, b2, c = f->vcos, sn = f->vsin;
-        for (i = 0; i < 8u; i++)
-            h[i] = y[i];
+        /* Twisted (OD-008): the copy into h and the mode's permutation written out, each value and product as the
+         * loops formed it (h and fb stay arrays in memory: the loop below still indexes them) */
+#define BF1(J) do { a = y[J]; b2 = y[(J) + 1]; h[J] = a * c + b2 * sn; h[(J) + 1] = b2 * c - a * sn; } while (0)
 #define BF(J, ST) do { a = h[J]; b2 = h[(J) + (ST)]; h[J] = a * c + b2 * sn; h[(J) + (ST)] = b2 * c - a * sn; } while (0)
-        BF(0, 1); BF(2, 1); BF(4, 1); BF(6, 1);          /* the order the loops took */
+        BF1(0); BF1(2); BF1(4); BF1(6);                  /* the order the loops took */
         BF(0, 2); BF(1, 2); BF(4, 2); BF(5, 2);
         BF(0, 4); BF(1, 4); BF(2, 4); BF(3, 4);
 #undef BF
-        for (i = 0; i < 8u; i++)
-            fb[i] = h[(uint32_t)v->src[i]] * f->vgl[i];
+#undef BF1
+#define FB(I, S) fb[I] = h[S] * f->vgl[I]
+        switch (perm) {
+        case 1u: FB(0, 1); FB(1, 0); FB(2, 3); FB(3, 2); FB(4, 5); FB(5, 4); FB(6, 7); FB(7, 6); break;
+        case 2u: FB(0, 0); FB(1, 1); FB(2, 2); FB(3, 3); FB(4, 4); FB(5, 5); FB(6, 6); FB(7, 7); break;
+        case 3u: FB(0, 6); FB(1, 7); FB(2, 0); FB(3, 1); FB(4, 2); FB(5, 3); FB(6, 4); FB(7, 5); break;
+        default:
+            for (i = 0; i < 8u; i++)
+                fb[i] = h[(uint32_t)v->src[i]] * f->vgl[i];
+            break;
+        }
+#undef FB
     }
     if (v->bloom) {
-        for (i = 0; i < 8u; i++) {
-            float x = fb[i];
-            f->vlpz[i] += f->vlp * (x - f->vlpz[i]);                          /* loop low pass */
-            f->vhpz[i] += f->vhp * (f->vlpz[i] - f->vhpz[i]);                 /* loop high pass */
-            x = f->vlpz[i] - f->vhpz[i];
-            if (i < 2u)
-                x += d * 0.7f;
-            if (f->vsat[i])                                                   /* the saturator holds the sustain modes */
-                x = soft3(x * f->vdrive) * f->vdrive_r;
-            f->line[i * CR_VLINE + f->vw] = (int16_t)(xclampf(x, -1.99f, 1.99f) * 16384.f);
-            {
-                float w = 0.4f + 0.15f * (float)i;
-                if (i & 1u) wr += y[i] * w; else wl += y[i] * w;
-            }
-        }
+        /* Twisted (OD-008): the bloom modes' line loop written out. The firmware's compiler fused the loop's
+         * multiply-adds (loop filters, the input into lines 0-1, the weighted sums) and formed each weight
+         * 0.4 + 0.15 i as one fused multiply-add; they are written as fused operations here, so they stay so */
+        static const float BW[8] = {__builtin_fmaf(0.15f, 0.f, 0.4f), __builtin_fmaf(0.15f, 1.f, 0.4f),
+                                    __builtin_fmaf(0.15f, 2.f, 0.4f), __builtin_fmaf(0.15f, 3.f, 0.4f),
+                                    __builtin_fmaf(0.15f, 4.f, 0.4f), __builtin_fmaf(0.15f, 5.f, 0.4f),
+                                    __builtin_fmaf(0.15f, 6.f, 0.4f), __builtin_fmaf(0.15f, 7.f, 0.4f)};
+#define BLINE(I) do { \
+            float x = fb[I]; \
+            f->vlpz[I] = __builtin_fmaf(f->vlp, x - f->vlpz[I], f->vlpz[I]);              /* loop low pass */ \
+            f->vhpz[I] = __builtin_fmaf(f->vhp, f->vlpz[I] - f->vhpz[I], f->vhpz[I]);     /* loop high pass */ \
+            x = f->vlpz[I] - f->vhpz[I]; \
+            if ((I) < 2) \
+                x = __builtin_fmaf(d, 0.7f, x); \
+            if (f->vsat[I])                                         /* the saturator holds the sustain modes */ \
+                x = soft3(x * f->vdrive) * f->vdrive_r; \
+            f->line[(I) * CR_VLINE + f->vw] = (int16_t)(xclampf(x, -1.99f, 1.99f) * 16384.f); \
+            if ((I) & 1) wr = __builtin_fmaf(y[I], BW[I], wr); else wl = __builtin_fmaf(y[I], BW[I], wl); \
+        } while (0)
+        BLINE(0); BLINE(1); BLINE(2); BLINE(3); BLINE(4); BLINE(5); BLINE(6); BLINE(7);
+#undef BLINE
     } else {
 #define LINE(I) do { \
             float x = fb[I]; \
@@ -364,7 +394,7 @@ void cr_fx_reverb(cr_fx_t *f, float *l, float *r)
     if (f->vmix <= 0.f)
         return;
     f->vquiet = 0;                              /* Twisted (OD-007): not tracked here */
-    reverb_one(f, &VM[f->vmode], l, r);
+    reverb_one(f, &VM[f->vmode], perm_of(&VM[f->vmode]), l, r);
 }
 
 /* Twisted (OD-007): the reverb's silence, bit for bit. Once every line and diffuser holds only zeros (vquiet), with
@@ -468,9 +498,9 @@ CR_HOT void cr_fx_reverb_block(cr_fx_t *f, float *l, float *r, uint32_t n)
             return;
     }
     {
-        const uint32_t vw0 = f->vw, dw0 = f->dw, m = n - k;
+        const uint32_t vw0 = f->vw, dw0 = f->dw, m = n - k, perm = perm_of(v);
         for (; k < n; k++)
-            reverb_one(f, v, &l[k], &r[k]);
+            reverb_one(f, v, perm, &l[k], &r[k]);
         if (zin) {                              /* OD-007: did this block write only zeros? */
             uint32_t any = 0;
             for (i = n - m; i < n; i++)         /* a sound out means a line holds one: no need to look */

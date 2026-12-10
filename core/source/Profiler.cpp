@@ -336,8 +336,18 @@ void Profiler::startMeasuringAudio()
     previousStart = now;
     havePreviousStart = true;
     startCycles = now;
+    marks[0] = marks[1] = marks[2] = now; // a part not marked this block counts as 0
     measuring = true;
 }
+
+#ifdef TWISTED_PERF
+void Profiler::audioMark(int part)
+{
+    Timer* t = timer;
+    if (measuring && t != nullptr && part >= 0 && part < 3)
+        marks[part] = t->clockCycles();
+}
+#endif
 
 // Audio interrupt: one block into one set of figures
 void Profiler::recordBlock(AudioStats& s, uint32_t elapsed, uint32_t util, int blockSamples,
@@ -449,6 +459,23 @@ void Profiler::stopMeasuringAudio(int blockSamples)
             bin = kHistOverflow;
         }
         win.histogram[bin]++;
+        // the parts of the block (audioMark): MIDI, sequencer, engine update, render
+        uint32_t part[4];
+        part[0] = marks[0] - startCycles;
+        part[1] = marks[1] - marks[0];
+        part[2] = marks[2] - marks[1];
+        part[3] = elapsed - (marks[2] - startCycles);
+        for (int i = 0; i < 4; i++)
+        {
+            if (part[i] > win.partMax[i])
+                win.partMax[i] = part[i];
+        }
+        if (elapsed > win.peakTotal)
+        {
+            win.peakTotal = elapsed;
+            for (int i = 0; i < 4; i++)
+                win.peakParts[i] = part[i];
+        }
     }
 #endif
     haveInterval = false;
@@ -1105,6 +1132,12 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
         PERF_LINE("audio_cpu_min_pct: %.1f\r\n", 100.0 * a.minUtil / kUtilOne);
         PERF_LINE("audio_cpu_max_pct: %.1f (max_time_us %.1f)\r\n", 100.0 * a.maxUtil / kUtilOne,
                   (double)a.maxCycles / cpu);
+        PERF_LINE("audio_slowest_block_us: midi %.1f sequencer %.1f engine_update %.1f render %.1f\r\n",
+                  (double)w.peakParts[0] / cpu, (double)w.peakParts[1] / cpu, (double)w.peakParts[2] / cpu,
+                  (double)w.peakParts[3] / cpu);
+        PERF_LINE("audio_part_max_us: midi %.1f sequencer %.1f engine_update %.1f render %.1f\r\n",
+                  (double)w.partMax[0] / cpu, (double)w.partMax[1] / cpu, (double)w.partMax[2] / cpu,
+                  (double)w.partMax[3] / cpu);
         PERF_LINE("blocks_over_200_pct: %lu\r\n", (unsigned long)w.histogram[kHistOverflow]);
         PERF_LINE("deadline_overruns: %lu\r\n", (unsigned long)a.overruns);
         PERF_LINE("over_%lu_pct_ceiling: %lu\r\n", (unsigned long)kCeilingPercent,
