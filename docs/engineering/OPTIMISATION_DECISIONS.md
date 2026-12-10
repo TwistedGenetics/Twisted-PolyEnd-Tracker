@@ -122,3 +122,22 @@ Sound:             changes it: OTT and the output soft clip act on the sum; per-
 Proposal:          a global setting (no project format change), Original the default and bit-exact (ARM 0 differ), Eco the shared chain. Needs owner approval before any implementation.
 Also found:        the reverb is most of it; an OD-001-style skip (zero input, provably silent reverb) would be bit-exact. How often it applies is not measured yet.
 Decision:          awaiting owner
+
+## After Build G (proposed, 10 Dec 2026; branch `perf/after-build-g`, not built in CI, not in Build G)
+ITC, Tracker+ release (local build): 125,696 B -> 126,512 B (+816 B; 4,552 B free).
+
+### OD-007 CRAFTY reverb: a bit-exact silence path
+Issue(s):          TASK.md (continue the bit-exact CRAFTY reverb silence investigation; OD-006 "also found")
+Change:            `cr_fx_reverb_block`: `vquiet` counts the samples since a line or diffuser was written with anything but 0. With all of them zero, the lengths settled and an input of zeros (either sign), a sample moves only the loop filters, the lines' write values (zeros), the pointers and the sweep, and both outputs are +0; a non-zero write hands the rest of the block to the full path. Zero tracking runs only for blocks with zero input and zero output (the written slots read back a pair at a time).
+Restrictions check: none touched. CRAFTY state +8 B per instance (external RAM).
+Memory cost:       ITC +800 B (reverb block 3,448 -> 4,248 B); flash +280 B.
+DSP validation:    CRAFTY 0 of 320 differ: 32 new tail cases (a note and its ending rendered as CraftySynthVoice renders it, until 2 s of quiet, at most 1,500 blocks). All engines, graph and voice: 0 differ.
+Benchmarks:        tails of the 17 presets with reverb: mean 249,894 -> 243,291 (-2.6%). Where the reverb falls silent inside the window (9 presets; 4-46% of its control blocks) -0.7% to -14.6%; where it outlasts the window +0.1% to +0.7%. Sounding cases 148,635 -> 148,740.
+How often:         only while a CRAFTY voice is still rendered after its reverb has gone to exact zero: at most the last ~1.9 s of each note's 2 s quiet window; long DECAY and the sustaining modes never reach it.
+Decision:          proposed
+
+### OD-003 follow-up: a mixer with the block pool exhausted
+Change:            the first input with sound after a shared zero block becomes the output block when that block is the mixer's alone, as in the full path; nothing is allocated. Before, an allocation at the end could fail and lose a mix the full path makes.
+DSP validation:    voice 0 of 54, graph 0 of 72 differ.
+Benchmarks:        voice mean 161,892 -> 161,898.
+Decision:          proposed

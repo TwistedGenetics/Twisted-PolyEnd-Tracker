@@ -65,6 +65,7 @@ void cr_fx_init(cr_fx_t *f, int16_t *mem)
         f->vgin[i] = (i & 1u) ? -0.35f : 0.35f;   /* Twisted P1: the line inputs' gains (cr_fx_reverb) */
     }
     f->er_q = 2048.f;
+    f->vquiet = CR_VLINE;                       /* Twisted (OD-007): the lines and diffusers were just cleared */
 }
 
 void cr_fx_set(cr_fx_t *f, uint32_t era, float crush, float phmix, float phrate, float chmix, float chrate,
@@ -362,18 +363,128 @@ void cr_fx_reverb(cr_fx_t *f, float *l, float *r)
 {
     if (f->vmix <= 0.f)
         return;
+    f->vquiet = 0;                              /* Twisted (OD-007): not tracked here */
     reverb_one(f, &VM[f->vmode], l, r);
 }
 
+/* Twisted (OD-007): the reverb's silence, bit for bit. Once every line and diffuser holds only zeros (vquiet), with
+ * an input of zeros (either sign) and the lines' lengths settled, every tap reads +0, the feedback is +0, the
+ * diffusers pass a zero and write zeros, and both outputs come out +0. What still moves is exactly this: the loop
+ * filters (falling towards zero), the lines' write values (zeros until a filter says otherwise), the pointers
+ * and the modulation sweep. One sample of reverb_one in that state; returns the lines' write values ORed. */
+static inline __attribute__((always_inline)) uint32_t reverb_silent_one(cr_fx_t *f)
+{
+    int16_t *w = f->line + f->vw;
+    uint32_t nz = 0, i;
+#pragma GCC unroll 1
+    for (i = 0; i < 8u; i++) {                  /* each step as reverb_one's LINE takes it, with fb[i] = +0 */
+        float x = f->vfb0;
+        f->vlpz[i] += f->vlp * (x - f->vlpz[i]);
+        f->vhpz[i] += f->vhp * (f->vlpz[i] - f->vhpz[i]);
+        x = f->vlpz[i] - f->vhpz[i];
+        if (f->vsat[i])
+            x = soft3(x * f->vdrive) * f->vdrive_r;
+        {
+            const int16_t s = (int16_t)(xclampf(x, -1.99f, 1.99f) * 16384.f);
+            w[i * CR_VLINE] = s;
+            nz |= (uint16_t)s;
+        }
+    }
+    f->vw = (f->vw + 1u) & (CR_VLINE - 1u);
+    f->dw = (f->dw + 1u) & (CR_VDIFF - 1u);
+    return nz;
+}
+
+/* OD-007: the OR of the m values of a ring of len (a power of two) from w on, read a pair at a time (a neighbour
+ * read with them can only make the answer more cautious) */
+static inline __attribute__((always_inline)) uint32_t ld32(const void *p)   /* a word, whatever its type */
+{
+    uint32_t v;
+    __builtin_memcpy(&v, p, 4);
+    return v;
+}
+static __attribute__((noinline)) uint32_t or16(const int16_t *buf, uint32_t len, uint32_t w, uint32_t m)
+{
+    uint32_t acc = 0, s = w, e = w + m, j;
+    if (e > len) {
+        for (j = 0; j < ((e - len + 1u) & ~1u); j += 2u)
+            acc |= ld32(buf + j);
+        e = len;
+    }
+    for (j = s & ~1u; j < ((e + 1u) & ~1u); j += 2u)
+        acc |= ld32(buf + j);
+    return acc;
+}
+#ifdef TW_RVB_COUNT
+uint32_t tw_rvb_blocks, tw_rvb_silent;           /* the ARM bench's counts only (tools/perf/arm/crafty_bench.c) */
+#endif
+/* OD-007: the sweep's offsets from its phase, as reverb_one works them out (once a silent block: in flash) */
+static __attribute__((noinline)) void reverb_vmo(cr_fx_t *f)
+{
+    uint32_t i;
+    for (i = 0; i < 8u; i++) {
+        float ph = f->vmod_ph + (float)i * 0.125f;
+        ph -= (float)(int32_t)ph;
+        f->vmo[i] = f->vmod_d * (1.f + cr_sin_turn(ph));
+    }
+}
 /* Twisted (perf): a control block at a time (its settings do not change within one), each sample as above */
 CR_HOT void cr_fx_reverb_block(cr_fx_t *f, float *l, float *r, uint32_t n)
 {
     const vmode_t *v = &VM[f->vmode];
-    uint32_t k;
+    uint32_t k = 0, zin = 0, i;
     if (f->vmix <= 0.f)
         return;
-    for (k = 0; k < n; k++)
-        reverb_one(f, v, &l[k], &r[k]);
+    {   /* OD-007: is the input all zeros (of either sign)? */
+        for (i = 0; i < n; i++)
+            zin |= ld32(&l[i]) | ld32(&r[i]);
+        zin = (zin & 0x7FFFFFFFu) == 0u;
+    }
+#ifdef TW_RVB_COUNT
+    tw_rvb_blocks++;
+    tw_rvb_silent += zin && f->vsettled && f->vquiet >= CR_VLINE;
+#endif
+    if (zin && f->vsettled && f->vquiet >= CR_VLINE) {
+        uint32_t swept = 0;
+        while (k < n) {
+            const uint32_t nz = reverb_silent_one(f);
+            if ((f->vtick++ & 7u) == 0u) {     /* the sweep as reverb_one moves it; vmo below, from the last step */
+                f->vmod_ph += f->vmod_inc * 8.f;
+                if (f->vmod_ph >= 1.f)
+                    f->vmod_ph -= 1.f;
+                swept = 1u;
+            }
+            l[k] = 0.f;
+            r[k] = 0.f;
+            k++;
+            if (nz) {                           /* a line holds something again: the rest as before */
+                f->vquiet = 0;
+                break;
+            }
+        }
+        if (swept)
+            reverb_vmo(f);
+        if (k == n)
+            return;
+    }
+    {
+        const uint32_t vw0 = f->vw, dw0 = f->dw, m = n - k;
+        for (; k < n; k++)
+            reverb_one(f, v, &l[k], &r[k]);
+        if (zin) {                              /* OD-007: did this block write only zeros? */
+            uint32_t any = 0;
+            for (i = n - m; i < n; i++)         /* a sound out means a line holds one: no need to look */
+                any |= ld32(&l[i]) | ld32(&r[i]);
+            any &= 0x7FFFFFFFu;
+            for (i = 0; i < 8u && !any; i++)
+                any = or16(f->line + i * CR_VLINE, CR_VLINE, vw0, m);
+            for (i = 0; i < 4u && !any; i++)
+                any = or16(f->diff + i * CR_VDIFF, CR_VDIFF, dw0, m);
+            f->vquiet = any ? 0u : (f->vquiet + m < CR_VLINE ? f->vquiet + m : CR_VLINE);
+        } else {
+            f->vquiet = 0;
+        }
+    }
 }
 
 static inline __attribute__((always_inline)) void ott_one(cr_fx_t *f, float *l, float *r)

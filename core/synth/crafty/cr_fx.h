@@ -36,6 +36,10 @@ typedef struct {
     /* Twisted P1: the lines' glide has stopped moving (an update changed none of them; until an argument of
      * cr_fx_set changes, every later update would change none either), the saturator per line, 1 / drive */
     uint32_t vsettled;
+    /* Twisted (OD-007): samples since a line or a diffuser was last written with anything but 0, at most
+     * CR_VLINE (then all of them hold only zeros); vfb0: a zero the compiler cannot fold (cr_fx_reverb_block) */
+    uint32_t vquiet;
+    float vfb0;
     uint8_t vsat[8];
     float vdrive_r, vgin[8];
     /* OTT */

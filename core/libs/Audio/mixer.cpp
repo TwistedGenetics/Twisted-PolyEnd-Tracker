@@ -62,6 +62,15 @@ AUDIO_CORE_RAM void AudioMixer<mixerSize>::update(void)
             }
             continue;
         }
+        if (outSilent && mixedZero && out->ref_count > 1 && queued->ref_count == 1)
+        {
+            // OD-003: the first input with sound after a shared zero block, its block ours alone: it becomes the
+            // output block, as in the full path, and nothing is allocated (with the pool exhausted, the mix that
+            // the full path makes would otherwise be lost below)
+            release(out);
+            out = nullptr;
+            outSilent = false;
+        }
         if (nullptr == out)
         {
             out = receiveWritable(channel);
