@@ -32,6 +32,7 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
 - Before integrating any audio change, run `tools/perf/arm/compare_arm.sh` (the firmware's compiler on an emulated Cortex-M7): it must show 0 differing cases. A host-only (x86) comparison is not proof of bit-exactness.
 - Instruction counts are estimates. Claim no CPU saving until hardware measurements show it.
 - Batch changes into one CI run per consolidated candidate. No owner package and no hardware test for individual changes unless ChatGPT asks.
+- An owner package is built on a pkg/* branch from the exact reviewed candidate commit, with only packaging commits on top; the package script refuses any other firmware source.
 - Report the ITC (fast RAM) change for every candidate; ITC is the binding limit.
 - A change that alters the sound is built only as an optional mode: off by default, with the original mode bit-exact, and only after Jamie approves it.
 - Keep documentation minimal: one short OPTIMISATION_DECISIONS.md entry per change, and put the effort into implementation.
