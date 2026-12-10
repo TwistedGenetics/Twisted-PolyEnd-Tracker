@@ -66,4 +66,8 @@ One row per candidate:
 
 | Candidate | Commit | Test | Bit-exact | Peak diff | RMS diff | Reviewer | Owner |
 |---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — | — |
+| Engines on the firmware's compiler; JUNO chorus phase back to the original double arithmetic | `5054a36` | ARM harness (`tools/perf/arm/compare_arm.sh`): CRAFTY 288 cases, JUNO, REESE, SUB 120 cases each | Yes (0 differ) | 0 | — | Accepted (ChatGPT, 9 Dec 2026: TASK.md) | — |
+| Idle audio graph: reverb, delay, output limiters skip exactly-silent blocks | `6aa4c74` | ARM harness, graph bench: 12 cases × 6 phases; each hash covers output, meters and the objects' state | Yes (0 of 72 differ) | 0 | — | Pending | — |
+| CRAFTY chorus, reverb, OTT a control block at a time | `6d190b0` | ARM harness: CRAFTY 288 cases | Yes (0 of 288 differ) | 0 | — | Pending | — |
+
+The ARM harness builds the tree's own code with the firmware's compiler and options and runs it on QEMU's Cortex-M7 (`mps2-an500`). It counts instructions; it has no cache, flash or SDRAM timing, so cycle effects of placement and memory traffic are not in its figures.

@@ -51,3 +51,30 @@ The following are kept as notes only. None will be integrated before baseline ev
 | C2 | Move `Profiler::start/stop` to ITC | TWP-012 | Overhead line shows > 1 % of period |
 | C3 | Engine hot loops (CRAFTY, DX7, JUNO) | TWP-015 | B05/B06 show engines dominate |
 | C4 | SD streaming prefetch depth | TWP-008/009 | B07/B08 show misses or sync fills |
+
+## Performance Recovery: consolidated candidate after Build F (9 Dec 2026)
+
+Earlier candidate changes (P1 CRAFTY, REESE, SUB; P3 sample player; P4 per-file options) are recorded in their commits and in ISSUE_REGISTER.md. Figures below: ARM harness, instructions per 128-sample block, firmware compiler, no cache timing.
+
+### OD-001 Idle audio graph: skip blocks that cannot change anything
+Issue(s):          TASK.md (idle audio graph processing)
+Hypothesis:        the master section (send mixers, delay, reverb, track and send mixers, meters, output limiters) ran in full every block: about 83,000 instructions in silence, the same as with sound.
+Change:            reverb (`effect_polyverb`, `Polyverb/*`), delay (`effect_shortDelay`), output limiters (`effect_limiter`) skip a silent block once their memory is provably all zero and their filters/gain are settled; only counters, pointers and the reverb LFO move. Reverb ring indices: `x & (size-1)` for the signed `x % size`.
+Restrictions check: bootloader, clock, rate, interpolation, bit depth, float flags, formats, sample memory: none touched.
+Memory cost:       Tracker+ release ITC +410 B, DTC 0 (counters in padding or OC), OC +8 B; flash: OD-001 and OD-002 together +3,048 B.
+DSP validation:    graph bench, 0 of 72 phases differ (output, meters and state).
+Benchmarks:        sound 101,298 -> 102,238; tail 82,890 -> 73,671; silence 82,786 -> 46,924; settled silence 82,605 -> 35,712.
+Result:            `6aa4c74`
+Decision:          proposed
+
+### OD-002 CRAFTY effects a control block at a time
+Issue(s):          TASK.md (CRAFTY)
+Hypothesis:        chorus, reverb and OTT were called once a sample each, reloading their state every sample.
+Change:            `cr_fx_*_block` over the 16-sample control block, the per-sample code unchanged; `control()` kept out of the ITC render.
+Restrictions check: none touched.
+Memory cost:       Tracker+ ITC +338 B; DTC, OC, SDRAM 0.
+DSP validation:    CRAFTY 0 of 288 differ.
+Benchmarks:        CRAFTY mean 153,498 -> 148,636 (v1.20.1 171,499: -13.3%).
+Result:            `6d190b0`
+Decision:          proposed
+

@@ -67,7 +67,22 @@ Where the costs come from:
 
 The release-flag P6 build matches the instrumentation build in every fast-RAM region, because the runner is compiled only with `TWISTED_PERF`. In the profiling build, the runner's tables and buffers sit in external RAM (TWP-032). Its DTC cost is 56 B of state.
 
-## 2. Tracker Mini (IMX)
+### 1c. ITC check after the reverb optimisation (TASK.md, 9–10 Dec 2026)
+
+The CRAFTY reverb's written-out loops (`3c12a61`) and the P1/P3 candidates took most of the ITC that was free at the baseline. Release builds, Tracker+:
+
+| Build | Commit | ITC used | ITC free | DTC | OC | Source |
+|---|---|---|---|---|---|---|
+| Baseline v1.20.1 | `23f2099` | 127 656 B | 3 408 B | 352 572 B | 27 212 B | CI 46883874614 |
+| Before this candidate (reverb optimisation included) | `2592fa6` | 129 152 B | 1 912 B | 352 564 B | 27 260 B | local build, same compiler release (xPack 10.3.1 20210824) |
+| This candidate (OD-001, OD-002) | `6d190b0` | 129 896 B | **1 168 B** | 352 564 B local / 352 568 B CI (0 B change) | 27 268 B (+8 B) | CI 48433292235 and local |
+
+- Tracker Mini release: ITC 129 880 B (1 184 B free). Profiling build with the benchmark runner (`PERF_6d190b0`, CI 48433304188): Tracker+ ITC 130 328 B, **736 B free**.
+- Where the +744 B went: reverb, delay and limiter update functions +378 B, four flash veneers +32 B (OD-001); CRAFTY render +222 B and its reverb block function +116 B (OD-002). Bookkeeping that runs once a block (the delay's and limiters' idle checks, the reverb's tracked pass) was put in flash to keep ITC for per-sample loops.
+- The engine object (`engine`, in DTC) is still 10 048 B: the new counters sit in padding or in OC.
+- **ITC is now the binding limit.** Nothing more can move into ITC without moving something out. The options are unchanged from MEMORY_RECOVERY.md: A (a FlexRAM bank from DTC to ITC: +32 KiB, paid for by the heap; needs the measured heap minimum and owner approval) and C (`Sequencer::play_microStep`, about 6 KB, to flash: an I-cache refill once a micro-step, to be measured). Neither is in this candidate.
+
+
 
 | Region | Baseline used | `27e1349` release | `74098ae` release | Δ (`74098ae`) | `74098ae` profiling |
 |---|---|---|---|---|---|
