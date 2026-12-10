@@ -43,6 +43,49 @@ static void one(const char *name, uint32_t preset, int ftype, int res, uint32_t 
     printf("%s preset %lu ftype %d res %d note %lu: hash %08lx%08lx, %lu instructions per block\n", name, (unsigned long)preset, ftype,
            res, (unsigned long)note, (unsigned long)(h >> 32), (unsigned long)h, (unsigned long)((uint64_t)t * 40u / (uint64_t)blocks));
 }
+/* Twisted (OD-007): a note and its ending, rendered as CraftySynthVoice renders it: until the amp envelope has
+ * ended and the output has stayed under -90 dB for 690 blocks (2 s), at most 'cap' blocks. The hash covers every
+ * sample; the reverb's silence path is exercised once its lines hold only zeros. */
+#ifdef TW_RVB_COUNT
+extern uint32_t tw_rvb_blocks, tw_rvb_silent;
+#endif
+static void tail(uint32_t preset, uint32_t note, int on, int cap)
+{
+    uint64_t h = 1469598103934665603ull;
+    uint32_t t0, t;
+    int b, quiet = 0;
+    cr_inst_init(&inst);
+    cr_inst_set_user(&inst, user);
+    cr_inst_load(&inst, preset);
+    cr_inst_transport(&inst, -1.0, 120.0f, 0);
+#ifdef TW_RVB_COUNT
+    tw_rvb_blocks = tw_rvb_silent = 0;
+#endif
+    t0 = tw_timer_now();
+    for (b = 0; b < cap && quiet < 690; b++) {
+        float peak = 0.f;
+        if (b == 0) cr_inst_note(&inst, note, 100);
+        if (b == on) cr_inst_note(&inst, note, 0);
+        cr_inst_render(&inst, lr, 128);
+        for (int i = 0; i < 256; i++) {
+            uint32_t u;
+            float a = lr[i] < 0.f ? -lr[i] : lr[i];
+            memcpy(&u, &lr[i], 4);
+            h = (h ^ u) * 1099511628211ull;
+            peak = a > peak ? a : peak;
+        }
+        quiet = (inst.syn.env[1].st == 0u && peak < 3.0e-5f) ? quiet + 1 : 0;
+    }
+    t = tw_timer_now() - t0;
+    total_ticks += t;
+    printf("tail preset %lu ftype -1 res -1 note %lu: hash %08lx%08lx, %lu instructions per block, %d blocks",
+           (unsigned long)preset, (unsigned long)note, (unsigned long)(h >> 32), (unsigned long)h,
+           (unsigned long)((uint64_t)t * 40u / (uint64_t)b), b);
+#ifdef TW_RVB_COUNT
+    printf(", reverb control blocks %lu, silent %lu", (unsigned long)tw_rvb_blocks, (unsigned long)tw_rvb_silent);
+#endif
+    printf("\n");
+}
 int main(void)
 {
     memset(user, 0xFF, sizeof user);
@@ -52,6 +95,8 @@ int main(void)
     for (uint32_t p = 0; p < 10; p += 9)
         for (int ft = 0; ft < 128; ft += 11)
             for (int r = 0; r < 128; r += 42) one("filter", p, ft, r, 36, 120);
+    for (uint32_t p = 0; p < CR_NFACTORY; p += 2)
+        tail(p, 48u + (p & 7u), 30, 1500);
     printf("total: %lu million instructions\n", (unsigned long)(total_ticks * 40u / 1000000u));
 #ifdef TW_BENCH_STAGES
     if (tw_prof[4] && tw_prof[5])
