@@ -33,3 +33,5 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
 - Instruction counts are estimates. Claim no CPU saving until hardware measurements show it.
 - Batch changes into one CI run per consolidated candidate. No owner package and no hardware test for individual changes unless ChatGPT asks.
 - Report the ITC (fast RAM) change for every candidate; ITC is the binding limit.
+- A change that alters the sound is built only as an optional mode: off by default, with the original mode bit-exact, and only after Jamie approves it.
+- Keep documentation minimal: one short OPTIMISATION_DECISIONS.md entry per change, and put the effort into implementation.
