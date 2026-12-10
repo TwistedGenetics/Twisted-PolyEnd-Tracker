@@ -136,13 +136,13 @@ Memory cost:       ITC +800 B (reverb block 3,448 -> 4,248 B); flash +280 B.
 DSP validation:    CRAFTY 0 of 320 differ: 32 new tail cases (a note and its ending rendered as CraftySynthVoice renders it, until 2 s of quiet, at most 1,500 blocks). All engines, graph and voice: 0 differ.
 Benchmarks:        tails of the 17 presets with reverb: mean 249,894 -> 243,291 (-2.6%). Where the reverb falls silent inside the window (9 presets; 4-46% of its control blocks) -0.7% to -14.6%; where it outlasts the window +0.1% to +0.7%. Sounding cases 148,635 -> 148,740.
 How often:         only while a CRAFTY voice is still rendered after its reverb has gone to exact zero: at most the last ~1.9 s of each note's 2 s quiet window; long DECAY and the sustaining modes never reach it.
-Decision:          proposed
+Decision:          provisionally accepted (ChatGPT review, 10 Dec 2026)
 
 ### OD-003 follow-up: a mixer with the block pool exhausted
 Change:            the first input with sound after a shared zero block becomes the output block when that block is the mixer's alone, as in the full path; nothing is allocated. Before, an allocation at the end could fail and lose a mix the full path makes.
 DSP validation:    voice 0 of 54, graph 0 of 72 differ.
 Benchmarks:        voice mean 161,892 -> 161,898.
-Decision:          proposed
+Decision:          provisionally accepted (ChatGPT review, 10 Dec 2026)
 
 ## After Build G hardware results (10 Dec 2026, TASK.md: worst case first)
 Branch `perf/optimised-candidate`: `5c7a615` (OD-007, OD-003 follow-up) taken in, then the changes below. ITC, Tracker+ release (local build): 126,512 B -> 128,880 B (+2,368 B; 2,184 B free). DTC, OC, external RAM unchanged.
@@ -157,9 +157,9 @@ Memory cost:       ITC +2,368 B (reverb block +1,912, of which the bloom loop 1,
 DSP validation:    ARM 0 differ (above); host DSP checks 0 differ. Mutation check: line 5's bloom weight rounded unfused: 28 of 350 cases differ.
 Benchmarks:        reverb alone (emulator, per sample): 1,020-1,110 -> 778-871 (-18% to -28%; bloom modes most). CRAFTY bench: mean 157,119 -> 140,103 (-10.8%), heaviest case 300,599 -> 261,458 (-13.0%) instructions a block. Hardware: not measured.
 Result:            this commit
-Decision:          proposed
+Decision:          provisionally accepted (ChatGPT review, 10 Dec 2026)
 
 ### OD-009 Where the slowest block's time goes (developer builds only)
 Change:            TWISTED_PERF builds mark the end of MIDI, the sequencer and the engine update in the audio callback; TwistedPerf.txt gains `audio_slowest_block_us` (the slowest block's four parts) and `audio_part_max_us` (each part's own maximum). Release builds unchanged.
 Why:               Build G's 99.6% peak (167 blocks above 80%, mean 55%) cannot be traced to a part from the summary; the next consolidated run shows it.
-Decision:          proposed
+Decision:          provisionally accepted (ChatGPT review, 10 Dec 2026)
