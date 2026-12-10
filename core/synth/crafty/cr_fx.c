@@ -9,6 +9,14 @@
 #define CR_FX_BLOCK
 #endif
 
+/* Twisted (OD-008): a * b + c as the firmware's compiler forms it where it fuses (written-out loops would not
+ * fuse it on their own): one fused multiply-add on the Cortex-M7; elsewhere (the host's DSP checks, built without
+ * contraction) the plain expression, as that compiler forms it */
+#if defined(__arm__) && defined(__ARM_FEATURE_FMA)
+#define CR_FMA(a, b, c) __builtin_fmaf((a), (b), (c))
+#else
+#define CR_FMA(a, b, c) ((a) * (b) + (c))
+#endif
 static float xclampf(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
 static float soft3(float x)            /* cubic soft clip: unity at 0, flat at +-1.5 */
 {
@@ -342,22 +350,22 @@ static inline __attribute__((always_inline)) void reverb_one(cr_fx_t *f, const v
     if (v->bloom) {
         /* Twisted (OD-008): the bloom modes' line loop written out. The firmware's compiler fused the loop's
          * multiply-adds (loop filters, the input into lines 0-1, the weighted sums) and formed each weight
-         * 0.4 + 0.15 i as one fused multiply-add; they are written as fused operations here, so they stay so */
-        static const float BW[8] = {__builtin_fmaf(0.15f, 0.f, 0.4f), __builtin_fmaf(0.15f, 1.f, 0.4f),
-                                    __builtin_fmaf(0.15f, 2.f, 0.4f), __builtin_fmaf(0.15f, 3.f, 0.4f),
-                                    __builtin_fmaf(0.15f, 4.f, 0.4f), __builtin_fmaf(0.15f, 5.f, 0.4f),
-                                    __builtin_fmaf(0.15f, 6.f, 0.4f), __builtin_fmaf(0.15f, 7.f, 0.4f)};
+         * 0.4 + 0.15 i as one fused multiply-add; CR_FMA writes them so, so they stay so */
+        static const float BW[8] = {CR_FMA(0.15f, 0.f, 0.4f), CR_FMA(0.15f, 1.f, 0.4f),
+                                    CR_FMA(0.15f, 2.f, 0.4f), CR_FMA(0.15f, 3.f, 0.4f),
+                                    CR_FMA(0.15f, 4.f, 0.4f), CR_FMA(0.15f, 5.f, 0.4f),
+                                    CR_FMA(0.15f, 6.f, 0.4f), CR_FMA(0.15f, 7.f, 0.4f)};
 #define BLINE(I) do { \
             float x = fb[I]; \
-            f->vlpz[I] = __builtin_fmaf(f->vlp, x - f->vlpz[I], f->vlpz[I]);              /* loop low pass */ \
-            f->vhpz[I] = __builtin_fmaf(f->vhp, f->vlpz[I] - f->vhpz[I], f->vhpz[I]);     /* loop high pass */ \
+            f->vlpz[I] = CR_FMA(f->vlp, x - f->vlpz[I], f->vlpz[I]);              /* loop low pass */ \
+            f->vhpz[I] = CR_FMA(f->vhp, f->vlpz[I] - f->vhpz[I], f->vhpz[I]);     /* loop high pass */ \
             x = f->vlpz[I] - f->vhpz[I]; \
             if ((I) < 2) \
-                x = __builtin_fmaf(d, 0.7f, x); \
+                x = CR_FMA(d, 0.7f, x); \
             if (f->vsat[I])                                         /* the saturator holds the sustain modes */ \
                 x = soft3(x * f->vdrive) * f->vdrive_r; \
             f->line[(I) * CR_VLINE + f->vw] = (int16_t)(xclampf(x, -1.99f, 1.99f) * 16384.f); \
-            if ((I) & 1) wr = __builtin_fmaf(y[I], BW[I], wr); else wl = __builtin_fmaf(y[I], BW[I], wl); \
+            if ((I) & 1) wr = CR_FMA(y[I], BW[I], wr); else wl = CR_FMA(y[I], BW[I], wl); \
         } while (0)
         BLINE(0); BLINE(1); BLINE(2); BLINE(3); BLINE(4); BLINE(5); BLINE(6); BLINE(7);
 #undef BLINE
