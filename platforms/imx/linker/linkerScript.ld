@@ -59,6 +59,7 @@ SECTIONS
         *libPolyDSP.a:*.o(.text.*C1E* .text.*C2E* .text.*D0E* .text.*D1E* .text.*D2E*)
         *libPolySynth.a:*PatchImpl_perf*.o(.text.*C1E* .text.*C2E* .text.*D0E* .text.*D1E* .text.*D2E* .text.*subscribe* .text.*unsubscribe*)
         *libPolySynth.a:*InstrumentImpl*.o(.text.*C1E* .text.*C2E* .text.*D0E* .text.*D1E* .text.*D2E* .text.*connect* .text.*disconnect*)
+        INCLUDE itc_cold.ld
         __audio_flash_functions_end = .;
 		*(EXCLUDE_FILE (*.o ) .text*)
        *(.rodata .rodata.* .constdata .constdata.*)
