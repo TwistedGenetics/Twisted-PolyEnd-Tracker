@@ -25,7 +25,7 @@ static bool twLimiterZero(const int16_t* block, const int16_t* stored)
     return true;
 }
 
-AUDIO_CORE_FLASH bool AudioEffectLimiter::twIdleBlock(const int16_t* mainData, const int16_t* sideData)
+AUDIO_CORE_RAM bool AudioEffectLimiter::twIdleBlock(const int16_t* mainData, const int16_t* sideData)
 {
     if (xpeak != 0u || !twLimiterZero(mainData, sideData ? outputStorageBuffer : inputStorageBuffer) ||
         (sideData != nullptr && !twLimiterZero(sideData, inputStorageBuffer)))

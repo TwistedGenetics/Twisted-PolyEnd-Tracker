@@ -7,6 +7,8 @@
 #define DMAMEM            __attribute__((section(".dmabuffers"), used))
 #define AUDIO_CORE_FLASH  __attribute__((section(".audio_flash_functions"), used))
 #define AUDIO_CORE_RAM    __attribute__((section(".audio_ram_functions"), used))
+// Twisted (OD-005): for inline (COMDAT) functions, which may not share a section with ordinary ones
+#define AUDIO_CORE_RAM_INLINE __attribute__((section(".audio_ram_functions.inline"), used))
 #define OCRAM_BSS_SECTION __attribute__((section(".bss.$RAM3"), used))
 
 static constexpr int kMaxFilesListLength = 256;

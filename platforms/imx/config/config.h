@@ -6,6 +6,8 @@
 
 #define AUDIO_CORE_FLASH __attribute__((section(".audio_flash_functions"), used))
 #define AUDIO_CORE_RAM   __attribute__((section(".audio_ram_functions"), used))
+// Twisted (OD-005): for inline (COMDAT) functions, which may not share a section with ordinary ones
+#define AUDIO_CORE_RAM_INLINE __attribute__((section(".audio_ram_functions.inline"), used))
 
 static constexpr int kAudioBlockSamples = 128; // sync w config.inc
 

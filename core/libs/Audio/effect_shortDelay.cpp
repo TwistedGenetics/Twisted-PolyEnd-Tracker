@@ -182,7 +182,7 @@ AUDIO_CORE_FLASH bool AudioEffectShortDelay::twIdleSkip(int16_t outputLeft[], in
 
 // Twisted (perf, idle): after a worked-out block with silence in: did it write only zeros (the 3 x n
 // positions it wrote)?
-AUDIO_CORE_FLASH void AudioEffectShortDelay::twIdleAfter(uint32_t headStart, int sampleCount)
+AUDIO_CORE_RAM void AudioEffectShortDelay::twIdleAfter(uint32_t headStart, int sampleCount)
 {
     const uint32_t first = headStart & delaylineLengthMask;
     const int run = (int)((MAX_DELAYLINE_LENGTH - first) < (uint32_t)sampleCount ? (MAX_DELAYLINE_LENGTH - first) : (uint32_t)sampleCount);

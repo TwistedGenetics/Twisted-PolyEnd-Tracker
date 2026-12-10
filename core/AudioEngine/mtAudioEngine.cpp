@@ -2544,7 +2544,7 @@ uint32_t playerEngine::getEnvelopeGranLenMod()
     return static_cast<uint32_t>(clamp<int32_t>(localGranLen, MIN_GRANULAR_LENGTH, maxGrainLen));
 }
 
-void playerEngine::calcLfoBasedEnvelope(envelopeGenerator::strEnv* env,
+AUDIO_CORE_RAM void playerEngine::calcLfoBasedEnvelope(envelopeGenerator::strEnv* env,
                                         strInstrument::strEnvBasedLfo* lfo,
                                         uint8_t rate,
                                         uint8_t isAmp,

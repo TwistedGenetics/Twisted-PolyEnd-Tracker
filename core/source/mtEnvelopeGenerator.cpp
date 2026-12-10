@@ -1,5 +1,6 @@
 #include "mtEnvelopeGenerator.h"
 #include "Platform.h"
+#include "config.h"
 #include "mtWavetableEnvelopes.h"
 #include "util_math.h"
 #include <stdint.h>
@@ -81,7 +82,7 @@ void envelopeGenerator::killToZero()
     keyPressed = 0;
 }
 
-void envelopeGenerator::calc()
+AUDIO_CORE_RAM void envelopeGenerator::calc() // Twisted (OD-005): per block for every enabled envelope
 {
     if (!envelope) return;
     if (envelope->loop == 2) // WT Env (One-shot or sustained wavetable envelope)
@@ -535,7 +536,7 @@ float envelopeGenerator::fMap(float x, float in_min, float in_max, float out_min
     return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
 }
 
-float envelopeGenerator::getOut()
+AUDIO_CORE_RAM float envelopeGenerator::getOut()
 {
     if (!envelope || !envelope->enable)
         return 0.0;

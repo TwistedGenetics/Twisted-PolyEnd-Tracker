@@ -84,7 +84,7 @@ inline void playerEngine::handleUpdateEndPlayDetect()
     lastPlayState = currentPlayState;
 }
 
-inline void playerEngine::handleUpdateEnvelope(uint8_t type, bool enableCondition)
+AUDIO_CORE_RAM_INLINE inline void playerEngine::handleUpdateEnvelope(uint8_t type, bool enableCondition)
 {
     if (enableCondition)
     {
@@ -710,7 +710,7 @@ inline void playerEngine::handleUpdateRefreshGranLoop()
         }
     }
 }
-inline void playerEngine::handleUpdateRefreshAmpLFO()
+AUDIO_CORE_RAM_INLINE inline void playerEngine::handleUpdateRefreshAmpLFO()
 {
     if (refreshRegister & LFO_AMP_SEND_MASK)
     {
@@ -800,7 +800,7 @@ inline void playerEngine::handleUpdateRefreshCutoffLFO()
         }
     }
 }
-inline void playerEngine::handleUpdateRefreshWtPosLFO()
+AUDIO_CORE_RAM_INLINE inline void playerEngine::handleUpdateRefreshWtPosLFO()
 {
     if (refreshRegister & LFO_WT_POS_SEND_MASK)
     {

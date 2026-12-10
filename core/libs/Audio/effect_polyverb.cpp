@@ -81,9 +81,9 @@ AUDIO_CORE_RAM void AudioEffectPolyverb::update(void)
     release(block_right);
 }
 
-// Twisted (perf, idle): silent input while the reverb dies away: the same processing, from flash (it runs
-// for a few hundred blocks after each sound), keeping count of the blocks that wrote only zeros
-AUDIO_CORE_FLASH void AudioEffectPolyverb::processSilence(int16_t* left, int16_t* right)
+// Twisted (perf, idle): silent input while the reverb dies away: the same processing (it runs
+// for a few hundred blocks after each sound; OD-005: from ITC, out of the I-cache), keeping count of the blocks that wrote only zeros
+AUDIO_CORE_RAM void AudioEffectPolyverb::processSilence(int16_t* left, int16_t* right)
 {
     uint32_t before[3], after[3];
     reverb.GetLpBits(before);
