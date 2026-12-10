@@ -3,8 +3,17 @@
 Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT writes the instructions and reviews · Claude implements and never accepts its own work.
 
 ## Start of every chat
-1. Read STATUS.md, plus TASK.md if it exists. Open nothing else until the task needs it.
-2. TASK.md rules apply to the current task only. If TASK.md conflicts with this file, ask Jamie.
+1. Read STATUS.md, TASK.md if it exists, and the summary and open items of the latest checkpoint or review named in STATUS.md.
+   Open nothing else until the task needs it.
+2. TASK.md rules apply to the current task only. If TASK.md conflicts with this file, an outstanding instruction or an
+   approved specification, stop and ask Jamie.
+
+## Continuity (set by ChatGPT, the engineering authority)
+- The engineering docs on GitHub are the authoritative project record. STATUS.md only indexes them; where they disagree, the docs win.
+- A new chat resumes from the latest documented checkpoint. It never restarts development.
+- A new chat never permits dropping outstanding instructions or tasks, repeating completed experiments, changing approved
+  specifications or promoting unapproved experimental algorithms.
+- Outstanding instructions, owner approvals, restrictions, acceptance criteria and unresolved findings carry over through every wrap and restart.
 
 ## Reading budget
 - Never read ISSUE_REGISTER.md (470 lines) or INDEPENDENT_REVIEW.md whole. Search them for the ID you need (`grep -n "IR-013" docs/engineering/*.md`).
