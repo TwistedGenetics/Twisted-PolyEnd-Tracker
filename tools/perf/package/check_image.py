@@ -20,10 +20,12 @@ CRASH_FUNCS = [
     "twCrashHeartbeat",       # main loop heartbeat
     "twCrashArm",             # watch on/off around long file work
     "twCrashOutOfMemory",     # heap exhausted: record and restart
-    "twCrashHeapDamaged",     # TWP-067: damaged heap: record and restart
     "twCrashTakeReport",      # next start: the report text
     "twCrashReportDelivered", # the record is released only once written
 ]
+# TWP-067: the checked heap walk that records a damaged heap is called only from the profiler's memory watch
+# (Profiler::watchMemory, TWISTED_PERF). The production image keeps the checked walk on the out-of-memory path.
+DIAG_ONLY = ["twCrashHeapDamaged"]
 VECTORS = {3: "HardFault_Handler", 4: "MemManage_Handler", 5: "BusFault_Handler", 6: "UsageFault_Handler"}
 CRASH_STRINGS = [b"/TwistedCrash.txt\0", b"Restarted after a freeze\0", b"Details: TwistedCrash.txt\0"]
 PERF_STRING = b"/TwistedPerf.txt\0"
@@ -52,6 +54,10 @@ def main(argv):
             problems.append(f"missing {name}")
         elif syms[name][1] != "T":
             problems.append(f"{name} is type {syms[name][1]}, not the recorder's strong definition")
+
+    heap_watch = "twCrashHeapDamaged" in syms
+    if kind == "diagnostic" and not heap_watch:
+        problems.append("missing twCrashHeapDamaged (profiler heap watch, TWP-067)")
 
     # Vector table: entries 3-6 must be the recorder's handlers, not the startup file's weak default loop
     if "g_pfnVectors" not in syms:
@@ -103,6 +109,7 @@ def main(argv):
     print(f"{kind} image {axf}: {len(image)} bytes loaded, {len(syms)} symbols")
     print(f"  crash recorder: {len(CRASH_FUNCS)} entry points, fault vectors 3-6, report strings: "
           + ("OK" if crash_ok else "FAIL"))
+    print(f"  heap-damage watch (TWP-067, profiler only): {'present' if heap_watch else 'absent'}")
     print(f"  developer profiling: {'present' if has_perf else 'absent'} · benchmark runner: "
           + ("present" if BENCH_FUNC in syms else "absent"))
     for p in problems:

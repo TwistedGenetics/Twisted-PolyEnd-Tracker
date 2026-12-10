@@ -84,7 +84,7 @@ python3 -I "$PKG/4_TOOLS/verify_package.py" "$PKG" --recovery-card "$PKG/5_RECOV
   cat "$PKG/MANIFEST.sha256"
   echo
   echo "production firmware = reviewed file (CI 48657454144); recovery = published $RECOVERY_TAG"
-  echo "image checks: crash recorder, fault vectors and report in both; profiling absent (production), present (diagnostic); no benchmark runner"
+  echo "image checks: crash recorder, fault vectors and report in both; profiling absent (production), present (diagnostic); TWP-067 heap-damage watch diagnostic only; no benchmark runner"
   echo "clock, Tracker+ memory map, heap, stack, SAMPLE_MEMORY_SIZE: as v1.20.1"
   echo '```'
 } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
