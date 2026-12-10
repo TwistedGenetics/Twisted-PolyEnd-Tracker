@@ -38,3 +38,7 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
 - Report the ITC (fast RAM) change for every candidate; ITC is the binding limit.
 - A change that alters the sound is built only as an optional mode: off by default, with the original mode bit-exact, and only after Jamie approves it.
 - Keep documentation minimal: one short OPTIMISATION_DECISIONS.md entry per change, and put the effort into implementation.
+- Keep the stock 720 MHz processor clock.
+- Owner packages for CPU comparison are built without CRAFTY stage timing (`crafty_stages` off) and compared on the same projects, played in the same order, as the previous build.
+- Owner checks cover only what the changes touch, plus the CPU run, and ask for the raw /TwistedPerf.txt and /TwistedCrash.txt files, not summaries.
+- Before a CI run, check ITC with a local build on the firmware's compiler (it matched CI to the byte for Build H).
