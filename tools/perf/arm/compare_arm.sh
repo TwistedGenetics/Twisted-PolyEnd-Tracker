@@ -42,6 +42,16 @@ LIST
     echo "  graph phase $PH, instructions per block, mean: baseline $(grep " $PH:" "$TMP/graph_base.txt" | sed 's/.*, \([0-9]*\) instructions.*/\1/' | awk '{s+=$1} END {if (NR) printf "%.0f", s/NR}'), candidate $(grep " $PH:" "$TMP/graph_cand.txt" | sed 's/.*, \([0-9]*\) instructions.*/\1/' | awk '{s+=$1} END {if (NR) printf "%.0f", s/NR}')"
   done
   [[ "$D" == 0 && $(h "$TMP/graph_cand.txt" | wc -l) -gt 0 ]] || STATUS=1
+  # the eight sample tracks' voice chains into the master section (voice_bench.cpp); every phase's hash
+  # covers the outputs, the meters and every object's state at the phase's end
+  bash "$HERE/run_voice.sh" "$TMP/base" "$TMP/voice_base.txt" || STATUS=1
+  bash "$HERE/run_voice.sh" "$ROOT" "$TMP/voice_cand.txt" || STATUS=1
+  D=$(diff <(h "$TMP/voice_base.txt") <(h "$TMP/voice_cand.txt") | grep -c '^>')
+  echo "voice: $D of $(h "$TMP/voice_cand.txt" | wc -l) cases differ; instructions per block, mean: baseline $(m "$TMP/voice_base.txt"), candidate $(m "$TMP/voice_cand.txt")"
+  for PH in sound idle idle2 idle4; do
+    echo "  voice phase $PH, instructions per block, mean: baseline $(grep " $PH:" "$TMP/voice_base.txt" | sed 's/.*, \([0-9]*\) instructions.*/\1/' | awk '{s+=$1} END {if (NR) printf "%.0f", s/NR}'), candidate $(grep " $PH:" "$TMP/voice_cand.txt" | sed 's/.*, \([0-9]*\) instructions.*/\1/' | awk '{s+=$1} END {if (NR) printf "%.0f", s/NR}')"
+  done
+  [[ "$D" == 0 && $(h "$TMP/voice_cand.txt" | wc -l) -gt 0 ]] || STATUS=1
   echo "overall: $([[ $STATUS == 0 ]] && echo PASS || echo FAIL)"
 } 2>&1 | tee "$OUT"
 grep -q "^overall: PASS" "$OUT"

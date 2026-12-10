@@ -34,9 +34,34 @@ AUDIO_CORE_RAM void AudioMixer<mixerSize>::update(void)
     audio_block_t *in = nullptr, *out = nullptr;
 
     int32_t mixedBuffer[AUDIO_BLOCK_SAMPLES];
+    // Twisted (OD-003): zero blocks add nothing. mixedZero: mixedBuffer would still hold only zeros (it is
+    // not written until a block with sound arrives); outSilent: out is a zero block received read-only.
+    bool mixedZero = true;
+    bool outSilent = false;
 
     for (int channel = 0; channel < mixerSize; channel++)
     {
+        audio_block_t* const queued = inputQueueArray[channel];
+        if (nullptr == queued)
+        {
+            continue; // nothing queued: receiving would return nullptr
+        }
+        if (isSilent(queued))
+        {
+            // the gain ramp completes, as applyGainAndCopy or applyGainThenAdd would complete it
+            in = receiveReadOnly(channel);
+            previousMultiplier[channel] = multiplier[channel];
+            if (nullptr == out)
+            {
+                out = in;
+                outSilent = true;
+            }
+            else
+            {
+                release(in);
+            }
+            continue;
+        }
         if (nullptr == out)
         {
             out = receiveWritable(channel);
@@ -44,6 +69,7 @@ AUDIO_CORE_RAM void AudioMixer<mixerSize>::update(void)
             {
                 applyGainAndCopy(
                   mixedBuffer, out->data, multiplier[channel], previousMultiplier[channel]);
+                mixedZero = false;
             }
         }
         else
@@ -51,14 +77,42 @@ AUDIO_CORE_RAM void AudioMixer<mixerSize>::update(void)
             in = receiveReadOnly(channel);
             if (nullptr != in)
             {
-                applyGainThenAdd(
-                  mixedBuffer, in->data, multiplier[channel], previousMultiplier[channel]);
+                // into a buffer of zeros, adding and copying give the same values
+                if (mixedZero)
+                    applyGainAndCopy(
+                      mixedBuffer, in->data, multiplier[channel], previousMultiplier[channel]);
+                else
+                    applyGainThenAdd(
+                      mixedBuffer, in->data, multiplier[channel], previousMultiplier[channel]);
+                mixedZero = false;
                 release(in);
             }
         }
     }
     if (nullptr != out)
     {
+        if (mixedZero)
+        {
+            // every input was a zero block (out is one of them), and every saturation maps zero to zero
+            transmit(out);
+            release(out);
+            return;
+        }
+        if (outSilent)
+        {
+            // out is a zero block received read-only: the mix needs a block of its own
+            if (out->ref_count == 1)
+            {
+                out->reserved1 = 0;
+            }
+            else
+            {
+                release(out);
+                out = allocate();
+                if (nullptr == out)
+                    return;
+            }
+        }
         saturate(out->data, mixedBuffer, saturationType);
 
         transmit(out);

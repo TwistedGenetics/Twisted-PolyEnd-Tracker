@@ -57,6 +57,7 @@ class AudioStream;
 class AudioConnection;
 class playerEngine;
 
+#define AUDIO_HAS_SILENT_MARK 1 // Twisted (OD-003): see AudioStream::markSilent
 typedef struct audio_block_struct
 {
     uint8_t ref_count;
@@ -173,6 +174,13 @@ class AudioStream
     friend void artificial_isr(void);
     friend class AudioConnection;
     uint8_t numConnections;
+    // Twisted (OD-003): reserved1 marks a block whose samples are all zero. Only a producer that has just
+    // written the zeros sets it; allocate() and receiveWritable() clear it, so a block anyone may write
+    // again never carries it. Objects that see it skip work that cannot change a zero block.
+    static constexpr uint8_t kSilentBlock = 0x5A;
+    static void markSilent(audio_block_t* block) { block->reserved1 = kSilentBlock; }
+    static bool isSilent(const audio_block_t* block) { return block != nullptr && block->reserved1 == kSilentBlock; }
+    bool inputSilent(unsigned int index) const { return index < num_inputs && isSilent(inputQueue[index]); }
 
   private:
     AudioConnection* destination_list;

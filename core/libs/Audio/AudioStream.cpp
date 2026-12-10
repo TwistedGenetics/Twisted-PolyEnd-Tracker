@@ -122,6 +122,7 @@ AUDIO_CORE_RAM audio_block_t* AudioStream::allocate(void)
     index = p - memory_pool_available_mask;
     block = memory_pool + ((index << 5) + (31 - n));
     block->ref_count = 1;
+    block->reserved1 = 0; // Twisted (OD-003): not known to be silent
     if (used > memory_used_max)
         memory_used_max = used;
     // Serial.print("alloc:");
@@ -206,6 +207,8 @@ AUDIO_CORE_RAM audio_block_t* AudioStream::receiveWritable(unsigned int index)
         in->ref_count--;
         in = p;
     }
+    if (in)
+        in->reserved1 = 0; // Twisted (OD-003): the caller may write it
     return in;
 }
 

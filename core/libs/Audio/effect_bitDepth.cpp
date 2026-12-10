@@ -4,6 +4,15 @@ AUDIO_CORE_RAM void AudioBitDepth::update(void)
 {
     audio_block_t* in = NULL;
 
+    if (inputSilent(0))
+    {
+        // Twisted (OD-003): masking zeros gives zeros; pass the silent block on as it is
+        in = receiveReadOnly(0);
+        transmit(in);
+        release(in);
+        return;
+    }
+
     in = receiveWritable(0);
 
     if (!in)

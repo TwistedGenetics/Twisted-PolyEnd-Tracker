@@ -32,9 +32,12 @@
 AUDIO_CORE_RAM void AudioAnalyzeRMS::update(void)
 {
     audio_block_t* block = receiveReadOnly();
-    if (!block)
+    if (!block || isSilent(block))
     {
+        // Twisted (OD-003): a zero block adds nothing to the sum of squares
         count++;
+        if (block)
+            release(block);
         return;
     }
 #if defined(KINETISK)

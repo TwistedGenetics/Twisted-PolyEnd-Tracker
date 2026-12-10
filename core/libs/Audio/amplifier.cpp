@@ -29,6 +29,15 @@
 
 AUDIO_CORE_RAM void AudioAmplifier::update(void)
 {
+    if (inputSilent(0))
+    {
+        // Twisted (OD-003): any gain of a zero block is a zero block; the gain ramp completes as applyGain's would
+        audio_block_t* block = receiveReadOnly(0);
+        previousMultiplier = multiplier;
+        transmit(block);
+        release(block);
+        return;
+    }
     if (multiplier == MULTI_UNITYGAIN && previousMultiplier == MULTI_UNITYGAIN)
     {
         audio_block_t* block = receiveReadOnly(0);

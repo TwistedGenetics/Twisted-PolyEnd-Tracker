@@ -115,6 +115,7 @@ AUDIO_CORE_FLASH void AudioFilterStateVariable::stabilize()
 
     lastupdate_fmult = setting_fmult;
     lastupdate_damp = setting_damp;
+    silentCycle = false; // Twisted (OD-003): the state changes here
 
     state_lowpass = 0;
     state_bandpass = 0;
@@ -200,6 +201,33 @@ AUDIO_CORE_RAM void AudioFilterStateVariable::update(void)
         return;
     }
 
+    // Twisted (OD-003): a zero block into this filter, with no fade pending, gives a zero block when the
+    // filter is bypassed or only overdrives, when its state is zero, or when the last such block left its
+    // state exactly as it found it with zero output (silentCycle: its integer state can circle at a few
+    // LSB for ever) and the parameters have not moved since. What the full path would leave behind: the
+    // parameter ramp completes, the bypass path's input history and the last output are zero.
+    const bool settled = lastupdate_fmult == setting_fmult && lastupdate_damp == setting_damp;
+    const bool silentIn = isSilent(input_block) && isEnabled == lastEnabled && filterType == lastFilterType;
+    if (silentIn &&
+        (!isEnabled || (state_inputprev == 0 && state_lowpass == 0 && state_bandpass == 0) || (silentCycle && settled)))
+    {
+        if (isEnabled)
+        {
+            lastupdate_fmult = setting_fmult;
+            lastupdate_damp = setting_damp;
+        }
+        else if (overdriveGain == 0)
+        {
+            state_inputprev = 0;
+        }
+        state_outputprev = 0;
+        transmit(input_block, 0);
+        release(input_block);
+        return;
+    }
+    const int32_t inputprevBefore = state_inputprev, lowpassBefore = state_lowpass, bandpassBefore = state_bandpass;
+    silentCycle = false;
+
     if (!isEnabled && overdriveGain == 0 && isEnabled == lastEnabled && filterType == lastFilterType)
     {
         int32_t lastSample = (int32_t)input_block->data[AUDIO_BLOCK_SAMPLES - 1];
@@ -253,6 +281,17 @@ AUDIO_CORE_RAM void AudioFilterStateVariable::update(void)
     }
 
     state_outputprev = (int32_t)out_block->data[AUDIO_BLOCK_SAMPLES - 1];
+
+    if (silentIn && settled && isEnabled && state_inputprev == inputprevBefore && state_lowpass == lowpassBefore &&
+        state_bandpass == bandpassBefore)
+    {
+        // OD-003: the same zero block next time will leave the same state; check this one's output was zero
+        const uint32_t* w = (const uint32_t*)out_block->data;
+        uint32_t any = 0;
+        for (int i = 0; i < AUDIO_BLOCK_SAMPLES / 2; i++)
+            any |= w[i];
+        silentCycle = (any == 0);
+    }
 
     release(input_block);
     transmit(out_block, 0);

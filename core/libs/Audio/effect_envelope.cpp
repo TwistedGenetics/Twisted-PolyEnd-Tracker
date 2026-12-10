@@ -451,6 +451,7 @@ AUDIO_CORE_RAM void AudioPlayMemory::envelopeUpdate(audio_block_t* block)
                 return;
         }
         memset(block->data, 0, AUDIO_BLOCK_SAMPLES * 2);
+        markSilent(block); // Twisted (OD-003): an idle voice's block is all zero
         transmit(block);
         AudioStream::release(block);
         return;

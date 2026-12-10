@@ -138,6 +138,7 @@ class AudioFilterStateVariable : public AudioStream
     int32_t state_lowpass;
     int32_t state_bandpass;
     int32_t state_outputprev = 0;
+    bool silentCycle = false; // Twisted (OD-003): see update()
     audio_block_t* inputQueueArray[1];
     uint8_t isEnabled;
     uint8_t filterType;
