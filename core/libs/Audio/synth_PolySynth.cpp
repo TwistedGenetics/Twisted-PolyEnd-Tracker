@@ -2,6 +2,7 @@
 
 #include "synth_PolySynth.h"
 #include "PolySynth/sdk/SynthVoiceSDK.h"
+#include "TwistedSynthGain.h"
 
 #include "PolySynth/Instrument.h"
 #include "PolySynth/Synth.h"
@@ -185,13 +186,15 @@ AUDIO_CORE_RAM void PolySynth::update(void)
 
         if (!reuseUnmodifiedMono)
         {
+            // Twisted (OD-013): the gain's powf once per change, not once per channel every block
+            const float gainRaw = gainCache[partIdx].get(gainDB[partIdx], polysynth::sdk::dbToAmplitude);
             tempBufRef = tempBufPostfaderLeft;
-            polysynth::sdk::saturateSoftClip(tempBufRef, gainDB[partIdx]);
+            twSaturateSoftClipLinear(tempBufRef, gainRaw);
 
             if (isStereo)
             {
                 tempBufRef = tempBufPostfaderRight;
-                polysynth::sdk::saturateSoftClip(tempBufRef, gainDB[partIdx]);
+                twSaturateSoftClipLinear(tempBufRef, gainRaw);
             }
 
             if (isStereo)
@@ -237,7 +240,7 @@ void PolySynth::init(Synth* trackerSynth)
     isBlocked = false;
 }
 
-AUDIO_CORE_FLASH void PolySynth::setGain(int idx, float gainDB)
+AUDIO_CORE_RAM void PolySynth::setGain(int idx, float gainDB) // Twisted (OD-011): small, called from ITC
 {
     assert(idx < kSynthParts);
     PolySynth::gainDB[idx] = gainDB;

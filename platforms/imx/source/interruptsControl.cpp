@@ -20,7 +20,7 @@ static inline bool inHandlerMode()
 }
 #endif
 
-AUDIO_CORE_FLASH void enableAudioInterrupt()
+AUDIO_CORE_RAM void enableAudioInterrupt() // Twisted (OD-011): small, called from ITC
 {
     NVIC_EnableIRQ(IRQn_Type::DMA0_DMA16_IRQn);
 #ifdef TWISTED_PERF
@@ -58,7 +58,7 @@ bool isAudioInterruptEnabled()
     return NVIC_GetEnableIRQ(IRQn_Type::DMA0_DMA16_IRQn) != 0u;
 }
 
-AUDIO_CORE_FLASH void disableAudioInterrupt()
+AUDIO_CORE_RAM void disableAudioInterrupt() // Twisted (OD-011): small, called from ITC
 {
     NVIC_DisableIRQ(IRQn_Type::DMA0_DMA16_IRQn);
 #ifdef TWISTED_PERF

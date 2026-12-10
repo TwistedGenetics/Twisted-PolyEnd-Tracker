@@ -6,7 +6,7 @@
 #
 #   tools/perf/mandatory_tests.sh        (from the repository root)
 #
-# TW_SELFTEST_BREAK=<profiler|runner|crash|audit|sha|playback|dsp|heap|arm> makes that one test fail on
+# TW_SELFTEST_BREAK=<profiler|runner|crash|audit|sha|playback|dsp|heap|arm|seqclock> makes that one test fail on
 # purpose, to prove that a failure reaches the workflow conclusion. Never set otherwise.
 set -u
 OUT=build/reports
@@ -119,6 +119,12 @@ lround_test() {
   g++ -std=gnu++20 -O2 $(brk lround) tools/perf/test_lround_equiv.cpp -o /tmp/tw_lr && /tmp/tw_lr
 }
 [[ -f tools/perf/test_lround_equiv.cpp ]] && run "lroundf: library routine against the inline instruction, every float value" lround_test
+
+seq_clock_test() {
+  rm -f /tmp/tw_sc
+  g++ -std=gnu++20 -O2 -Wall -Wextra $(brk seqclock) -Icore/source tools/perf/test_seq_clock.cpp -o /tmp/tw_sc && /tmp/tw_sc
+}
+[[ -f tools/perf/test_seq_clock.cpp ]] && run "sequencer internal clock (OD-010): micro-steps and MIDI clock offsets as before" seq_clock_test
 
 dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/dsp_equivalence.txt"; }
 [[ -f tools/perf/dsp/run_dsp_checks.sh ]] && run "deterministic DSP comparisons" dsp_test

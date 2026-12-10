@@ -305,6 +305,10 @@ void handleUSBControlChange(byte channel, byte number, byte value)
 
 static uint32_t s_audioBlockStartUs = 0;
 static uint32_t s_clockSubBlockOffsetUs = 0;
+// Twisted (OD-010): set by the internal clock for every micro-step; the offset is worked out when a clock is sent
+static double s_clockBlockDurationUs = 0.0;
+static double s_clockAccumulatorUs = 0.0;
+static bool s_clockOffsetPending = false;
 
 AUDIO_CORE_RAM void midiSetAudioBlockStartUs(uint32_t blockStartUs)
 {
@@ -314,6 +318,14 @@ AUDIO_CORE_RAM void midiSetAudioBlockStartUs(uint32_t blockStartUs)
 AUDIO_CORE_RAM void midiSetClockSubBlockOffsetUs(uint32_t offsetUs)
 {
     s_clockSubBlockOffsetUs = offsetUs;
+    s_clockOffsetPending = false;
+}
+
+AUDIO_CORE_RAM void midiSetClockSubBlockTiming(double blockDurationUs, double accumulatorUs)
+{
+    s_clockBlockDurationUs = blockDurationUs;
+    s_clockAccumulatorUs = accumulatorUs;
+    s_clockOffsetPending = true;
 }
 
 static void sendMidiClockImmediate()
@@ -384,6 +396,12 @@ AUDIO_CORE_RAM void sendMidiClock()
     Platform* platform = TrackerImpl::getInstance()->getPlatform();
     if (platform == nullptr)
         return;
+
+    if (s_clockOffsetPending)
+    {
+        s_clockSubBlockOffsetUs = twClockOffsetUs(s_clockBlockDurationUs, s_clockAccumulatorUs);
+        s_clockOffsetPending = false;
+    }
 
     Timer* timer = platform->getTimer();
     uint32_t elapsedUs = timer->micros() - s_audioBlockStartUs;

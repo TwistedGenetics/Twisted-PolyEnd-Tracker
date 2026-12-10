@@ -46,7 +46,7 @@ void AudioOutputStream::selectSource(int channel, int idx)
     source[channel] = idx;
 }
 
-AUDIO_CORE_FLASH void AudioOutputStream::setOutBuffers(void* left, void* right)
+AUDIO_CORE_RAM void AudioOutputStream::setOutBuffers(void* left, void* right) // Twisted (OD-011): small, called from ITC
 {
     outBuffers[0] = left;
     outBuffers[1] = right;

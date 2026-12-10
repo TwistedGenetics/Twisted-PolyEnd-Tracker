@@ -96,17 +96,26 @@ AUDIO_CORE_RAM void Sequencer::tick(float intervalSeconds)
 
     if (isSetInternalClock() || player.selectionMode)
     {
-        double uStepPeriod_us = static_cast<double>(getTimerPeriod_us());
-        double blockDurationUs = static_cast<double>(intervalSeconds) * 1000000.0;
+        // Twisted (OD-010): the same doubles as before, without soft double arithmetic every block and micro-step:
+        // the period is worked out again only when the tempo or the swing changes (compared bit for bit), the
+        // block length only when the block length changes, and the MIDI clock's offset only when a clock is sent
+        // (sendMidiClock, from the block length and the accumulator left here).
+        const bool swingOn = player.swing.isActive;
+        const uint32_t tempoBits = twFloatBits(getCurrentTempo());
+        const uint32_t swingBits = swingOn ? twFloatBits(player.swing.getTempoCorrection()) : 0u;
+        if (twClock.periodChanged(tempoBits, swingOn, swingBits))
+        {
+            twClock.setPeriod(static_cast<double>(getTimerPeriod_us()), tempoBits, swingOn, swingBits);
+        }
+        const double uStepPeriod_us = twClock.periodUs;
+        const double blockDurationUs = twClock.blockDurationUs(intervalSeconds);
 
         internalTickAccumulatorUs += blockDurationUs;
 
         while (internalTickAccumulatorUs >= uStepPeriod_us)
         {
             internalTickAccumulatorUs -= uStepPeriod_us;
-            double offsetUs = blockDurationUs - internalTickAccumulatorUs;
-            midiSetClockSubBlockOffsetUs(
-              offsetUs > 0.0 ? static_cast<uint32_t>(offsetUs + 0.5) : 0U);
+            midiSetClockSubBlockTiming(blockDurationUs, internalTickAccumulatorUs);
             tick_uStep();
         }
     }
@@ -163,7 +172,7 @@ bool Sequencer::isLastPatternStep(void)
     return player.endOfPattern || currentPos >= trackLength;
 }
 
-AUDIO_CORE_RAM bool Sequencer::isMetronomeApplicableForActualRecordingSource(void)
+bool Sequencer::isMetronomeApplicableForActualRecordingSource(void) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     return SR->recorderConfig.source == SR->sourceTypeMicLG ||
            SR->recorderConfig.source == SR->sourceTypeMicHG ||
@@ -1229,12 +1238,12 @@ void Sequencer::setPerformancePlayMode(uint8_t track, int8_t playmode)
 }
 
 // zamienia fx val na enRollPeriod
-AUDIO_CORE_RAM int8_t Sequencer::rollValToPeriod(int8_t rollVal)
+int8_t Sequencer::rollValToPeriod(int8_t rollVal) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     return rollVal % (fx.ROLL_PERIOD_MAX + 1);
 }
 
-AUDIO_CORE_RAM uint16_t Sequencer::arpPeriodToMicrosteps(int8_t period)
+uint16_t Sequencer::arpPeriodToMicrosteps(int8_t period) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     switch (period)
     {
@@ -1482,7 +1491,7 @@ void Sequencer::continueSong(uint8_t songPos)
     ENABLE_GLOBAL_INTERRUPTS();
 }
 
-AUDIO_CORE_RAM void Sequencer::stopAllMidiOpenNotes(void)
+void Sequencer::stopAllMidiOpenNotes(void) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     for (uint8_t trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
@@ -1721,7 +1730,7 @@ void Sequencer::recEnable(bool enable)
     }
 }
 
-AUDIO_CORE_RAM uint8_t Sequencer::isCustomPlayMode(uint8_t row)
+uint8_t Sequencer::isCustomPlayMode(uint8_t row) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     return player.performanceMode && player.track[row].performancePlayMode >= PLAYMODE_CUSTOM_1;
 }
@@ -2176,7 +2185,7 @@ AUDIO_CORE_RAM void Sequencer::reset_actual_pos(void)
     player.globalPos = 0;
 }
 
-AUDIO_CORE_RAM void Sequencer::reset_actual_pos(uint8_t row, uint8_t delta /* = 0 */)
+void Sequencer::reset_actual_pos(uint8_t row, uint8_t delta /* = 0 */) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
 
     if (player.track[row].performancePlayMode == PLAYMODE_FORWARD)
@@ -2195,7 +2204,7 @@ AUDIO_CORE_RAM void Sequencer::reset_actual_pos(uint8_t row, uint8_t delta /* = 
     }
 }
 
-AUDIO_CORE_RAM void Sequencer::resetChanceState(void)
+void Sequencer::resetChanceState(void) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     player.activePatternIdx = mtProject.values.actualPattern;
     for (int row = 0; row < kAllTracks; row++)
@@ -2246,7 +2255,7 @@ AUDIO_CORE_RAM bool Sequencer::evaluateChanceFx(uint8_t row, uint8_t value)
     return true;
 }
 
-float Sequencer::getCurrentTempo()
+AUDIO_CORE_RAM float Sequencer::getCurrentTempo() // Twisted (OD-010/011): every block, from ITC
 {
     if (isSetInternalClock() || renderMode || player.selectionMode)
     {
@@ -2331,7 +2340,7 @@ AUDIO_CORE_RAM void Sequencer::inc_uStepGlobal()
         player.onGlobalStep();
     }
 }
-AUDIO_CORE_RAM void Sequencer::inc_uStep(uint8_t row)
+void Sequencer::inc_uStep(uint8_t row) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     player.track[row].uStep++;
 
@@ -2548,7 +2557,7 @@ int8_t Sequencer::volumeToVelocity(int8_t vol)
     return (int8_t)std::roundf(mapClamped<float>(vol, 0, 100, 0, 127));
 }
 
-AUDIO_CORE_RAM void Sequencer::loadNextPattern(uint8_t patternNumber)
+void Sequencer::loadNextPattern(uint8_t patternNumber) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     assert(patternNumber > 0);
     newFileManager.loadWorkspacePattern(patternNumber);
@@ -3150,7 +3159,7 @@ uint8_t Sequencer::noMoreRecOpen()
     return noMore;
 }
 
-AUDIO_CORE_RAM void Sequencer::cancelFxes()
+void Sequencer::cancelFxes() // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     player.tempoFx.reset();
 
@@ -3165,7 +3174,7 @@ void Sequencer::cancelFxes(int8_t track)
     player.track[track].roll.reset();
 }
 
-AUDIO_CORE_RAM void Sequencer::killFxOnSlot(uint8_t row, uint8_t slot)
+void Sequencer::killFxOnSlot(uint8_t row, uint8_t slot) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
 
     if (player.track[row].roll.fxSlot == slot)
@@ -3255,12 +3264,12 @@ void Sequencer::setPerformanceTrackLength(uint8_t track, uint8_t length)
     player.performance.trackLength[track] = length;
 }
 
-AUDIO_CORE_RAM uint8_t Sequencer::getRollType(uint8_t value)
+uint8_t Sequencer::getRollType(uint8_t value) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     return (value / (fx.ROLL_PERIOD_MAX + 1));
 }
 
-AUDIO_CORE_RAM uint8_t Sequencer::rollValToVolumeOption(uint8_t value)
+uint8_t Sequencer::rollValToVolumeOption(uint8_t value) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     switch (getRollType(value))
     {
@@ -3336,7 +3345,7 @@ uint8_t Sequencer::getInstrumentVolume(uint8_t instrumentIdx)
     return 0;
 }
 
-AUDIO_CORE_RAM uint8_t Sequencer::getInstrumentMidiOffset(uint8_t instrument)
+uint8_t Sequencer::getInstrumentMidiOffset(uint8_t instrument) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     if (isMidiInstrument(instrument))
     {
@@ -3435,7 +3444,7 @@ void Sequencer::switchPerformanceTrackNow(uint8_t trackToSwitch)
     }
 }
 
-AUDIO_CORE_RAM uint8_t Sequencer::isMetronomeActive()
+uint8_t Sequencer::isMetronomeActive() // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     return mtConfig.metronome.state > 0;
 }
@@ -3443,11 +3452,11 @@ uint8_t Sequencer::isPreRollConfigOn()
 {
     return mtConfig.metronome.preRoll == 1;
 }
-AUDIO_CORE_RAM uint8_t Sequencer::getMetronomeNumerator()
+uint8_t Sequencer::getMetronomeNumerator() // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     return mtConfig.metronome.timeSignatureNumerator + 1;
 }
-AUDIO_CORE_RAM uint8_t Sequencer::getMetronomeDenominator()
+uint8_t Sequencer::getMetronomeDenominator() // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     return mtConfig.metronome.timeSignatureDenominator + 1;
 }

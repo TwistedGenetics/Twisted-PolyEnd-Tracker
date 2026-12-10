@@ -18,7 +18,7 @@ void srandom(unsigned int newseed)
     seed = newseed;
 }
 
-AUDIO_CORE_RAM int32_t random(void)
+int32_t random(void) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     int32_t hi, lo, x;
 

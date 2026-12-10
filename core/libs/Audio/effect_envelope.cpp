@@ -48,7 +48,7 @@ AUDIO_CORE_FLASH void AudioPlayMemory::envelopeReleaseNoteOn(float milliseconds)
     if (envelope.release_forced_count == 0)
         envelope.release_forced_count = 1;
 }
-AUDIO_CORE_FLASH void AudioPlayMemory::envelopeSetLoop(uint8_t state)
+AUDIO_CORE_RAM void AudioPlayMemory::envelopeSetLoop(uint8_t state) // Twisted (OD-011): small, called from ITC
 {
     envelope.loopFlag = state;
 }
@@ -67,12 +67,12 @@ AUDIO_CORE_FLASH void AudioPlayMemory::envelopeSetWavetable(uint8_t mode, uint8_
     envelope.wtSust = sust;
 }
 
-AUDIO_CORE_FLASH void AudioPlayMemory::envelopeSetPassFlag(uint8_t state)
+AUDIO_CORE_RAM void AudioPlayMemory::envelopeSetPassFlag(uint8_t state) // Twisted (OD-011): small, called from ITC
 {
     envelope.passFlag = state;
 }
 
-AUDIO_CORE_FLASH void AudioPlayMemory::envelopeSetIsRandom(bool value)
+AUDIO_CORE_RAM void AudioPlayMemory::envelopeSetIsRandom(bool value) // Twisted (OD-011): small, called from ITC
 {
     envelope.isRandom = value;
 }
@@ -802,11 +802,11 @@ AUDIO_CORE_RAM void AudioPlayMemory::envelopeUpdate(audio_block_t* block)
     AudioStream::release(block);
 }
 
-AUDIO_CORE_FLASH uint8_t AudioPlayMemory::envelopeEndRelease()
+AUDIO_CORE_RAM uint8_t AudioPlayMemory::envelopeEndRelease() // Twisted (OD-011): small, called from ITC
 {
     return envelope.endReleaseFlag;
 }
-AUDIO_CORE_FLASH void AudioPlayMemory::envelopeClearEndReleaseFlag()
+AUDIO_CORE_RAM void AudioPlayMemory::envelopeClearEndReleaseFlag() // Twisted (OD-011): small, called from ITC
 {
     envelope.endReleaseFlag = 0;
 }
@@ -820,7 +820,7 @@ AUDIO_CORE_FLASH void AudioPlayMemory::envelopeClearEndReleaseKill()
     envelope.endKillReleaseFlag = 0;
 }
 
-AUDIO_CORE_FLASH uint8_t AudioPlayMemory::envelopeGetState()
+AUDIO_CORE_RAM uint8_t AudioPlayMemory::envelopeGetState() // Twisted (OD-011): small, called from ITC
 {
     return envelope.state;
 }
@@ -971,7 +971,7 @@ AUDIO_CORE_FLASH void AudioPlayMemory::envelopeSetSyncRate(float sync)
     envelope.syncRate = sync;
 }
 
-AUDIO_CORE_RAM void AudioPlayMemory::envelopeSwitchPhase(uint8_t nextPhase)
+void AudioPlayMemory::envelopeSwitchPhase(uint8_t nextPhase) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     switch (nextPhase)
     {

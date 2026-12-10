@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AudioStream.h"
+#include "TwistedSynthGain.h"
 
 class Synth;
 
@@ -24,4 +25,5 @@ class PolySynth : public AudioStream
     Synth* trackerSynth = nullptr;
     bool isBlocked = true;
     float gainDB[kSynthParts] = {};
+    TwGainCache gainCache[kSynthParts]; // Twisted (OD-013)
 };

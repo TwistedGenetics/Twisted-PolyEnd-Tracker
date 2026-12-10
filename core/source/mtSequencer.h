@@ -2,6 +2,7 @@
 #define _MTSEQUENCER_H_
 
 #include "Platform.h"
+#include "TwistedSeqClock.h"
 #include "mtChordDefs.h"
 #include "mtMidi.h"
 #include "mtStructs.h"
@@ -1062,6 +1063,7 @@ class Sequencer
     int externalClocksToPlay = 0;
 
     double internalTickAccumulatorUs = 0.0;
+    TwSeqClockCache twClock; // Twisted (OD-010)
 
     seqtimesec_t timeWithoutClockPulse = 0;
     int16_t externalClockCompensation_clockSignals = 0;

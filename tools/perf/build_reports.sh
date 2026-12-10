@@ -113,6 +113,19 @@ if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf ]]; then
   echo "===== sample_player_functions.txt"; cat "$OUT/sample_player_functions.txt"
 fi
 
+# OD-011/OD-012: what ITC code calls in flash, and what in ITC no interrupt can reach, Tracker+ (the placement
+# lists itc_hot.ld and the OD-012 attributes come from these; a change in either shows here)
+if [[ -f platforms/imx/build-PLUS/TrackerPlus.axf && -f platforms/imx/build-PLUS/TrackerPlus.map ]]; then
+  {
+    echo "== flash functions called from ITC (size, own section or shared, their flash callees, ITC callers)"
+    python3 tools/perf/itc_hot_scan.py platforms/imx/build-PLUS/TrackerPlus.axf platforms/imx/build-PLUS/TrackerPlus.map \
+      "${TOOLCHAIN}objdump" "${TOOLCHAIN}nm" --list
+    echo
+    echo "== ITC functions no interrupt can reach"
+    python3 tools/perf/itc_cold_scan.py platforms/imx/build-PLUS/TrackerPlus.axf "${TOOLCHAIN}objdump" "${TOOLCHAIN}nm" --list
+  } > "$OUT/TrackerPlus_itc_scans.txt" 2>&1 || true
+fi
+
 # Host tests are run by tools/perf/mandatory_tests.sh, which fails the build (review 06).
 ls -l "$OUT"
 

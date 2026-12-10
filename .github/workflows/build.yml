@@ -28,6 +28,10 @@ on:
         description: 'With perf_build: CRAFTY times its own render stages. Adds work to the render; not for CPU comparisons.'
         type: boolean
         default: false
+      diag_too:
+        description: 'Production candidate: also build the Tracker+ diagnostic firmware (profiler on, benchmark runner off) from the same source, as TrackerPlus_DIAG_<sha>.ptf. Without perf_build and boot_trace.'
+        type: boolean
+        default: false
       boot_trace:
         description: 'IR-013: record the last start-up stage reached, for /TwistedCrash.txt. Never released.'
         type: boolean
@@ -225,6 +229,20 @@ jobs:
         with:
           name: engineering-reports
           path: build/reports/
+
+      - name: Diagnostic Tracker+ firmware from the same source (diag_too)
+        if: github.event_name == 'workflow_dispatch' && inputs.diag_too && !inputs.perf_build && !inputs.boot_trace
+        run: |
+          # Twisted: the production firmware above has no developer profiling; this is the same source with the
+          # profiler on and the benchmark runner off (the minimal diagnostic build), built in a worktree so the
+          # reports above stay those of the production build
+          set -euo pipefail
+          SHORT_SHA=$(git rev-parse --short=7 HEAD)
+          git worktree add -q --detach /tmp/tw_diag HEAD
+          ln -s "${{ github.workspace }}/agt" /tmp/tw_diag/agt
+          ( cd /tmp/tw_diag && CUSTOM_DEFINES="-DTWISTED_PERF=1 -DTWISTED_NO_BENCH=1" make plus PLUS_POSTFIX="DIAG_${SHORT_SHA}" ) > build_diag.log 2>&1 || { tail -60 build_diag.log; exit 1; }
+          { echo "### Diagnostic Tracker+ build (TWISTED_PERF, no benchmark runner)"; echo '```text'; grep -E "SRAM_ITC|SRAM_DTC|SRAM_OC|QSPI_FLASH" build_diag.log; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          cp "/tmp/tw_diag/build/TrackerPlus_DIAG_${SHORT_SHA}.ptf" build/
 
       - name: Start-up check package (Build A or Build B)
         if: github.event_name == 'workflow_dispatch' && inputs.boot_trace && !(inputs.perf_build && inputs.bench_runner)

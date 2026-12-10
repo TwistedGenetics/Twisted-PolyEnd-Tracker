@@ -48,7 +48,7 @@ AUDIO_CORE_FLASH void AudioInputStream::update()
     release(blockRight);
 }
 
-AUDIO_CORE_FLASH void AudioInputStream::setInBuffer(void* data)
+AUDIO_CORE_RAM void AudioInputStream::setInBuffer(void* data) // Twisted (OD-011): small, called from ITC
 {
     AudioInputStream::data = data;
 }

@@ -80,7 +80,8 @@ AUDIO_CORE_RAM void applyGainAndCopy(int32_t* dst,
     }
 }
 
-AUDIO_CORE_RAM void applyGainThenAdd(int16_t* data,
+// Twisted (OD-012): flash; the out-of-line copy is main-loop only
+void applyGainThenAdd(int16_t* data,
                                  const int16_t* in,
                                  int32_t& target_mult,
                                  int32_t& previous_mult)

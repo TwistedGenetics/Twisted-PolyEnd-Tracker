@@ -92,7 +92,7 @@ void audioEngine::unblockDelayRefresh()
 {
     delay->unblockUpdate();
 }
-AUDIO_CORE_RAM void audioEngine::setPassEnvelope(uint8_t state)
+void audioEngine::setPassEnvelope(uint8_t state) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     for (uint8_t i = 0; i < 8; i++)
     {
@@ -1310,7 +1310,7 @@ AUDIO_CORE_RAM void audioEngine::setSynthGain(int synthIdx, float value)
     }
 }
 
-AUDIO_CORE_RAM void audioEngine::setSynthMacro(int synthIdx, int macroIdx, float value)
+void audioEngine::setSynthMacro(int synthIdx, int macroIdx, float value) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     assert(synthIdx < kSynthParts);
     assert(macroIdx < kSynthMacrosCount);
@@ -1330,7 +1330,7 @@ AUDIO_CORE_RAM void audioEngine::updateSynthParams()
     }
 }
 
-AUDIO_CORE_RAM void audioEngine::updateSynthParam(int synthIdx, SynthParam param)
+void audioEngine::updateSynthParam(int synthIdx, SynthParam param) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     if (isSynthParamDirty[synthIdx][param])
     {
@@ -1726,7 +1726,7 @@ playerEngine::playerEngine()
     }
 }
 
-AUDIO_CORE_RAM void playerEngine ::modGlide(uint16_t value)
+void playerEngine ::modGlide(uint16_t value) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     for (int channel = 0; channel < (int)playMemPtr.size(); channel++)
     {
@@ -1830,7 +1830,7 @@ AUDIO_CORE_RAM void playerEngine ::modBitDepth(uint8_t value)
     }
 }
 
-AUDIO_CORE_RAM void playerEngine ::modWavetableWindow(uint16_t value)
+void playerEngine ::modWavetableWindow(uint16_t value) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     for (int channel = 0; channel < (int)playMemPtr.size(); channel++)
     {
@@ -1846,7 +1846,7 @@ AUDIO_CORE_RAM void playerEngine ::modGranularPosition(uint16_t value)
     }
 }
 
-AUDIO_CORE_RAM void playerEngine ::modGranularGrainLength()
+void playerEngine ::modGranularGrainLength() // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     for (int channel = 0; channel < (int)playMemPtr.size(); channel++)
     {

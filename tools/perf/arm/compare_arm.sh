@@ -52,6 +52,9 @@ LIST
     echo "  voice phase $PH, instructions per block, mean: baseline $(grep " $PH:" "$TMP/voice_base.txt" | sed 's/.*, \([0-9]*\) instructions.*/\1/' | awk '{s+=$1} END {if (NR) printf "%.0f", s/NR}'), candidate $(grep " $PH:" "$TMP/voice_cand.txt" | sed 's/.*, \([0-9]*\) instructions.*/\1/' | awk '{s+=$1} END {if (NR) printf "%.0f", s/NR}')"
   done
   [[ "$D" == 0 && $(h "$TMP/voice_cand.txt" | wc -l) -gt 0 ]] || STATUS=1
+  # OD-013: the synth parts' post-fader soft clip with the cached gain against the SDK's own, in this tree
+  bash "$HERE/run_softclip.sh" "$ROOT" "$TMP/softclip.txt" || STATUS=1
+  cat "$TMP/softclip.txt"
   echo "overall: $([[ $STATUS == 0 ]] && echo PASS || echo FAIL)"
 } 2>&1 | tee "$OUT"
 grep -q "^overall: PASS" "$OUT"

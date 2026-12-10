@@ -68,6 +68,9 @@ void handleUsbNoteOff(byte channel, byte pitch, byte velocity);
 // hocki clocki
 void midiSetAudioBlockStartUs(uint32_t blockStartUs);
 void midiSetClockSubBlockOffsetUs(uint32_t offsetUs);
+// Twisted (OD-010): the internal clock leaves the block length and its accumulator; sendMidiClock works the
+// offset out from them (twClockOffsetUs) only when it sends a clock
+void midiSetClockSubBlockTiming(double blockDurationUs, double accumulatorUs);
 void sendMidiStart();
 void sendMidiClock();
 void sendMidiStop();

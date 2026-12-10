@@ -383,7 +383,7 @@ AUDIO_CORE_RAM void playerEngine::noteOffOrdinary()
 }
 
 //************************************* handle noteOn
-AUDIO_CORE_RAM void playerEngine::handleInitNoteOnAllEnvelopes()
+void playerEngine::handleInitNoteOnAllEnvelopes() // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     // envAmp killuje sie wewnetrznie
     for (uint8_t i = envPan; i < ACTIVE_ENVELOPES; i++)
@@ -412,7 +412,7 @@ AUDIO_CORE_RAM void playerEngine::handleInitNoteOnAllEnvelopes()
     handleInitNoteOnEnvelope(envFinetune);
 }
 
-AUDIO_CORE_RAM void playerEngine::handleNoteOnFilter()
+void playerEngine::handleNoteOnFilter() // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     if (mtProject.instrument[currentInstrument_idx].filterEnable)
     {
@@ -775,12 +775,12 @@ AUDIO_CORE_RAM void playerEngine::handleFxNoteOnFilter()
     }
 }
 
-AUDIO_CORE_RAM void playerEngine::handleFxNoteOnGain()
+void playerEngine::handleFxNoteOnGain() // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     handleNoteOnGain();
 }
 
-AUDIO_CORE_RAM void playerEngine::handleFxNoteOnPanning()
+void playerEngine::handleFxNoteOnPanning() // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     handleNoteOnPanning();
 }
@@ -804,12 +804,12 @@ AUDIO_CORE_RAM void playerEngine::handleFxNoteOnBitDepth()
     }
 }
 
-AUDIO_CORE_RAM void playerEngine::handleFxNoteOnDelaySend()
+void playerEngine::handleFxNoteOnDelaySend() // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     handleNoteOnDelaySend();
 }
 
-AUDIO_CORE_RAM void playerEngine::handleFxNoteOnReverbSend()
+void playerEngine::handleFxNoteOnReverbSend() // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     handleNoteOnReverbSend();
 }

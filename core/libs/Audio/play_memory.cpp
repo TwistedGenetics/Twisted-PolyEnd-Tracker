@@ -161,7 +161,7 @@ AUDIO_CORE_RAM void AudioPlayMemory::update(void)
     envelopeUpdate(block);
 }
 
-AUDIO_CORE_RAM void AudioPlayMemory::lowerVolume3dB(audio_block_t* block)
+void AudioPlayMemory::lowerVolume3dB(audio_block_t* block) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
 {
     if (nullptr == block)
     {
@@ -209,7 +209,7 @@ AUDIO_CORE_FLASH uint8_t AudioPlayMemory::play(uint8_t instrIdx, int8_t note)
     return 1;
 }
 
-AUDIO_CORE_FLASH void AudioPlayMemory::setSlideOnPlay(bool upOrDown, uint8_t dstValue, float time)
+AUDIO_CORE_RAM void AudioPlayMemory::setSlideOnPlay(bool upOrDown, uint8_t dstValue, float time) // Twisted (OD-011): small, called from ITC
 {
     stackedSlide.isSlideOnPlay = true;
     stackedSlide.upOrDown = upOrDown;

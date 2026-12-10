@@ -116,11 +116,11 @@ AUDIO_CORE_FLASH void AudioEffectShortDelay::setRate(uint8_t syncRateIdx)
 
     setTime(timeMs);
 }
-AUDIO_CORE_FLASH void AudioEffectShortDelay::setPingpongEnable(bool pingPongEnabled)
+AUDIO_CORE_RAM void AudioEffectShortDelay::setPingpongEnable(bool pingPongEnabled) // Twisted (OD-011): small, called from ITC
 {
     isPingpong = pingPongEnabled;
 }
-AUDIO_CORE_FLASH void AudioEffectShortDelay::setSyncEnable(bool syncEnabled)
+AUDIO_CORE_RAM void AudioEffectShortDelay::setSyncEnable(bool syncEnabled) // Twisted (OD-011): small, called from ITC
 {
     isSync = syncEnabled;
 }
