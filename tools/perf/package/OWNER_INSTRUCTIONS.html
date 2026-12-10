@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Twisted Tracker – production firmware __COMMIT__</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 20px; line-height: 1.5;
+         color: #000; background: #fff; max-width: 44em; margin: 2em auto; padding: 0 1em; }
+  h1 { font-size: 32px; margin-bottom: 0.2em; }
+  h2 { font-size: 25px; margin-top: 1.6em; border-bottom: 3px solid #000; padding-bottom: 0.2em; }
+  ol > li { margin: 0.8em 0; }
+  code, .file { font-family: "Courier New", monospace; background: #f0f0f0; color: #1a1a1a; padding: 0 0.25em; border: 1px solid #999; }
+  .hash { font-family: "Courier New", monospace; font-size: 15px; word-break: break-all; }
+  .box { border: 2px solid #000; padding: 0.6em 1em; margin: 1em 0; }
+  .stop { border: 4px solid #000; padding: 0.6em 1em; margin: 1em 0; font-weight: bold; }
+  .tick { display: inline-block; width: 1em; height: 1em; border: 2px solid #000; margin-right: 0.5em; vertical-align: -0.15em; }
+  table { border-collapse: collapse; width: 100%; font-size: 18px; }
+  td, th { border: 1px solid #000; padding: 0.35em 0.5em; text-align: left; vertical-align: top; }
+  @media print { body { margin: 0; font-size: 15pt; } h2 { page-break-after: avoid; } li { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+<h1>Production firmware __COMMIT__</h1>
+<p>Tracker+ only. This is the finished result of the performance work: everything from Builds E to H plus the final pass, as an ordinary firmware with <b>no developer profiling</b>. It should sound exactly as before, holds the same amount of samples, and runs at the stock 720 MHz. The crash and freeze recorder is kept: if the Tracker ever faults or freezes, it restarts, says <b>Restarted after a freeze</b> and adds a report to <span class="file">/TwistedCrash.txt</span>. About 20 minutes.</p>
+
+<div class="stop">Install it only once this package has been cleared for flashing. Your projects and samples are not changed by installing it.</div>
+
+<h2>What is in this folder</h2>
+<table>
+  <tr><th>Folder</th><th>What it is</th></tr>
+  <tr><td><span class="file">1_PRODUCTION_FIRMWARE</span></td><td>The firmware to install: <span class="file">__PROD_FILE__</span></td></tr>
+  <tr><td><span class="file">2_DIAGNOSTIC_FIRMWARE</span></td><td>The same firmware with the profiler on (writes <span class="file">/TwistedPerf.txt</span>). <b>Only if you are asked for it.</b></td></tr>
+  <tr><td><span class="file">3_SD_CARD</span></td><td>What goes on your card: the production firmware and the v1.20.1 firmware</td></tr>
+  <tr><td><span class="file">4_TOOLS</span></td><td>The checker (needs Python 3)</td></tr>
+  <tr><td><span class="file">5_RECOVERY_CARD</span></td><td>The known-good v1.20.1 firmware alone, for an emergency recovery card</td></tr>
+</table>
+
+<h2>A. Before you start</h2>
+<ol>
+  <li><span class="tick"></span>On the Tracker, <b>save your project</b>. Switch off. Take the SD card out and <b>back it up</b> to your computer.</li>
+  <li><span class="tick"></span>If the card has <span class="file">/TwistedCrash.txt</span>, copy it to your computer as <span class="file">TwistedCrash_before___COMMIT__.txt</span>.</li>
+  <li><span class="tick"></span>Copy the two files from <span class="file">3_SD_CARD/Firmware</span> into the card's <span class="file">/Firmware</span> folder. Move any other <span class="file">.ptf</span> files out of <span class="file">/Firmware</span>.</li>
+  <li><span class="tick"></span>Check the copy. In a terminal, in this folder, run:<br>
+      <code>python3 4_TOOLS/verify_package.py . --card &lt;your card&gt;</code><br>
+      (on a Mac the card is usually <code>/Volumes/&lt;card name&gt;</code>). It must end with <b>ALL OK</b>. If it does not, stop.</li>
+  <li><span class="tick"></span><b>Recommended:</b> on a second SD card, make a folder <span class="file">/Firmware</span> containing <b>only</b> the file in <span class="file">5_RECOVERY_CARD/Firmware</span>. Check it with<br>
+      <code>python3 4_TOOLS/verify_package.py . --recovery-card &lt;second card&gt;</code><br>
+      It must end with <b>RECOVERY CARD OK</b>. Keep it beside the Tracker.</li>
+</ol>
+
+<h2>B. Install</h2>
+<ol start="6">
+  <li><span class="tick"></span>Card back in the Tracker. Switch on.</li>
+  <li><span class="tick"></span>Config → Firmware → Firmware update. Choose <span class="file">__PROD_FILE__</span>. Confirm. Wait for 100 %.</li>
+  <li><span class="tick"></span>The Tracker restarts. The <b>first</b> start after installing shows <b>Restarted after a freeze</b>: that is expected. The installer restarts the Tracker by software, and the recorder reports it. This shows the crash recorder working in the new firmware.</li>
+</ol>
+
+<h2>C. Check it</h2>
+<ol start="9">
+  <li><span class="tick"></span>Open your <b>busy</b> project. Play for <b>2 minutes</b>. Then your <b>light</b> project for 1 minute. <b>Listen</b>: it should sound exactly as on Build H. Note any click, gap or stutter.</li>
+  <li><span class="tick"></span>While playing: <b>change the tempo</b> a few times, change <b>swing</b>, and if you use MIDI clock out, check the other gear stays in time.</li>
+  <li><span class="tick"></span>Change a synth instrument's <b>volume</b> while it plays; switch a synth to <b>CRAFTY</b> and back, <b>3 times</b>. Press Stop on a ringing reverb: it should fade out, not cut off.</li>
+  <li><span class="tick"></span>Load a project with <b>a lot of samples</b>, as large as you normally use. It should load as before.</li>
+  <li><span class="tick"></span>Switch off normally. Switch on again: it should start <b>without</b> the "Restarted after a freeze" message.</li>
+  <li><span class="tick"></span>Switch off. Card into the computer. <b>Send</b>: "production __COMMIT__ checked", anything unusual, and <span class="file">/TwistedCrash.txt</span> itself (or "no file").</li>
+</ol>
+
+<h2>D. Going back to v1.20.1</h2>
+<ul>
+  <li><b>If the Tracker starts:</b> Config → Firmware → Firmware update → <span class="file">__RECOVERY_FILE__</span>.</li>
+  <li><b>If it does not start</b> (black screen for 60 seconds, or it keeps restarting): switch off and unplug. Use the recovery card from step 5, or move every <span class="file">.ptf</span> except <span class="file">__RECOVERY_FILE__</span> out of the card's <span class="file">/Firmware</span> and check it with <code>--recovery-card</code> as in step 5. Card in, then the <b>recessed reset button</b>, as on 8 December. When v1.20.1 is running, send <span class="file">/TwistedCrash.txt</span> and what you saw.</li>
+</ul>
+
+<h2>File checks (SHA-256)</h2>
+<table>
+  <tr><th>File</th><th>SHA-256</th></tr>
+  <tr><td>Production <span class="file">__PROD_FILE__</span></td><td class="hash">__PROD_SHA__</td></tr>
+  <tr><td>Diagnostic <span class="file">__DIAG_FILE__</span></td><td class="hash">__DIAG_SHA__</td></tr>
+  <tr><td>Recovery v1.20.1 <span class="file">__RECOVERY_FILE__</span></td><td class="hash">__RECOVERY_SHA__</td></tr>
+</table>
+<p>All files are listed in <span class="file">MANIFEST.sha256</span>. On a Mac, <code>shasum -a 256 -c MANIFEST.sha256</code> in this folder checks them all.</p>
+</body>
+</html>

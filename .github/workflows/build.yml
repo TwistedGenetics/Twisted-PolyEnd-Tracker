@@ -78,6 +78,7 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/pkgfiles
           cp tools/perf/make_start_check_package.sh /tmp/pkgfiles/
+          [[ ! -f tools/perf/make_owner_package.sh ]] || cp tools/perf/make_owner_package.sh /tmp/pkgfiles/
           cp -r tools/perf/package /tmp/pkgfiles/package
           echo "packaging files from $(git rev-parse HEAD)"
           git checkout -q --detach "${{ inputs.firmware_ref }}"
@@ -243,6 +244,23 @@ jobs:
           ( cd /tmp/tw_diag && CUSTOM_DEFINES="-DTWISTED_PERF=1 -DTWISTED_NO_BENCH=1" make plus PLUS_POSTFIX="DIAG_${SHORT_SHA}" ) > build_diag.log 2>&1 || { tail -60 build_diag.log; exit 1; }
           { echo "### Diagnostic Tracker+ build (TWISTED_PERF, no benchmark runner)"; echo '```text'; grep -E "SRAM_ITC|SRAM_DTC|SRAM_OC|QSPI_FLASH" build_diag.log; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           cp "/tmp/tw_diag/build/TrackerPlus_DIAG_${SHORT_SHA}.ptf" build/
+
+      - name: Owner package (production candidate, packaging branch)
+        if: github.event_name == 'workflow_dispatch' && inputs.diag_too && inputs.firmware_ref != '' && !inputs.perf_build && !inputs.boot_trace
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TW_EXPECT_FW_SHA: ${{ inputs.expect_fw_sha }}
+          TW_PKGFILES: /tmp/pkgfiles/package
+        run: |
+          [[ -f /tmp/pkgfiles/make_owner_package.sh ]] || { echo "::error::no owner package script on this branch"; exit 1; }
+          bash /tmp/pkgfiles/make_owner_package.sh
+
+      - name: Upload owner package
+        if: github.event_name == 'workflow_dispatch' && inputs.diag_too && inputs.firmware_ref != '' && !inputs.perf_build && !inputs.boot_trace
+        uses: actions/upload-artifact@v4
+        with:
+          name: owner-package-${{ inputs.firmware_ref }}
+          path: build/OwnerPackage_*/
 
       - name: Start-up check package (Build A or Build B)
         if: github.event_name == 'workflow_dispatch' && inputs.boot_trace && !(inputs.perf_build && inputs.bench_runner)
