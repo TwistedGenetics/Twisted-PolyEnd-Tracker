@@ -81,6 +81,11 @@ Decision:          provisionally accepted (owner, 10 Dec 2026)
 ## Next consolidated candidate (10 Dec 2026, TASK.md)
 ITC, Tracker+ release (local build, firmware compiler): checkpoint 129,896 B used (1,168 B free) -> 125,696 B (5,368 B free).
 
+Verification of `89fbe46` (10 Dec, second instruction; Claude's checks, for review):
+- ARM: re-run, 0 of 774 differ (CRAFTY 288, JUNO/REESE/SUB 360, graph 72, voice 54). Profiling build ITC 126,136 B (4,928 B free).
+- Silent mark: `reserved1` has no other user; set only after `memset`; every object downstream of a voice either clears it (`receiveWritable`, `allocate`) or only reads a read-only block (scan of all `receiveReadOnly` users). Skip paths leave the state the full path leaves: filter (bypass, zero state, `silentCycle` only with unchanged parameters; overdrive and all five saturations map 0 to 0), gain ramps (`previous = target` on every `applyGain*` path), meter (`count`). Open: mixer, pool exhausted, silent shared block first, a sounding input later: the fast path drops that mixer's block where the full path mixed it (`allocation_failures` in TwistedPerf.txt shows whether this can happen).
+- Relocation (tools/perf/reloc_check.py on the image): all 289 moved functions in flash; none called directly from code outside the moved set except 146 parameter-handler lambdas (called only through `onParamChange`: knob, MIDI CC, macro FX, patch assignment); their other held addresses are 26 `std::visit` tables used only by moved functions and 4 static initialisers (before main). No code programs the flash at run time, so flash code is always executable: the risk is timing on parameter events, not a fault. OD-005 functions are all in ITC; two per-block helpers stay in flash: `AudioEffectShortDelay::twIdleSkip` (since OD-001) and `envelopeGenerator::calcSyncSeq` (GCC's `.part.0` clone, called from `calc()`).
+
 ### OD-003 Idle sample voices: skip work that cannot change a zero block
 Issue(s):          TASK.md (idle sample voice optimisation)
 Hypothesis:        an idle AudioPlayMemory sends a block of zeros every block; bit depth, filter, two amplifiers, meter and three mixers per channel process it in full (16 chains).
@@ -90,7 +95,7 @@ Memory cost:       ITC +376 B; DTC +64 B (a flag per filter).
 DSP validation:    voice_bench (new, in compare_arm.sh): 0 of 54 phases differ (outputs, meters, every object's state); graph 0 of 72. Mutation check: each fast path broken on purpose is detected.
 Benchmarks:        voice bench mean 271,158 -> 161,892 (sound 274,916 -> 200,998; idle 268,613 -> 146,966; settled idle 268,382 -> 97,730). Graph sound 102,238 -> 102,215.
 Result:            `5146532`
-Decision:          proposed
+Decision:          provisionally accepted (ChatGPT review, 10 Dec 2026)
 
 ### OD-004 Cold library code out of ITC
 Issue(s):          TASK.md (cold-code relocation, fast-memory recovery)
@@ -98,7 +103,7 @@ Change:            platforms/imx/linker/itc_cold.ld: 289 functions (11,080 B) fr
 Restrictions check: none touched; placement only. They run from flash when a parameter, patch or instrument changes.
 Memory cost:       ITC -11,552 B.
 Result:            `e7b4553`
-Decision:          proposed
+Decision:          provisionally accepted (ChatGPT review, 10 Dec 2026)
 
 ### OD-005 Per-block code from flash into ITC (cache efficiency)
 Issue(s):          TASK.md (cache efficiency)
@@ -108,7 +113,7 @@ Restrictions check: none touched; placement only.
 Memory cost:       ITC +6,976 B.
 Benchmarks:        none possible on the emulator (no cache model): hardware only.
 Result:            `89fbe46`
-Decision:          proposed
+Decision:          provisionally accepted (ChatGPT review, 10 Dec 2026)
 
 ### OD-006 CRAFTY shared effects as an Eco mode (investigation only, not implemented)
 Issue(s):          TASK.md; STATUS "waiting on" proposal
