@@ -20,3 +20,7 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
 - Builds start automatically only for main (push or PR) and tags. Other branches are built by running "Build Tracker CE Firmware" manually.
 - A docs-only commit to main has `[skip ci]` in its message. Run `git pull --rebase` before every push: another session may be on the same branch.
 - Keep replies short. Show diffs or targeted edits, never whole files.
+- Before integrating any audio change, run `tools/perf/arm/compare_arm.sh` (the firmware's compiler on an emulated Cortex-M7): it must show 0 differing cases. A host-only (x86) comparison is not proof of bit-exactness.
+- Instruction counts are estimates. Claim no CPU saving until hardware measurements show it.
+- Batch changes into one CI run per consolidated candidate. No owner package and no hardware test for individual changes unless ChatGPT asks.
+- Report the ITC (fast RAM) change for every candidate; ITC is the binding limit.
