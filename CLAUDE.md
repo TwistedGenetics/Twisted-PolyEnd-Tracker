@@ -24,7 +24,8 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
 ## Standing rules
 - Changes to audio code must leave the sound unchanged, or change it only in a way Jamie has approved (docs/engineering/DSP_VALIDATION.md).
   No speed gained by lowering quality: no cuts to sample rate, interpolation or bit depth.
-- Don't change established project formats, or reduce resident sample memory, without Jamie's approval.
+- Don't change established project formats, or reduce resident sample memory or the heap allocation, without Jamie's approval.
+- Keep each file's line endings: several core files use CRLF; edit with tools that preserve them.
 - Nothing merges to main without Jamie's approval. Work happens on perf/*, fix/* and pkg/* branches.
 - Builds start automatically only for main (push or PR) and tags. Other branches are built by running "Build Tracker CE Firmware" manually.
 - A docs-only commit to main has `[skip ci]` in its message. Run `git pull --rebase` before every push: another session may be on the same branch.
@@ -42,3 +43,4 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
 - Owner packages for CPU comparison are built without CRAFTY stage timing (`crafty_stages` off) and compared on the same projects, played in the same order, as the previous build.
 - Owner checks cover only what the changes touch, plus the CPU run, and ask for the raw /TwistedPerf.txt and /TwistedCrash.txt files, not summaries.
 - Before a CI run, check ITC with a local build on the firmware's compiler (it matched CI to the byte for Build H).
+- After any change of code placement (ITC or flash), run `tools/perf/itc_hot_scan.py` and `itc_cold_scan.py` on the new image: no new call from ITC code into flash.
