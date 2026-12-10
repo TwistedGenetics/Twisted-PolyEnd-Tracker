@@ -30,6 +30,8 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
 - A docs-only commit to main has `[skip ci]` in its message. Run `git pull --rebase` before every push: another session may be on the same branch.
 - Keep replies short. Show diffs or targeted edits, never whole files.
 - Before integrating any audio change, run `tools/perf/arm/compare_arm.sh` (the firmware's compiler on an emulated Cortex-M7): it must show 0 differing cases. A host-only (x86) comparison is not proof of bit-exactness.
+- When a change makes a multiply-add the firmware's compiler fused explicit, fuse it only where the target fuses (`CR_FMA`, `__ARM_FEATURE_FMA`): the host DSP checks build with `-ffp-contract=off`. Run both `compare_arm.sh` and `tools/perf/dsp/run_dsp_checks.sh`.
+- Run `tools/perf/mandatory_tests.sh` on the final tree before pushing a candidate, not on an intermediate state.
 - Instruction counts are estimates. Claim no CPU saving until hardware measurements show it.
 - Batch changes into one CI run per consolidated candidate. No owner package and no hardware test for individual changes unless ChatGPT asks.
 - An owner package is built on a pkg/* branch from the exact reviewed candidate commit, with only packaging commits on top; the package script refuses any other firmware source.
