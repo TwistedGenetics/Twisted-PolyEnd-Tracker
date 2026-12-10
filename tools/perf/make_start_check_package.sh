@@ -19,23 +19,34 @@ if ls build/TrackerPlus_BOOT_*.ptf >/dev/null 2>&1; then
   MINUTES=10
   MEANING="If Build A starts, the build process and the start-up trace are sound on your Tracker, and Build B can be reviewed for flashing. If it does not start, the fault is not in the profiling code, and TwistedCrash.txt should say how far the start-up got."
 elif ls build/TrackerPlus_DIAG_*.ptf >/dev/null 2>&1; then
-  STEP=B; FW=$(ls build/TrackerPlus_DIAG_*.ptf | head -1)
-  WHAT="Build B adds the performance profiler, which measures how much processor time the audio uses and writes the figures to <span class=\"file\">/TwistedPerf.txt</span> on the card. The automated benchmark runner is not in it."
-  PREVIOUS=" (Build A has passed on your Tracker)"
+  # This branch packages the fifth consolidated candidate only (Build H): the firmware source is exactly that
+  # of the reviewed candidate 2bf269f (checked below); profiler on, benchmark runner off, no CRAFTY stage timing.
+  STEP=H; FW=$(ls build/TrackerPlus_DIAG_*.ptf | head -1)
+  SOURCE=2bf269f
+  if grep -q "TWISTED_CR_STAGES" <<< "${CUSTOM_DEFINES:-}"; then
+    echo "::error::Build H is for CPU comparisons: CRAFTY stage timing must be off"; exit 1
+  fi
+  if ! git diff --quiet "$SOURCE" HEAD -- core platforms synth util editor-fx-sdk Makefile version.mk; then
+    echo "::error::the firmware source differs from the reviewed candidate $SOURCE"; git diff --stat "$SOURCE" HEAD -- core platforms synth util editor-fx-sdk Makefile version.mk; exit 1
+  fi
+  WHAT="Build H is Build G with four further changes. CRAFTY's reverb and oscillators do the same sums with less overhead. CRAFTY's reverb, once it has died away to exact silence, skips the work that cannot change it. The audio mixer can no longer lose a mix when its memory blocks run out. The profiler now records where the slowest audio block's time went. Every change was checked to give exactly the same sound, bit for bit, on the firmware's own compiler. As in Build G, there is no CRAFTY stage timing, so its CPU figures can be compared with Build G's. The profiler is on and writes <span class=\"file\">/TwistedPerf.txt</span>; the automated benchmark runner is not in it."
+  PREVIOUS=" (Build G ran on your Tracker without faults)"
   ALSO=" and <span class=\"file\">/TwistedPerf.txt</span> (the profiler's report)"
   D_EXTRA="
-  <li><span class=\"tick\"></span><b>Collect CPU figures.</b> The profiler writes one report each time playback stops. So:
+  <li><span class=\"tick\"></span><b>CRAFTY, and listen.</b> For about <b>3 minutes</b>: change a synth instrument to CRAFTY and back to another synth type, open CRAFTY's patch editor and move through the sections, <b>3 times</b>. If the Tracker restarts or shows <b>Restarted after a freeze</b>, note what you had just done, then carry on.</li>
+  <li><span class=\"tick\"></span><b>Listen to the endings.</b> Play a project with <b>CRAFTY and reverb</b>. Press <b>Stop</b> while a sound is ringing and listen until the reverb has died away: it should fade as on Build G, <b>not stop suddenly or click</b>. Press Play again: the first notes should sound as usual. Do this <b>twice</b>, the second time after waiting a full minute with nothing playing.</li>
+  <li><span class=\"tick\"></span><b>Collect CPU figures</b>, with the <b>same projects in the same order as on Build G</b>, so that the two can be compared. The profiler writes one report each time playback stops:
     <ol type=\"a\">
-      <li>Open a <b>busy</b> project of yours (many tracks, synths if you use them). Press <b>Play</b>. Let it play for <b>2 minutes</b>. Press <b>Stop</b>. <b>Wait 30 seconds</b> without touching anything.</li>
-      <li>Open a <b>light</b> project (a few tracks). Play for <b>1 minute</b>. Stop. Wait 30 seconds.</li>
-      <li>If you like, one more project of any kind, the same way. Note which project was which, in order.</li>
+      <li>Open your <b>busy</b> project. Press <b>Play</b>. Let it play for <b>2 minutes</b>. Press <b>Stop</b>. <b>Wait 30 seconds</b> without touching anything.</li>
+      <li>Open your <b>light</b> project. Play for <b>1 minute</b>. Stop. Wait 30 seconds.</li>
+      <li>If you ran a third project on Build G, run it again the same way. Note which project was which, in order.</li>
     </ol>
-    Nothing appears on screen. If the Tracker freezes, stutters or shows a message, note when and what.</li>"
-  D_FILES=", and <span class=\"file\">/TwistedPerf.txt</span> (this is the CPU data; it is plain text and you can open it)"
-  MINUTES=20
-  MEANING="If Build B starts, the profiler's start-up is sound; together with the failed build of 8 December that supports the cause as far as a test without a debugger can. The figures in TwistedPerf.txt are the first real measurements of this programme: the baseline that every later change is compared with. If Build B does not start, TwistedCrash.txt should say which stage it reached."
+    <b>Listen</b> while they play: note anything that sounds different from Build G, or any click or gap.</li>"
+  D_FILES=", and <span class=\"file\">/TwistedPerf.txt</span> (the CPU data). Send both files themselves, not a summary: the slowest block's figures are only in the raw file"
+  MINUTES=25
+  MEANING="Build H should sound exactly like Build G. The CPU figures are compared with Build G's, project by project; that is only fair where the same project was played the same way in both. No saving is claimed until those figures show one. In TwistedPerf.txt, allocation_failures should be 0 in every report, and the new audio_slowest_block_us line shows which part of the slowest block took the time. If Build H does not start, TwistedCrash.txt should say which stage it reached."
 else
-  echo "::error::no Build A (BOOT) or Build B (DIAG) firmware in build/: nothing to package"; exit 1
+  echo "::error::no Build A (BOOT) or candidate (DIAG) firmware in build/: nothing to package"; exit 1
 fi
 if ls build/TrackerPlus_PERF_*.ptf >/dev/null 2>&1; then echo "::error::unexpected PERF firmware beside the start-check build"; exit 1; fi
 
