@@ -26,7 +26,8 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
   No speed gained by lowering quality: no cuts to sample rate, interpolation or bit depth.
 - Don't change established project formats, or reduce resident sample memory or the heap allocation, without Jamie's approval.
 - Keep each file's line endings: several core files use CRLF; edit with tools that preserve them.
-- Nothing merges to main without Jamie's approval. Work happens on perf/*, fix/* and pkg/* branches.
+- Nothing merges to main without Jamie's approval. Work happens on perf/*, fix/*, pkg/* and feature/* branches (feature/* authorised by Jamie, 11 Dec: Phase 2).
+- Feature branches never merge into the production candidate (fd914ed, pkg/production-fd914ed) or main. A production defect is fixed on its own fix/* branch; the accepted fix is then propagated to the feature branches.
 - Builds start automatically only for main (push or PR) and tags. Other branches are built by running "Build Tracker CE Firmware" manually.
 - A docs-only commit to main has `[skip ci]` in its message. Run `git pull --rebase` before every push: another session may be on the same branch.
 - Keep replies short. Show diffs or targeted edits, never whole files.

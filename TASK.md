@@ -409,3 +409,29 @@ Submit consolidated engineering results for independent review.
 Do not produce numerous incremental owner test builds. Consolidate compatible features into meaningful test packages.
 
 Proceed with Phase 2 feature development.
+---
+
+# Authorisation to proceed (Jamie, 11 Dec 2026)
+
+The owner authorises Phase 2 development to proceed in parallel with final production firmware validation.
+
+Branch authorisation: update CLAUDE.md to permit feature/ branches alongside the existing perf/, fix/ and pkg/ branches. Authorised branches: feature/keyboard-shortcuts, feature/crafty-preset-library, feature/crafty-mutate, feature/sub-engine-v2. Base these branches on the reviewed production candidate fd914ed.
+
+Production firmware protection: ChatGPT has already cleared fd914ed for controlled hardware testing. Final owner hardware acceptance remains outstanding.
+- Preserve the production firmware and its recovery package.
+- Do not modify the production candidate.
+- Do not merge new features into the production candidate or main.
+- If hardware testing identifies a production defect, correct it independently and propagate the accepted correction to the feature branches.
+
+Development authorisation — proceed immediately with:
+1. Keyboard shortcut conflict audit and implementation.
+2. CRAFTY expandable preset architecture and 512 new presets.
+3. CRAFTY Mutate with percentage-based randomisation and parameter locking.
+4. SUB engine engineering assessment and redesign proposal.
+5. SUB library of 128 new presets following architecture approval.
+
+Use parallel development wherever practical. Coordinate the CRAFTY preset and mutation workstreams around a shared patch representation.
+
+Engineering controls: all previous performance, memory, audio quality and compatibility restrictions remain active. Minimise GitHub Actions consumption through consolidated CI runs and local validation where available. Do not request unnecessary intermediate owner tests. Submit significant engineering decisions and consolidated results to ChatGPT for independent review.
+
+This authorisation supersedes the previous restriction preventing feature development before production hardware acceptance. It does not authorise a production release or merge to main.
