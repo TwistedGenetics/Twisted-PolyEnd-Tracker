@@ -35,7 +35,7 @@ static const uint16_t framesPlacesSynth[1][4] = {
 };
 
 const char* const synthModelNames[Synth::kSynthTypes.size()] = {
-    "ACD", "FAT", "VAP", "WTFM", "PERC", "DIRT", "CHIP", "REESE", "CRAFTY", "SUB", "JUNO", "DX7",
+    "ACD", "FAT", "VAP", "WTFM", "PERC", "DIRT", "CHIP", "REESE", "CRAFTY", "SUB", "JUNO", "DX7", "SUB2",
 };
 
 static const int synthModelListImages[Synth::kSynthTypes.size()] = {
@@ -44,7 +44,8 @@ static const int synthModelListImages[Synth::kSynthTypes.size()] = {
     enDisplayBitmaps::kBitmapMiniPERC, enDisplayBitmaps::kBitmapMiniDIRT,
     enDisplayBitmaps::kBitmapMiniCHIP, enDisplayBitmaps::kBitmapMiniREESE,
     enDisplayBitmaps::kBitmapMiniCRAFTY, enDisplayBitmaps::kBitmapMiniSUB,
-    enDisplayBitmaps::kBitmapMiniJUNO, enDisplayBitmaps::kBitmapMiniDX7
+    enDisplayBitmaps::kBitmapMiniJUNO, enDisplayBitmaps::kBitmapMiniDX7,
+    enDisplayBitmaps::kBitmapMiniSUB // Twisted (Phase 2): SUB2 shows SUB's picture
 };
 
 static cInstrumentEditor* IE = &instrumentEditor;

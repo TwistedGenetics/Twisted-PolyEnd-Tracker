@@ -45,7 +45,8 @@ enum class InstrumentTypeId
     kSubSynth,    // Twisted: SUB (DREADNOUGHT)
     kJunoSynth,   // Twisted: JUNO (DREADNOUGHT)
     kFmSynth,     // Twisted: DX7 (DREADNOUGHT)
-    kLastSynth = kFmSynth,
+    kSub2Synth,   // Twisted: SUB2 (Phase 2, TWP-F04)
+    kLastSynth = kSub2Synth,
     kDelay = 1000,
     kReverb,
 };

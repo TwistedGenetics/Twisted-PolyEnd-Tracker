@@ -13,7 +13,7 @@ CXX="-std=gnu++20 -felide-constructors -includecstdint -fno-rtti -fno-exceptions
 EXTRA=""
 if [[ "${TW_NO_NOERRNO:-0}" != 1 ]] && grep -q "^TW_NOERRNO_FILES.*$FILE" "$TREE/core/makefile" 2>/dev/null; then EXTRA="-fno-math-errno"; fi
 "$TC/arm-none-eabi-g++" $COMMON $CXX $INC $EXTRA ${TW_ENGINE_OPTS:-} -c "$TREE/core/synth/engines/$FILE" -o "$B/engine.o"
-"$TC/arm-none-eabi-g++" $COMMON $CXX $INC "-DENGINE_HEADER=\"$HDR\"" -DENGINE_CREATE="$CREATE" -DTW_CASES=${TW_CASES:-120} -c "$HERE/engine_bench.cpp" -o "$B/bench.o"
+"$TC/arm-none-eabi-g++" $COMMON $CXX $INC "-DENGINE_HEADER=\"$HDR\"" -DENGINE_CREATE="$CREATE" -DTW_CASES=${TW_CASES:-120} -c "${TW_BENCH_SRC:-$HERE/engine_bench.cpp}" -o "$B/bench.o"
 "$TC/arm-none-eabi-gcc" $COMMON -c "$HERE/startup.c" -o "$B/startup.o"
 "$TC/arm-none-eabi-g++" -mcpu=cortex-m7 -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -specs=nano.specs -specs=rdimon.specs -nostartfiles \
   -T "$HERE/link.ld" -Wl,--gc-sections "$B"/*.o -lm -o "$B/bench.elf"
