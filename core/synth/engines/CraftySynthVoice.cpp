@@ -20,6 +20,7 @@
 #include "CraftyTables.h"
 #include "TwistedCrash.h"
 #include "CraftyUser.h"
+#include "CraftyPatchModel.h"
 #include "PolySynth/sdk/SynthVoiceSDK.h"
 #include "Platform.h"
 #include "Tracker.h"
@@ -281,56 +282,11 @@ void serviceFileTables(FileSystem* fs)
 }
 
 // ------------------------------------------------------------------ stepped values
-// how many choices a stepped parameter has (0: continuous) and the patch value of choice i
-int choiceCount(int id)
-{
-    switch (CR_P[id].kind)
-    {
-        case CR_K_BANK: return id == CR_W2BANK ? CR_BANKS : CR_BANKS - 1; // factory + the 32 user banks
-        case CR_K_OMMODE: return CR_NOM;
-        case CR_K_OCT: return 7;
-        case CR_K_LSHAPE: return 5;
-        case CR_K_LMODE: return 3;
-        case CR_K_ONOFF: return 2;
-        case CR_K_ARPRATE: return 6;
-        case CR_K_DEST: return CR_ND;
-        case CR_K_BMODE: return 5;
-        case CR_K_FTYPE: return 12;
-        case CR_K_VMODE: return 6;
-        case CR_K_ERA: return 6;
-        case CR_K_SUBOCT: return 2;
-        case CR_K_SUBWAVE: return 3;
-        default: return 0;
-    }
-}
-int choiceValue(int id, int i)
-{
-    switch (CR_P[id].kind)
-    {
-        case CR_K_BANK:
-        {
-            // Wave 1 has no sine / noise bank: its choices skip it
-            uint32_t bank = static_cast<uint32_t>(i);
-            if (id != CR_W2BANK && bank >= CR_BANK_NOISE)
-                bank++;
-            return static_cast<int>(cr_bank_val(bank, id == CR_W2BANK));
-        }
-        case CR_K_OMMODE: return i * 8 + 4;
-        case CR_K_LSHAPE: return (i * 127) / 4;
-        case CR_K_LMODE: return i == 0 ? 20 : (i == 1 ? 63 : 105);
-        case CR_K_ONOFF: return i ? 127 : 0;
-        case CR_K_DEST: return i;
-        default: return static_cast<int>(cr_band_val(static_cast<uint32_t>(i), static_cast<uint32_t>(choiceCount(id))));
-    }
-}
-// a parameter's final patch value: the preset's, moved by an offset or replaced by a choice
-int finalValue(int id, int presetValue, float knob)
-{
-    const int k = static_cast<int>(std::lround(knob));
-    if (choiceCount(id) > 0)
-        return k <= 0 ? presetValue : choiceValue(id, k - 1);
-    return std::clamp(presetValue + k, 0, 127);
-}
+// Twisted (Phase 2): the mapping between the patch and the knobs is shared with the preset library and Mutate
+// (CraftyPatchModel.h); unchanged.
+using crafty_model::choiceCount;
+using crafty_model::choiceValue;
+using crafty_model::finalValue;
 
 int presetOf(const Patch& patch)
 {
