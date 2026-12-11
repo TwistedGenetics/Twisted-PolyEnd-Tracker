@@ -15,8 +15,8 @@ The production candidate (fd914ed, `pkg/production-fd914ed`) and main are untouc
 | **ITC** | 127,816 | 127,816 | **+0** |
 | DTC | 352,732 | 353,028 | +296 (F01 48, CRAFTY 32, SUB2 216) |
 | OC | 27,268 | 27,268 | +0 |
-| External RAM | 67,070,440 | 67,079,672 | +9,232 (Mutate and the browser; sample memory and heap unchanged) |
-| Flash | 2,324,556 | 2,399,276 | +74,720 |
+| External RAM | 67,070,440 | 67,079,680 | +9,240 (Mutate and the browser; sample memory and heap unchanged) |
+| Flash | 2,324,556 | 2,399,508 | +74,952 |
 ITC hot and cold scans: the same as fd914ed (no new call from ITC code into flash). `make all` builds (Tracker,
 Tracker+, Mini). Clock 720 MHz unchanged.
 
