@@ -1,10 +1,7 @@
 # TWP-F02 / TWP-F03 — CRAFTY preset library and Mutate (for independent review)
 
-Branches: `feature/crafty-preset-library` (shared model, library tools, the 512 presets) and `feature/crafty-mutate`
-(the same plus Mutate). Done so far: the shared patch model (in the firmware, object-identical), the library (512
-validated presets in 10 bank files) and the Mutate engine (tested). **Not yet in the firmware:** the SD bank
-browser/loader, Save As, import/export and the Mutate page. They follow this review, because their design decisions
-(below) are the ones to check first.
+Branch: `feature/crafty-mutate` (it holds `feature/crafty-preset-library` too). The review of 11 Dec approved the bank
+architecture and materialised storage; §5 lists what was built after it, and the results.
 
 ## 1. Shared patch representation (in the firmware; sound and code unchanged)
 A CRAFTY part is PRESET (slot 0–191) plus one knob per value (an offset for continuous values, a choice for stepped
@@ -108,18 +105,55 @@ Undo, Save As, Cumulative, Exit; large, high-contrast text.
 ## Findings
 1. **DC in CRAFTY.** Its oscillator modifiers add DC (HARD SYNC +0.020, PHASE MOD +0.015 at amount 40), and so do 11
    of the 64 factory presets (> 0.01; PWM LEAD 0.178, MIN REESE 0.133, MIN MOD 0.124). The engine has no DC blocker.
-   The library holds to 0.02; Mutate's results go past it when it picks those modifiers.
 2. The arp-seq pattern is not a knob (§2).
 3. Six rave stab designs cost more than any factory preset and were replaced; the library keeps three.
 
-## Questions for the reviewer
-1. The bank format, the SD layout and loading by materialising (no project format change)?
-2. The atomic apply: batch inside `AudioNoInterrupts()` with the hold measured first, and the voice keeping its
-   preset's patch?
-3. DC: an optional DC blocker on CRAFTY's output (off by default, bit-exact when off: Jamie's approval, as it changes
-   the sound when on), or keep Mutate away from the DC-prone modifiers?
-4. Mutate's default locks and its safe destination list?
+## 5. After the review (11 Dec): built and checked
+**Banks on the SD card** (`CraftyBanks.h/.cpp`). Format v1 as §2, with a CRC-32 of all entries in the header's
+reserved bytes. A bank is used only when all of it checks: header, size, CRC, and every entry a valid patch (magic,
+version, terminated printable name, values in range, unused values 0, arp steps ≤ 16) on a factory base. Writes never
+touch a bank in place: the new bank goes to `.tmp`, is read back and checked, the old one becomes `.bak`, the new one
+takes its name, the `.bak` goes; `recover()` puts an interrupted write right (a `.tmp` is dropped; a missing or damaged
+bank beside its `.bak` gets the `.bak` back). Banks hold at most 1,024 presets. Main loop only.
+- Host test `bank_test` (the firmware's code on a mock SD card): the 10 library banks pass; 16 kinds of damage are
+  each refused for their reason and never written over; Save As, export and copy work; **power lost at every step of
+  a write (13 points, with and without an existing bank): after `recover()` the bank is always the old one or the new
+  one, never damaged, nothing left behind.** Offline validator: `bank_check.py` (0 faults on the 512).
+- The library was regenerated: the same 512 sounds byte for byte (values, patterns, bases), names limited to 11
+  characters (88 had 12, which the firmware's `cr_patch_check` cuts), CRC set. Deterministic.
 
-## Next, after review
-The SD bank browser and loader, Save As, import/export and the Mutate page; then one consolidated CRAFTY candidate:
-local build and ITC report, `mandatory_tests.sh`, `compare_arm.sh`, `run_dsp_checks.sh`, one CI run.
+**Load screen, CRAFTY part:** button 0 *Library*. Banks (library, then yours) in columns 1–4, presets in 6–7;
+Bank −/+ (buttons 1/2 and ←/→), *Export* (button 3: the highlighted preset as a one-preset bank in
+`Crafty/Banks/Export`), Preview (4/5), Cancel (6: the sound before the Load screen), Load (7). Scrolling plays each
+preset (staged load). **Recall check:** the entry that is the part's current sound is marked `=` and selected, so a
+project reloaded with a library preset shows it. **Import:** banks copied into `Crafty/Banks/Import` are checked when
+the library opens, copied into your banks, and the original moved to `Import/Imported`; a damaged one is refused and
+named. A preset that cannot load exactly (another arp pattern, unreachable values) plays as a preview but loads only
+after *Yes* on a question saying what is not kept.
+
+**Mutate page** (Edit Patch, button 3, on a CRAFTY part): Mutate with its amount under it (encoder, 1–100 %, default
+25), Undo (16 steps), Revert, Keep, Save As (into `My Presets.crbank`), Locks (the 10 groups and Cumulative/From
+Start, in a list: Lock/Unlock, Done), Random (the classic one, Shift keeps tables), Back. Each result is applied as one
+staged update. Save As picks the best factory base; when the sound cannot be kept exactly (an arp pattern a factory
+base does not have, wavetable files) it asks first and saves what a load gives back.
+
+**Applying a patch.** `applyToPart`: PRESET, 82 knobs and the table files in one batch, inside
+`craftyBeginStagedUpdate()`/`craftyCommitStagedUpdate()`, so every voice takes the whole patch at its next audio block
+(`stage_test`: 576 patches, none played before the commit, all identical to a value-by-value load). The audio
+interrupt is still held off while the values are handed over (the voices only record them). Its length on hardware
+shows in TwistedPerf.txt's late callbacks and largest interval: the owner check loads and mutates while playing.
+
+**Memory and checks** (local build, firmware compiler): ITC 127,816 B (**+0**), DTC +32 B, external RAM +9.2 KB
+(Mutate's tables and history, the browser's state; no change to sample memory or the heap), flash +23 KB. Mutate's
+tables moved to external RAM (results byte-identical). `compare_arm.sh fd914ed`: PASS, 0 differing cases (crafty
+0/350, juno, reese, sub, graph, voice); `run_dsp_checks.sh`: CRAFTY 5,782 cases bit-exact.
+
+**DC (review: restrict, verify the full range).** Mutate's rules (§4) keep modifiers from coming in and let DC-prone
+ones only fall. Full range, 13,824 results: 2 still exceed the hard bound, both from factory presets that start with
+DC (preset 23: 0.126 → 0.147; 13: 0.058 → 0.102). Library at 25/50/100 %: DC > 0.02 in 10/8/13 of 512 (was 43/118/129
+before the rules). **Proposal for Jamie:** an optional DC blocker on CRAFTY's output (a 1-pole 5 Hz high-pass, a
+global setting, off by default, bit-exact when off). Not built.
+
+**For the owner check (with the integrated candidate):** copy `tools/crafty_library/library/Banks/*` to
+`Crafty/Banks/Library` on the card; load presets while a pattern plays; save, reload the project and see the `=` mark;
+Save As, Export, Import; Mutate at several amounts while playing; raw TwistedPerf.txt and TwistedCrash.txt.
