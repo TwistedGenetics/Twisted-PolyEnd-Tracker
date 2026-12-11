@@ -21,6 +21,9 @@ ITC hot and cold scans: the same as fd914ed (no new call from ITC code into flas
 Tracker+, Mini). Clock 720 MHz unchanged.
 
 ## Checks (on this tree)
+- `startup_audit.sh --strict` (IR-013), Tracker+ and Mini: PASS. (The first CI run, 48872365889, stopped here: the
+  Mutate page's state had a static constructor writing external RAM; it is now built on first use, 82534af.)
+- Diagnostic Tracker+ build (`TWISTED_PERF`, no runner): builds.
 - `mandatory_tests.sh`: 19 run, 0 failed.
 - `compare_arm.sh fd914ed`: PASS, 0 differing cases (crafty 0/350, juno 0/120, reese 0/120, sub 0/120, graph 0/72, voice 0/54,
   softclip 0/6000).
