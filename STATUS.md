@@ -18,8 +18,8 @@ _First draft by Claude from the repo, 9 Dec 2026 — Jamie to check._
 - Build H (`573a619`): initial hardware validation accepted, no repeat test (ChatGPT, 10 Dec) · Build G (`bf83d23`): initial diagnostic validation passed · Build E (`d5fc1cb`): owner hardware testing passed
 ## Open items (search the registers for these IDs; don't read them whole)
 - TWP-067 synth-selection crashes: **not** classified resolved · TWP-068 interrupt holds (Build G 3.52 ms, Build H 2.37 ms) · TWP-069 clock: ISSUE_REGISTER.md on `perf/phase0-1` · IR-013 (branches `fix/ir-013-startup`, `audit/ir-013-*`): see ISSUE_REGISTER.md
-## Outstanding (TASK.md, 11 Dec: final owner package; earlier tasks in docs/tasks/)
-- TASK 11 Dec: package done (`767e8ff`). Remaining: clearance for flashing, then Jamie's production validation (INSTRUCTIONS.html: sequencer clock/swing/MIDI clock, synth part volume, CRAFTY, reverb tails, large sample project, raw /TwistedCrash.txt). On success: conclude Performance Recovery, resume feature development. No merge to main without Jamie's approval
+## Outstanding (latest task: docs/tasks/final-owner-package-2026-12-11.md; earlier tasks in docs/tasks/)
+- Final owner package (task of 11 Dec): built (`767e8ff`). Remaining: clearance for flashing, then Jamie's production validation (INSTRUCTIONS.html: sequencer clock/swing/MIDI clock, synth part volume, CRAFTY, reverb tails, large sample project, raw /TwistedCrash.txt). On success: conclude Performance Recovery, resume feature development. No merge to main without Jamie's approval
 - Hardware: measurement only when ChatGPT asks; no CPU saving claimed until hardware shows it · the Build H slowest block's other parts are in its raw TwistedPerf.txt · OD-003 block-exhaustion fix `37c50ce`: hardware confirmation pending (Builds G and H: 0 allocation failures) · CRAFTY stage profiling stays off for normal performance comparisons
 ## Decided
 - Optimisations must not change the sound without Jamie's approval (DSP_VALIDATION.md); CRAFTY shared effects only as an optional Eco mode, the original the default (10 Dec)
