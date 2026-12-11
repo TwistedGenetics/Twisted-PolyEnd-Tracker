@@ -14,6 +14,7 @@
 #include "mtAudioEngine.h"
 #include "engines/CraftyUser.h"
 #include "TwistedCrash.h"
+#include "instrumentEditor/CraftyLibraryUi.h"
 #include "cr_section_macros.h"
 
 #include <algorithm>
@@ -65,6 +66,11 @@ static void functSynthRandom() // Twisted: a new random patch every press
 {
     if (IE->keyboardManager.getState())
         return;
+#ifndef TRACKER_MINI
+    // Twisted (Phase 2, TWP-F03): on a CRAFTY part, the Mutate page (its Random is the classic one)
+    if (twCraftyOpenMutate([]() { IE->setSynthPatchEditorScreenFunct(); }))
+        return;
+#endif
     IE->randomizeCurrentPatch(IE->buttons->isButtonPressed(interfaceButtonShift));
     IE->showSynthPatchEditorScreen();
 }

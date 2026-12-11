@@ -14,4 +14,8 @@ std::unique_ptr<InstrumentType> createCraftySynth();
 // and the audio interrupt is never held off. Outside a staged update a voice plays each value at once, as before.
 void craftyBeginStagedUpdate();
 void craftyCommitStagedUpdate();
+
+// Twisted (Phase 2, TWP-F02): preset `slot` (0..191) as CRAFTY plays it: 128 bytes, a Crafty cr_patch_t. False: an
+// empty user slot (which plays INIT, as out then holds).
+bool craftyPresetPatch(int slot, void* out);
 } // namespace polysynth

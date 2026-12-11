@@ -1066,6 +1066,15 @@ void CraftySynthVoice::createMetadata(const Patch& /*patch*/, Patch::Metadata& m
     metadata.maxVoices = 1;
 }
 
+bool craftyPresetPatch(int slot, void* out)
+{
+    cr_patch_t t;
+    const uint32_t s = static_cast<uint32_t>(std::clamp<int>(slot, 0, CR_NPRESET - 1));
+    const int real = cr_preset_get(userArea(), s, &t);
+    std::memcpy(out, &t, sizeof t);
+    return real == 1 || s < CR_NFACTORY;
+}
+
 void craftyBeginStagedUpdate()
 {
     craftyStaging = true;

@@ -10,6 +10,9 @@
 
 #include "CraftyPatchModel.h"
 #include "TwistedMutate.h"
+#ifndef TWISTED_HOST_TEST
+#include "cr_section_macros.h"
+#endif
 
 extern "C" {
 #include "crafty/cr_patch.h"
@@ -71,9 +74,16 @@ struct Choices
 constexpr uint8_t kSafeDest[] = { CR_D_W1, CR_D_W2, CR_D_MIX, CR_D_L1RATE, CR_D_L2RATE, CR_D_CUT, CR_D_RES,
                                   CR_D_MORPH, CR_D_FEGAMT, CR_D_DIST, CR_D_SPREAD, CR_D_CHMIX, CR_D_PHMIX, CR_D_SUBLVL };
 
+// Twisted: the tables live in external RAM, not fast RAM (DTC); they are filled on first use (main loop only)
+#ifdef TWISTED_HOST_TEST
+#define TW_MUTATE_TABLE
+#else
+#define TW_MUTATE_TABLE __NOINIT(EXTERNAL_RAM)
+#endif
+
 inline const Choices& choices()
 {
-    static Choices c = []
+    TW_MUTATE_TABLE static Choices c = []
     {
         Choices x{};
         for (int i = 0; i < 8; i++)
@@ -113,10 +123,11 @@ inline const Choices& choices()
 // CRAFTY's table: group, kind, range, largest step, weight, choices, gate (off when the gate value is in [lo, hi])
 inline const ParamDef* defs()
 {
-    static ParamDef t[CR_NP];
+    TW_MUTATE_TABLE static ParamDef t[CR_NP];
     static bool made = false;
     if (made)
         return t;
+    std::memset(static_cast<void*>(t), 0, sizeof t); // as a zero-initialised table (external RAM is not cleared)
     const Choices& c = choices();
     auto cont = [](uint32_t g, uint8_t lo, uint8_t hi, uint8_t step, uint8_t w, int8_t gate = -1, uint8_t gLo = 0,
                    uint8_t gHi = 0)
@@ -267,13 +278,14 @@ class Session
     static constexpr int kHistory = 16;
 
     // start (or start again) from the part as it is now: its preset and knobs
-    void begin(const cr_patch_t& presetPatch, const float* knobs)
+    // (seed: the same seed gives the same results; the firmware gives the timer, so each session differs)
+    void begin(const cr_patch_t& presetPatch, const float* knobs, uint32_t seed0 = 0x5EED0000u)
     {
         preset = presetPatch;
         std::memcpy(original, knobs, sizeof original);
         std::memcpy(current, knobs, sizeof current);
         depth = 0;
-        seed = 0x5EED0000u;
+        seed = seed0;
     }
 
     // a new result: from the original (or, cumulative, from the current result). Returns the knobs to apply.

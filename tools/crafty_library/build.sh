@@ -11,6 +11,7 @@ gcc $F -c "$ROOT/tools/crafty_library/crafty_render.c" -o "$B/render.o"
 gcc "$B"/*.o -lm -o "$OUT/crafty_render"
 g++ -std=gnu++20 $F -I"$C/synth/engines" "$ROOT/tools/crafty_library/patch_tool.cpp" "$B"/cr_patch.o "$B"/cr_text.o "$B"/cr_inst.o "$B"/cr_synth.o "$B"/cr_wt.o "$B"/cr_fx.o "$B"/cr_filter.o "$B"/cr_arp.o -lm -o "$OUT/patch_tool"
 g++ -std=gnu++20 $F -I"$C/synth/engines" "$ROOT/tools/crafty_library/mutate_test.cpp" "$B"/cr_patch.o "$B"/cr_text.o "$B"/cr_inst.o "$B"/cr_synth.o "$B"/cr_wt.o "$B"/cr_fx.o "$B"/cr_filter.o "$B"/cr_arp.o -lm -o "$OUT/mutate_test"
+g++ -std=gnu++20 $F -I"$C/synth/engines" "$ROOT/tools/crafty_library/bank_test.cpp" "$C/synth/engines/CraftyBanks.cpp" "$B"/cr_patch.o "$B"/cr_text.o "$B"/cr_inst.o "$B"/cr_synth.o "$B"/cr_wt.o "$B"/cr_fx.o "$B"/cr_filter.o "$B"/cr_arp.o -lm -o "$OUT/bank_test"
 # the CRAFTY voice itself (as run_dsp_checks.sh builds it), for stage_test
 V="-w -O2 -ffp-contract=off -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX -I$C/include -I$C/config -I$C/source -I$C/synth -I$C/synth/engines -I$C/synth/crafty -I$C/libs -I$C/libs/crafty -I$ROOT/util/include -I$ROOT/util/3rdparty -I$ROOT/synth/include"
 ( cd "$C" && g++ -std=gnu++20 $V -c synth/engines/CraftyTables.cpp -o "$B/tables.o" && g++ -std=gnu++20 $V -c synth/engines/CraftySynthVoice.cpp -o "$B/voice.o" \

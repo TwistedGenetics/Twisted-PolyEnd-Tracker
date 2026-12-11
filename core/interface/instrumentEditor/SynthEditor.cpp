@@ -25,6 +25,7 @@
 
 extern uint8_t externalRamScratchBuff[];
 #include "TwistedPerf.h"
+#include "instrumentEditor/CraftyLibraryUi.h"
 static_assert(kMaxFilesListLength * (kMaxFileNameLen + 1) + kMaxFilesListLength * sizeof(char**) <=
                 SHARED_SCRATCH_MEMORY_SIZE,
               "Synth patch browser buffers exceed shared scratch size");
@@ -263,6 +264,9 @@ static void functSynthActionButtons(uint8_t button)
 
 static void functSynthLoad()
 {
+#ifndef TRACKER_MINI
+    twCraftyLoadBegin(); // Twisted (Phase 2): CRAFTY's library, from the Load screen
+#endif
     IE->browsePatchList();
     IE->showSynthPatchBrowser();
 
@@ -280,6 +284,9 @@ static void functSynthLoad()
 
     IE->ip->setPotObj(interfacePot0, functSynthListEncoder);
     IE->ip->setButtonObj(interfaceButtonMiniMiddle, functSynthLoadMiniMiddle);
+#ifndef TRACKER_MINI
+    twCraftyLoadExtras(functSynthLoad);
+#endif
 }
 
 static void functSynthConfirmLoad()

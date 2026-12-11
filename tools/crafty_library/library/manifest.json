@@ -37,7 +37,7 @@
  },
  {
   "id": "0x54470003",
-  "name": "COBALT REESE",
+  "name": "NOIR REESE",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 2,
@@ -55,7 +55,7 @@
  },
  {
   "id": "0x54470004",
-  "name": "STEEL ROLLER",
+  "name": "WIDE ROLLER",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 3,
@@ -145,7 +145,7 @@
  },
  {
   "id": "0x54470009",
-  "name": "FLINT HOLLOW",
+  "name": "GRIT HOLLOW",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 8,
@@ -181,7 +181,7 @@
  },
  {
   "id": "0x5447000B",
-  "name": "SMOKE MOTION",
+  "name": "RUST MOTION",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 10,
@@ -271,7 +271,7 @@
  },
  {
   "id": "0x54470010",
-  "name": "SMOKE ROLLER",
+  "name": "IRON ROLLER",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 15,
@@ -307,7 +307,7 @@
  },
  {
   "id": "0x54470012",
-  "name": "STORM HOLLOW",
+  "name": "NOIR HOLLOW",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 17,
@@ -325,7 +325,7 @@
  },
  {
   "id": "0x54470013",
-  "name": "GHOST MOTION",
+  "name": "NOIR MOTION",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 18,
@@ -361,7 +361,7 @@
  },
  {
   "id": "0x54470015",
-  "name": "NOIR REESE",
+  "name": "DARK REESE",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 20,
@@ -415,7 +415,7 @@
  },
  {
   "id": "0x54470018",
-  "name": "OXIDE ROLLER",
+  "name": "DEEP ROLLER",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 23,
@@ -433,7 +433,7 @@
  },
  {
   "id": "0x54470019",
-  "name": "GHOST ROLLER",
+  "name": "MURK ROLLER",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 24,
@@ -451,7 +451,7 @@
  },
  {
   "id": "0x5447001A",
-  "name": "WIDE ROLLER",
+  "name": "GRIM ROLLER",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 25,
@@ -469,7 +469,7 @@
  },
  {
   "id": "0x5447001B",
-  "name": "SHARD HOLLOW",
+  "name": "WIDE HOLLOW",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 26,
@@ -487,7 +487,7 @@
  },
  {
   "id": "0x5447001C",
-  "name": "STEEL MOTION",
+  "name": "GRIT MOTION",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 27,
@@ -523,7 +523,7 @@
  },
  {
   "id": "0x5447001E",
-  "name": "CHROME REESE",
+  "name": "DEEP REESE",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 29,
@@ -559,7 +559,7 @@
  },
  {
   "id": "0x54470020",
-  "name": "GRIM ROLLER",
+  "name": "RUST ROLLER",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 31,
@@ -577,7 +577,7 @@
  },
  {
   "id": "0x54470021",
-  "name": "FLINT ROLLER",
+  "name": "NOIR ROLLER",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 32,
@@ -685,7 +685,7 @@
  },
  {
   "id": "0x54470027",
-  "name": "DARK REESE",
+  "name": "FLINT REESE",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 38,
@@ -703,7 +703,7 @@
  },
  {
   "id": "0x54470028",
-  "name": "DEEP REESE",
+  "name": "STORM REESE",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 39,
@@ -721,7 +721,7 @@
  },
  {
   "id": "0x54470029",
-  "name": "DEEP ROLLER",
+  "name": "DARK ROLLER",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 40,
@@ -739,7 +739,7 @@
  },
  {
   "id": "0x5447002A",
-  "name": "DARK ROLLER",
+  "name": "TAR ROLLER",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 41,
@@ -811,7 +811,7 @@
  },
  {
   "id": "0x5447002E",
-  "name": "OXIDE MOTION",
+  "name": "WIDE MOTION",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 45,
@@ -865,7 +865,7 @@
  },
  {
   "id": "0x54470031",
-  "name": "FLINT REESE",
+  "name": "VOID REESE",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 48,
@@ -901,7 +901,7 @@
  },
  {
   "id": "0x54470033",
-  "name": "IRON ROLLER",
+  "name": "ROLLER 2",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 50,
@@ -919,7 +919,7 @@
  },
  {
   "id": "0x54470034",
-  "name": "NOIR ROLLER",
+  "name": "ROLLER 3",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 51,
@@ -973,7 +973,7 @@
  },
  {
   "id": "0x54470037",
-  "name": "GHOST HOLLOW",
+  "name": "IRON HOLLOW",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 54,
@@ -991,7 +991,7 @@
  },
  {
   "id": "0x54470038",
-  "name": "NOIR MOTION",
+  "name": "VOID MOTION",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 55,
@@ -1009,7 +1009,7 @@
  },
  {
   "id": "0x54470039",
-  "name": "NIGHT MOTION",
+  "name": "TAR MOTION",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 56,
@@ -1081,7 +1081,7 @@
  },
  {
   "id": "0x5447003D",
-  "name": "MURK ROLLER",
+  "name": "ROLLER 4",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 60,
@@ -1099,7 +1099,7 @@
  },
  {
   "id": "0x5447003E",
-  "name": "STORM ROLLER",
+  "name": "ROLLER 5",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 61,
@@ -1117,7 +1117,7 @@
  },
  {
   "id": "0x5447003F",
-  "name": "BLACK ROLLER",
+  "name": "ROLLER 6",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 62,
@@ -1171,7 +1171,7 @@
  },
  {
   "id": "0x54470042",
-  "name": "SMOKE HOLLOW",
+  "name": "ASH HOLLOW",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 65,
@@ -1207,7 +1207,7 @@
  },
  {
   "id": "0x54470044",
-  "name": "SHARD MOTION",
+  "name": "SLAB MOTION",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 67,
@@ -1279,7 +1279,7 @@
  },
  {
   "id": "0x54470048",
-  "name": "SHARD ROLLER",
+  "name": "ROLLER 7",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 71,
@@ -1297,7 +1297,7 @@
  },
  {
   "id": "0x54470049",
-  "name": "TAR ROLLER",
+  "name": "ROLLER 8",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 72,
@@ -1315,7 +1315,7 @@
  },
  {
   "id": "0x5447004A",
-  "name": "RUST ROLLER",
+  "name": "ROLLER 9",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 73,
@@ -1369,7 +1369,7 @@
  },
  {
   "id": "0x5447004D",
-  "name": "WIDE MOTION",
+  "name": "MOTION 2",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 76,
@@ -1387,7 +1387,7 @@
  },
  {
   "id": "0x5447004E",
-  "name": "GRIT MOTION",
+  "name": "MOTION 3",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 77,
@@ -1405,7 +1405,7 @@
  },
  {
   "id": "0x5447004F",
-  "name": "STORM REESE",
+  "name": "REESE 2",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 78,
@@ -1423,7 +1423,7 @@
  },
  {
   "id": "0x54470050",
-  "name": "VOID REESE",
+  "name": "REESE 3",
   "category": "Reese and Dark DnB Basses",
   "bank": "01 Reese and Dark DnB Basses.crbank",
   "index": 79,
@@ -1531,7 +1531,7 @@
  },
  {
   "id": "0x54470056",
-  "name": "SOUND JUNGLE",
+  "name": "RUFF JUNGLE",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 5,
@@ -1549,7 +1549,7 @@
  },
  {
   "id": "0x54470057",
-  "name": "BLUNT JUNGLE",
+  "name": "DUSK JUNGLE",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 6,
@@ -1639,7 +1639,7 @@
  },
  {
   "id": "0x5447005C",
-  "name": "VIBES JUNGLE",
+  "name": "YARD JUNGLE",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 11,
@@ -1657,7 +1657,7 @@
  },
  {
   "id": "0x5447005D",
-  "name": "YARD JUNGLE",
+  "name": "DUB JUNGLE",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 12,
@@ -1693,7 +1693,7 @@
  },
  {
   "id": "0x5447005F",
-  "name": "STEPPA ATMOS",
+  "name": "RAIN ATMOS",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 14,
@@ -1747,7 +1747,7 @@
  },
  {
   "id": "0x54470062",
-  "name": "STEPPA ROUND",
+  "name": "BLUNT ROUND",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 17,
@@ -1765,7 +1765,7 @@
  },
  {
   "id": "0x54470063",
-  "name": "RINSE JUNGLE",
+  "name": "MOSS JUNGLE",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 18,
@@ -1783,7 +1783,7 @@
  },
  {
   "id": "0x54470064",
-  "name": "ROOTS JUNGLE",
+  "name": "LION JUNGLE",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 19,
@@ -1855,7 +1855,7 @@
  },
  {
   "id": "0x54470068",
-  "name": "BLUNT ROUND",
+  "name": "LION ROUND",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 23,
@@ -1891,7 +1891,7 @@
  },
  {
   "id": "0x5447006A",
-  "name": "MOSS JUNGLE",
+  "name": "HAZE JUNGLE",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 25,
@@ -1945,7 +1945,7 @@
  },
  {
   "id": "0x5447006D",
-  "name": "LION ROUND",
+  "name": "ROOTS ROUND",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 28,
@@ -1981,7 +1981,7 @@
  },
  {
   "id": "0x5447006F",
-  "name": "LION JUNGLE",
+  "name": "JUNGLE 2",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 30,
@@ -1999,7 +1999,7 @@
  },
  {
   "id": "0x54470070",
-  "name": "RUFF JUNGLE",
+  "name": "JUNGLE 3",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 31,
@@ -2017,7 +2017,7 @@
  },
  {
   "id": "0x54470071",
-  "name": "TEMPLE ATMOS",
+  "name": "MOSS ATMOS",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 32,
@@ -2071,7 +2071,7 @@
  },
  {
   "id": "0x54470074",
-  "name": "DUSK JUNGLE",
+  "name": "JUNGLE 4",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 35,
@@ -2107,7 +2107,7 @@
  },
  {
   "id": "0x54470076",
-  "name": "BADMAN ATMOS",
+  "name": "DUSK ATMOS",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 37,
@@ -2143,7 +2143,7 @@
  },
  {
   "id": "0x54470078",
-  "name": "ROOTS ROUND",
+  "name": "DREAD ROUND",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 39,
@@ -2161,7 +2161,7 @@
  },
  {
   "id": "0x54470079",
-  "name": "TEMPLE ROUND",
+  "name": "MOSS ROUND",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 40,
@@ -2215,7 +2215,7 @@
  },
  {
   "id": "0x5447007C",
-  "name": "MOSS ROUND",
+  "name": "AMEN ROUND",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 43,
@@ -2233,7 +2233,7 @@
  },
  {
   "id": "0x5447007D",
-  "name": "AMEN ROUND",
+  "name": "ROUND 2",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 44,
@@ -2251,7 +2251,7 @@
  },
  {
   "id": "0x5447007E",
-  "name": "DREAD JUNGLE",
+  "name": "JUNGLE 5",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 45,
@@ -2269,7 +2269,7 @@
  },
  {
   "id": "0x5447007F",
-  "name": "HAZE JUNGLE",
+  "name": "JUNGLE 6",
   "category": "Jungle and Atmospheric Basses",
   "bank": "02 Jungle and Atmospheric Basses.crbank",
   "index": 46,
@@ -3255,7 +3255,7 @@
  },
  {
   "id": "0x544700B6",
-  "name": "SCRAP WOBBLE",
+  "name": "MECH WOBBLE",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 5,
@@ -3358,7 +3358,7 @@
  },
  {
   "id": "0x544700BC",
-  "name": "FERAL WOBBLE",
+  "name": "HEX WOBBLE",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 11,
@@ -3376,7 +3376,7 @@
  },
  {
   "id": "0x544700BD",
-  "name": "CRANK WOBBLE",
+  "name": "NANO WOBBLE",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 12,
@@ -3462,7 +3462,7 @@
  },
  {
   "id": "0x544700C2",
-  "name": "RAZOR WOBBLE",
+  "name": "BOLT WOBBLE",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 17,
@@ -3480,7 +3480,7 @@
  },
  {
   "id": "0x544700C3",
-  "name": "TOXIC WOBBLE",
+  "name": "RIOT WOBBLE",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 18,
@@ -3566,7 +3566,7 @@
  },
  {
   "id": "0x544700C8",
-  "name": "SHRED WOBBLE",
+  "name": "SAW WOBBLE",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 23,
@@ -3584,7 +3584,7 @@
  },
  {
   "id": "0x544700C9",
-  "name": "MECH WOBBLE",
+  "name": "WOBBLE 2",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 24,
@@ -3687,7 +3687,7 @@
  },
  {
   "id": "0x544700CF",
-  "name": "GRIND WOBBLE",
+  "name": "WOBBLE 3",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 30,
@@ -3705,7 +3705,7 @@
  },
  {
   "id": "0x544700D0",
-  "name": "CYBER WOBBLE",
+  "name": "WOBBLE 4",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 31,
@@ -3791,7 +3791,7 @@
  },
  {
   "id": "0x544700D5",
-  "name": "VENOM WOBBLE",
+  "name": "WOBBLE 5",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 36,
@@ -3911,7 +3911,7 @@
  },
  {
   "id": "0x544700DC",
-  "name": "NANO WOBBLE",
+  "name": "WOBBLE 6",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 43,
@@ -3980,7 +3980,7 @@
  },
  {
   "id": "0x544700E0",
-  "name": "BOLT WOBBLE",
+  "name": "WOBBLE 7",
   "category": "Neuro and Distorted Basses",
   "bank": "04 Neuro and Distorted Basses.crbank",
   "index": 47,
@@ -4016,7 +4016,7 @@
  },
  {
   "id": "0x544700E2",
-  "name": "BREEZE SPEED",
+  "name": "GLOW SPEED",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 1,
@@ -4034,7 +4034,7 @@
  },
  {
   "id": "0x544700E3",
-  "name": "BOOGIE SPEED",
+  "name": "SPEED SPEED",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 2,
@@ -4102,7 +4102,7 @@
  },
  {
   "id": "0x544700E7",
-  "name": "VIP BASSLINE",
+  "name": "BASSLINE 2",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 6,
@@ -4260,7 +4260,7 @@
  },
  {
   "id": "0x544700F0",
-  "name": "BASSLINE 2",
+  "name": "BASSLINE 3",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 15,
@@ -4278,7 +4278,7 @@
  },
  {
   "id": "0x544700F1",
-  "name": "BASSLINE 3",
+  "name": "BASSLINE 4",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 16,
@@ -4402,7 +4402,7 @@
  },
  {
   "id": "0x544700F8",
-  "name": "BOOGIE ORGAN",
+  "name": "SPEED ORGAN",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 23,
@@ -4418,7 +4418,7 @@
  },
  {
   "id": "0x544700F9",
-  "name": "BASSLINE 4",
+  "name": "BASSLINE 5",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 24,
@@ -4490,7 +4490,7 @@
  },
  {
   "id": "0x544700FD",
-  "name": "GLOW SPEED",
+  "name": "BUMP SPEED",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 28,
@@ -4562,7 +4562,7 @@
  },
  {
   "id": "0x54470101",
-  "name": "BOUNCE ORGAN",
+  "name": "BUMP ORGAN",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 32,
@@ -4578,7 +4578,7 @@
  },
  {
   "id": "0x54470102",
-  "name": "BASSLINE 5",
+  "name": "BASSLINE 6",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 33,
@@ -4686,7 +4686,7 @@
  },
  {
   "id": "0x54470108",
-  "name": "PIRATE ORGAN",
+  "name": "TUBE ORGAN",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 39,
@@ -4718,7 +4718,7 @@
  },
  {
   "id": "0x5447010A",
-  "name": "BASSLINE 6",
+  "name": "BASSLINE 7",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 41,
@@ -4808,7 +4808,7 @@
  },
  {
   "id": "0x5447010F",
-  "name": "BUMP ORGAN",
+  "name": "2STEP ORGAN",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 46,
@@ -4824,7 +4824,7 @@
  },
  {
   "id": "0x54470110",
-  "name": "BASSLINE 7",
+  "name": "BASSLINE 8",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 47,
@@ -4842,7 +4842,7 @@
  },
  {
   "id": "0x54470111",
-  "name": "BASSLINE 8",
+  "name": "BASSLINE 9",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 48,
@@ -4860,7 +4860,7 @@
  },
  {
   "id": "0x54470112",
-  "name": "SHUFFLE DONK",
+  "name": "SOHO DONK",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 49,
@@ -4914,7 +4914,7 @@
  },
  {
   "id": "0x54470115",
-  "name": "BOUNCE SPEED",
+  "name": "NEON SPEED",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 52,
@@ -4932,7 +4932,7 @@
  },
  {
   "id": "0x54470116",
-  "name": "FRIDAY SPEED",
+  "name": "CLUB SPEED",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 53,
@@ -4986,7 +4986,7 @@
  },
  {
   "id": "0x54470119",
-  "name": "TUBE ORGAN",
+  "name": "NEON ORGAN",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 56,
@@ -5020,7 +5020,7 @@
  },
  {
   "id": "0x5447011B",
-  "name": "NEON SPEED",
+  "name": "SPEED 2",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 58,
@@ -5038,7 +5038,7 @@
  },
  {
   "id": "0x5447011C",
-  "name": "PIRATE SPEED",
+  "name": "SPEED 3",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 59,
@@ -5092,7 +5092,7 @@
  },
  {
   "id": "0x5447011F",
-  "name": "2STEP ORGAN",
+  "name": "LATE ORGAN",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 62,
@@ -5108,7 +5108,7 @@
  },
  {
   "id": "0x54470120",
-  "name": "BASSLINE 9",
+  "name": "BASSLINE 10",
   "category": "UK Garage and Speed Garage",
   "bank": "05 UK Garage and Speed Garage.crbank",
   "index": 63,
@@ -5177,7 +5177,7 @@
  },
  {
   "id": "0x54470124",
-  "name": "CLOUD MOTION",
+  "name": "DAWN MOTION",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 3,
@@ -5194,7 +5194,7 @@
  },
  {
   "id": "0x54470125",
-  "name": "DRIFT MOTION",
+  "name": "SILK MOTION",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 4,
@@ -5211,7 +5211,7 @@
  },
  {
   "id": "0x54470126",
-  "name": "DAWN MOTION",
+  "name": "TIDE MOTION",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 5,
@@ -5260,7 +5260,7 @@
  },
  {
   "id": "0x54470129",
-  "name": "SILK STRINGS",
+  "name": "AIR STRINGS",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 8,
@@ -5277,7 +5277,7 @@
  },
  {
   "id": "0x5447012A",
-  "name": "AIR STRINGS",
+  "name": "STRINGS 2",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 9,
@@ -5294,7 +5294,7 @@
  },
  {
   "id": "0x5447012B",
-  "name": "VELVET GLASS",
+  "name": "EMBER GLASS",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 10,
@@ -5362,7 +5362,7 @@
  },
  {
   "id": "0x5447012F",
-  "name": "SILK MOTION",
+  "name": "SOFT MOTION",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 14,
@@ -5396,7 +5396,7 @@
  },
  {
   "id": "0x54470131",
-  "name": "FLOAT MOTION",
+  "name": "AIR MOTION",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 16,
@@ -5445,7 +5445,7 @@
  },
  {
   "id": "0x54470134",
-  "name": "LUSH STRINGS",
+  "name": "STRINGS 3",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 19,
@@ -5462,7 +5462,7 @@
  },
  {
   "id": "0x54470135",
-  "name": "TIDE STRINGS",
+  "name": "STRINGS 4",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 20,
@@ -5564,7 +5564,7 @@
  },
  {
   "id": "0x5447013B",
-  "name": "ORBIT MOTION",
+  "name": "HALO MOTION",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 26,
@@ -5598,7 +5598,7 @@
  },
  {
   "id": "0x5447013D",
-  "name": "SPACE MOTION",
+  "name": "MOTION 4",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 28,
@@ -5647,7 +5647,7 @@
  },
  {
   "id": "0x54470140",
-  "name": "SOFT STRINGS",
+  "name": "STRINGS 5",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 31,
@@ -5664,7 +5664,7 @@
  },
  {
   "id": "0x54470141",
-  "name": "MIST STRINGS",
+  "name": "STRINGS 6",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 32,
@@ -5766,7 +5766,7 @@
  },
  {
   "id": "0x54470147",
-  "name": "TIDE MOTION",
+  "name": "MOTION 5",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 38,
@@ -5783,7 +5783,7 @@
  },
  {
   "id": "0x54470148",
-  "name": "EMBER MOTION",
+  "name": "MOTION 6",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 39,
@@ -5832,7 +5832,7 @@
  },
  {
   "id": "0x5447014B",
-  "name": "DAWN STRINGS",
+  "name": "STRINGS 7",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 42,
@@ -5934,7 +5934,7 @@
  },
  {
   "id": "0x54470151",
-  "name": "SOFT MOTION",
+  "name": "MOTION 7",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 48,
@@ -5951,7 +5951,7 @@
  },
  {
   "id": "0x54470152",
-  "name": "LUMEN MOTION",
+  "name": "MOTION 8",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 49,
@@ -5968,7 +5968,7 @@
  },
  {
   "id": "0x54470153",
-  "name": "HALO MOTION",
+  "name": "MOTION 9",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 50,
@@ -6017,7 +6017,7 @@
  },
  {
   "id": "0x54470156",
-  "name": "HALO STRINGS",
+  "name": "STRINGS 8",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 53,
@@ -6034,7 +6034,7 @@
  },
  {
   "id": "0x54470157",
-  "name": "STRINGS 2",
+  "name": "STRINGS 9",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 54,
@@ -6136,7 +6136,7 @@
  },
  {
   "id": "0x5447015D",
-  "name": "AIR MOTION",
+  "name": "MOTION 10",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 60,
@@ -6153,7 +6153,7 @@
  },
  {
   "id": "0x5447015E",
-  "name": "POLAR MOTION",
+  "name": "MOTION 11",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 61,
@@ -6170,7 +6170,7 @@
  },
  {
   "id": "0x5447015F",
-  "name": "VAPOR MOTION",
+  "name": "MOTION 12",
   "category": "Pads and Atmospheres",
   "bank": "06 Pads and Atmospheres.crbank",
   "index": 62,
@@ -6299,7 +6299,7 @@
  },
  {
   "id": "0x54470167",
-  "name": "SMOOTH HOUSE",
+  "name": "DEEP HOUSE",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
   "index": 6,
@@ -6315,7 +6315,7 @@
  },
  {
   "id": "0x54470168",
-  "name": "BRIGHT HOUSE",
+  "name": "FADE HOUSE",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
   "index": 7,
@@ -6731,7 +6731,7 @@
  },
  {
   "id": "0x54470182",
-  "name": "MELLOW HOUSE",
+  "name": "LATE HOUSE",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
   "index": 33,
@@ -7039,7 +7039,7 @@
  },
  {
   "id": "0x54470195",
-  "name": "SHINE HOOVER",
+  "name": "CRY HOOVER",
   "category": "Leads",
   "bank": "08 Leads.crbank",
   "index": 4,
@@ -7175,7 +7175,7 @@
  },
  {
   "id": "0x5447019D",
-  "name": "LASER HOOVER",
+  "name": "WIRE HOOVER",
   "category": "Leads",
   "bank": "08 Leads.crbank",
   "index": 12,
@@ -7260,7 +7260,7 @@
  },
  {
   "id": "0x544701A2",
-  "name": "WIRE HOOVER",
+  "name": "NEON HOOVER",
   "category": "Leads",
   "bank": "08 Leads.crbank",
   "index": 17,
@@ -7379,7 +7379,7 @@
  },
  {
   "id": "0x544701A9",
-  "name": "BLADE HOOVER",
+  "name": "HOOVER 2",
   "category": "Leads",
   "bank": "08 Leads.crbank",
   "index": 24,
@@ -7481,7 +7481,7 @@
  },
  {
   "id": "0x544701AF",
-  "name": "CRY HOOVER",
+  "name": "HOOVER 3",
   "category": "Leads",
   "bank": "08 Leads.crbank",
   "index": 30,
@@ -7498,7 +7498,7 @@
  },
  {
   "id": "0x544701B0",
-  "name": "GLIDE HOOVER",
+  "name": "HOOVER 4",
   "category": "Leads",
   "bank": "08 Leads.crbank",
   "index": 31,
@@ -8008,7 +8008,7 @@
  },
  {
   "id": "0x544701CE",
-  "name": "PEBBLE PLUCK",
+  "name": "GLINT PLUCK",
   "category": "Plucks and Arpeggios",
   "bank": "09 Plucks and Arpeggios.crbank",
   "index": 29,
@@ -8139,7 +8139,7 @@
  },
  {
   "id": "0x544701D6",
-  "name": "PULSE GLITCH",
+  "name": "DATA GLITCH",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 5,
@@ -8299,7 +8299,7 @@
  },
  {
   "id": "0x544701E0",
-  "name": "PROBE GLITCH",
+  "name": "DUST GLITCH",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 15,
@@ -8331,7 +8331,7 @@
  },
  {
   "id": "0x544701E2",
-  "name": "SIGNAL METAL",
+  "name": "WARP METAL",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 17,
@@ -8347,7 +8347,7 @@
  },
  {
   "id": "0x544701E3",
-  "name": "WARP METAL",
+  "name": "PROBE METAL",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 18,
@@ -8379,7 +8379,7 @@
  },
  {
   "id": "0x544701E5",
-  "name": "SIGNAL RISER",
+  "name": "SPOOK RISER",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 20,
@@ -8411,7 +8411,7 @@
  },
  {
   "id": "0x544701E7",
-  "name": "BEACON SIREN",
+  "name": "RIFT SIREN",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 22,
@@ -8443,7 +8443,7 @@
  },
  {
   "id": "0x544701E9",
-  "name": "SPOOK GLITCH",
+  "name": "WARP GLITCH",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 24,
@@ -8459,7 +8459,7 @@
  },
  {
   "id": "0x544701EA",
-  "name": "SONAR GLITCH",
+  "name": "GLITCH 2",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 25,
@@ -8539,7 +8539,7 @@
  },
  {
   "id": "0x544701EF",
-  "name": "VORTEX SIREN",
+  "name": "ALIEN SIREN",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 30,
@@ -8555,7 +8555,7 @@
  },
  {
   "id": "0x544701F0",
-  "name": "DUST GLITCH",
+  "name": "GLITCH 3",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 31,
@@ -8619,7 +8619,7 @@
  },
  {
   "id": "0x544701F4",
-  "name": "BEACON METAL",
+  "name": "RIFT METAL",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 35,
@@ -8667,7 +8667,7 @@
  },
  {
   "id": "0x544701F7",
-  "name": "SIGNAL SIREN",
+  "name": "PULSE SIREN",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 38,
@@ -8683,7 +8683,7 @@
  },
  {
   "id": "0x544701F8",
-  "name": "WARP GLITCH",
+  "name": "GLITCH 4",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 39,
@@ -8699,7 +8699,7 @@
  },
  {
   "id": "0x544701F9",
-  "name": "DATA GLITCH",
+  "name": "GLITCH 5",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 40,
@@ -8747,7 +8747,7 @@
  },
  {
   "id": "0x544701FC",
-  "name": "PROBE METAL",
+  "name": "DUST METAL",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 43,
@@ -8763,7 +8763,7 @@
  },
  {
   "id": "0x544701FD",
-  "name": "FRACTAL LOFI",
+  "name": "DATA LOFI",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 44,
@@ -8779,7 +8779,7 @@
  },
  {
   "id": "0x544701FE",
-  "name": "STATIC RISER",
+  "name": "RADAR RISER",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 45,
@@ -8795,7 +8795,7 @@
  },
  {
   "id": "0x544701FF",
-  "name": "SPOOK RISER",
+  "name": "ALIEN RISER",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 46,
@@ -8811,7 +8811,7 @@
  },
  {
   "id": "0x54470200",
-  "name": "PULSE SIREN",
+  "name": "WARP SIREN",
   "category": "Experimental and FX",
   "bank": "10 Experimental and FX.crbank",
   "index": 47,

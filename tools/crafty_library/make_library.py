@@ -50,24 +50,24 @@ def make_name(short, noun, used, rng):
     rng.shuffle(adj)
     for a in adj:
         n = f"{a} {noun}"
-        if len(n) <= 12 and n not in used:
+        if len(n) <= 11 and n not in used:          # 11 characters and the terminator (cr_patch_check)
             return n
     for k in range(2, 100):
         n = f"{noun} {k}"
-        if len(n) <= 12 and n not in used:
+        if len(n) <= 11 and n not in used:          # 11 characters and the terminator (cr_patch_check)
             return n
     raise RuntimeError('no name')
 
 
 def bank_bytes(name, bank_id, entries):
-    h = struct.pack('<4sHHHHIHH32s12x', BANK_MAGIC, BANK_VERSION, HEADER_BYTES, ENTRY_BYTES, len(entries), bank_id, 0, 0,
-                    name.encode()[:31])
-    assert len(h) == HEADER_BYTES
     body = b''
     for patch, pid, base, cat in entries:
         e = bytes(patch) + struct.pack('<IBBH8x', pid, base, cat, 0)
         assert len(e) == ENTRY_BYTES
         body += e
+    h = struct.pack('<4sHHHHIHH32sI8x', BANK_MAGIC, BANK_VERSION, HEADER_BYTES, ENTRY_BYTES, len(entries), bank_id, 0, 0,
+                    name.encode()[:31], zlib.crc32(body))    # the CRC-32 of the entries (CraftyBanks.cpp)
+    assert len(h) == HEADER_BYTES
     return h + body
 
 

@@ -75,6 +75,7 @@ class Synth
     std::string getInstrumentTypeName(int typeIdx);
     int getInstrumentTypeIdx(int part);
     std::string getPatchName(int part);
+    void setPatchName(int part, std::string name) { parts[part].patchName = std::move(name); } // Twisted (Phase 2): a library preset's name
     std::string getSynthName(int part);
     std::string getParamFullName(int part, int paramId);
     const char* getMacroKnobName(int macroId);
