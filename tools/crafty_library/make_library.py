@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # Twisted (TWP-F02): builds the CRAFTY preset library, deterministically: the same tree gives the same files.
-#   python3 tools/crafty_library/make_library.py <tools bin dir (build.sh)> <out dir> [--audition]
+#   python3 tools/crafty_library/make_library.py <tools bin dir (build.sh)> <out dir> [--cost] [--audition]
 # For each category (recipes.py): candidates from its archetypes (seeded by category and index), each rendered with
 # Crafty Synth's own engine and checked (validate.py); a candidate that fails a check, or sounds nearly the same as
 # one already taken, is skipped for the next. The survivors are levelled (VOLUME) to the category's loudness,
-# rendered and checked again. Out: one bank file per category (<out>/Banks), manifest.json, report.txt and, with
-# --audition, one MP3 per category (every preset, one note each) for listening review.
+# rendered and checked again. With --cost, each category's presets are measured on the emulated Cortex-M7
+# (run_cost.sh) and any whose largest block costs more than the costliest factory preset's is replaced.
+# Out: one bank file per category (<out>/Banks), manifest.json, report.txt and, with --audition, one MP3 per category
+# (every preset, one note each) for listening review.
 import json, os, random, struct, subprocess, sys, zlib
 import numpy as np
 
@@ -79,9 +81,31 @@ def level_patch(T, patch, measured, target, peak):
     return patch
 
 
+def _factory_patches(bindir):
+    d = open(os.path.join(bindir, 'factory.bin'), 'rb').read()
+    return [d[i * 128:(i + 1) * 128] for i in range(len(d) // 128)]
+
+
+def costs(patches, out_dir):
+    """largest block of each patch, instructions on the emulated Cortex-M7 (run_cost.sh)"""
+    os.makedirs(out_dir, exist_ok=True)
+    pb = os.path.join(out_dir, 'cost_patches.bin')
+    open(pb, 'wb').write(b''.join(bytes(p) for p in patches))
+    res = os.path.join(out_dir, 'cost.txt')
+    subprocess.run(['bash', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'run_cost.sh'), pb, '48', res],
+                   check=True)
+    import re
+    return [int(m.group(1)) for m in re.finditer(r'largest (\d+) instructions', open(res).read())]
+
+
 def main():
     bindir, out = sys.argv[1], sys.argv[2]
     audition = '--audition' in sys.argv
+    with_cost = '--cost' in sys.argv
+    budget = None
+    if with_cost:
+        budget = max(costs([T_factory for T_factory in _factory_patches(bindir)], os.path.join(out, 'work', 'factory')))
+        print(f"CPU budget: the costliest factory preset's largest block, {budget} instructions", flush=True)
     T = Tools(bindir)
     os.makedirs(os.path.join(out, 'Banks'), exist_ok=True)
     work = os.path.join(out, 'work')
@@ -96,7 +120,7 @@ def main():
             rng = random.Random(seed_of(short, k))
             b = recipes.Builder(T, rng)
             noun = fn(b)
-            cands.append(dict(i=k, k=k, arch=fn.__name__, noun=noun, patch=b.b, rng=rng,
+            cands.append(dict(i=k, k=k, arch=fn.__name__, noun=noun, patch=b.b, orig=bytes(b.b), rng=rng,
                               profile=PROFILE_OF.get(fn.__name__, profile),
                               pitched=fn.__name__ not in UNPITCHED and b.get('SPREAD') < 64))
         # 2. render every candidate once
@@ -105,52 +129,63 @@ def main():
                [(i, note, 100, V.HELD_BLOCKS, V.TOTAL_BLOCKS, f"c{i}.f32") for i in range(len(cands))], d)
         # 3. in order: skip faults levelling cannot fix and near-duplicates, level, render, check again; until the
         #    quota is met or the candidates run out
-        reasons = {}
-        final = []
-        ptr = 0
-        rnd = 0
+        excluded = set()
+        for cost_round in range(6):
+          reasons = {'cpu': len(excluded)} if excluded else {}
+          final = []
+          ptr = 0
+          rnd = 0
 
-        def skip(why):
-            key = why.split(':')[0].split(' ')[0]
-            reasons[key] = reasons.get(key, 0) + 1
+          def skip(why):
+              key = why.split(':')[0].split(' ')[0]
+              reasons[key] = reasons.get(key, 0) + 1
 
-        def is_dup(f, pool):
-            return any(np.sqrt(np.mean((t['feat'] - f) ** 2)) < DUP_DISTANCE for t in pool)
+          def is_dup(f, pool):
+              return any(np.sqrt(np.mean((t['feat'] - f) ** 2)) < DUP_DISTANCE for t in pool)
 
-        while len(final) < quota and ptr < len(cands):
-            batch = []
-            while len(batch) < quota - len(final) + 2 and ptr < len(cands):
-                c = cands[ptr]
-                ptr += 1
-                prof = c['profile']
-                x = load(d, f"c{c['i']}.f32")
-                M0, fails = V.check(x, prof, note, c['pitched'])
-                hard = [r for r in fails if not r.startswith(V.FIXABLE)]
-                if hard:
-                    skip(hard[0])
-                    continue
-                f = V.features(x.mean(axis=1))
-                if is_dup(f, final + batch):
-                    skip('near-duplicate')
-                    continue
-                c['feat'] = f
-                level_patch(T, c['patch'], M0['level'], V.PROFILES[prof]['target'], M0['peak'])
-                batch.append(c)
-            if not batch:
-                break
-            rnd += 1
-            dd = f"{d}_r{rnd}"
-            render(T, [c['patch'] for c in batch],
-                   [(i, note, 100, V.HELD_BLOCKS, V.TOTAL_BLOCKS, f"t{i}.f32") for i in range(len(batch))], dd)
-            for i, c in enumerate(batch):
-                M, fails = V.check(load(dd, f"t{i}.f32"), c['profile'], note, c['pitched'])
-                if fails:
-                    skip(fails[0])
-                    continue
-                if len(final) < quota:
-                    c['metrics'] = M
-                    final.append(c)
-        taken = final
+          while len(final) < quota and ptr < len(cands):
+              batch = []
+              while len(batch) < quota - len(final) + 2 and ptr < len(cands):
+                  c = cands[ptr]
+                  ptr += 1
+                  if c['k'] in excluded:
+                      continue
+                  c['patch'] = bytearray(c['orig'])   # level from the design, every round
+                  prof = c['profile']
+                  x = load(d, f"c{c['i']}.f32")
+                  M0, fails = V.check(x, prof, note, c['pitched'])
+                  hard = [r for r in fails if not r.startswith(V.FIXABLE)]
+                  if hard:
+                      skip(hard[0])
+                      continue
+                  f = V.features(x.mean(axis=1))
+                  if is_dup(f, final + batch):
+                      skip('near-duplicate')
+                      continue
+                  c['feat'] = f
+                  level_patch(T, c['patch'], M0['level'], V.PROFILES[prof]['target'], M0['peak'])
+                  batch.append(c)
+              if not batch:
+                  break
+              rnd += 1
+              dd = f"{d}_r{rnd}"
+              render(T, [c['patch'] for c in batch],
+                     [(i, note, 100, V.HELD_BLOCKS, V.TOTAL_BLOCKS, f"t{i}.f32") for i in range(len(batch))], dd)
+              for i, c in enumerate(batch):
+                  M, fails = V.check(load(dd, f"t{i}.f32"), c['profile'], note, c['pitched'])
+                  if fails:
+                      skip(fails[0])
+                      continue
+                  if len(final) < quota:
+                      c['metrics'] = M
+                      final.append(c)
+          taken = final
+          if not with_cost or not final:
+              break
+          big = [c for c, n in zip(final, costs([c['patch'] for c in final], d + '_cost')) if n > budget]
+          if not big:
+              break
+          excluded.update(c['k'] for c in big)
         # 4. names, ids, the bank
         entries = []
         for idx, c in enumerate(final):

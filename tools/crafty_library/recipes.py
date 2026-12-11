@@ -503,6 +503,7 @@ def chord_rave_stab(b):
     b.set('OSC MOD', b.i(20, 50))
     b.set('DISTORT', b.i(20, 50))
     b.set('OTT', b.i(20, 50))
+    b.set('CHORUS', 0)   # the chord, the modifier and OTT are the sound; a chorus on top cost more than any factory preset
     return 'RAVE'
 
 

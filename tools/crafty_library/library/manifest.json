@@ -6289,12 +6289,12 @@
   "index": 5,
   "archetype": "chord_rave_stab",
   "metrics": {
-   "peak": -4.61,
-   "level": -18.42,
+   "peak": -4.2,
+   "level": -17.88,
    "dc": 0.02,
    "attack": 0.0,
    "tail": 0.7,
-   "growth": 0.13
+   "growth": 0.27
   }
  },
  {
@@ -6443,42 +6443,10 @@
  },
  {
   "id": "0x54470170",
-  "name": "FADE RAVE",
-  "category": "Chords and Stabs",
-  "bank": "07 Chords and Stabs.crbank",
-  "index": 15,
-  "archetype": "chord_rave_stab",
-  "metrics": {
-   "peak": -5.13,
-   "level": -22.69,
-   "dc": -0.0,
-   "attack": 0.0,
-   "tail": 0.8,
-   "growth": -0.08
-  }
- },
- {
-  "id": "0x54470171",
-  "name": "LOOSE RAVE",
-  "category": "Chords and Stabs",
-  "bank": "07 Chords and Stabs.crbank",
-  "index": 16,
-  "archetype": "chord_rave_stab",
-  "metrics": {
-   "peak": -7.41,
-   "level": -25.43,
-   "dc": -0.0,
-   "attack": 0.0,
-   "tail": 0.3,
-   "growth": -1.05
-  }
- },
- {
-  "id": "0x54470172",
   "name": "NIGHT HOUSE",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 17,
+  "index": 15,
   "archetype": "chord_deep_house",
   "metrics": {
    "peak": -7.23,
@@ -6490,11 +6458,11 @@
   }
  },
  {
-  "id": "0x54470173",
+  "id": "0x54470171",
   "name": "HARD HOUSE",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 18,
+  "index": 16,
   "archetype": "chord_deep_house",
   "metrics": {
    "peak": -6.56,
@@ -6506,11 +6474,11 @@
   }
  },
  {
-  "id": "0x54470174",
+  "id": "0x54470172",
   "name": "SMOOTH DUB",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 19,
+  "index": 17,
   "archetype": "chord_dub",
   "metrics": {
    "peak": -9.85,
@@ -6522,11 +6490,11 @@
   }
  },
  {
-  "id": "0x54470175",
+  "id": "0x54470173",
   "name": "CLUB DUB",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 20,
+  "index": 18,
   "archetype": "chord_dub",
   "metrics": {
    "peak": -7.03,
@@ -6538,11 +6506,11 @@
   }
  },
  {
-  "id": "0x54470176",
+  "id": "0x54470174",
   "name": "MIN STAB 8",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 21,
+  "index": 19,
   "archetype": "chord_minor_stab",
   "metrics": {
    "peak": -3.46,
@@ -6554,11 +6522,11 @@
   }
  },
  {
-  "id": "0x54470177",
+  "id": "0x54470175",
   "name": "MIN STAB 9",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 22,
+  "index": 20,
   "archetype": "chord_minor_stab",
   "metrics": {
    "peak": -4.68,
@@ -6570,11 +6538,11 @@
   }
  },
  {
-  "id": "0x54470178",
+  "id": "0x54470176",
   "name": "MIN STAB 10",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 23,
+  "index": 21,
   "archetype": "chord_minor_stab",
   "metrics": {
    "peak": -2.0,
@@ -6586,11 +6554,11 @@
   }
  },
  {
-  "id": "0x54470179",
+  "id": "0x54470177",
   "name": "MAJ STAB 6",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 24,
+  "index": 22,
   "archetype": "chord_major_stab",
   "metrics": {
    "peak": -3.27,
@@ -6602,11 +6570,11 @@
   }
  },
  {
-  "id": "0x5447017A",
+  "id": "0x54470178",
   "name": "MAJ STAB 7",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 25,
+  "index": 23,
   "archetype": "chord_major_stab",
   "metrics": {
    "peak": -4.38,
@@ -6618,43 +6586,11 @@
   }
  },
  {
-  "id": "0x5447017B",
-  "name": "HARD RAVE",
-  "category": "Chords and Stabs",
-  "bank": "07 Chords and Stabs.crbank",
-  "index": 26,
-  "archetype": "chord_rave_stab",
-  "metrics": {
-   "peak": -6.4,
-   "level": -24.82,
-   "dc": -0.0,
-   "attack": 0.0,
-   "tail": 0.15,
-   "growth": -0.55
-  }
- },
- {
-  "id": "0x5447017C",
-  "name": "SMOOTH RAVE",
-  "category": "Chords and Stabs",
-  "bank": "07 Chords and Stabs.crbank",
-  "index": 27,
-  "archetype": "chord_rave_stab",
-  "metrics": {
-   "peak": -6.06,
-   "level": -26.87,
-   "dc": 0.0,
-   "attack": 0.0,
-   "tail": 0.25,
-   "growth": 0.39
-  }
- },
- {
-  "id": "0x5447017D",
+  "id": "0x54470179",
   "name": "LOOSE HOUSE",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 28,
+  "index": 24,
   "archetype": "chord_deep_house",
   "metrics": {
    "peak": -7.13,
@@ -6666,11 +6602,11 @@
   }
  },
  {
-  "id": "0x5447017E",
+  "id": "0x5447017A",
   "name": "GOLD HOUSE",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 29,
+  "index": 25,
   "archetype": "chord_deep_house",
   "metrics": {
    "peak": -7.2,
@@ -6682,11 +6618,11 @@
   }
  },
  {
-  "id": "0x5447017F",
+  "id": "0x5447017B",
   "name": "MIN STAB 11",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 30,
+  "index": 26,
   "archetype": "chord_minor_stab",
   "metrics": {
    "peak": -2.1,
@@ -6698,11 +6634,11 @@
   }
  },
  {
-  "id": "0x54470180",
+  "id": "0x5447017C",
   "name": "MIN STAB 12",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 31,
+  "index": 27,
   "archetype": "chord_minor_stab",
   "metrics": {
    "peak": -2.01,
@@ -6714,11 +6650,11 @@
   }
  },
  {
-  "id": "0x54470181",
+  "id": "0x5447017D",
   "name": "MIN STAB 13",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 32,
+  "index": 28,
   "archetype": "chord_minor_stab",
   "metrics": {
    "peak": -6.57,
@@ -6730,11 +6666,11 @@
   }
  },
  {
-  "id": "0x54470182",
+  "id": "0x5447017E",
   "name": "MAJ STAB 8",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 33,
+  "index": 29,
   "archetype": "chord_major_stab",
   "metrics": {
    "peak": -4.93,
@@ -6746,11 +6682,11 @@
   }
  },
  {
-  "id": "0x54470183",
+  "id": "0x5447017F",
   "name": "MAJ STAB 9",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 34,
+  "index": 30,
   "archetype": "chord_major_stab",
   "metrics": {
    "peak": -3.55,
@@ -6762,43 +6698,27 @@
   }
  },
  {
-  "id": "0x54470184",
-  "name": "BLUE RAVE",
+  "id": "0x54470180",
+  "name": "SMOOTH RAVE",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 35,
+  "index": 31,
   "archetype": "chord_rave_stab",
   "metrics": {
-   "peak": -5.04,
-   "level": -25.11,
-   "dc": 0.0,
-   "attack": 0.0,
-   "tail": 0.45,
-   "growth": -0.09
-  }
- },
- {
-  "id": "0x54470185",
-  "name": "RAVE RAVE",
-  "category": "Chords and Stabs",
-  "bank": "07 Chords and Stabs.crbank",
-  "index": 36,
-  "archetype": "chord_rave_stab",
-  "metrics": {
-   "peak": -4.47,
-   "level": -23.86,
+   "peak": -4.06,
+   "level": -23.39,
    "dc": 0.0,
    "attack": 0.0,
    "tail": 0.6,
-   "growth": -0.71
+   "growth": -0.77
   }
  },
  {
-  "id": "0x54470186",
+  "id": "0x54470181",
   "name": "SHORT HOUSE",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 37,
+  "index": 32,
   "archetype": "chord_deep_house",
   "metrics": {
    "peak": -5.95,
@@ -6810,11 +6730,11 @@
   }
  },
  {
-  "id": "0x54470187",
+  "id": "0x54470182",
   "name": "MELLOW HOUSE",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 38,
+  "index": 33,
   "archetype": "chord_deep_house",
   "metrics": {
    "peak": -6.68,
@@ -6826,11 +6746,11 @@
   }
  },
  {
-  "id": "0x54470188",
+  "id": "0x54470183",
   "name": "LATE DUB",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 39,
+  "index": 34,
   "archetype": "chord_dub",
   "metrics": {
    "peak": -9.93,
@@ -6842,11 +6762,11 @@
   }
  },
  {
-  "id": "0x54470189",
+  "id": "0x54470184",
   "name": "MOODY DUB",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 40,
+  "index": 35,
   "archetype": "chord_dub",
   "metrics": {
    "peak": -10.58,
@@ -6858,11 +6778,11 @@
   }
  },
  {
-  "id": "0x5447018A",
+  "id": "0x54470185",
   "name": "MIN STAB 14",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 41,
+  "index": 36,
   "archetype": "chord_minor_stab",
   "metrics": {
    "peak": -2.01,
@@ -6874,11 +6794,11 @@
   }
  },
  {
-  "id": "0x5447018B",
+  "id": "0x54470186",
   "name": "MIN STAB 15",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 42,
+  "index": 37,
   "archetype": "chord_minor_stab",
   "metrics": {
    "peak": -2.7,
@@ -6890,11 +6810,11 @@
   }
  },
  {
-  "id": "0x5447018C",
+  "id": "0x54470187",
   "name": "MIN STAB 16",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 43,
+  "index": 38,
   "archetype": "chord_minor_stab",
   "metrics": {
    "peak": -5.21,
@@ -6906,11 +6826,11 @@
   }
  },
  {
-  "id": "0x5447018D",
+  "id": "0x54470188",
   "name": "MAJ STAB 10",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 44,
+  "index": 39,
   "archetype": "chord_major_stab",
   "metrics": {
    "peak": -4.74,
@@ -6922,11 +6842,11 @@
   }
  },
  {
-  "id": "0x5447018E",
+  "id": "0x54470189",
   "name": "MAJ STAB 11",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 45,
+  "index": 40,
   "archetype": "chord_major_stab",
   "metrics": {
    "peak": -5.48,
@@ -6938,35 +6858,115 @@
   }
  },
  {
-  "id": "0x5447018F",
+  "id": "0x5447018A",
   "name": "ROOM RAVE",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
-  "index": 46,
+  "index": 41,
   "archetype": "chord_rave_stab",
   "metrics": {
-   "peak": -5.77,
-   "level": -20.46,
+   "peak": -5.09,
+   "level": -19.71,
    "dc": 0.01,
    "attack": 0.0,
    "tail": 0.7,
-   "growth": -0.5
+   "growth": -0.14
+  }
+ },
+ {
+  "id": "0x5447018B",
+  "name": "RAVE HOUSE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 42,
+  "archetype": "chord_deep_house",
+  "metrics": {
+   "peak": -6.41,
+   "level": -25.05,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.5,
+   "growth": -2.83
+  }
+ },
+ {
+  "id": "0x5447018C",
+  "name": "ROOM HOUSE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 43,
+  "archetype": "chord_deep_house",
+  "metrics": {
+   "peak": -7.02,
+   "level": -24.55,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.75,
+   "growth": -1.95
+  }
+ },
+ {
+  "id": "0x5447018D",
+  "name": "ROOM DUB",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 44,
+  "archetype": "chord_dub",
+  "metrics": {
+   "peak": -5.05,
+   "level": -23.48,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.95,
+   "growth": -1.89
+  }
+ },
+ {
+  "id": "0x5447018E",
+  "name": "FADE DUB",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 45,
+  "archetype": "chord_dub",
+  "metrics": {
+   "peak": -3.84,
+   "level": -20.05,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.85,
+   "growth": -2.9
+  }
+ },
+ {
+  "id": "0x5447018F",
+  "name": "MIN STAB 17",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 46,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -2.31,
+   "level": -16.17,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.35,
+   "growth": -1.24
   }
  },
  {
   "id": "0x54470190",
-  "name": "DEEP RAVE",
+  "name": "MIN STAB 18",
   "category": "Chords and Stabs",
   "bank": "07 Chords and Stabs.crbank",
   "index": 47,
-  "archetype": "chord_rave_stab",
+  "archetype": "chord_minor_stab",
   "metrics": {
-   "peak": -4.55,
-   "level": -18.8,
-   "dc": 0.0,
+   "peak": -4.36,
+   "level": -21.74,
+   "dc": -0.0,
    "attack": 0.0,
-   "tail": 0.9,
-   "growth": 0.12
+   "tail": 2.0,
+   "growth": 0.4
   }
  },
  {
