@@ -165,16 +165,17 @@ struct LibState
     int lastBank, lastEntry; // where the library was left
     char line[64];           // a question's text
 };
-__NOINIT(EXTERNAL_RAM) LibState S;
+__NOINIT(EXTERNAL_RAM) alignas(8) uint8_t libBytes[sizeof(LibState)]; // as the Mutate state below (IR-013)
 bool sInit = false;
 LibState& st()
 {
     if (!sInit)
     {
-        std::memset(static_cast<void*>(&S), 0, sizeof S);
+        std::memset(static_cast<void*>(libBytes), 0, sizeof libBytes);
+        new (libBytes) LibState();
         sInit = true;
     }
-    return S;
+    return *reinterpret_cast<LibState*>(libBytes);
 }
 
 void libShowLists();
@@ -611,20 +612,23 @@ struct MutState
     Entry saveEntry; // Save As: what is written, and what a load of it gives back
     lib::Fit saveFit;
 };
-__NOINIT(EXTERNAL_RAM) MutState M;
+// raw external RAM, built on first use: no static constructor may touch external RAM before main (IR-013)
+__NOINIT(EXTERNAL_RAM) alignas(8) uint8_t mutBytes[sizeof(MutState)];
 __NOINIT(EXTERNAL_RAM) alignas(8) uint8_t sessionBytes[sizeof(polysynth::crafty_mutate::Session)];
 bool mInit = false;
 MutState& mt()
 {
+    MutState& m = *reinterpret_cast<MutState*>(mutBytes);
     if (!mInit)
     {
-        std::memset(static_cast<void*>(&M), 0, sizeof M);
-        M.amount = twisted::mutate::kDefaultAmount;
-        M.groups = twisted::mutate::kDefaultGroups;
+        std::memset(static_cast<void*>(mutBytes), 0, sizeof mutBytes);
+        new (mutBytes) MutState();
+        m.amount = twisted::mutate::kDefaultAmount;
+        m.groups = twisted::mutate::kDefaultGroups;
         new (sessionBytes) polysynth::crafty_mutate::Session();
         mInit = true;
     }
-    return M;
+    return m;
 }
 polysynth::crafty_mutate::Session& session()
 {
