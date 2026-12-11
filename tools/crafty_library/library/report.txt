@@ -1,0 +1,11 @@
+Reese and Dark DnB Basses: 80 of 80 (candidates 320, tried 92); skipped: DC 6, near-duplicate 3, tuning 1
+Jungle and Atmospheric Basses: 48 of 48 (candidates 192, tried 61); skipped: attack 6, near-duplicate 5
+Sub and Deep Basses: 48 of 48 (candidates 192, tried 70); skipped: near-duplicate 20
+Neuro and Distorted Basses: 48 of 48 (candidates 192, tried 73); skipped: DC 16, low 2, near-duplicate 5
+UK Garage and Speed Garage: 64 of 64 (candidates 256, tried 89); skipped: DC 2, near-duplicate 5, quiet 16, tuning 1
+Pads and Atmospheres: 64 of 64 (candidates 256, tried 69); skipped: DC 1, near-duplicate 1, tuning 1
+Chords and Stabs: 48 of 48 (candidates 192, tried 58); skipped: DC 1, cpu 6, near-duplicate 2
+Leads: 32 of 32 (candidates 128, tried 44); skipped: DC 6, near-duplicate 3, quiet 1, tuning 1
+Plucks and Arpeggios: 32 of 32 (candidates 128, tried 43); skipped: DC 1, near-duplicate 8
+Experimental and FX: 48 of 48 (candidates 192, tried 60); skipped: DC 1, near-duplicate 4, quiet 1, tail 4
+total: 512 presets

@@ -20,6 +20,7 @@
 #include "CraftyTables.h"
 #include "TwistedCrash.h"
 #include "CraftyUser.h"
+#include "CraftyPatchModel.h"
 #include "PolySynth/sdk/SynthVoiceSDK.h"
 #include "Platform.h"
 #include "Tracker.h"
@@ -145,6 +146,10 @@ bool craftyPoolUsed[kPoolSize] = {};
 // the file manager's idle time (twistedCraftyService); until then CRAFTY has no user banks or presets.
 __NOINIT(EXTERNAL_RAM) uint8_t craftyUser[CR_USER_BYTES] __attribute__((aligned(4)));
 bool craftyUserReady = false;
+
+// Twisted (Phase 2): staged patch changes (CraftySynthVoice.h)
+volatile bool craftyStaging = false;
+volatile uint32_t craftyCommitSeq = 0;
 
 const uint8_t* userArea()
 {
@@ -281,56 +286,11 @@ void serviceFileTables(FileSystem* fs)
 }
 
 // ------------------------------------------------------------------ stepped values
-// how many choices a stepped parameter has (0: continuous) and the patch value of choice i
-int choiceCount(int id)
-{
-    switch (CR_P[id].kind)
-    {
-        case CR_K_BANK: return id == CR_W2BANK ? CR_BANKS : CR_BANKS - 1; // factory + the 32 user banks
-        case CR_K_OMMODE: return CR_NOM;
-        case CR_K_OCT: return 7;
-        case CR_K_LSHAPE: return 5;
-        case CR_K_LMODE: return 3;
-        case CR_K_ONOFF: return 2;
-        case CR_K_ARPRATE: return 6;
-        case CR_K_DEST: return CR_ND;
-        case CR_K_BMODE: return 5;
-        case CR_K_FTYPE: return 12;
-        case CR_K_VMODE: return 6;
-        case CR_K_ERA: return 6;
-        case CR_K_SUBOCT: return 2;
-        case CR_K_SUBWAVE: return 3;
-        default: return 0;
-    }
-}
-int choiceValue(int id, int i)
-{
-    switch (CR_P[id].kind)
-    {
-        case CR_K_BANK:
-        {
-            // Wave 1 has no sine / noise bank: its choices skip it
-            uint32_t bank = static_cast<uint32_t>(i);
-            if (id != CR_W2BANK && bank >= CR_BANK_NOISE)
-                bank++;
-            return static_cast<int>(cr_bank_val(bank, id == CR_W2BANK));
-        }
-        case CR_K_OMMODE: return i * 8 + 4;
-        case CR_K_LSHAPE: return (i * 127) / 4;
-        case CR_K_LMODE: return i == 0 ? 20 : (i == 1 ? 63 : 105);
-        case CR_K_ONOFF: return i ? 127 : 0;
-        case CR_K_DEST: return i;
-        default: return static_cast<int>(cr_band_val(static_cast<uint32_t>(i), static_cast<uint32_t>(choiceCount(id))));
-    }
-}
-// a parameter's final patch value: the preset's, moved by an offset or replaced by a choice
-int finalValue(int id, int presetValue, float knob)
-{
-    const int k = static_cast<int>(std::lround(knob));
-    if (choiceCount(id) > 0)
-        return k <= 0 ? presetValue : choiceValue(id, k - 1);
-    return std::clamp(presetValue + k, 0, 127);
-}
+// Twisted (Phase 2): the mapping between the patch and the knobs is shared with the preset library and Mutate
+// (CraftyPatchModel.h); unchanged.
+using crafty_model::choiceCount;
+using crafty_model::choiceValue;
+using crafty_model::finalValue;
 
 int presetOf(const Patch& patch)
 {
@@ -835,6 +795,8 @@ class CraftySynthVoice : public sdk::CustomSynthVoice<CraftySynthVoice, CraftyPa
             std::fill(outR.begin(), outR.end(), 0.0f);
             return;
         }
+        if (appliedSeq != craftyCommitSeq && !craftyStaging) // Twisted: a staged patch, all at once
+            applyStaged();
         if (!isActive()) // silent: nothing to work out
         {
             std::fill(outL.begin(), outL.end(), 0.0f);
@@ -870,6 +832,16 @@ class CraftySynthVoice : public sdk::CustomSynthVoice<CraftySynthVoice, CraftyPa
         v.preset = std::clamp<int>(static_cast<int>(std::lround(x)), 0, CR_NPRESET - 1);
         if (v.in == nullptr)
             return;
+        if (craftyStaging) // Twisted: held until the commit
+        {
+            v.stagedPreset = true;
+            return;
+        }
+        v.loadPreset();
+    }
+    void loadPreset()
+    {
+        CraftySynthVoice& v = *this;
         cr_inst_load(v.in, static_cast<uint32_t>(v.preset));
         // keep every change made on top of the preset
         for (int id = 0; id < CR_NP; id++)
@@ -886,6 +858,11 @@ class CraftySynthVoice : public sdk::CustomSynthVoice<CraftySynthVoice, CraftyPa
     static void setValue(CraftySynthVoice& v, int id, float x)
     {
         v.knob[id] = x;
+        if (craftyStaging && v.in != nullptr) // Twisted: held until the commit
+        {
+            v.staged[id >> 5] |= 1u << (id & 31);
+            return;
+        }
         v.apply(id);
     }
 
@@ -897,6 +874,28 @@ class CraftySynthVoice : public sdk::CustomSynthVoice<CraftySynthVoice, CraftyPa
     int quietBlocks = 0;
     float knob[CR_NP];
     bool suppress = false;
+    // Twisted (Phase 2): a staged patch (craftyBeginStagedUpdate .. craftyCommitStagedUpdate)
+    uint32_t appliedSeq = 0;
+    bool stagedPreset = false;
+    uint32_t staged[(CR_NP + 31) / 32] = {};
+
+    void applyStaged()
+    {
+        appliedSeq = craftyCommitSeq;
+        if (stagedPreset) // the preset, then every knob on top of it
+        {
+            stagedPreset = false;
+            std::fill(std::begin(staged), std::end(staged), 0u);
+            loadPreset();
+            return;
+        }
+        for (int id = 0; id < CR_NP; id++)
+        {
+            if (staged[id >> 5] & (1u << (id & 31)))
+                apply(id);
+        }
+        std::fill(std::begin(staged), std::end(staged), 0u);
+    }
 
     void apply(int id)
     {
@@ -1065,6 +1064,26 @@ void CraftySynthVoice::createMetadata(const Patch& /*patch*/, Patch::Metadata& m
     metadata.instrumentTypeId = static_cast<int>(InstrumentTypeId::kCraftySynth);
     metadata.outputChannels = Patch::Metadata::OutputChannels::kStereo;
     metadata.maxVoices = 1;
+}
+
+bool craftyPresetPatch(int slot, void* out)
+{
+    cr_patch_t t;
+    const uint32_t s = static_cast<uint32_t>(std::clamp<int>(slot, 0, CR_NPRESET - 1));
+    const int real = cr_preset_get(userArea(), s, &t);
+    std::memcpy(out, &t, sizeof t);
+    return real == 1 || s < CR_NFACTORY;
+}
+
+void craftyBeginStagedUpdate()
+{
+    craftyStaging = true;
+}
+
+void craftyCommitStagedUpdate()
+{
+    craftyCommitSeq = craftyCommitSeq + 1u; // first: a voice that sees the flag drop sees the new sequence too
+    craftyStaging = false;
 }
 
 std::unique_ptr<InstrumentType> createCraftySynth()

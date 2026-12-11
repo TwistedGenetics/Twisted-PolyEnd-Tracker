@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Twisted (TWP-F02): builds the host tools of the CRAFTY preset library from this tree into <out dir>.
+#   tools/crafty_library/build.sh <out dir>
+set -eu
+ROOT=$(cd "$(dirname "$0")/../.." && pwd); OUT=$1; mkdir -p "$OUT"
+C="$ROOT/core"
+F="-O2 -ffp-contract=off -w -DFEATURE_SYNTH -DTWISTED_HOST_TEST -I$C/synth/crafty -I$C/synth -I$C/include -I$C/config"
+B=$(mktemp -d); trap 'rm -rf "$B"' EXIT
+for c in "$C"/synth/crafty/*.c; do gcc $F -c "$c" -o "$B/$(basename "$c" .c).o"; done
+gcc $F -c "$ROOT/tools/crafty_library/crafty_render.c" -o "$B/render.o"
+gcc "$B"/*.o -lm -o "$OUT/crafty_render"
+g++ -std=gnu++20 $F -I"$C/synth/engines" "$ROOT/tools/crafty_library/patch_tool.cpp" "$B"/cr_patch.o "$B"/cr_text.o "$B"/cr_inst.o "$B"/cr_synth.o "$B"/cr_wt.o "$B"/cr_fx.o "$B"/cr_filter.o "$B"/cr_arp.o -lm -o "$OUT/patch_tool"
+g++ -std=gnu++20 $F -I"$C/synth/engines" "$ROOT/tools/crafty_library/mutate_test.cpp" "$B"/cr_patch.o "$B"/cr_text.o "$B"/cr_inst.o "$B"/cr_synth.o "$B"/cr_wt.o "$B"/cr_fx.o "$B"/cr_filter.o "$B"/cr_arp.o -lm -o "$OUT/mutate_test"
+g++ -std=gnu++20 $F -I"$C/synth/engines" "$ROOT/tools/crafty_library/bank_test.cpp" "$C/synth/engines/CraftyBanks.cpp" "$B"/cr_patch.o "$B"/cr_text.o "$B"/cr_inst.o "$B"/cr_synth.o "$B"/cr_wt.o "$B"/cr_fx.o "$B"/cr_filter.o "$B"/cr_arp.o -lm -o "$OUT/bank_test"
+# the CRAFTY voice itself (as run_dsp_checks.sh builds it), for stage_test
+V="-w -O2 -ffp-contract=off -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX -I$C/include -I$C/config -I$C/source -I$C/synth -I$C/synth/engines -I$C/synth/crafty -I$C/libs -I$C/libs/crafty -I$ROOT/util/include -I$ROOT/util/3rdparty -I$ROOT/synth/include"
+( cd "$C" && g++ -std=gnu++20 $V -c synth/engines/CraftyTables.cpp -o "$B/tables.o" && g++ -std=gnu++20 $V -c synth/engines/CraftySynthVoice.cpp -o "$B/voice.o" \
+  && g++ -std=gnu++20 $V -c "$ROOT/tools/perf/dsp/crafty_host_stub.cpp" -o "$B/stub.o" && g++ -std=gnu++20 $V -c "$ROOT/tools/crafty_library/stage_test.cpp" -o "$B/stage.o" )
+g++ "$B"/cr_*.o "$B"/tables.o "$B"/voice.o "$B"/stub.o "$B"/stage.o -lm -o "$OUT/stage_test"

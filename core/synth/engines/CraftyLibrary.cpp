@@ -1,0 +1,144 @@
+// Twisted (Phase 2, TWP-F02 / TWP-F03): a CRAFTY part and the preset library (CraftyLibrary.h).
+#include "config.h"
+#ifdef FEATURE_SYNTH
+
+#include "CraftyLibrary.h"
+
+#include "CraftyPatchModel.h"
+#include "CraftySynthVoice.h"
+#include "PolySynth/Patch.h"
+#include "PolySynth/config.h"
+#include "interruptsControl.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+
+namespace crafty_library
+{
+namespace
+{
+// the CRAFTY parameter ids (CraftySynthVoice.cpp): 0 the preset, 1 + n patch value n, then the two table files
+constexpr int kPresetParam = 0;
+constexpr int kTable1FileParam = CR_NP + 1;
+constexpr int kTable2FileParam = CR_NP + 2;
+
+float valueOf(const polysynth::Patch& patch, int id)
+{
+    const auto v = patch.getParamValue(id);
+    return v ? static_cast<float>(*v) : 0.0f;
+}
+
+cr_patch_t presetPatch(int slot)
+{
+    cr_patch_t t;
+    (void)polysynth::craftyPresetPatch(slot, &t);
+    return t;
+}
+} // namespace
+
+bool isCrafty(const polysynth::Patch& patch)
+{
+    return patch.getMetadata().instrumentTypeId == static_cast<int>(polysynth::InstrumentTypeId::kCraftySynth);
+}
+
+void readPart(const polysynth::Patch& patch, int& preset, float* knobs)
+{
+    preset = std::clamp<int>(static_cast<int>(std::lround(valueOf(patch, kPresetParam))), 0, CR_NPRESET - 1);
+    for (int id = 0; id < CR_NP; id++)
+        knobs[id] = valueOf(patch, id + 1);
+}
+
+bool usesTableFiles(const polysynth::Patch& patch)
+{
+    return std::lround(valueOf(patch, kTable1FileParam)) > 0 || std::lround(valueOf(patch, kTable2FileParam)) > 0;
+}
+
+void effectivePatch(const polysynth::Patch& patch, cr_patch_t& out)
+{
+    int preset;
+    float knobs[CR_NP];
+    readPart(patch, preset, knobs);
+    polysynth::crafty_model::effectivePatch(presetPatch(preset), knobs, out);
+}
+
+void applyToPart(polysynth::Patch& patch, int preset, const float* knobs)
+{
+    using Source = polysynth::Patch::ParamChangeSource;
+    DISABLE_AUDIO_INTERRUPTS();
+    polysynth::craftyBeginStagedUpdate();
+    patch.startBatchUpdate();
+    patch.setParamValue(kPresetParam, static_cast<float>(preset), Source::kKnob); // first: the knobs are relative to it
+    for (int id = 0; id < CR_NP; id++)
+        patch.setParamValue(id + 1, knobs[id], Source::kKnob);
+    patch.setParamValue(kTable1FileParam, 0.0f, Source::kKnob);
+    patch.setParamValue(kTable2FileParam, 0.0f, Source::kKnob);
+    patch.finishBatchUpdate();
+    polysynth::craftyCommitStagedUpdate();
+    ENABLE_AUDIO_INTERRUPTS();
+}
+
+Fit fitOn(int base, const cr_patch_t& wanted, float* knobs)
+{
+    Fit f;
+    f.base = base;
+    f.missed = polysynth::crafty_model::knobsFor(presetPatch(base), wanted, knobs, &f.patternDiffers);
+    return f;
+}
+
+Fit bestFit(const cr_patch_t& wanted, int preferred, float* knobs)
+{
+    if (preferred >= 0 && preferred < static_cast<int>(CR_NFACTORY))
+    {
+        const Fit f = fitOn(preferred, wanted, knobs);
+        if (f.exact())
+            return f;
+    }
+    Fit best;
+    best.missed = CR_NP + 1;
+    float k[CR_NP];
+    for (int base = 0; base < static_cast<int>(CR_NFACTORY); base++)
+    {
+        const Fit f = fitOn(base, wanted, k);
+        // exact first; then the fewest values missed, a kept pattern breaking ties
+        const bool better = f.missed < best.missed || (f.missed == best.missed && best.patternDiffers && !f.patternDiffers);
+        if (better)
+        {
+            best = f;
+            std::memcpy(knobs, k, sizeof k);
+            if (f.exact())
+                break;
+        }
+    }
+    return best;
+}
+
+bool sameSound(const cr_patch_t& a, const cr_patch_t& b)
+{
+    if (std::memcmp(a.p, b.p, CR_NP) != 0 || a.steps != b.steps || a.pad != b.pad)
+        return false;
+    return std::memcmp(a.step, b.step, std::min<uint32_t>(a.steps, CR_NSTEP)) == 0;
+}
+
+void makeEntry(const polysynth::Patch& patch, const char* name, crafty_banks::Entry& out, Fit& fit)
+{
+    int preset;
+    float knobs[CR_NP];
+    readPart(patch, preset, knobs);
+    cr_patch_t wanted;
+    polysynth::crafty_model::effectivePatch(presetPatch(preset), knobs, wanted);
+    float k[CR_NP];
+    fit = bestFit(wanted, preset, k);
+    if (usesTableFiles(patch))
+        fit.missed++; // the files are not kept: the preset plays the banks
+    // the entry is what a load gives back (Save As warns first when that is not the sound as it is)
+    std::memset(&out, 0, sizeof out);
+    polysynth::crafty_model::effectivePatch(presetPatch(fit.base), k, out.patch);
+    std::memset(out.patch.name, 0, sizeof out.patch.name);
+    std::strncpy(out.patch.name, name, sizeof out.patch.name - 1);
+    out.base = static_cast<uint8_t>(fit.base);
+    out.category = 0xFF; // yours
+}
+
+} // namespace crafty_library
+#endif
