@@ -1,0 +1,8828 @@
+[
+ {
+  "id": "0x54470001",
+  "name": "ASH REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 0,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -7.32,
+   "level": -13.04,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.24,
+   "lf": -0.73,
+   "tuning": -1.83
+  }
+ },
+ {
+  "id": "0x54470002",
+  "name": "GHOST REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 1,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -4.43,
+   "level": -13.41,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.52,
+   "lf": -0.9,
+   "tuning": 2.97
+  }
+ },
+ {
+  "id": "0x54470003",
+  "name": "COBALT REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 2,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -7.57,
+   "level": -13.1,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -5.9,
+   "lf": -0.18,
+   "tuning": 6.94
+  }
+ },
+ {
+  "id": "0x54470004",
+  "name": "STEEL ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 3,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -11.71,
+   "level": -12.83,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.29,
+   "lf": -0.08,
+   "tuning": -2.73
+  }
+ },
+ {
+  "id": "0x54470005",
+  "name": "COLD ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 4,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -11.31,
+   "level": -12.85,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.63,
+   "lf": -0.09,
+   "tuning": -1.62
+  }
+ },
+ {
+  "id": "0x54470006",
+  "name": "GRIT ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 5,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -12.12,
+   "level": -12.86,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.89,
+   "lf": -0.14,
+   "tuning": 3.86
+  }
+ },
+ {
+  "id": "0x54470007",
+  "name": "DEEP TECH",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 6,
+  "archetype": "reese_techstep",
+  "metrics": {
+   "peak": -5.94,
+   "level": -13.12,
+   "dc": 0.02,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.03,
+   "lf": -2.55,
+   "tuning": -0.43
+  }
+ },
+ {
+  "id": "0x54470008",
+  "name": "SHARD TECH",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 7,
+  "archetype": "reese_techstep",
+  "metrics": {
+   "peak": -4.97,
+   "level": -12.87,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": 0.04,
+   "lf": -2.61,
+   "tuning": -0.7
+  }
+ },
+ {
+  "id": "0x54470009",
+  "name": "FLINT HOLLOW",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 8,
+  "archetype": "reese_hollow",
+  "metrics": {
+   "peak": -4.7,
+   "level": -13.05,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.27,
+   "lf": -0.2,
+   "tuning": 0.41
+  }
+ },
+ {
+  "id": "0x5447000A",
+  "name": "MURK MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 9,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -7.23,
+   "level": -13.07,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -5.73,
+   "lf": -0.3,
+   "tuning": -2.68
+  }
+ },
+ {
+  "id": "0x5447000B",
+  "name": "SMOKE MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 10,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -7.47,
+   "level": -13.11,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -6.21,
+   "lf": -0.2,
+   "tuning": 16.65
+  }
+ },
+ {
+  "id": "0x5447000C",
+  "name": "SHARD REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 11,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -5.96,
+   "level": -13.39,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -3.13,
+   "lf": -0.76,
+   "tuning": -1.35
+  }
+ },
+ {
+  "id": "0x5447000D",
+  "name": "GRIT REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 12,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -6.91,
+   "level": -13.12,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.81,
+   "lf": -0.47,
+   "tuning": 8.46
+  }
+ },
+ {
+  "id": "0x5447000E",
+  "name": "NIGHT REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 13,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -9.61,
+   "level": -12.91,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.67,
+   "lf": -0.1,
+   "tuning": -3.88
+  }
+ },
+ {
+  "id": "0x5447000F",
+  "name": "ASH ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 14,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -12.54,
+   "level": -12.98,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.45,
+   "lf": -0.17,
+   "tuning": -0.29
+  }
+ },
+ {
+  "id": "0x54470010",
+  "name": "SMOKE ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 15,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -10.24,
+   "level": -12.88,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.89,
+   "lf": -0.06,
+   "tuning": 2.06
+  }
+ },
+ {
+  "id": "0x54470011",
+  "name": "VOID ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 16,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -10.32,
+   "level": -13.05,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.32,
+   "lf": -0.13,
+   "tuning": -2.39
+  }
+ },
+ {
+  "id": "0x54470012",
+  "name": "STORM HOLLOW",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 17,
+  "archetype": "reese_hollow",
+  "metrics": {
+   "peak": -6.36,
+   "level": -16.16,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -2.51,
+   "lf": -1.67,
+   "tuning": 0.1
+  }
+ },
+ {
+  "id": "0x54470013",
+  "name": "GHOST MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 18,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -7.58,
+   "level": -13.1,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.43,
+   "lf": -0.09,
+   "tuning": -4.91
+  }
+ },
+ {
+  "id": "0x54470014",
+  "name": "IRON MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 19,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -7.04,
+   "level": -13.09,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.11,
+   "lf": -0.07,
+   "tuning": -1.05
+  }
+ },
+ {
+  "id": "0x54470015",
+  "name": "NOIR REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 20,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -6.6,
+   "level": -13.32,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -5.93,
+   "lf": -0.14,
+   "tuning": 5.32
+  }
+ },
+ {
+  "id": "0x54470016",
+  "name": "STEEL REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 21,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -6.77,
+   "level": -13.21,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.24,
+   "lf": -0.53,
+   "tuning": -2.24
+  }
+ },
+ {
+  "id": "0x54470017",
+  "name": "COLD REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 22,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -7.24,
+   "level": -13.23,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.23,
+   "lf": -0.82,
+   "tuning": 4.26
+  }
+ },
+ {
+  "id": "0x54470018",
+  "name": "OXIDE ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 23,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -11.91,
+   "level": -12.81,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.72,
+   "lf": -0.08,
+   "tuning": 2.33
+  }
+ },
+ {
+  "id": "0x54470019",
+  "name": "GHOST ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 24,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -9.32,
+   "level": -12.98,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.03,
+   "lf": -0.07,
+   "tuning": 3.7
+  }
+ },
+ {
+  "id": "0x5447001A",
+  "name": "WIDE ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 25,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -11.51,
+   "level": -13.0,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.15,
+   "lf": -0.09,
+   "tuning": 4.07
+  }
+ },
+ {
+  "id": "0x5447001B",
+  "name": "SHARD HOLLOW",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 26,
+  "archetype": "reese_hollow",
+  "metrics": {
+   "peak": -10.05,
+   "level": -29.12,
+   "dc": -0.0,
+   "attack": 0.02,
+   "tail": 0.05,
+   "growth": -1.65,
+   "lf": -6.63,
+   "tuning": 0.31
+  }
+ },
+ {
+  "id": "0x5447001C",
+  "name": "STEEL MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 27,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -7.76,
+   "level": -13.03,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.24,
+   "lf": -0.31,
+   "tuning": -1.86
+  }
+ },
+ {
+  "id": "0x5447001D",
+  "name": "GRIM MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 28,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -5.58,
+   "level": -13.27,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -4.83,
+   "lf": -0.09,
+   "tuning": 7.96
+  }
+ },
+ {
+  "id": "0x5447001E",
+  "name": "CHROME REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 29,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -10.39,
+   "level": -12.88,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.31,
+   "lf": -0.1,
+   "tuning": 4.73
+  }
+ },
+ {
+  "id": "0x5447001F",
+  "name": "RUST REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 30,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -8.07,
+   "level": -13.06,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.55,
+   "lf": -1.13,
+   "tuning": 1.04
+  }
+ },
+ {
+  "id": "0x54470020",
+  "name": "GRIM ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 31,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -11.91,
+   "level": -12.89,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.62,
+   "lf": -0.11,
+   "tuning": -3.43
+  }
+ },
+ {
+  "id": "0x54470021",
+  "name": "FLINT ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 32,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -9.03,
+   "level": -13.0,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.19,
+   "lf": -0.06,
+   "tuning": -1.37
+  }
+ },
+ {
+  "id": "0x54470022",
+  "name": "DARK TECH",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 33,
+  "archetype": "reese_techstep",
+  "metrics": {
+   "peak": -8.17,
+   "level": -12.73,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.42,
+   "lf": -0.73,
+   "tuning": -12.79
+  }
+ },
+ {
+  "id": "0x54470023",
+  "name": "TAR HOLLOW",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 34,
+  "archetype": "reese_hollow",
+  "metrics": {
+   "peak": -11.26,
+   "level": -28.76,
+   "dc": -0.0,
+   "attack": 0.02,
+   "tail": 0.1,
+   "growth": -2.28,
+   "lf": -5.76,
+   "tuning": 0.24
+  }
+ },
+ {
+  "id": "0x54470024",
+  "name": "COLD MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 35,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -8.16,
+   "level": -12.96,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -3.16,
+   "lf": -0.13,
+   "tuning": 6.59
+  }
+ },
+ {
+  "id": "0x54470025",
+  "name": "DEEP MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 36,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -6.2,
+   "level": -13.26,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -7.24,
+   "lf": -0.18,
+   "tuning": 5.6
+  }
+ },
+ {
+  "id": "0x54470026",
+  "name": "WIDE REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 37,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -5.61,
+   "level": -13.27,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -2.46,
+   "lf": -0.97,
+   "tuning": -0.25
+  }
+ },
+ {
+  "id": "0x54470027",
+  "name": "DARK REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 38,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -7.42,
+   "level": -13.14,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -5.55,
+   "lf": -0.19,
+   "tuning": -4.87
+  }
+ },
+ {
+  "id": "0x54470028",
+  "name": "DEEP REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 39,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -9.31,
+   "level": -12.95,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.85,
+   "lf": -0.06,
+   "tuning": 4.02
+  }
+ },
+ {
+  "id": "0x54470029",
+  "name": "DEEP ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 40,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -11.71,
+   "level": -12.93,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.33,
+   "lf": -0.13,
+   "tuning": 1.92
+  }
+ },
+ {
+  "id": "0x5447002A",
+  "name": "DARK ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 41,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -8.34,
+   "level": -13.05,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -5.3,
+   "lf": -0.11,
+   "tuning": 3.45
+  }
+ },
+ {
+  "id": "0x5447002B",
+  "name": "RUST TECH",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 42,
+  "archetype": "reese_techstep",
+  "metrics": {
+   "peak": -6.54,
+   "level": -12.84,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.06,
+   "lf": -0.96,
+   "tuning": -18.64
+  }
+ },
+ {
+  "id": "0x5447002C",
+  "name": "COLD HOLLOW",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 43,
+  "archetype": "reese_hollow",
+  "metrics": {
+   "peak": -6.5,
+   "level": -17.35,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.6,
+   "lf": -1.19,
+   "tuning": 0.19
+  }
+ },
+ {
+  "id": "0x5447002D",
+  "name": "DARK MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 44,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -6.25,
+   "level": -13.22,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -3.59,
+   "lf": -1.32,
+   "tuning": -1.28
+  }
+ },
+ {
+  "id": "0x5447002E",
+  "name": "OXIDE MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 45,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -7.05,
+   "level": -13.17,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -4.88,
+   "lf": -0.65,
+   "tuning": 8.19
+  }
+ },
+ {
+  "id": "0x5447002F",
+  "name": "TAR REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 46,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -5.65,
+   "level": -13.26,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -7.07,
+   "lf": -0.41,
+   "tuning": -4.18
+  }
+ },
+ {
+  "id": "0x54470030",
+  "name": "SMOKE REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 47,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -6.59,
+   "level": -12.97,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -3.84,
+   "lf": -0.07,
+   "tuning": -4.37
+  }
+ },
+ {
+  "id": "0x54470031",
+  "name": "FLINT REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 48,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -5.22,
+   "level": -13.35,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -5.59,
+   "lf": -0.61,
+   "tuning": 2.93
+  }
+ },
+ {
+  "id": "0x54470032",
+  "name": "SLAB ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 49,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -11.31,
+   "level": -12.93,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.43,
+   "lf": -0.12,
+   "tuning": -3.55
+  }
+ },
+ {
+  "id": "0x54470033",
+  "name": "IRON ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 50,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -8.92,
+   "level": -12.94,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.08,
+   "lf": -0.05,
+   "tuning": 1.78
+  }
+ },
+ {
+  "id": "0x54470034",
+  "name": "NOIR ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 51,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -11.31,
+   "level": -12.92,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.42,
+   "lf": -0.05,
+   "tuning": -5.55
+  }
+ },
+ {
+  "id": "0x54470035",
+  "name": "MURK TECH",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 52,
+  "archetype": "reese_techstep",
+  "metrics": {
+   "peak": -7.36,
+   "level": -12.61,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": 0.14,
+   "lf": -0.53,
+   "tuning": 16.38
+  }
+ },
+ {
+  "id": "0x54470036",
+  "name": "NIGHT TECH",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 53,
+  "archetype": "reese_techstep",
+  "metrics": {
+   "peak": -4.85,
+   "level": -12.91,
+   "dc": -0.02,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.94,
+   "lf": -0.29,
+   "tuning": -10.15
+  }
+ },
+ {
+  "id": "0x54470037",
+  "name": "GHOST HOLLOW",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 54,
+  "archetype": "reese_hollow",
+  "metrics": {
+   "peak": -7.7,
+   "level": -26.28,
+   "dc": -0.0,
+   "attack": 0.02,
+   "tail": 0.1,
+   "growth": -0.21,
+   "lf": -1.69,
+   "tuning": 0.26
+  }
+ },
+ {
+  "id": "0x54470038",
+  "name": "NOIR MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 55,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -4.77,
+   "level": -14.94,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.09,
+   "lf": -0.67,
+   "tuning": 9.06
+  }
+ },
+ {
+  "id": "0x54470039",
+  "name": "NIGHT MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 56,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -7.54,
+   "level": -13.15,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.28,
+   "lf": -0.02,
+   "tuning": 7.14
+  }
+ },
+ {
+  "id": "0x5447003A",
+  "name": "IRON REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 57,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -7.89,
+   "level": -13.13,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.68,
+   "lf": -0.03,
+   "tuning": 4.64
+  }
+ },
+ {
+  "id": "0x5447003B",
+  "name": "MURK REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 58,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -6.16,
+   "level": -13.24,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.84,
+   "lf": -0.76,
+   "tuning": -1.3
+  }
+ },
+ {
+  "id": "0x5447003C",
+  "name": "GRIM REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 59,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -7.64,
+   "level": -13.09,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.22,
+   "lf": -0.06,
+   "tuning": -4.5
+  }
+ },
+ {
+  "id": "0x5447003D",
+  "name": "MURK ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 60,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -10.76,
+   "level": -12.94,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.3,
+   "lf": -0.12,
+   "tuning": -2.55
+  }
+ },
+ {
+  "id": "0x5447003E",
+  "name": "STORM ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 61,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -9.98,
+   "level": -13.05,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -3.36,
+   "lf": -0.11,
+   "tuning": -3.16
+  }
+ },
+ {
+  "id": "0x5447003F",
+  "name": "BLACK ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 62,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -10.65,
+   "level": -13.03,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.78,
+   "lf": -0.04,
+   "tuning": -2.51
+  }
+ },
+ {
+  "id": "0x54470040",
+  "name": "TAR TECH",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 63,
+  "archetype": "reese_techstep",
+  "metrics": {
+   "peak": -7.09,
+   "level": -12.77,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.22,
+   "lf": -0.58,
+   "tuning": -12.55
+  }
+ },
+ {
+  "id": "0x54470041",
+  "name": "SMOKE TECH",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 64,
+  "archetype": "reese_techstep",
+  "metrics": {
+   "peak": -6.34,
+   "level": -12.72,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.1,
+   "lf": -0.5,
+   "tuning": 16.09
+  }
+ },
+ {
+  "id": "0x54470042",
+  "name": "SMOKE HOLLOW",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 65,
+  "archetype": "reese_hollow",
+  "metrics": {
+   "peak": -7.14,
+   "level": -16.7,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.93,
+   "lf": -0.27,
+   "tuning": 0.05
+  }
+ },
+ {
+  "id": "0x54470043",
+  "name": "ASH MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 66,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -6.86,
+   "level": -13.17,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.67,
+   "lf": -0.12,
+   "tuning": 9.13
+  }
+ },
+ {
+  "id": "0x54470044",
+  "name": "SHARD MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 67,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -8.49,
+   "level": -12.92,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.69,
+   "lf": -0.11,
+   "tuning": 11.22
+  }
+ },
+ {
+  "id": "0x54470045",
+  "name": "SLAB REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 68,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -5.98,
+   "level": -13.18,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.01,
+   "lf": -0.95,
+   "tuning": 2.7
+  }
+ },
+ {
+  "id": "0x54470046",
+  "name": "BLACK REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 69,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -7.56,
+   "level": -12.96,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -2.62,
+   "lf": -0.08,
+   "tuning": 6.01
+  }
+ },
+ {
+  "id": "0x54470047",
+  "name": "OXIDE REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 70,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -4.92,
+   "level": -13.38,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.97,
+   "lf": -0.72,
+   "tuning": -1.17
+  }
+ },
+ {
+  "id": "0x54470048",
+  "name": "SHARD ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 71,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -10.36,
+   "level": -13.01,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.61,
+   "lf": -0.13,
+   "tuning": -1.06
+  }
+ },
+ {
+  "id": "0x54470049",
+  "name": "TAR ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 72,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -10.73,
+   "level": -12.9,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.55,
+   "lf": -0.11,
+   "tuning": -3.01
+  }
+ },
+ {
+  "id": "0x5447004A",
+  "name": "RUST ROLLER",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 73,
+  "archetype": "reese_dark_roller",
+  "metrics": {
+   "peak": -11.14,
+   "level": -12.94,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.86,
+   "lf": -0.08,
+   "tuning": -1.66
+  }
+ },
+ {
+  "id": "0x5447004B",
+  "name": "FLINT TECH",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 74,
+  "archetype": "reese_techstep",
+  "metrics": {
+   "peak": -6.98,
+   "level": -12.77,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": 0.13,
+   "lf": -0.53,
+   "tuning": -10.46
+  }
+ },
+ {
+  "id": "0x5447004C",
+  "name": "GRIM HOLLOW",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 75,
+  "archetype": "reese_hollow",
+  "metrics": {
+   "peak": -7.7,
+   "level": -27.35,
+   "dc": -0.0,
+   "attack": 0.02,
+   "tail": 0.1,
+   "growth": -1.14,
+   "lf": -2.53,
+   "tuning": 0.06
+  }
+ },
+ {
+  "id": "0x5447004D",
+  "name": "WIDE MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 76,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -8.06,
+   "level": -12.92,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.84,
+   "lf": -0.18,
+   "tuning": 13.0
+  }
+ },
+ {
+  "id": "0x5447004E",
+  "name": "GRIT MOTION",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 77,
+  "archetype": "reese_moving",
+  "metrics": {
+   "peak": -6.15,
+   "level": -13.24,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.44,
+   "lf": -0.46,
+   "tuning": -3.89
+  }
+ },
+ {
+  "id": "0x5447004F",
+  "name": "STORM REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 78,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -8.62,
+   "level": -12.84,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.96,
+   "lf": -0.23,
+   "tuning": 5.22
+  }
+ },
+ {
+  "id": "0x54470050",
+  "name": "VOID REESE",
+  "category": "Reese and Dark DnB Basses",
+  "bank": "01 Reese and Dark DnB Basses.crbank",
+  "index": 79,
+  "archetype": "reese_classic",
+  "metrics": {
+   "peak": -5.29,
+   "level": -13.16,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.63,
+   "lf": -0.05,
+   "tuning": 4.41
+  }
+ },
+ {
+  "id": "0x54470051",
+  "name": "AMEN JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 0,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -8.17,
+   "level": -13.08,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.06,
+   "lf": -0.01,
+   "tuning": 0.33
+  }
+ },
+ {
+  "id": "0x54470052",
+  "name": "RAIN JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 1,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -9.03,
+   "level": -12.97,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.07,
+   "lf": -0.02,
+   "tuning": 0.37
+  }
+ },
+ {
+  "id": "0x54470053",
+  "name": "ROOTS 808",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 2,
+  "archetype": "jungle_808_slide",
+  "metrics": {
+   "peak": -5.72,
+   "level": -24.32,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -5.39,
+   "lf": -0.0,
+   "tuning": 0.16
+  }
+ },
+ {
+  "id": "0x54470054",
+  "name": "SOUND ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 3,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -9.95,
+   "level": -12.98,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.27,
+   "lf": -0.26,
+   "tuning": -0.3
+  }
+ },
+ {
+  "id": "0x54470055",
+  "name": "RUFF ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 4,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -9.56,
+   "level": -12.98,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.9,
+   "lf": -0.2,
+   "tuning": 1.8
+  }
+ },
+ {
+  "id": "0x54470056",
+  "name": "SOUND JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 5,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -9.28,
+   "level": -13.0,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.05,
+   "lf": -0.02,
+   "tuning": 0.37
+  }
+ },
+ {
+  "id": "0x54470057",
+  "name": "BLUNT JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 6,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -9.04,
+   "level": -12.92,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.07,
+   "lf": -0.01,
+   "tuning": 0.33
+  }
+ },
+ {
+  "id": "0x54470058",
+  "name": "AMEN ATMOS",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 7,
+  "archetype": "jungle_atmos",
+  "metrics": {
+   "peak": -7.34,
+   "level": -12.95,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.35,
+   "growth": 0.03,
+   "lf": -0.03,
+   "tuning": 0.97
+  }
+ },
+ {
+  "id": "0x54470059",
+  "name": "RAIN 808",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 8,
+  "archetype": "jungle_808_slide",
+  "metrics": {
+   "peak": -5.55,
+   "level": -19.5,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.2,
+   "growth": -0.53,
+   "lf": -0.0,
+   "tuning": 0.37
+  }
+ },
+ {
+  "id": "0x5447005A",
+  "name": "DUSK ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 9,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -8.99,
+   "level": -13.02,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.33,
+   "lf": -0.29,
+   "tuning": -0.39
+  }
+ },
+ {
+  "id": "0x5447005B",
+  "name": "VIBES ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 10,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -7.84,
+   "level": -13.09,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.56,
+   "lf": -0.22,
+   "tuning": 2.5
+  }
+ },
+ {
+  "id": "0x5447005C",
+  "name": "VIBES JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 11,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -9.31,
+   "level": -12.99,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.05,
+   "lf": -0.01,
+   "tuning": 0.37
+  }
+ },
+ {
+  "id": "0x5447005D",
+  "name": "YARD JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 12,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -8.13,
+   "level": -13.06,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.07,
+   "lf": -0.04,
+   "tuning": 0.4
+  }
+ },
+ {
+  "id": "0x5447005E",
+  "name": "DREAD ATMOS",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 13,
+  "archetype": "jungle_atmos",
+  "metrics": {
+   "peak": -7.32,
+   "level": -13.1,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.65,
+   "growth": -0.73,
+   "lf": -0.05,
+   "tuning": 0.78
+  }
+ },
+ {
+  "id": "0x5447005F",
+  "name": "STEPPA ATMOS",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 14,
+  "archetype": "jungle_atmos",
+  "metrics": {
+   "peak": -7.32,
+   "level": -13.03,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.45,
+   "growth": -0.12,
+   "lf": -0.22,
+   "tuning": 1.05
+  }
+ },
+ {
+  "id": "0x54470060",
+  "name": "MOSS 808",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 15,
+  "archetype": "jungle_808_slide",
+  "metrics": {
+   "peak": -5.73,
+   "level": -22.97,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.34,
+   "lf": -0.01,
+   "tuning": 0.22
+  }
+ },
+ {
+  "id": "0x54470061",
+  "name": "YARD ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 16,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -9.11,
+   "level": -13.0,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.23,
+   "lf": -0.12,
+   "tuning": 2.58
+  }
+ },
+ {
+  "id": "0x54470062",
+  "name": "STEPPA ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 17,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -9.02,
+   "level": -12.93,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.55,
+   "lf": -0.3,
+   "tuning": -0.83
+  }
+ },
+ {
+  "id": "0x54470063",
+  "name": "RINSE JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 18,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -8.1,
+   "level": -12.94,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.07,
+   "lf": -0.02,
+   "tuning": 0.34
+  }
+ },
+ {
+  "id": "0x54470064",
+  "name": "ROOTS JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 19,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -9.23,
+   "level": -12.97,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.05,
+   "lf": -0.0,
+   "tuning": 0.3
+  }
+ },
+ {
+  "id": "0x54470065",
+  "name": "LION ATMOS",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 20,
+  "archetype": "jungle_atmos",
+  "metrics": {
+   "peak": -6.78,
+   "level": -13.03,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.6,
+   "growth": -0.06,
+   "lf": -0.18,
+   "tuning": 0.81
+  }
+ },
+ {
+  "id": "0x54470066",
+  "name": "HAZE ATMOS",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 21,
+  "archetype": "jungle_atmos",
+  "metrics": {
+   "peak": -6.27,
+   "level": -13.08,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.4,
+   "growth": 0.01,
+   "lf": -0.09,
+   "tuning": 0.71
+  }
+ },
+ {
+  "id": "0x54470067",
+  "name": "HAZE 808",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 22,
+  "archetype": "jungle_808_slide",
+  "metrics": {
+   "peak": -5.03,
+   "level": -16.32,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.25,
+   "growth": -0.72,
+   "lf": -0.05,
+   "tuning": 0.31
+  }
+ },
+ {
+  "id": "0x54470068",
+  "name": "BLUNT ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 23,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -10.06,
+   "level": -12.95,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.63,
+   "lf": -0.16,
+   "tuning": 2.29
+  }
+ },
+ {
+  "id": "0x54470069",
+  "name": "HAZE ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 24,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -8.88,
+   "level": -13.04,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.73,
+   "lf": -0.22,
+   "tuning": -2.11
+  }
+ },
+ {
+  "id": "0x5447006A",
+  "name": "MOSS JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 25,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -9.11,
+   "level": -13.04,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.07,
+   "lf": -0.03,
+   "tuning": 0.39
+  }
+ },
+ {
+  "id": "0x5447006B",
+  "name": "SOUND ATMOS",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 26,
+  "archetype": "jungle_atmos",
+  "metrics": {
+   "peak": -7.45,
+   "level": -13.08,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.25,
+   "growth": -0.02,
+   "lf": -0.04,
+   "tuning": 0.91
+  }
+ },
+ {
+  "id": "0x5447006C",
+  "name": "DREAD 808",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 27,
+  "archetype": "jungle_808_slide",
+  "metrics": {
+   "peak": -5.77,
+   "level": -22.65,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.37,
+   "lf": -0.0,
+   "tuning": 0.22
+  }
+ },
+ {
+  "id": "0x5447006D",
+  "name": "LION ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 28,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -10.24,
+   "level": -12.91,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.32,
+   "lf": -0.23,
+   "tuning": -0.38
+  }
+ },
+ {
+  "id": "0x5447006E",
+  "name": "RINSE ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 29,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -7.2,
+   "level": -13.02,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.27,
+   "lf": -0.26,
+   "tuning": -0.63
+  }
+ },
+ {
+  "id": "0x5447006F",
+  "name": "LION JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 30,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -9.04,
+   "level": -12.99,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.06,
+   "lf": -0.01,
+   "tuning": 0.36
+  }
+ },
+ {
+  "id": "0x54470070",
+  "name": "RUFF JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 31,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -9.08,
+   "level": -12.97,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.06,
+   "lf": -0.01,
+   "tuning": 0.35
+  }
+ },
+ {
+  "id": "0x54470071",
+  "name": "TEMPLE ATMOS",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 32,
+  "archetype": "jungle_atmos",
+  "metrics": {
+   "peak": -6.42,
+   "level": -13.03,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.65,
+   "growth": 0.45,
+   "lf": -0.06,
+   "tuning": 1.02
+  }
+ },
+ {
+  "id": "0x54470072",
+  "name": "RAIN ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 33,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -8.63,
+   "level": -12.94,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.33,
+   "lf": -0.25,
+   "tuning": -0.67
+  }
+ },
+ {
+  "id": "0x54470073",
+  "name": "DUB ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 34,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -7.49,
+   "level": -13.09,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.3,
+   "lf": -0.31,
+   "tuning": -0.65
+  }
+ },
+ {
+  "id": "0x54470074",
+  "name": "DUSK JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 35,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -8.18,
+   "level": -13.07,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.07,
+   "lf": -0.02,
+   "tuning": 0.36
+  }
+ },
+ {
+  "id": "0x54470075",
+  "name": "BLUNT ATMOS",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 36,
+  "archetype": "jungle_atmos",
+  "metrics": {
+   "peak": -6.05,
+   "level": -13.14,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.4,
+   "growth": -0.57,
+   "lf": -0.15,
+   "tuning": 1.19
+  }
+ },
+ {
+  "id": "0x54470076",
+  "name": "BADMAN ATMOS",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 37,
+  "archetype": "jungle_atmos",
+  "metrics": {
+   "peak": -6.96,
+   "level": -13.03,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.7,
+   "growth": -0.06,
+   "lf": -0.03,
+   "tuning": 0.64
+  }
+ },
+ {
+  "id": "0x54470077",
+  "name": "VIBES 808",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 38,
+  "archetype": "jungle_808_slide",
+  "metrics": {
+   "peak": -5.32,
+   "level": -21.82,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.25,
+   "growth": -1.01,
+   "lf": -0.01,
+   "tuning": 0.33
+  }
+ },
+ {
+  "id": "0x54470078",
+  "name": "ROOTS ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 39,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -8.23,
+   "level": -13.02,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.58,
+   "lf": -0.28,
+   "tuning": -1.12
+  }
+ },
+ {
+  "id": "0x54470079",
+  "name": "TEMPLE ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 40,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -9.5,
+   "level": -13.01,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.08,
+   "lf": -0.25,
+   "tuning": 2.27
+  }
+ },
+ {
+  "id": "0x5447007A",
+  "name": "RINSE ATMOS",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 41,
+  "archetype": "jungle_atmos",
+  "metrics": {
+   "peak": -7.29,
+   "level": -12.93,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.4,
+   "growth": -0.73,
+   "lf": -0.01,
+   "tuning": 0.97
+  }
+ },
+ {
+  "id": "0x5447007B",
+  "name": "LION 808",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 42,
+  "archetype": "jungle_808_slide",
+  "metrics": {
+   "peak": -5.16,
+   "level": -25.67,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -4.42,
+   "lf": -0.04,
+   "tuning": 0.05
+  }
+ },
+ {
+  "id": "0x5447007C",
+  "name": "MOSS ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 43,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -10.15,
+   "level": -13.0,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.29,
+   "lf": -0.28,
+   "tuning": -0.18
+  }
+ },
+ {
+  "id": "0x5447007D",
+  "name": "AMEN ROUND",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 44,
+  "archetype": "jungle_warm_round",
+  "metrics": {
+   "peak": -9.5,
+   "level": -13.07,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.71,
+   "lf": -0.13,
+   "tuning": 1.92
+  }
+ },
+ {
+  "id": "0x5447007E",
+  "name": "DREAD JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 45,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -8.99,
+   "level": -12.9,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.05,
+   "lf": -0.0,
+   "tuning": 0.34
+  }
+ },
+ {
+  "id": "0x5447007F",
+  "name": "HAZE JUNGLE",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 46,
+  "archetype": "jungle_sub_punch",
+  "metrics": {
+   "peak": -9.24,
+   "level": -13.03,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.07,
+   "lf": -0.01,
+   "tuning": 0.34
+  }
+ },
+ {
+  "id": "0x54470080",
+  "name": "ROOTS ATMOS",
+  "category": "Jungle and Atmospheric Basses",
+  "bank": "02 Jungle and Atmospheric Basses.crbank",
+  "index": 47,
+  "archetype": "jungle_atmos",
+  "metrics": {
+   "peak": -6.45,
+   "level": -13.09,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.85,
+   "growth": 0.01,
+   "lf": -0.09,
+   "tuning": 0.68
+  }
+ },
+ {
+  "id": "0x54470081",
+  "name": "FLOOR SUB",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 0,
+  "archetype": "sub_pure",
+  "metrics": {
+   "peak": -9.89,
+   "level": -12.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.08,
+   "lf": 0.0,
+   "tuning": 0.99
+  }
+ },
+ {
+  "id": "0x54470082",
+  "name": "ROUND SUB",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 1,
+  "archetype": "sub_pure",
+  "metrics": {
+   "peak": -9.64,
+   "level": -12.87,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.09,
+   "lf": 0.0,
+   "tuning": 0.61
+  }
+ },
+ {
+  "id": "0x54470083",
+  "name": "UNDER SUB",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 2,
+  "archetype": "sub_pure",
+  "metrics": {
+   "peak": -9.8,
+   "level": -12.87,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.09,
+   "lf": 0.0,
+   "tuning": 0.61
+  }
+ },
+ {
+  "id": "0x54470084",
+  "name": "GROUND DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 3,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -10.77,
+   "level": -12.89,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.06,
+   "lf": -0.02,
+   "tuning": 0.41
+  }
+ },
+ {
+  "id": "0x54470085",
+  "name": "UNDER DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 4,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -11.91,
+   "level": -12.97,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.04,
+   "lf": -0.02,
+   "tuning": 0.38
+  }
+ },
+ {
+  "id": "0x54470086",
+  "name": "CORE BOOM",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 5,
+  "archetype": "sub_808",
+  "metrics": {
+   "peak": -4.84,
+   "level": -25.54,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -50.97,
+   "lf": -0.0,
+   "tuning": 1.63
+  }
+ },
+ {
+  "id": "0x54470087",
+  "name": "CORE DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 6,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -5.55,
+   "level": -15.62,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.09,
+   "lf": -0.0,
+   "tuning": 0.5
+  }
+ },
+ {
+  "id": "0x54470088",
+  "name": "WARM DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 7,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -5.97,
+   "level": -13.04,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.03,
+   "lf": -0.13,
+   "tuning": 0.63
+  }
+ },
+ {
+  "id": "0x54470089",
+  "name": "HEAVY SUB",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 8,
+  "archetype": "sub_pure",
+  "metrics": {
+   "peak": -9.78,
+   "level": -12.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.08,
+   "lf": 0.0,
+   "tuning": 0.99
+  }
+ },
+ {
+  "id": "0x5447008A",
+  "name": "CORE SUB",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 9,
+  "archetype": "sub_pure",
+  "metrics": {
+   "peak": -9.88,
+   "level": -12.87,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.09,
+   "lf": 0.0,
+   "tuning": 0.61
+  }
+ },
+ {
+  "id": "0x5447008B",
+  "name": "BODY DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 10,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -12.12,
+   "level": -12.97,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.05,
+   "lf": -0.03,
+   "tuning": 0.32
+  }
+ },
+ {
+  "id": "0x5447008C",
+  "name": "CLEAN DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 11,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -11.71,
+   "level": -12.82,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.04,
+   "lf": -0.02,
+   "tuning": 0.34
+  }
+ },
+ {
+  "id": "0x5447008D",
+  "name": "SOLID BOOM",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 12,
+  "archetype": "sub_808",
+  "metrics": {
+   "peak": -5.1,
+   "level": -25.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -56.76,
+   "lf": -0.01,
+   "tuning": 1.84
+  }
+ },
+ {
+  "id": "0x5447008E",
+  "name": "SOLID DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 13,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -5.04,
+   "level": -13.05,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.09,
+   "lf": -0.33,
+   "tuning": 0.42
+  }
+ },
+ {
+  "id": "0x5447008F",
+  "name": "SINK DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 14,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -6.37,
+   "level": -13.07,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.07,
+   "lf": -0.0,
+   "tuning": 0.4
+  }
+ },
+ {
+  "id": "0x54470090",
+  "name": "DEEP SUB",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 15,
+  "archetype": "sub_pure",
+  "metrics": {
+   "peak": -9.75,
+   "level": -12.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.08,
+   "lf": 0.0,
+   "tuning": 0.99
+  }
+ },
+ {
+  "id": "0x54470091",
+  "name": "DOWN SUB",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 16,
+  "archetype": "sub_pure",
+  "metrics": {
+   "peak": -9.83,
+   "level": -12.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.07,
+   "lf": 0.0,
+   "tuning": 0.23
+  }
+ },
+ {
+  "id": "0x54470092",
+  "name": "DOWN DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 17,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -10.9,
+   "level": -13.06,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.11,
+   "lf": -0.03,
+   "tuning": 0.48
+  }
+ },
+ {
+  "id": "0x54470093",
+  "name": "ROUND DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 18,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -11.67,
+   "level": -12.98,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.04,
+   "lf": -0.03,
+   "tuning": 0.37
+  }
+ },
+ {
+  "id": "0x54470094",
+  "name": "BASE BOOM",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 19,
+  "archetype": "sub_808",
+  "metrics": {
+   "peak": -4.96,
+   "level": -23.12,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -47.22,
+   "lf": -0.12,
+   "tuning": 1.5
+  }
+ },
+ {
+  "id": "0x54470095",
+  "name": "FLOOR DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 20,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -5.0,
+   "level": -13.08,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.07,
+   "lf": -0.0,
+   "tuning": 0.43
+  }
+ },
+ {
+  "id": "0x54470096",
+  "name": "LOW DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 21,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -2.96,
+   "level": -13.6,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.08,
+   "lf": -0.0,
+   "tuning": 0.41
+  }
+ },
+ {
+  "id": "0x54470097",
+  "name": "CLEAN SUB",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 22,
+  "archetype": "sub_pure",
+  "metrics": {
+   "peak": -9.69,
+   "level": -12.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.08,
+   "lf": 0.0,
+   "tuning": 0.99
+  }
+ },
+ {
+  "id": "0x54470098",
+  "name": "BED DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 23,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -12.33,
+   "level": -12.98,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.05,
+   "lf": -0.14,
+   "tuning": 0.6
+  }
+ },
+ {
+  "id": "0x54470099",
+  "name": "CHEST DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 24,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -10.68,
+   "level": -12.93,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.03,
+   "lf": -0.0,
+   "tuning": 0.29
+  }
+ },
+ {
+  "id": "0x5447009A",
+  "name": "UNDER BOOM",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 25,
+  "archetype": "sub_808",
+  "metrics": {
+   "peak": -5.1,
+   "level": -25.89,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -56.75,
+   "lf": -0.01,
+   "tuning": 1.84
+  }
+ },
+ {
+  "id": "0x5447009B",
+  "name": "BASE DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 26,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -5.57,
+   "level": -13.12,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.08,
+   "lf": -0.0,
+   "tuning": 0.5
+  }
+ },
+ {
+  "id": "0x5447009C",
+  "name": "PURE DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 27,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -5.91,
+   "level": -16.91,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.08,
+   "lf": -0.29,
+   "tuning": 0.44
+  }
+ },
+ {
+  "id": "0x5447009D",
+  "name": "PURE SUB",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 28,
+  "archetype": "sub_pure",
+  "metrics": {
+   "peak": -9.85,
+   "level": -12.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.08,
+   "lf": 0.0,
+   "tuning": 0.99
+  }
+ },
+ {
+  "id": "0x5447009E",
+  "name": "HEAVY DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 29,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -11.79,
+   "level": -12.83,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.04,
+   "lf": -0.08,
+   "tuning": 0.57
+  }
+ },
+ {
+  "id": "0x5447009F",
+  "name": "DEEP DEEP",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 30,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -11.17,
+   "level": -12.87,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.05,
+   "lf": -0.03,
+   "tuning": 0.4
+  }
+ },
+ {
+  "id": "0x544700A0",
+  "name": "WARM BOOM",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 31,
+  "archetype": "sub_808",
+  "metrics": {
+   "peak": -4.94,
+   "level": -20.0,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -32.45,
+   "lf": -0.07,
+   "tuning": 0.97
+  }
+ },
+ {
+  "id": "0x544700A1",
+  "name": "DEEP 2",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 32,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -4.96,
+   "level": -13.47,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.1,
+   "lf": -0.27,
+   "tuning": 0.43
+  }
+ },
+ {
+  "id": "0x544700A2",
+  "name": "DEEP 3",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 33,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -11.89,
+   "level": -13.03,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.05,
+   "lf": -0.08,
+   "tuning": 0.58
+  }
+ },
+ {
+  "id": "0x544700A3",
+  "name": "DEEP 4",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 34,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -11.64,
+   "level": -13.02,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.02,
+   "lf": -0.01,
+   "tuning": 0.28
+  }
+ },
+ {
+  "id": "0x544700A4",
+  "name": "CHEST BOOM",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 35,
+  "archetype": "sub_808",
+  "metrics": {
+   "peak": -5.04,
+   "level": -19.67,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -28.76,
+   "lf": -0.01,
+   "tuning": 0.83
+  }
+ },
+ {
+  "id": "0x544700A5",
+  "name": "DEEP 5",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 36,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -5.49,
+   "level": -12.93,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.05,
+   "lf": -0.23,
+   "tuning": 0.47
+  }
+ },
+ {
+  "id": "0x544700A6",
+  "name": "DEEP 6",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 37,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -12.12,
+   "level": -12.87,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.05,
+   "lf": -0.07,
+   "tuning": 0.39
+  }
+ },
+ {
+  "id": "0x544700A7",
+  "name": "BODY BOOM",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 38,
+  "archetype": "sub_808",
+  "metrics": {
+   "peak": -4.95,
+   "level": -23.15,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -47.18,
+   "lf": -0.11,
+   "tuning": 1.5
+  }
+ },
+ {
+  "id": "0x544700A8",
+  "name": "DEEP 7",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 39,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -6.89,
+   "level": -13.04,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.07,
+   "lf": -0.0,
+   "tuning": 0.43
+  }
+ },
+ {
+  "id": "0x544700A9",
+  "name": "DEEP 8",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 40,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -5.75,
+   "level": -16.97,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.08,
+   "lf": -0.0,
+   "tuning": 0.38
+  }
+ },
+ {
+  "id": "0x544700AA",
+  "name": "LOW SUB",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 41,
+  "archetype": "sub_pure",
+  "metrics": {
+   "peak": -9.6,
+   "level": -12.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.09,
+   "lf": 0.01,
+   "tuning": 0.99
+  }
+ },
+ {
+  "id": "0x544700AB",
+  "name": "DEEP 9",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 42,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -10.83,
+   "level": -12.99,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.07,
+   "lf": -0.0,
+   "tuning": 0.28
+  }
+ },
+ {
+  "id": "0x544700AC",
+  "name": "DEEP 10",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 43,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -11.04,
+   "level": -13.04,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.03,
+   "lf": -0.0,
+   "tuning": 0.34
+  }
+ },
+ {
+  "id": "0x544700AD",
+  "name": "DEEP BOOM",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 44,
+  "archetype": "sub_808",
+  "metrics": {
+   "peak": -5.0,
+   "level": -24.52,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -52.62,
+   "lf": -0.05,
+   "tuning": 1.7
+  }
+ },
+ {
+  "id": "0x544700AE",
+  "name": "DEEP 11",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 45,
+  "archetype": "sub_deep_house",
+  "metrics": {
+   "peak": -6.19,
+   "level": -15.84,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.07,
+   "lf": -0.0,
+   "tuning": 0.46
+  }
+ },
+ {
+  "id": "0x544700AF",
+  "name": "BODY SUB",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 46,
+  "archetype": "sub_pure",
+  "metrics": {
+   "peak": -9.86,
+   "level": -12.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.07,
+   "lf": 0.0,
+   "tuning": 0.23
+  }
+ },
+ {
+  "id": "0x544700B0",
+  "name": "DEEP 12",
+  "category": "Sub and Deep Basses",
+  "bank": "03 Sub and Deep Basses.crbank",
+  "index": 47,
+  "archetype": "sub_harmonic",
+  "metrics": {
+   "peak": -11.27,
+   "level": -12.93,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.02,
+   "lf": -0.03,
+   "tuning": 0.51
+  }
+ },
+ {
+  "id": "0x544700B1",
+  "name": "CRANK GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 0,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -3.66,
+   "level": -18.71,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.52,
+   "lf": -7.17
+  }
+ },
+ {
+  "id": "0x544700B2",
+  "name": "FERAL GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 1,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -5.75,
+   "level": -13.01,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.39,
+   "lf": -1.25
+  }
+ },
+ {
+  "id": "0x544700B3",
+  "name": "MECH GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 2,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -5.73,
+   "level": -12.95,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.08,
+   "lf": -1.32
+  }
+ },
+ {
+  "id": "0x544700B4",
+  "name": "GRIND BITE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 3,
+  "archetype": "neuro_fm_bite",
+  "metrics": {
+   "peak": -9.32,
+   "level": -12.68,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": 0.04,
+   "lf": -0.18
+  }
+ },
+ {
+  "id": "0x544700B5",
+  "name": "ACID WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 4,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -8.92,
+   "level": -12.64,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.19,
+   "lf": -0.28,
+   "tuning": 0.47
+  }
+ },
+ {
+  "id": "0x544700B6",
+  "name": "SCRAP WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 5,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -5.8,
+   "level": -12.74,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.07,
+   "lf": -0.35,
+   "tuning": 0.92
+  }
+ },
+ {
+  "id": "0x544700B7",
+  "name": "SHRED GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 6,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -7.63,
+   "level": -12.76,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.15,
+   "lf": -7.6
+  }
+ },
+ {
+  "id": "0x544700B8",
+  "name": "RAZOR GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 7,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -6.04,
+   "level": -12.97,
+   "dc": -0.02,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.34,
+   "lf": -5.52
+  }
+ },
+ {
+  "id": "0x544700B9",
+  "name": "RABID GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 8,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -3.88,
+   "level": -13.04,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": 0.01,
+   "lf": -0.32
+  }
+ },
+ {
+  "id": "0x544700BA",
+  "name": "CYBER BITE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 9,
+  "archetype": "neuro_fm_bite",
+  "metrics": {
+   "peak": -8.26,
+   "level": -12.67,
+   "dc": 0.02,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.01,
+   "lf": -0.23
+  }
+ },
+ {
+  "id": "0x544700BB",
+  "name": "VENOM NEURO",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 10,
+  "archetype": "neuro_reese_dist",
+  "metrics": {
+   "peak": -3.13,
+   "level": -12.72,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.01,
+   "lf": -0.51
+  }
+ },
+ {
+  "id": "0x544700BC",
+  "name": "FERAL WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 11,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -8.08,
+   "level": -12.7,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.1,
+   "lf": -0.3,
+   "tuning": 0.66
+  }
+ },
+ {
+  "id": "0x544700BD",
+  "name": "CRANK WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 12,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -9.95,
+   "level": -12.73,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.26,
+   "lf": -0.2,
+   "tuning": 0.45
+  }
+ },
+ {
+  "id": "0x544700BE",
+  "name": "RIOT GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 13,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -5.19,
+   "level": -13.3,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.08,
+   "lf": -3.66
+  }
+ },
+ {
+  "id": "0x544700BF",
+  "name": "NANO GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 14,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -5.36,
+   "level": -13.05,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.2,
+   "lf": -4.92
+  }
+ },
+ {
+  "id": "0x544700C0",
+  "name": "VENOM BITE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 15,
+  "archetype": "neuro_fm_bite",
+  "metrics": {
+   "peak": -7.31,
+   "level": -12.8,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.03,
+   "lf": -0.29
+  }
+ },
+ {
+  "id": "0x544700C1",
+  "name": "SAW NEURO",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 16,
+  "archetype": "neuro_reese_dist",
+  "metrics": {
+   "peak": -6.21,
+   "level": -12.73,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.01,
+   "lf": -1.49
+  }
+ },
+ {
+  "id": "0x544700C2",
+  "name": "RAZOR WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 17,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -7.97,
+   "level": -12.67,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.47,
+   "lf": -0.26,
+   "tuning": 1.18
+  }
+ },
+ {
+  "id": "0x544700C3",
+  "name": "TOXIC WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 18,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -7.9,
+   "level": -12.76,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -1.08,
+   "lf": -0.16,
+   "tuning": 0.77
+  }
+ },
+ {
+  "id": "0x544700C4",
+  "name": "CYBER GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 19,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -6.35,
+   "level": -12.95,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": 0.14,
+   "lf": -5.7
+  }
+ },
+ {
+  "id": "0x544700C5",
+  "name": "ACID GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 20,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -4.18,
+   "level": -15.25,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 2.33,
+   "lf": -11.71
+  }
+ },
+ {
+  "id": "0x544700C6",
+  "name": "SCRAP BITE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 21,
+  "archetype": "neuro_fm_bite",
+  "metrics": {
+   "peak": -9.15,
+   "level": -12.62,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.01,
+   "lf": -0.2
+  }
+ },
+ {
+  "id": "0x544700C7",
+  "name": "RAZOR NEURO",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 22,
+  "archetype": "neuro_reese_dist",
+  "metrics": {
+   "peak": -6.88,
+   "level": -12.71,
+   "dc": -0.02,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.06,
+   "lf": -1.74
+  }
+ },
+ {
+  "id": "0x544700C8",
+  "name": "SHRED WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 23,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -9.76,
+   "level": -12.74,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.08,
+   "lf": -0.36,
+   "tuning": 0.75
+  }
+ },
+ {
+  "id": "0x544700C9",
+  "name": "MECH WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 24,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -8.05,
+   "level": -12.72,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.13,
+   "lf": -0.2,
+   "tuning": 1.25
+  }
+ },
+ {
+  "id": "0x544700CA",
+  "name": "SAW GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 25,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -3.9,
+   "level": -18.17,
+   "dc": -0.02,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 1.07,
+   "lf": -4.54
+  }
+ },
+ {
+  "id": "0x544700CB",
+  "name": "GRIND GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 26,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -2.9,
+   "level": -13.06,
+   "dc": -0.02,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.01,
+   "lf": -7.89
+  }
+ },
+ {
+  "id": "0x544700CC",
+  "name": "SHRED BITE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 27,
+  "archetype": "neuro_fm_bite",
+  "metrics": {
+   "peak": -6.38,
+   "level": -12.89,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.01,
+   "lf": -0.17
+  }
+ },
+ {
+  "id": "0x544700CD",
+  "name": "MECH BITE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 28,
+  "archetype": "neuro_fm_bite",
+  "metrics": {
+   "peak": -7.08,
+   "level": -12.84,
+   "dc": 0.02,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.01,
+   "lf": -0.67
+  }
+ },
+ {
+  "id": "0x544700CE",
+  "name": "CYBER NEURO",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 29,
+  "archetype": "neuro_reese_dist",
+  "metrics": {
+   "peak": -8.62,
+   "level": -12.7,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.01,
+   "lf": -0.84
+  }
+ },
+ {
+  "id": "0x544700CF",
+  "name": "GRIND WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 30,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -9.26,
+   "level": -12.75,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.57,
+   "lf": -0.11,
+   "tuning": 0.63
+  }
+ },
+ {
+  "id": "0x544700D0",
+  "name": "CYBER WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 31,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -6.75,
+   "level": -12.67,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.52,
+   "lf": -0.31,
+   "tuning": 0.76
+  }
+ },
+ {
+  "id": "0x544700D1",
+  "name": "TOXIC GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 32,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -5.01,
+   "level": -13.07,
+   "dc": -0.02,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.15,
+   "lf": -1.24
+  }
+ },
+ {
+  "id": "0x544700D2",
+  "name": "HEX GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 33,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -5.59,
+   "level": -12.93,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.11,
+   "lf": -6.91
+  }
+ },
+ {
+  "id": "0x544700D3",
+  "name": "TOXIC BITE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 34,
+  "archetype": "neuro_fm_bite",
+  "metrics": {
+   "peak": -8.29,
+   "level": -12.66,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.04,
+   "lf": -0.36
+  }
+ },
+ {
+  "id": "0x544700D4",
+  "name": "FERAL NEURO",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 35,
+  "archetype": "neuro_reese_dist",
+  "metrics": {
+   "peak": -7.1,
+   "level": -12.84,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.04,
+   "lf": -2.67
+  }
+ },
+ {
+  "id": "0x544700D5",
+  "name": "VENOM WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 36,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -9.12,
+   "level": -12.82,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -1.12,
+   "lf": -0.18,
+   "tuning": 0.59
+  }
+ },
+ {
+  "id": "0x544700D6",
+  "name": "DRILL GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 37,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -5.3,
+   "level": -13.03,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.15,
+   "lf": -2.63
+  }
+ },
+ {
+  "id": "0x544700D7",
+  "name": "BOLT GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 38,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -5.37,
+   "level": -13.12,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.14,
+   "lf": -4.33
+  }
+ },
+ {
+  "id": "0x544700D8",
+  "name": "BOLT BITE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 39,
+  "archetype": "neuro_fm_bite",
+  "metrics": {
+   "peak": -8.05,
+   "level": -12.64,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.02,
+   "lf": -0.25
+  }
+ },
+ {
+  "id": "0x544700D9",
+  "name": "CRANK BITE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 40,
+  "archetype": "neuro_fm_bite",
+  "metrics": {
+   "peak": -7.96,
+   "level": -12.73,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.01,
+   "lf": -0.35
+  }
+ },
+ {
+  "id": "0x544700DA",
+  "name": "DRILL NEURO",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 41,
+  "archetype": "neuro_reese_dist",
+  "metrics": {
+   "peak": -7.05,
+   "level": -12.73,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.02,
+   "lf": -1.43
+  }
+ },
+ {
+  "id": "0x544700DB",
+  "name": "HEX NEURO",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 42,
+  "archetype": "neuro_reese_dist",
+  "metrics": {
+   "peak": -7.46,
+   "level": -12.85,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.01,
+   "lf": -4.26
+  }
+ },
+ {
+  "id": "0x544700DC",
+  "name": "NANO WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 43,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -8.96,
+   "level": -12.62,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.24,
+   "lf": -0.26,
+   "tuning": 0.59
+  }
+ },
+ {
+  "id": "0x544700DD",
+  "name": "VENOM GROWL",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 44,
+  "archetype": "neuro_growl",
+  "metrics": {
+   "peak": -3.66,
+   "level": -13.17,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.3,
+   "lf": -5.61
+  }
+ },
+ {
+  "id": "0x544700DE",
+  "name": "RAZOR BITE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 45,
+  "archetype": "neuro_fm_bite",
+  "metrics": {
+   "peak": -7.78,
+   "level": -12.7,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.07,
+   "lf": -0.74
+  }
+ },
+ {
+  "id": "0x544700DF",
+  "name": "ACID NEURO",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 46,
+  "archetype": "neuro_reese_dist",
+  "metrics": {
+   "peak": -7.34,
+   "level": -12.75,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.0,
+   "lf": -2.6
+  }
+ },
+ {
+  "id": "0x544700E0",
+  "name": "BOLT WOBBLE",
+  "category": "Neuro and Distorted Basses",
+  "bank": "04 Neuro and Distorted Basses.crbank",
+  "index": 47,
+  "archetype": "neuro_wobble",
+  "metrics": {
+   "peak": -9.71,
+   "level": -12.64,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.04,
+   "lf": -0.32,
+   "tuning": 1.05
+  }
+ },
+ {
+  "id": "0x544700E1",
+  "name": "CLUB DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 0,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -2.01,
+   "level": -26.29,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": 0.0,
+   "lf": -0.03,
+   "tuning": -0.42
+  }
+ },
+ {
+  "id": "0x544700E2",
+  "name": "BREEZE SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 1,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -5.42,
+   "level": -14.52,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.13,
+   "lf": -1.11,
+   "tuning": 1.88
+  }
+ },
+ {
+  "id": "0x544700E3",
+  "name": "BOOGIE SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 2,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -7.88,
+   "level": -13.04,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.33,
+   "lf": -1.32,
+   "tuning": -3.48
+  }
+ },
+ {
+  "id": "0x544700E4",
+  "name": "BREEZE WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 3,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -5.29,
+   "level": -13.22,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.05,
+   "lf": -0.41,
+   "tuning": 0.44
+  }
+ },
+ {
+  "id": "0x544700E5",
+  "name": "SWING ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 4,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -5.33,
+   "level": -27.87,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -171.25
+  }
+ },
+ {
+  "id": "0x544700E6",
+  "name": "CLUB ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 5,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -2.69,
+   "level": -30.04,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -178.83
+  }
+ },
+ {
+  "id": "0x544700E7",
+  "name": "VIP BASSLINE",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 6,
+  "archetype": "garage_bassline_house",
+  "metrics": {
+   "peak": -4.49,
+   "level": -22.44,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -87.43,
+   "lf": -0.86,
+   "tuning": -5.25
+  }
+ },
+ {
+  "id": "0x544700E8",
+  "name": "SPEED DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 7,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -3.67,
+   "level": -26.69,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -24.89,
+   "lf": -1.44,
+   "tuning": -0.23
+  }
+ },
+ {
+  "id": "0x544700E9",
+  "name": "GLOW DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 8,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -3.65,
+   "level": -19.95,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -95.44,
+   "lf": -0.61,
+   "tuning": -0.16
+  }
+ },
+ {
+  "id": "0x544700EA",
+  "name": "MOOD SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 9,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -5.06,
+   "level": -14.0,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.27,
+   "lf": -0.86,
+   "tuning": -2.64
+  }
+ },
+ {
+  "id": "0x544700EB",
+  "name": "LATE SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 10,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -5.28,
+   "level": -13.1,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.74,
+   "lf": -1.32,
+   "tuning": -2.05
+  }
+ },
+ {
+  "id": "0x544700EC",
+  "name": "GLOW WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 11,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -9.33,
+   "level": -15.93,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.03,
+   "lf": -0.79,
+   "tuning": 0.78
+  }
+ },
+ {
+  "id": "0x544700ED",
+  "name": "BOUNCE WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 12,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -5.26,
+   "level": -17.61,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": 0.02,
+   "lf": -0.98,
+   "tuning": 0.79
+  }
+ },
+ {
+  "id": "0x544700EE",
+  "name": "VIP ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 13,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -2.76,
+   "level": -26.09,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -182.78
+  }
+ },
+ {
+  "id": "0x544700EF",
+  "name": "SOHO ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 14,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -4.38,
+   "level": -25.03,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -178.19
+  }
+ },
+ {
+  "id": "0x544700F0",
+  "name": "BASSLINE 2",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 15,
+  "archetype": "garage_bassline_house",
+  "metrics": {
+   "peak": -4.29,
+   "level": -28.37,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": 0.0,
+   "lf": -0.61,
+   "tuning": -5.78
+  }
+ },
+ {
+  "id": "0x544700F1",
+  "name": "BASSLINE 3",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 16,
+  "archetype": "garage_bassline_house",
+  "metrics": {
+   "peak": -3.54,
+   "level": -25.19,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -68.0,
+   "lf": -0.13,
+   "tuning": -5.6
+  }
+ },
+ {
+  "id": "0x544700F2",
+  "name": "BOUNCE DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 17,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -3.76,
+   "level": -24.05,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -13.49,
+   "lf": -0.52,
+   "tuning": -0.28
+  }
+ },
+ {
+  "id": "0x544700F3",
+  "name": "VIP SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 18,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -5.84,
+   "level": -12.99,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.08,
+   "lf": -1.28,
+   "tuning": 5.37
+  }
+ },
+ {
+  "id": "0x544700F4",
+  "name": "2STEP SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 19,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -5.07,
+   "level": -13.87,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.12,
+   "lf": -1.36,
+   "tuning": 4.87
+  }
+ },
+ {
+  "id": "0x544700F5",
+  "name": "NEON WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 20,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -5.45,
+   "level": -16.66,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.34,
+   "lf": -1.22,
+   "tuning": 0.69
+  }
+ },
+ {
+  "id": "0x544700F6",
+  "name": "CLUB WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 21,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -4.67,
+   "level": -18.04,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.27,
+   "lf": -1.89,
+   "tuning": 0.6
+  }
+ },
+ {
+  "id": "0x544700F7",
+  "name": "SKIP ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 22,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -6.64,
+   "level": -30.94,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -172.28
+  }
+ },
+ {
+  "id": "0x544700F8",
+  "name": "BOOGIE ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 23,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -2.44,
+   "level": -26.07,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -176.25
+  }
+ },
+ {
+  "id": "0x544700F9",
+  "name": "BASSLINE 4",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 24,
+  "archetype": "garage_bassline_house",
+  "metrics": {
+   "peak": -5.39,
+   "level": -25.31,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -56.01,
+   "lf": -0.23,
+   "tuning": -5.35
+  }
+ },
+ {
+  "id": "0x544700FA",
+  "name": "SKIP DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 25,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -1.98,
+   "level": -24.98,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -12.38,
+   "lf": -0.02,
+   "tuning": -0.05
+  }
+ },
+ {
+  "id": "0x544700FB",
+  "name": "LATE DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 26,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -1.93,
+   "level": -26.44,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -38.65,
+   "lf": -1.68,
+   "tuning": -0.03
+  }
+ },
+ {
+  "id": "0x544700FC",
+  "name": "TUBE DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 27,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -2.03,
+   "level": -28.07,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": 0.0,
+   "lf": -0.07,
+   "tuning": -0.11
+  }
+ },
+ {
+  "id": "0x544700FD",
+  "name": "GLOW SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 28,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -6.34,
+   "level": -13.03,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.87,
+   "lf": -1.44,
+   "tuning": -5.72
+  }
+ },
+ {
+  "id": "0x544700FE",
+  "name": "SOHO SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 29,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -6.43,
+   "level": -13.02,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.71,
+   "lf": -1.39,
+   "tuning": 5.21
+  }
+ },
+ {
+  "id": "0x544700FF",
+  "name": "LATE WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 30,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -6.56,
+   "level": -13.54,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.3,
+   "lf": -0.88,
+   "tuning": 0.76
+  }
+ },
+ {
+  "id": "0x54470100",
+  "name": "SKIP WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 31,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -6.12,
+   "level": -16.19,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.09,
+   "lf": -0.39,
+   "tuning": 0.88
+  }
+ },
+ {
+  "id": "0x54470101",
+  "name": "BOUNCE ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 32,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -6.62,
+   "level": -27.21,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -181.61
+  }
+ },
+ {
+  "id": "0x54470102",
+  "name": "BASSLINE 5",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 33,
+  "archetype": "garage_bassline_house",
+  "metrics": {
+   "peak": -4.48,
+   "level": -26.18,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -29.86,
+   "lf": -0.35,
+   "tuning": -5.47
+  }
+ },
+ {
+  "id": "0x54470103",
+  "name": "BOOGIE DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 34,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -3.8,
+   "level": -23.84,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -91.52,
+   "lf": -0.75,
+   "tuning": 0.0
+  }
+ },
+ {
+  "id": "0x54470104",
+  "name": "NEON DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 35,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -2.73,
+   "level": -25.34,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -62.64,
+   "lf": -1.56,
+   "tuning": -0.01
+  }
+ },
+ {
+  "id": "0x54470105",
+  "name": "SWING SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 36,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -6.76,
+   "level": -13.0,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.4,
+   "lf": -1.37,
+   "tuning": -5.81
+  }
+ },
+ {
+  "id": "0x54470106",
+  "name": "SPEED WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 37,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -5.28,
+   "level": -15.97,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": 0.01,
+   "lf": -1.52,
+   "tuning": 0.79
+  }
+ },
+ {
+  "id": "0x54470107",
+  "name": "BOOGIE WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 38,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -6.71,
+   "level": -18.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.32,
+   "lf": -0.71,
+   "tuning": 0.9
+  }
+ },
+ {
+  "id": "0x54470108",
+  "name": "PIRATE ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 39,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -4.43,
+   "level": -26.22,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -173.79
+  }
+ },
+ {
+  "id": "0x54470109",
+  "name": "GLOW ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 40,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -4.04,
+   "level": -25.31,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -181.43
+  }
+ },
+ {
+  "id": "0x5447010A",
+  "name": "BASSLINE 6",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 41,
+  "archetype": "garage_bassline_house",
+  "metrics": {
+   "peak": -4.15,
+   "level": -25.67,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -30.31,
+   "lf": -0.69,
+   "tuning": -6.15
+  }
+ },
+ {
+  "id": "0x5447010B",
+  "name": "VIP DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 42,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -1.99,
+   "level": -21.79,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -93.36,
+   "lf": -0.02,
+   "tuning": -0.27
+  }
+ },
+ {
+  "id": "0x5447010C",
+  "name": "SKIP SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 43,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -7.5,
+   "level": -13.05,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.03,
+   "lf": -1.14,
+   "tuning": 4.91
+  }
+ },
+ {
+  "id": "0x5447010D",
+  "name": "TUBE SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 44,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -5.56,
+   "level": -13.05,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": 0.08,
+   "lf": -1.34,
+   "tuning": 6.6
+  }
+ },
+ {
+  "id": "0x5447010E",
+  "name": "TUBE WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 45,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -5.64,
+   "level": -13.62,
+   "dc": -0.02,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.08,
+   "lf": -0.47,
+   "tuning": 0.47
+  }
+ },
+ {
+  "id": "0x5447010F",
+  "name": "BUMP ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 46,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -4.55,
+   "level": -26.53,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -181.22
+  }
+ },
+ {
+  "id": "0x54470110",
+  "name": "BASSLINE 7",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 47,
+  "archetype": "garage_bassline_house",
+  "metrics": {
+   "peak": -4.35,
+   "level": -27.67,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": 0.0,
+   "lf": 0.1,
+   "tuning": -5.68
+  }
+ },
+ {
+  "id": "0x54470111",
+  "name": "BASSLINE 8",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 48,
+  "archetype": "garage_bassline_house",
+  "metrics": {
+   "peak": -4.05,
+   "level": -28.13,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": 0.0,
+   "lf": -0.94,
+   "tuning": -5.71
+  }
+ },
+ {
+  "id": "0x54470112",
+  "name": "SHUFFLE DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 49,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -2.05,
+   "level": -19.64,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -87.22,
+   "lf": -0.45,
+   "tuning": -0.22
+  }
+ },
+ {
+  "id": "0x54470113",
+  "name": "MOOD DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 50,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -4.16,
+   "level": -21.37,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -76.59,
+   "lf": -0.44,
+   "tuning": -0.21
+  }
+ },
+ {
+  "id": "0x54470114",
+  "name": "FRIDAY DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 51,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -1.94,
+   "level": -23.87,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -91.65,
+   "lf": -1.75,
+   "tuning": 0.03
+  }
+ },
+ {
+  "id": "0x54470115",
+  "name": "BOUNCE SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 52,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -6.84,
+   "level": -18.51,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.18,
+   "lf": -1.76,
+   "tuning": 5.02
+  }
+ },
+ {
+  "id": "0x54470116",
+  "name": "FRIDAY SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 53,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -6.49,
+   "level": -14.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.67,
+   "lf": -1.5,
+   "tuning": 3.68
+  }
+ },
+ {
+  "id": "0x54470117",
+  "name": "SWING WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 54,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -4.84,
+   "level": -15.21,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.22,
+   "lf": -2.75,
+   "tuning": 0.73
+  }
+ },
+ {
+  "id": "0x54470118",
+  "name": "2STEP WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 55,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -6.23,
+   "level": -13.36,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.21,
+   "lf": -0.71,
+   "tuning": 0.62
+  }
+ },
+ {
+  "id": "0x54470119",
+  "name": "TUBE ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 56,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -6.36,
+   "level": -29.1,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -177.22
+  }
+ },
+ {
+  "id": "0x5447011A",
+  "name": "SWING DONK",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 57,
+  "archetype": "garage_donk",
+  "metrics": {
+   "peak": -2.74,
+   "level": -26.22,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -38.87,
+   "lf": -2.27,
+   "tuning": -0.17
+  }
+ },
+ {
+  "id": "0x5447011B",
+  "name": "NEON SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 58,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -7.76,
+   "level": -12.97,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.73,
+   "lf": -1.24,
+   "tuning": 1.1
+  }
+ },
+ {
+  "id": "0x5447011C",
+  "name": "PIRATE SPEED",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 59,
+  "archetype": "garage_speed_reese",
+  "metrics": {
+   "peak": -5.1,
+   "level": -13.44,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": 0.07,
+   "lf": -1.1,
+   "tuning": 5.48
+  }
+ },
+ {
+  "id": "0x5447011D",
+  "name": "FRIDAY WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 60,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -5.14,
+   "level": -16.75,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": 0.24,
+   "lf": -1.68,
+   "tuning": 0.75
+  }
+ },
+ {
+  "id": "0x5447011E",
+  "name": "VIP WARP",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 61,
+  "archetype": "garage_warp_bass",
+  "metrics": {
+   "peak": -5.07,
+   "level": -15.55,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.22,
+   "lf": -1.24,
+   "tuning": 0.68
+  }
+ },
+ {
+  "id": "0x5447011F",
+  "name": "2STEP ORGAN",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 62,
+  "archetype": "garage_organ_stab",
+  "metrics": {
+   "peak": -4.9,
+   "level": -25.47,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -177.62
+  }
+ },
+ {
+  "id": "0x54470120",
+  "name": "BASSLINE 9",
+  "category": "UK Garage and Speed Garage",
+  "bank": "05 UK Garage and Speed Garage.crbank",
+  "index": 63,
+  "archetype": "garage_bassline_house",
+  "metrics": {
+   "peak": -3.65,
+   "level": -23.88,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -89.03,
+   "lf": -0.58,
+   "tuning": -5.13
+  }
+ },
+ {
+  "id": "0x54470121",
+  "name": "FLOAT PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 0,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -5.74,
+   "level": -18.04,
+   "dc": 0.0,
+   "attack": 1.3,
+   "tail": 2.55,
+   "growth": 5.34,
+   "tuning": 0.86
+  }
+ },
+ {
+  "id": "0x54470122",
+  "name": "EMBER PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 1,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -5.89,
+   "level": -18.04,
+   "dc": 0.0,
+   "attack": 0.73,
+   "tail": 2.6,
+   "growth": -3.66,
+   "tuning": -1.56
+  }
+ },
+ {
+  "id": "0x54470123",
+  "name": "AURORA PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 2,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -6.74,
+   "level": -17.93,
+   "dc": 0.0,
+   "attack": 0.7,
+   "tail": 3.25,
+   "growth": -2.57,
+   "tuning": -5.34
+  }
+ },
+ {
+  "id": "0x54470124",
+  "name": "CLOUD MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 3,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -14.34,
+   "level": -25.28,
+   "dc": -0.0,
+   "attack": 1.33,
+   "tail": 1.55,
+   "growth": 9.81,
+   "tuning": 1.33
+  }
+ },
+ {
+  "id": "0x54470125",
+  "name": "DRIFT MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 4,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -16.16,
+   "level": -26.44,
+   "dc": -0.0,
+   "attack": 1.05,
+   "tail": 1.8,
+   "growth": 5.21,
+   "tuning": 0.02
+  }
+ },
+ {
+  "id": "0x54470126",
+  "name": "DAWN MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 5,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -7.18,
+   "level": -17.95,
+   "dc": 0.0,
+   "attack": 0.72,
+   "tail": 2.45,
+   "growth": -6.77,
+   "tuning": 1.65
+  }
+ },
+ {
+  "id": "0x54470127",
+  "name": "LUSH DARK",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 6,
+  "archetype": "pad_dark_atmos",
+  "metrics": {
+   "peak": -6.57,
+   "level": -18.09,
+   "dc": -0.0,
+   "attack": 0.73,
+   "tail": 2.45,
+   "growth": -4.81
+  }
+ },
+ {
+  "id": "0x54470128",
+  "name": "VAPOR DARK",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 7,
+  "archetype": "pad_dark_atmos",
+  "metrics": {
+   "peak": -8.94,
+   "level": -20.65,
+   "dc": 0.0,
+   "attack": 0.61,
+   "tail": 3.55,
+   "growth": 1.64
+  }
+ },
+ {
+  "id": "0x54470129",
+  "name": "SILK STRINGS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 8,
+  "archetype": "pad_dnb_atmos_strings",
+  "metrics": {
+   "peak": -5.85,
+   "level": -18.04,
+   "dc": -0.0,
+   "attack": 0.53,
+   "tail": 1.7,
+   "growth": -1.37,
+   "tuning": -5.72
+  }
+ },
+ {
+  "id": "0x5447012A",
+  "name": "AIR STRINGS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 9,
+  "archetype": "pad_dnb_atmos_strings",
+  "metrics": {
+   "peak": -4.88,
+   "level": -17.81,
+   "dc": 0.0,
+   "attack": 0.41,
+   "tail": 2.4,
+   "growth": -1.28,
+   "tuning": -6.69
+  }
+ },
+ {
+  "id": "0x5447012B",
+  "name": "VELVET GLASS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 10,
+  "archetype": "pad_glass",
+  "metrics": {
+   "peak": -6.94,
+   "level": -18.04,
+   "dc": -0.0,
+   "attack": 0.46,
+   "tail": 2.9,
+   "growth": -4.68,
+   "tuning": 1.75
+  }
+ },
+ {
+  "id": "0x5447012C",
+  "name": "CLOUD PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 11,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -5.69,
+   "level": -18.1,
+   "dc": 0.0,
+   "attack": 0.33,
+   "tail": 1.3,
+   "growth": 2.39,
+   "tuning": -3.18
+  }
+ },
+ {
+  "id": "0x5447012D",
+  "name": "LUMEN PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 12,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -7.5,
+   "level": -17.97,
+   "dc": 0.0,
+   "attack": 1.14,
+   "tail": 2.6,
+   "growth": 3.79,
+   "tuning": 3.95
+  }
+ },
+ {
+  "id": "0x5447012E",
+  "name": "VELVET PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 13,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -6.76,
+   "level": -18.07,
+   "dc": 0.0,
+   "attack": 0.63,
+   "tail": 2.15,
+   "growth": -2.91,
+   "tuning": 2.49
+  }
+ },
+ {
+  "id": "0x5447012F",
+  "name": "SILK MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 14,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -10.62,
+   "level": -21.92,
+   "dc": 0.0,
+   "attack": 0.74,
+   "tail": 3.25,
+   "growth": 1.44,
+   "tuning": -1.15
+  }
+ },
+ {
+  "id": "0x54470130",
+  "name": "LUSH MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 15,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -6.31,
+   "level": -19.0,
+   "dc": 0.0,
+   "attack": 0.62,
+   "tail": 2.85,
+   "growth": -0.26,
+   "tuning": -2.43
+  }
+ },
+ {
+  "id": "0x54470131",
+  "name": "FLOAT MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 16,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -8.9,
+   "level": -17.73,
+   "dc": 0.0,
+   "attack": 1.09,
+   "tail": 3.2,
+   "growth": 11.49,
+   "tuning": 1.58
+  }
+ },
+ {
+  "id": "0x54470132",
+  "name": "FLOAT DARK",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 17,
+  "archetype": "pad_dark_atmos",
+  "metrics": {
+   "peak": -9.73,
+   "level": -24.57,
+   "dc": -0.0,
+   "attack": 1.01,
+   "tail": 2.65,
+   "growth": 7.24
+  }
+ },
+ {
+  "id": "0x54470133",
+  "name": "HALO DARK",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 18,
+  "archetype": "pad_dark_atmos",
+  "metrics": {
+   "peak": -8.96,
+   "level": -21.89,
+   "dc": -0.0,
+   "attack": 1.1,
+   "tail": 2.75,
+   "growth": 7.21
+  }
+ },
+ {
+  "id": "0x54470134",
+  "name": "LUSH STRINGS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 19,
+  "archetype": "pad_dnb_atmos_strings",
+  "metrics": {
+   "peak": -1.93,
+   "level": -18.84,
+   "dc": -0.0,
+   "attack": 0.44,
+   "tail": 1.6,
+   "growth": -6.35,
+   "tuning": -1.21
+  }
+ },
+ {
+  "id": "0x54470135",
+  "name": "TIDE STRINGS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 20,
+  "archetype": "pad_dnb_atmos_strings",
+  "metrics": {
+   "peak": -2.85,
+   "level": -17.98,
+   "dc": 0.0,
+   "attack": 0.26,
+   "tail": 2.2,
+   "growth": -3.39,
+   "tuning": -2.17
+  }
+ },
+ {
+  "id": "0x54470136",
+  "name": "CLOUD GLASS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 21,
+  "archetype": "pad_glass",
+  "metrics": {
+   "peak": -8.13,
+   "level": -17.93,
+   "dc": 0.0,
+   "attack": 0.23,
+   "tail": 2.1,
+   "growth": -0.2,
+   "tuning": -0.23
+  }
+ },
+ {
+  "id": "0x54470137",
+  "name": "MIST GLASS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 22,
+  "archetype": "pad_glass",
+  "metrics": {
+   "peak": -10.13,
+   "level": -17.99,
+   "dc": -0.0,
+   "attack": 0.16,
+   "tail": 2.9,
+   "growth": -1.26,
+   "tuning": -1.97
+  }
+ },
+ {
+  "id": "0x54470138",
+  "name": "VAPOR PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 23,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -8.68,
+   "level": -17.98,
+   "dc": 0.0,
+   "attack": 0.75,
+   "tail": 1.55,
+   "growth": 4.21,
+   "tuning": 2.2
+  }
+ },
+ {
+  "id": "0x54470139",
+  "name": "SILK PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 24,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -5.83,
+   "level": -18.09,
+   "dc": -0.0,
+   "attack": 0.92,
+   "tail": 2.2,
+   "growth": 3.98,
+   "tuning": 0.57
+  }
+ },
+ {
+  "id": "0x5447013A",
+  "name": "HALO PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 25,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -5.21,
+   "level": -18.05,
+   "dc": -0.0,
+   "attack": 0.9,
+   "tail": 1.25,
+   "growth": 2.47,
+   "tuning": 0.5
+  }
+ },
+ {
+  "id": "0x5447013B",
+  "name": "ORBIT MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 26,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -6.84,
+   "level": -18.55,
+   "dc": -0.0,
+   "attack": 1.16,
+   "tail": 2.15,
+   "growth": 3.94,
+   "tuning": 0.34
+  }
+ },
+ {
+  "id": "0x5447013C",
+  "name": "MIST MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 27,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -5.36,
+   "level": -18.03,
+   "dc": -0.0,
+   "attack": 0.61,
+   "tail": 2.2,
+   "growth": -1.64,
+   "tuning": 0.9
+  }
+ },
+ {
+  "id": "0x5447013D",
+  "name": "SPACE MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 28,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -6.23,
+   "level": -18.66,
+   "dc": 0.0,
+   "attack": 0.56,
+   "tail": 3.15,
+   "growth": 4.52,
+   "tuning": 0.8
+  }
+ },
+ {
+  "id": "0x5447013E",
+  "name": "AIR DARK",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 29,
+  "archetype": "pad_dark_atmos",
+  "metrics": {
+   "peak": -8.66,
+   "level": -19.24,
+   "dc": -0.0,
+   "attack": 1.08,
+   "tail": 4.55,
+   "growth": 7.56
+  }
+ },
+ {
+  "id": "0x5447013F",
+  "name": "POLAR DARK",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 30,
+  "archetype": "pad_dark_atmos",
+  "metrics": {
+   "peak": -8.97,
+   "level": -21.89,
+   "dc": 0.0,
+   "attack": 0.89,
+   "tail": 3.0,
+   "growth": 6.23
+  }
+ },
+ {
+  "id": "0x54470140",
+  "name": "SOFT STRINGS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 31,
+  "archetype": "pad_dnb_atmos_strings",
+  "metrics": {
+   "peak": -5.03,
+   "level": -18.12,
+   "dc": 0.0,
+   "attack": 0.52,
+   "tail": 2.9,
+   "growth": -9.02,
+   "tuning": 0.46
+  }
+ },
+ {
+  "id": "0x54470141",
+  "name": "MIST STRINGS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 32,
+  "archetype": "pad_dnb_atmos_strings",
+  "metrics": {
+   "peak": -6.88,
+   "level": -18.07,
+   "dc": -0.0,
+   "attack": 0.57,
+   "tail": 1.15,
+   "growth": -3.05,
+   "tuning": 1.27
+  }
+ },
+ {
+  "id": "0x54470142",
+  "name": "VAPOR GLASS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 33,
+  "archetype": "pad_glass",
+  "metrics": {
+   "peak": -7.98,
+   "level": -18.09,
+   "dc": -0.01,
+   "attack": 0.16,
+   "tail": 2.75,
+   "growth": -2.93,
+   "tuning": 1.42
+  }
+ },
+ {
+  "id": "0x54470143",
+  "name": "HALO GLASS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 34,
+  "archetype": "pad_glass",
+  "metrics": {
+   "peak": -8.98,
+   "level": -17.9,
+   "dc": 0.0,
+   "attack": 0.51,
+   "tail": 2.9,
+   "growth": -2.15,
+   "tuning": -1.54
+  }
+ },
+ {
+  "id": "0x54470144",
+  "name": "DREAM PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 35,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -6.45,
+   "level": -17.91,
+   "dc": -0.0,
+   "attack": 0.79,
+   "tail": 1.55,
+   "growth": -0.63,
+   "tuning": -1.29
+  }
+ },
+ {
+  "id": "0x54470145",
+  "name": "TIDE PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 36,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -5.79,
+   "level": -18.13,
+   "dc": -0.0,
+   "attack": 0.94,
+   "tail": 3.4,
+   "growth": -0.82,
+   "tuning": -2.38
+  }
+ },
+ {
+  "id": "0x54470146",
+  "name": "ORBIT PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 37,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -8.33,
+   "level": -19.37,
+   "dc": -0.0,
+   "attack": 0.6,
+   "tail": 2.65,
+   "growth": -0.34,
+   "tuning": 3.89
+  }
+ },
+ {
+  "id": "0x54470147",
+  "name": "TIDE MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 38,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -9.07,
+   "level": -22.44,
+   "dc": -0.0,
+   "attack": 0.98,
+   "tail": 3.6,
+   "growth": 1.11,
+   "tuning": -4.19
+  }
+ },
+ {
+  "id": "0x54470148",
+  "name": "EMBER MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 39,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -7.46,
+   "level": -20.8,
+   "dc": -0.0,
+   "attack": 1.39,
+   "tail": 2.15,
+   "growth": 4.0,
+   "tuning": -0.89
+  }
+ },
+ {
+  "id": "0x54470149",
+  "name": "DRIFT DARK",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 40,
+  "archetype": "pad_dark_atmos",
+  "metrics": {
+   "peak": -6.66,
+   "level": -18.77,
+   "dc": -0.0,
+   "attack": 1.13,
+   "tail": 3.5,
+   "growth": 9.17
+  }
+ },
+ {
+  "id": "0x5447014A",
+  "name": "DREAM DARK",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 41,
+  "archetype": "pad_dark_atmos",
+  "metrics": {
+   "peak": -5.84,
+   "level": -18.09,
+   "dc": 0.0,
+   "attack": 0.73,
+   "tail": 3.55,
+   "growth": -1.53
+  }
+ },
+ {
+  "id": "0x5447014B",
+  "name": "DAWN STRINGS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 42,
+  "archetype": "pad_dnb_atmos_strings",
+  "metrics": {
+   "peak": -5.43,
+   "level": -18.02,
+   "dc": 0.0,
+   "attack": 0.5,
+   "tail": 2.95,
+   "growth": -3.51,
+   "tuning": -9.24
+  }
+ },
+ {
+  "id": "0x5447014C",
+  "name": "DRIFT GLASS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 43,
+  "archetype": "pad_glass",
+  "metrics": {
+   "peak": -10.5,
+   "level": -17.89,
+   "dc": 0.0,
+   "attack": 0.56,
+   "tail": 2.65,
+   "growth": -0.45,
+   "tuning": -0.07
+  }
+ },
+ {
+  "id": "0x5447014D",
+  "name": "ORBIT GLASS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 44,
+  "archetype": "pad_glass",
+  "metrics": {
+   "peak": -8.38,
+   "level": -17.91,
+   "dc": -0.01,
+   "attack": 0.37,
+   "tail": 1.9,
+   "growth": -4.91,
+   "tuning": -0.44
+  }
+ },
+ {
+  "id": "0x5447014E",
+  "name": "LUSH PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 45,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -7.96,
+   "level": -18.09,
+   "dc": -0.0,
+   "attack": 0.68,
+   "tail": 2.35,
+   "growth": 0.75,
+   "tuning": 2.0
+  }
+ },
+ {
+  "id": "0x5447014F",
+  "name": "SPACE PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 46,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -5.26,
+   "level": -18.06,
+   "dc": -0.0,
+   "attack": 0.83,
+   "tail": 2.5,
+   "growth": -0.45,
+   "tuning": -4.09
+  }
+ },
+ {
+  "id": "0x54470150",
+  "name": "DRIFT PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 47,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -8.19,
+   "level": -20.0,
+   "dc": -0.0,
+   "attack": 0.89,
+   "tail": 1.5,
+   "growth": 5.78,
+   "tuning": -0.15
+  }
+ },
+ {
+  "id": "0x54470151",
+  "name": "SOFT MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 48,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -9.26,
+   "level": -18.08,
+   "dc": 0.0,
+   "attack": 0.63,
+   "tail": 1.9,
+   "growth": 3.76,
+   "tuning": 4.19
+  }
+ },
+ {
+  "id": "0x54470152",
+  "name": "LUMEN MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 49,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -5.63,
+   "level": -17.85,
+   "dc": -0.0,
+   "attack": 0.94,
+   "tail": 2.35,
+   "growth": 2.47,
+   "tuning": 1.95
+  }
+ },
+ {
+  "id": "0x54470153",
+  "name": "HALO MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 50,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -9.69,
+   "level": -21.48,
+   "dc": -0.0,
+   "attack": 0.94,
+   "tail": 2.55,
+   "growth": 2.79,
+   "tuning": 0.15
+  }
+ },
+ {
+  "id": "0x54470154",
+  "name": "SILK DARK",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 51,
+  "archetype": "pad_dark_atmos",
+  "metrics": {
+   "peak": -8.82,
+   "level": -18.23,
+   "dc": 0.0,
+   "attack": 1.15,
+   "tail": 4.25,
+   "growth": 8.43
+  }
+ },
+ {
+  "id": "0x54470155",
+  "name": "ORBIT DARK",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 52,
+  "archetype": "pad_dark_atmos",
+  "metrics": {
+   "peak": -8.84,
+   "level": -18.02,
+   "dc": 0.0,
+   "attack": 0.37,
+   "tail": 2.05,
+   "growth": -4.52
+  }
+ },
+ {
+  "id": "0x54470156",
+  "name": "HALO STRINGS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 53,
+  "archetype": "pad_dnb_atmos_strings",
+  "metrics": {
+   "peak": -6.45,
+   "level": -17.97,
+   "dc": 0.0,
+   "attack": 0.31,
+   "tail": 2.55,
+   "growth": -1.3,
+   "tuning": -6.35
+  }
+ },
+ {
+  "id": "0x54470157",
+  "name": "STRINGS 2",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 54,
+  "archetype": "pad_dnb_atmos_strings",
+  "metrics": {
+   "peak": -5.0,
+   "level": -18.12,
+   "dc": -0.0,
+   "attack": 0.33,
+   "tail": 3.1,
+   "growth": -3.94,
+   "tuning": -2.5
+  }
+ },
+ {
+  "id": "0x54470158",
+  "name": "TIDE GLASS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 55,
+  "archetype": "pad_glass",
+  "metrics": {
+   "peak": -8.59,
+   "level": -18.02,
+   "dc": 0.01,
+   "attack": 0.41,
+   "tail": 1.85,
+   "growth": -4.2,
+   "tuning": -0.84
+  }
+ },
+ {
+  "id": "0x54470159",
+  "name": "AIR GLASS",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 56,
+  "archetype": "pad_glass",
+  "metrics": {
+   "peak": -8.71,
+   "level": -18.03,
+   "dc": -0.0,
+   "attack": 0.45,
+   "tail": 2.5,
+   "growth": -1.7,
+   "tuning": -2.29
+  }
+ },
+ {
+  "id": "0x5447015A",
+  "name": "POLAR PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 57,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -7.58,
+   "level": -18.05,
+   "dc": 0.0,
+   "attack": 0.87,
+   "tail": 2.6,
+   "growth": -1.76,
+   "tuning": 3.53
+  }
+ },
+ {
+  "id": "0x5447015B",
+  "name": "AIR PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 58,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -8.53,
+   "level": -18.07,
+   "dc": -0.0,
+   "attack": 0.7,
+   "tail": 2.35,
+   "growth": 4.74,
+   "tuning": 1.25
+  }
+ },
+ {
+  "id": "0x5447015C",
+  "name": "SOFT PAD",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 59,
+  "archetype": "pad_warm",
+  "metrics": {
+   "peak": -5.93,
+   "level": -17.93,
+   "dc": 0.0,
+   "attack": 1.1,
+   "tail": 1.25,
+   "growth": 5.51,
+   "tuning": -2.42
+  }
+ },
+ {
+  "id": "0x5447015D",
+  "name": "AIR MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 60,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -5.39,
+   "level": -18.06,
+   "dc": 0.0,
+   "attack": 0.72,
+   "tail": 4.1,
+   "growth": -0.14,
+   "tuning": -0.54
+  }
+ },
+ {
+  "id": "0x5447015E",
+  "name": "POLAR MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 61,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -11.09,
+   "level": -21.24,
+   "dc": 0.0,
+   "attack": 0.76,
+   "tail": 2.1,
+   "growth": 1.61,
+   "tuning": -2.23
+  }
+ },
+ {
+  "id": "0x5447015F",
+  "name": "VAPOR MOTION",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 62,
+  "archetype": "pad_wavetable_motion",
+  "metrics": {
+   "peak": -12.26,
+   "level": -22.82,
+   "dc": -0.0,
+   "attack": 1.29,
+   "tail": 1.95,
+   "growth": 10.45,
+   "tuning": 1.4
+  }
+ },
+ {
+  "id": "0x54470160",
+  "name": "SPACE DARK",
+  "category": "Pads and Atmospheres",
+  "bank": "06 Pads and Atmospheres.crbank",
+  "index": 63,
+  "archetype": "pad_dark_atmos",
+  "metrics": {
+   "peak": -6.1,
+   "level": -18.0,
+   "dc": -0.0,
+   "attack": 0.8,
+   "tail": 4.15,
+   "growth": 7.04
+  }
+ },
+ {
+  "id": "0x54470161",
+  "name": "MIN STAB 2",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 0,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -2.91,
+   "level": -23.31,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -2.1
+  }
+ },
+ {
+  "id": "0x54470162",
+  "name": "MIN STAB 3",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 1,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -2.02,
+   "level": -18.19,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.45,
+   "growth": -2.35
+  }
+ },
+ {
+  "id": "0x54470163",
+  "name": "MIN STAB 4",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 2,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -4.6,
+   "level": -24.1,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.3,
+   "growth": -1.26
+  }
+ },
+ {
+  "id": "0x54470164",
+  "name": "MAJ STAB 2",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 3,
+  "archetype": "chord_major_stab",
+  "metrics": {
+   "peak": -4.2,
+   "level": -18.98,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.3,
+   "growth": -1.0
+  }
+ },
+ {
+  "id": "0x54470165",
+  "name": "MAJ STAB 3",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 4,
+  "archetype": "chord_major_stab",
+  "metrics": {
+   "peak": -3.26,
+   "level": -23.05,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.7,
+   "growth": -1.52
+  }
+ },
+ {
+  "id": "0x54470166",
+  "name": "MELLOW RAVE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 5,
+  "archetype": "chord_rave_stab",
+  "metrics": {
+   "peak": -4.61,
+   "level": -18.42,
+   "dc": 0.02,
+   "attack": 0.0,
+   "tail": 0.7,
+   "growth": 0.13
+  }
+ },
+ {
+  "id": "0x54470167",
+  "name": "SMOOTH HOUSE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 6,
+  "archetype": "chord_deep_house",
+  "metrics": {
+   "peak": -5.95,
+   "level": -24.56,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.4,
+   "growth": 0.09
+  }
+ },
+ {
+  "id": "0x54470168",
+  "name": "BRIGHT HOUSE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 7,
+  "archetype": "chord_deep_house",
+  "metrics": {
+   "peak": -5.93,
+   "level": -22.93,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.4,
+   "growth": -4.98
+  }
+ },
+ {
+  "id": "0x54470169",
+  "name": "SHORT DUB",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 8,
+  "archetype": "chord_dub",
+  "metrics": {
+   "peak": -10.53,
+   "level": -27.89,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.0,
+   "growth": -2.53
+  }
+ },
+ {
+  "id": "0x5447016A",
+  "name": "HARD DUB",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 9,
+  "archetype": "chord_dub",
+  "metrics": {
+   "peak": -4.97,
+   "level": -21.27,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.05,
+   "growth": -2.92
+  }
+ },
+ {
+  "id": "0x5447016B",
+  "name": "MIN STAB 5",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 10,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -5.15,
+   "level": -21.53,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.9,
+   "growth": -2.96
+  }
+ },
+ {
+  "id": "0x5447016C",
+  "name": "MIN STAB 6",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 11,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -2.36,
+   "level": -21.52,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.25,
+   "growth": -1.77
+  }
+ },
+ {
+  "id": "0x5447016D",
+  "name": "MIN STAB 7",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 12,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -1.9,
+   "level": -18.45,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.95,
+   "growth": -1.51
+  }
+ },
+ {
+  "id": "0x5447016E",
+  "name": "MAJ STAB 4",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 13,
+  "archetype": "chord_major_stab",
+  "metrics": {
+   "peak": -2.89,
+   "level": -20.2,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.6,
+   "growth": -1.68
+  }
+ },
+ {
+  "id": "0x5447016F",
+  "name": "MAJ STAB 5",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 14,
+  "archetype": "chord_major_stab",
+  "metrics": {
+   "peak": -1.99,
+   "level": -17.08,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.6,
+   "growth": -0.74
+  }
+ },
+ {
+  "id": "0x54470170",
+  "name": "FADE RAVE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 15,
+  "archetype": "chord_rave_stab",
+  "metrics": {
+   "peak": -5.13,
+   "level": -22.69,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.8,
+   "growth": -0.08
+  }
+ },
+ {
+  "id": "0x54470171",
+  "name": "LOOSE RAVE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 16,
+  "archetype": "chord_rave_stab",
+  "metrics": {
+   "peak": -7.41,
+   "level": -25.43,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.3,
+   "growth": -1.05
+  }
+ },
+ {
+  "id": "0x54470172",
+  "name": "NIGHT HOUSE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 17,
+  "archetype": "chord_deep_house",
+  "metrics": {
+   "peak": -7.23,
+   "level": -21.7,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.8,
+   "growth": -2.07
+  }
+ },
+ {
+  "id": "0x54470173",
+  "name": "HARD HOUSE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 18,
+  "archetype": "chord_deep_house",
+  "metrics": {
+   "peak": -6.56,
+   "level": -21.4,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.8,
+   "growth": 0.84
+  }
+ },
+ {
+  "id": "0x54470174",
+  "name": "SMOOTH DUB",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 19,
+  "archetype": "chord_dub",
+  "metrics": {
+   "peak": -9.85,
+   "level": -27.37,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.2,
+   "growth": -0.66
+  }
+ },
+ {
+  "id": "0x54470175",
+  "name": "CLUB DUB",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 20,
+  "archetype": "chord_dub",
+  "metrics": {
+   "peak": -7.03,
+   "level": -26.19,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.05,
+   "growth": -2.59
+  }
+ },
+ {
+  "id": "0x54470176",
+  "name": "MIN STAB 8",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 21,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -3.46,
+   "level": -20.85,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.45,
+   "growth": -0.84
+  }
+ },
+ {
+  "id": "0x54470177",
+  "name": "MIN STAB 9",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 22,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -4.68,
+   "level": -24.18,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -4.92
+  }
+ },
+ {
+  "id": "0x54470178",
+  "name": "MIN STAB 10",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 23,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -2.0,
+   "level": -22.38,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.49
+  }
+ },
+ {
+  "id": "0x54470179",
+  "name": "MAJ STAB 6",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 24,
+  "archetype": "chord_major_stab",
+  "metrics": {
+   "peak": -3.27,
+   "level": -19.42,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.85,
+   "growth": -1.03
+  }
+ },
+ {
+  "id": "0x5447017A",
+  "name": "MAJ STAB 7",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 25,
+  "archetype": "chord_major_stab",
+  "metrics": {
+   "peak": -4.38,
+   "level": -21.1,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.25,
+   "growth": -1.08
+  }
+ },
+ {
+  "id": "0x5447017B",
+  "name": "HARD RAVE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 26,
+  "archetype": "chord_rave_stab",
+  "metrics": {
+   "peak": -6.4,
+   "level": -24.82,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.55
+  }
+ },
+ {
+  "id": "0x5447017C",
+  "name": "SMOOTH RAVE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 27,
+  "archetype": "chord_rave_stab",
+  "metrics": {
+   "peak": -6.06,
+   "level": -26.87,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.25,
+   "growth": 0.39
+  }
+ },
+ {
+  "id": "0x5447017D",
+  "name": "LOOSE HOUSE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 28,
+  "archetype": "chord_deep_house",
+  "metrics": {
+   "peak": -7.13,
+   "level": -25.4,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.6,
+   "growth": -1.38
+  }
+ },
+ {
+  "id": "0x5447017E",
+  "name": "GOLD HOUSE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 29,
+  "archetype": "chord_deep_house",
+  "metrics": {
+   "peak": -7.2,
+   "level": -24.05,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.0,
+   "growth": -1.24
+  }
+ },
+ {
+  "id": "0x5447017F",
+  "name": "MIN STAB 11",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 30,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -2.1,
+   "level": -22.01,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.5,
+   "growth": -1.3
+  }
+ },
+ {
+  "id": "0x54470180",
+  "name": "MIN STAB 12",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 31,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -2.01,
+   "level": -17.99,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.65,
+   "growth": -1.72
+  }
+ },
+ {
+  "id": "0x54470181",
+  "name": "MIN STAB 13",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 32,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -6.57,
+   "level": -29.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -9.27
+  }
+ },
+ {
+  "id": "0x54470182",
+  "name": "MAJ STAB 8",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 33,
+  "archetype": "chord_major_stab",
+  "metrics": {
+   "peak": -4.93,
+   "level": -21.22,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.85,
+   "growth": -0.87
+  }
+ },
+ {
+  "id": "0x54470183",
+  "name": "MAJ STAB 9",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 34,
+  "archetype": "chord_major_stab",
+  "metrics": {
+   "peak": -3.55,
+   "level": -24.51,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.6,
+   "growth": -2.61
+  }
+ },
+ {
+  "id": "0x54470184",
+  "name": "BLUE RAVE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 35,
+  "archetype": "chord_rave_stab",
+  "metrics": {
+   "peak": -5.04,
+   "level": -25.11,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.45,
+   "growth": -0.09
+  }
+ },
+ {
+  "id": "0x54470185",
+  "name": "RAVE RAVE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 36,
+  "archetype": "chord_rave_stab",
+  "metrics": {
+   "peak": -4.47,
+   "level": -23.86,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.6,
+   "growth": -0.71
+  }
+ },
+ {
+  "id": "0x54470186",
+  "name": "SHORT HOUSE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 37,
+  "archetype": "chord_deep_house",
+  "metrics": {
+   "peak": -5.95,
+   "level": -24.48,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -5.66
+  }
+ },
+ {
+  "id": "0x54470187",
+  "name": "MELLOW HOUSE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 38,
+  "archetype": "chord_deep_house",
+  "metrics": {
+   "peak": -6.68,
+   "level": -25.69,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.85,
+   "growth": 0.57
+  }
+ },
+ {
+  "id": "0x54470188",
+  "name": "LATE DUB",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 39,
+  "archetype": "chord_dub",
+  "metrics": {
+   "peak": -9.93,
+   "level": -27.72,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.65,
+   "growth": -8.3
+  }
+ },
+ {
+  "id": "0x54470189",
+  "name": "MOODY DUB",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 40,
+  "archetype": "chord_dub",
+  "metrics": {
+   "peak": -10.58,
+   "level": -28.52,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.3,
+   "growth": -4.73
+  }
+ },
+ {
+  "id": "0x5447018A",
+  "name": "MIN STAB 14",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 41,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -2.01,
+   "level": -21.32,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -1.83
+  }
+ },
+ {
+  "id": "0x5447018B",
+  "name": "MIN STAB 15",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 42,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -2.7,
+   "level": -23.91,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -3.6
+  }
+ },
+ {
+  "id": "0x5447018C",
+  "name": "MIN STAB 16",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 43,
+  "archetype": "chord_minor_stab",
+  "metrics": {
+   "peak": -5.21,
+   "level": -23.19,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.95,
+   "growth": -2.06
+  }
+ },
+ {
+  "id": "0x5447018D",
+  "name": "MAJ STAB 10",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 44,
+  "archetype": "chord_major_stab",
+  "metrics": {
+   "peak": -4.74,
+   "level": -22.61,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.6,
+   "growth": -2.0
+  }
+ },
+ {
+  "id": "0x5447018E",
+  "name": "MAJ STAB 11",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 45,
+  "archetype": "chord_major_stab",
+  "metrics": {
+   "peak": -5.48,
+   "level": -21.41,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.45,
+   "growth": -0.23
+  }
+ },
+ {
+  "id": "0x5447018F",
+  "name": "ROOM RAVE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 46,
+  "archetype": "chord_rave_stab",
+  "metrics": {
+   "peak": -5.77,
+   "level": -20.46,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.7,
+   "growth": -0.5
+  }
+ },
+ {
+  "id": "0x54470190",
+  "name": "DEEP RAVE",
+  "category": "Chords and Stabs",
+  "bank": "07 Chords and Stabs.crbank",
+  "index": 47,
+  "archetype": "chord_rave_stab",
+  "metrics": {
+   "peak": -4.55,
+   "level": -18.8,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.9,
+   "growth": 0.12
+  }
+ },
+ {
+  "id": "0x54470191",
+  "name": "CRY LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 0,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -6.05,
+   "level": -15.1,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.95,
+   "growth": -1.0,
+   "tuning": -3.55
+  }
+ },
+ {
+  "id": "0x54470192",
+  "name": "HIGH LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 1,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -7.53,
+   "level": -15.02,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.2,
+   "growth": 0.12,
+   "tuning": 4.77
+  }
+ },
+ {
+  "id": "0x54470193",
+  "name": "GLIDE LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 2,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -7.22,
+   "level": -15.48,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 1.42,
+   "tuning": 1.22
+  }
+ },
+ {
+  "id": "0x54470194",
+  "name": "HIGH HOOVER",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 3,
+  "archetype": "lead_hoover",
+  "metrics": {
+   "peak": -2.64,
+   "level": -15.02,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.88,
+   "tuning": -0.2
+  }
+ },
+ {
+  "id": "0x54470195",
+  "name": "SHINE HOOVER",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 4,
+  "archetype": "lead_hoover",
+  "metrics": {
+   "peak": -3.29,
+   "level": -14.94,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.41,
+   "tuning": -1.47
+  }
+ },
+ {
+  "id": "0x54470196",
+  "name": "WIRE SYNC",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 5,
+  "archetype": "lead_sync",
+  "metrics": {
+   "peak": -9.53,
+   "level": -14.98,
+   "dc": 0.01,
+   "attack": 0.0,
+   "tail": 0.2,
+   "growth": -0.0,
+   "tuning": -0.0
+  }
+ },
+ {
+  "id": "0x54470197",
+  "name": "GLIDE SYNC",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 6,
+  "archetype": "lead_sync",
+  "metrics": {
+   "peak": -9.5,
+   "level": -14.93,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.01,
+   "tuning": -0.0
+  }
+ },
+ {
+  "id": "0x54470198",
+  "name": "HIGH VOX",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 7,
+  "archetype": "lead_vocal",
+  "metrics": {
+   "peak": -15.75,
+   "level": -23.92,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.25,
+   "growth": -0.58,
+   "tuning": 0.81
+  }
+ },
+ {
+  "id": "0x54470199",
+  "name": "SCREAM VOX",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 8,
+  "archetype": "lead_vocal",
+  "metrics": {
+   "peak": -13.95,
+   "level": -21.96,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.35,
+   "growth": -0.28,
+   "tuning": 0.8
+  }
+ },
+ {
+  "id": "0x5447019A",
+  "name": "SOLO LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 9,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -2.54,
+   "level": -15.11,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.95,
+   "growth": 3.76,
+   "tuning": 1.0
+  }
+ },
+ {
+  "id": "0x5447019B",
+  "name": "PIERCE LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 10,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -1.69,
+   "level": -18.85,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": 1.32,
+   "tuning": 8.67
+  }
+ },
+ {
+  "id": "0x5447019C",
+  "name": "SOLO HOOVER",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 11,
+  "archetype": "lead_hoover",
+  "metrics": {
+   "peak": -1.48,
+   "level": -15.05,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.82,
+   "tuning": -0.21
+  }
+ },
+ {
+  "id": "0x5447019D",
+  "name": "LASER HOOVER",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 12,
+  "archetype": "lead_hoover",
+  "metrics": {
+   "peak": -1.95,
+   "level": -15.04,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -0.99,
+   "tuning": -0.29
+  }
+ },
+ {
+  "id": "0x5447019E",
+  "name": "BLADE VOX",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 13,
+  "archetype": "lead_vocal",
+  "metrics": {
+   "peak": -14.15,
+   "level": -22.59,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.25,
+   "growth": -0.11,
+   "tuning": 0.78
+  }
+ },
+ {
+  "id": "0x5447019F",
+  "name": "CRY VOX",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 14,
+  "archetype": "lead_vocal",
+  "metrics": {
+   "peak": -12.58,
+   "level": -25.19,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.45,
+   "growth": 0.39,
+   "tuning": 0.96
+  }
+ },
+ {
+  "id": "0x544701A0",
+  "name": "SHINE LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 15,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -7.72,
+   "level": -16.46,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.9,
+   "growth": -1.54,
+   "tuning": 2.27
+  }
+ },
+ {
+  "id": "0x544701A1",
+  "name": "RAY LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 16,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -2.69,
+   "level": -16.89,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": 4.88,
+   "tuning": 3.91
+  }
+ },
+ {
+  "id": "0x544701A2",
+  "name": "WIRE HOOVER",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 17,
+  "archetype": "lead_hoover",
+  "metrics": {
+   "peak": -2.31,
+   "level": -15.04,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.01,
+   "tuning": 0.08
+  }
+ },
+ {
+  "id": "0x544701A3",
+  "name": "LASER VOX",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 18,
+  "archetype": "lead_vocal",
+  "metrics": {
+   "peak": -16.16,
+   "level": -26.17,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.2,
+   "growth": 0.63,
+   "tuning": 0.78
+  }
+ },
+ {
+  "id": "0x544701A4",
+  "name": "NEON VOX",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 19,
+  "archetype": "lead_vocal",
+  "metrics": {
+   "peak": -12.13,
+   "level": -22.32,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.25,
+   "growth": 0.32,
+   "tuning": 0.56
+  }
+ },
+ {
+  "id": "0x544701A5",
+  "name": "NEON LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 20,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -7.48,
+   "level": -15.01,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 1.05,
+   "growth": -1.37,
+   "tuning": 2.75
+  }
+ },
+ {
+  "id": "0x544701A6",
+  "name": "LASER LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 21,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -1.65,
+   "level": -15.04,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.5,
+   "tuning": 2.02
+  }
+ },
+ {
+  "id": "0x544701A7",
+  "name": "WIRE LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 22,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -3.55,
+   "level": -15.06,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -4.36,
+   "tuning": -1.33
+  }
+ },
+ {
+  "id": "0x544701A8",
+  "name": "RAY HOOVER",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 23,
+  "archetype": "lead_hoover",
+  "metrics": {
+   "peak": -2.84,
+   "level": -15.03,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -1.1,
+   "tuning": 0.01
+  }
+ },
+ {
+  "id": "0x544701A9",
+  "name": "BLADE HOOVER",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 24,
+  "archetype": "lead_hoover",
+  "metrics": {
+   "peak": -2.26,
+   "level": -14.92,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -2.37,
+   "tuning": 0.49
+  }
+ },
+ {
+  "id": "0x544701AA",
+  "name": "SHINE VOX",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 25,
+  "archetype": "lead_vocal",
+  "metrics": {
+   "peak": -13.45,
+   "level": -21.75,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.35,
+   "growth": -0.7,
+   "tuning": 0.82
+  }
+ },
+ {
+  "id": "0x544701AB",
+  "name": "PIERCE VOX",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 26,
+  "archetype": "lead_vocal",
+  "metrics": {
+   "peak": -14.19,
+   "level": -23.04,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.35,
+   "growth": -0.13,
+   "tuning": 0.8
+  }
+ },
+ {
+  "id": "0x544701AC",
+  "name": "SCREAM LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 27,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -3.65,
+   "level": -15.12,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.45,
+   "growth": -0.25,
+   "tuning": -0.65
+  }
+ },
+ {
+  "id": "0x544701AD",
+  "name": "BLADE LEAD",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 28,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -6.26,
+   "level": -15.09,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -2.17,
+   "tuning": -0.45
+  }
+ },
+ {
+  "id": "0x544701AE",
+  "name": "LEAD 2",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 29,
+  "archetype": "lead_saw",
+  "metrics": {
+   "peak": -5.85,
+   "level": -14.99,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.7,
+   "growth": -0.1,
+   "tuning": 1.44
+  }
+ },
+ {
+  "id": "0x544701AF",
+  "name": "CRY HOOVER",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 30,
+  "archetype": "lead_hoover",
+  "metrics": {
+   "peak": -2.7,
+   "level": -14.96,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -2.77,
+   "tuning": 0.55
+  }
+ },
+ {
+  "id": "0x544701B0",
+  "name": "GLIDE HOOVER",
+  "category": "Leads",
+  "bank": "08 Leads.crbank",
+  "index": 31,
+  "archetype": "lead_hoover",
+  "metrics": {
+   "peak": -1.85,
+   "level": -15.13,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -2.16,
+   "tuning": 0.45
+  }
+ },
+ {
+  "id": "0x544701B1",
+  "name": "TINY PLUCK",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 0,
+  "archetype": "pluck_basic",
+  "metrics": {
+   "peak": -6.46,
+   "level": -21.87,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -30.66,
+   "tuning": -0.74
+  }
+ },
+ {
+  "id": "0x544701B2",
+  "name": "DROP PLUCK",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 1,
+  "archetype": "pluck_basic",
+  "metrics": {
+   "peak": -5.85,
+   "level": -19.22,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -29.32,
+   "tuning": -2.02
+  }
+ },
+ {
+  "id": "0x544701B3",
+  "name": "FLICK PLUCK",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 2,
+  "archetype": "pluck_basic",
+  "metrics": {
+   "peak": -3.42,
+   "level": -20.25,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -29.65,
+   "tuning": -9.03
+  }
+ },
+ {
+  "id": "0x544701B4",
+  "name": "GLINT BELL",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 3,
+  "archetype": "pluck_fm",
+  "metrics": {
+   "peak": -4.61,
+   "level": -18.49,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -20.22,
+   "tuning": -0.08
+  }
+ },
+ {
+  "id": "0x544701B5",
+  "name": "SNAP BELL",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 4,
+  "archetype": "pluck_fm",
+  "metrics": {
+   "peak": -4.57,
+   "level": -21.6,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -18.47,
+   "tuning": 1.41
+  }
+ },
+ {
+  "id": "0x544701B6",
+  "name": "FLICK ARP",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 5,
+  "archetype": "arp_rolling",
+  "metrics": {
+   "peak": -2.49,
+   "level": -18.99,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.5,
+   "growth": -1.09,
+   "tuning": -3.48
+  }
+ },
+ {
+  "id": "0x544701B7",
+  "name": "PEBBLE ARP",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 6,
+  "archetype": "arp_rolling",
+  "metrics": {
+   "peak": -6.23,
+   "level": -19.88,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.65,
+   "growth": -0.68,
+   "tuning": -8.36
+  }
+ },
+ {
+  "id": "0x544701B8",
+  "name": "DOT ACID",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 7,
+  "archetype": "arp_acid",
+  "metrics": {
+   "peak": -10.67,
+   "level": -16.95,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -0.15,
+   "tuning": -14.75
+  }
+ },
+ {
+  "id": "0x544701B9",
+  "name": "BEAD ACID",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 8,
+  "archetype": "arp_acid",
+  "metrics": {
+   "peak": -10.54,
+   "level": -16.98,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -0.09,
+   "tuning": -4.26
+  }
+ },
+ {
+  "id": "0x544701BA",
+  "name": "BEAD PLUCK",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 9,
+  "archetype": "pluck_basic",
+  "metrics": {
+   "peak": -7.27,
+   "level": -24.79,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -32.58,
+   "tuning": -0.6
+  }
+ },
+ {
+  "id": "0x544701BB",
+  "name": "PING PLUCK",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 10,
+  "archetype": "pluck_basic",
+  "metrics": {
+   "peak": -5.05,
+   "level": -27.74,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -36.67,
+   "tuning": -1.2
+  }
+ },
+ {
+  "id": "0x544701BC",
+  "name": "FLICK BELL",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 11,
+  "archetype": "pluck_fm",
+  "metrics": {
+   "peak": -5.67,
+   "level": -20.06,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -18.77,
+   "tuning": 4.01
+  }
+ },
+ {
+  "id": "0x544701BD",
+  "name": "PING BELL",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 12,
+  "archetype": "pluck_fm",
+  "metrics": {
+   "peak": -4.81,
+   "level": -19.28,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -18.87,
+   "tuning": 1.3
+  }
+ },
+ {
+  "id": "0x544701BE",
+  "name": "PING ARP",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 13,
+  "archetype": "arp_rolling",
+  "metrics": {
+   "peak": -2.43,
+   "level": -18.52,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.75,
+   "growth": -0.82,
+   "tuning": -5.81
+  }
+ },
+ {
+  "id": "0x544701BF",
+  "name": "GLINT ARP",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 14,
+  "archetype": "arp_rolling",
+  "metrics": {
+   "peak": -4.97,
+   "level": -19.54,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.45,
+   "growth": -1.21,
+   "tuning": -7.78
+  }
+ },
+ {
+  "id": "0x544701C0",
+  "name": "TICK ACID",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 15,
+  "archetype": "arp_acid",
+  "metrics": {
+   "peak": -11.71,
+   "level": -16.91,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -0.11,
+   "tuning": -14.23
+  }
+ },
+ {
+  "id": "0x544701C1",
+  "name": "PING ACID",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 16,
+  "archetype": "arp_acid",
+  "metrics": {
+   "peak": -11.71,
+   "level": -17.01,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -0.13,
+   "tuning": -14.94
+  }
+ },
+ {
+  "id": "0x544701C2",
+  "name": "BLINK PLUCK",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 17,
+  "archetype": "pluck_basic",
+  "metrics": {
+   "peak": -4.01,
+   "level": -20.39,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -30.08,
+   "tuning": -2.12
+  }
+ },
+ {
+  "id": "0x544701C3",
+  "name": "SPARK PLUCK",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 18,
+  "archetype": "pluck_basic",
+  "metrics": {
+   "peak": -1.75,
+   "level": -28.58,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -44.43,
+   "tuning": -3.39
+  }
+ },
+ {
+  "id": "0x544701C4",
+  "name": "TICK BELL",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 19,
+  "archetype": "pluck_fm",
+  "metrics": {
+   "peak": -4.27,
+   "level": -18.06,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -19.21,
+   "tuning": 1.3
+  }
+ },
+ {
+  "id": "0x544701C5",
+  "name": "DROP BELL",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 20,
+  "archetype": "pluck_fm",
+  "metrics": {
+   "peak": -4.88,
+   "level": -19.32,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -19.76,
+   "tuning": -0.24
+  }
+ },
+ {
+  "id": "0x544701C6",
+  "name": "BLINK ARP",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 21,
+  "archetype": "arp_rolling",
+  "metrics": {
+   "peak": -5.78,
+   "level": -21.37,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.55,
+   "growth": -1.13,
+   "tuning": -4.57
+  }
+ },
+ {
+  "id": "0x544701C7",
+  "name": "TICK ARP",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 22,
+  "archetype": "arp_rolling",
+  "metrics": {
+   "peak": -4.05,
+   "level": -17.06,
+   "dc": -0.01,
+   "attack": 0.0,
+   "tail": 0.6,
+   "growth": -1.14,
+   "tuning": -2.87
+  }
+ },
+ {
+  "id": "0x544701C8",
+  "name": "SNAP ACID",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 23,
+  "archetype": "arp_acid",
+  "metrics": {
+   "peak": -11.71,
+   "level": -16.89,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -0.13,
+   "tuning": -5.1
+  }
+ },
+ {
+  "id": "0x544701C9",
+  "name": "BLINK ACID",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 24,
+  "archetype": "arp_acid",
+  "metrics": {
+   "peak": -11.11,
+   "level": -16.98,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -0.15,
+   "tuning": -4.13
+  }
+ },
+ {
+  "id": "0x544701CA",
+  "name": "PEBBLE BELL",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 25,
+  "archetype": "pluck_fm",
+  "metrics": {
+   "peak": -6.01,
+   "level": -19.48,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -19.15,
+   "tuning": -0.32
+  }
+ },
+ {
+  "id": "0x544701CB",
+  "name": "DOT BELL",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 26,
+  "archetype": "pluck_fm",
+  "metrics": {
+   "peak": -5.3,
+   "level": -21.98,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -18.95,
+   "tuning": 3.77
+  }
+ },
+ {
+  "id": "0x544701CC",
+  "name": "SPARK ARP",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 27,
+  "archetype": "arp_rolling",
+  "metrics": {
+   "peak": -4.08,
+   "level": -17.25,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.85,
+   "growth": -1.1,
+   "tuning": -4.0
+  }
+ },
+ {
+  "id": "0x544701CD",
+  "name": "BEAD ARP",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 28,
+  "archetype": "arp_rolling",
+  "metrics": {
+   "peak": -6.43,
+   "level": -17.05,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.8,
+   "growth": -1.13,
+   "tuning": 0.35
+  }
+ },
+ {
+  "id": "0x544701CE",
+  "name": "PEBBLE PLUCK",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 29,
+  "archetype": "pluck_basic",
+  "metrics": {
+   "peak": -2.75,
+   "level": -19.6,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -29.52,
+   "tuning": -1.74
+  }
+ },
+ {
+  "id": "0x544701CF",
+  "name": "TINY BELL",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 30,
+  "archetype": "pluck_fm",
+  "metrics": {
+   "peak": -5.83,
+   "level": -19.76,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -18.64,
+   "tuning": 1.99
+  }
+ },
+ {
+  "id": "0x544701D0",
+  "name": "BEAD BELL",
+  "category": "Plucks and Arpeggios",
+  "bank": "09 Plucks and Arpeggios.crbank",
+  "index": 31,
+  "archetype": "pluck_fm",
+  "metrics": {
+   "peak": -5.43,
+   "level": -22.54,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.0,
+   "growth": -18.96,
+   "tuning": 5.99
+  }
+ },
+ {
+  "id": "0x544701D1",
+  "name": "DUST RISER",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 0,
+  "archetype": "fx_riser",
+  "metrics": {
+   "peak": -7.46,
+   "level": -22.44,
+   "dc": -0.0,
+   "attack": 1.19,
+   "tail": 3.25,
+   "growth": 9.73
+  }
+ },
+ {
+  "id": "0x544701D2",
+  "name": "ECHO RISER",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 1,
+  "archetype": "fx_riser",
+  "metrics": {
+   "peak": -7.89,
+   "level": -22.69,
+   "dc": -0.0,
+   "attack": 1.1,
+   "tail": 2.5,
+   "growth": 9.2
+  }
+ },
+ {
+  "id": "0x544701D3",
+  "name": "SPOOK SIREN",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 2,
+  "archetype": "fx_siren",
+  "metrics": {
+   "peak": -10.77,
+   "level": -17.86,
+   "dc": 0.0,
+   "attack": 0.28,
+   "tail": 1.7,
+   "growth": 0.15
+  }
+ },
+ {
+  "id": "0x544701D4",
+  "name": "PROBE SIREN",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 3,
+  "archetype": "fx_siren",
+  "metrics": {
+   "peak": -9.66,
+   "level": -17.96,
+   "dc": 0.0,
+   "attack": 0.33,
+   "tail": 2.0,
+   "growth": 0.07
+  }
+ },
+ {
+  "id": "0x544701D5",
+  "name": "RIFT GLITCH",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 4,
+  "archetype": "fx_glitch",
+  "metrics": {
+   "peak": -7.44,
+   "level": -17.93,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.09
+  }
+ },
+ {
+  "id": "0x544701D6",
+  "name": "PULSE GLITCH",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 5,
+  "archetype": "fx_glitch",
+  "metrics": {
+   "peak": -7.37,
+   "level": -30.56,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.69
+  }
+ },
+ {
+  "id": "0x544701D7",
+  "name": "SONAR DRONE",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 6,
+  "archetype": "fx_drone",
+  "metrics": {
+   "peak": -7.16,
+   "level": -19.51,
+   "dc": -0.0,
+   "attack": 1.12,
+   "tail": 4.05,
+   "growth": 5.24
+  }
+ },
+ {
+  "id": "0x544701D8",
+  "name": "DATA METAL",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 7,
+  "archetype": "fx_metallic",
+  "metrics": {
+   "peak": -13.54,
+   "level": -38.78,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.25,
+   "growth": -11.68
+  }
+ },
+ {
+  "id": "0x544701D9",
+  "name": "ALIEN METAL",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 8,
+  "archetype": "fx_metallic",
+  "metrics": {
+   "peak": -5.52,
+   "level": -29.15,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.1,
+   "growth": -11.61
+  }
+ },
+ {
+  "id": "0x544701DA",
+  "name": "SPOOK LOFI",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 9,
+  "archetype": "fx_vinyl_lofi",
+  "metrics": {
+   "peak": -11.66,
+   "level": -18.01,
+   "dc": 0.0,
+   "attack": 0.02,
+   "tail": 0.5,
+   "growth": -1.25
+  }
+ },
+ {
+  "id": "0x544701DB",
+  "name": "WARP RISER",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 10,
+  "archetype": "fx_riser",
+  "metrics": {
+   "peak": -10.11,
+   "level": -25.35,
+   "dc": -0.0,
+   "attack": 1.1,
+   "tail": 1.75,
+   "growth": 8.59
+  }
+ },
+ {
+  "id": "0x544701DC",
+  "name": "DATA RISER",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 11,
+  "archetype": "fx_riser",
+  "metrics": {
+   "peak": -12.41,
+   "level": -25.46,
+   "dc": -0.0,
+   "attack": 1.07,
+   "tail": 1.8,
+   "growth": 7.99
+  }
+ },
+ {
+  "id": "0x544701DD",
+  "name": "DUST SIREN",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 12,
+  "archetype": "fx_siren",
+  "metrics": {
+   "peak": -10.27,
+   "level": -17.81,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.8,
+   "growth": 0.15
+  }
+ },
+ {
+  "id": "0x544701DE",
+  "name": "SONAR SIREN",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 13,
+  "archetype": "fx_siren",
+  "metrics": {
+   "peak": -10.04,
+   "level": -18.02,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.6,
+   "growth": 0.0
+  }
+ },
+ {
+  "id": "0x544701DF",
+  "name": "ECHO GLITCH",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 14,
+  "archetype": "fx_glitch",
+  "metrics": {
+   "peak": -5.14,
+   "level": -24.7,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.03
+  }
+ },
+ {
+  "id": "0x544701E0",
+  "name": "PROBE GLITCH",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 15,
+  "archetype": "fx_glitch",
+  "metrics": {
+   "peak": -4.21,
+   "level": -20.69,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.57
+  }
+ },
+ {
+  "id": "0x544701E1",
+  "name": "RIFT DRONE",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 16,
+  "archetype": "fx_drone",
+  "metrics": {
+   "peak": -9.38,
+   "level": -22.61,
+   "dc": -0.0,
+   "attack": 1.15,
+   "tail": 4.4,
+   "growth": 7.58
+  }
+ },
+ {
+  "id": "0x544701E2",
+  "name": "SIGNAL METAL",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 17,
+  "archetype": "fx_metallic",
+  "metrics": {
+   "peak": -7.93,
+   "level": -38.71,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.65,
+   "growth": -10.0
+  }
+ },
+ {
+  "id": "0x544701E3",
+  "name": "WARP METAL",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 18,
+  "archetype": "fx_metallic",
+  "metrics": {
+   "peak": -9.11,
+   "level": -36.5,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.25,
+   "growth": -12.31
+  }
+ },
+ {
+  "id": "0x544701E4",
+  "name": "STATIC LOFI",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 19,
+  "archetype": "fx_vinyl_lofi",
+  "metrics": {
+   "peak": -9.99,
+   "level": -18.06,
+   "dc": -0.0,
+   "attack": 0.07,
+   "tail": 0.7,
+   "growth": -1.83
+  }
+ },
+ {
+  "id": "0x544701E5",
+  "name": "SIGNAL RISER",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 20,
+  "archetype": "fx_riser",
+  "metrics": {
+   "peak": -6.65,
+   "level": -20.2,
+   "dc": 0.0,
+   "attack": 1.14,
+   "tail": 3.15,
+   "growth": 8.68
+  }
+ },
+ {
+  "id": "0x544701E6",
+  "name": "PULSE RISER",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 21,
+  "archetype": "fx_riser",
+  "metrics": {
+   "peak": -13.6,
+   "level": -25.58,
+   "dc": -0.0,
+   "attack": 1.07,
+   "tail": 1.8,
+   "growth": 7.99
+  }
+ },
+ {
+  "id": "0x544701E7",
+  "name": "BEACON SIREN",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 22,
+  "archetype": "fx_siren",
+  "metrics": {
+   "peak": -12.5,
+   "level": -17.8,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.65,
+   "growth": -0.02
+  }
+ },
+ {
+  "id": "0x544701E8",
+  "name": "RADAR SIREN",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 23,
+  "archetype": "fx_siren",
+  "metrics": {
+   "peak": -10.97,
+   "level": -17.96,
+   "dc": -0.0,
+   "attack": 0.01,
+   "tail": 1.3,
+   "growth": 0.21
+  }
+ },
+ {
+  "id": "0x544701E9",
+  "name": "SPOOK GLITCH",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 24,
+  "archetype": "fx_glitch",
+  "metrics": {
+   "peak": -9.63,
+   "level": -17.99,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.14
+  }
+ },
+ {
+  "id": "0x544701EA",
+  "name": "SONAR GLITCH",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 25,
+  "archetype": "fx_glitch",
+  "metrics": {
+   "peak": -4.66,
+   "level": -18.9,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.15,
+   "growth": -0.12
+  }
+ },
+ {
+  "id": "0x544701EB",
+  "name": "RADAR DRONE",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 26,
+  "archetype": "fx_drone",
+  "metrics": {
+   "peak": -4.62,
+   "level": -17.96,
+   "dc": 0.0,
+   "attack": 0.79,
+   "tail": 3.9,
+   "growth": 2.33
+  }
+ },
+ {
+  "id": "0x544701EC",
+  "name": "RADAR METAL",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 27,
+  "archetype": "fx_metallic",
+  "metrics": {
+   "peak": -3.38,
+   "level": -27.6,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.9,
+   "growth": -13.07
+  }
+ },
+ {
+  "id": "0x544701ED",
+  "name": "PULSE LOFI",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 28,
+  "archetype": "fx_vinyl_lofi",
+  "metrics": {
+   "peak": -12.46,
+   "level": -18.04,
+   "dc": 0.0,
+   "attack": 0.06,
+   "tail": 0.45,
+   "growth": -1.05
+  }
+ },
+ {
+  "id": "0x544701EE",
+  "name": "ECHO SIREN",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 29,
+  "archetype": "fx_siren",
+  "metrics": {
+   "peak": -10.04,
+   "level": -17.86,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 1.55,
+   "growth": 0.2
+  }
+ },
+ {
+  "id": "0x544701EF",
+  "name": "VORTEX SIREN",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 30,
+  "archetype": "fx_siren",
+  "metrics": {
+   "peak": -11.92,
+   "level": -17.79,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.35,
+   "growth": 0.12
+  }
+ },
+ {
+  "id": "0x544701F0",
+  "name": "DUST GLITCH",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 31,
+  "archetype": "fx_glitch",
+  "metrics": {
+   "peak": -6.89,
+   "level": -35.75,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.05,
+   "growth": -2.72
+  }
+ },
+ {
+  "id": "0x544701F1",
+  "name": "DUST DRONE",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 32,
+  "archetype": "fx_drone",
+  "metrics": {
+   "peak": -12.32,
+   "level": -23.43,
+   "dc": -0.0,
+   "attack": 0.54,
+   "tail": 2.2,
+   "growth": 2.15
+  }
+ },
+ {
+  "id": "0x544701F2",
+  "name": "PULSE DRONE",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 33,
+  "archetype": "fx_drone",
+  "metrics": {
+   "peak": -5.28,
+   "level": -21.46,
+   "dc": 0.0,
+   "attack": 1.4,
+   "tail": 4.05,
+   "growth": 5.45
+  }
+ },
+ {
+  "id": "0x544701F3",
+  "name": "PULSE METAL",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 34,
+  "archetype": "fx_metallic",
+  "metrics": {
+   "peak": -3.53,
+   "level": -33.51,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.65,
+   "growth": -11.45
+  }
+ },
+ {
+  "id": "0x544701F4",
+  "name": "BEACON METAL",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 35,
+  "archetype": "fx_metallic",
+  "metrics": {
+   "peak": -5.21,
+   "level": -33.37,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.5,
+   "growth": -11.56
+  }
+ },
+ {
+  "id": "0x544701F5",
+  "name": "SIGNAL LOFI",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 36,
+  "archetype": "fx_vinyl_lofi",
+  "metrics": {
+   "peak": -9.58,
+   "level": -18.0,
+   "dc": 0.0,
+   "attack": 0.01,
+   "tail": 0.6,
+   "growth": 0.09
+  }
+ },
+ {
+  "id": "0x544701F6",
+  "name": "DATA SIREN",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 37,
+  "archetype": "fx_siren",
+  "metrics": {
+   "peak": -11.4,
+   "level": -17.93,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 1.3,
+   "growth": -0.01
+  }
+ },
+ {
+  "id": "0x544701F7",
+  "name": "SIGNAL SIREN",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 38,
+  "archetype": "fx_siren",
+  "metrics": {
+   "peak": -11.11,
+   "level": -17.88,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 1.2,
+   "growth": 0.42
+  }
+ },
+ {
+  "id": "0x544701F8",
+  "name": "WARP GLITCH",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 39,
+  "archetype": "fx_glitch",
+  "metrics": {
+   "peak": -8.02,
+   "level": -33.89,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": 0.11
+  }
+ },
+ {
+  "id": "0x544701F9",
+  "name": "DATA GLITCH",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 40,
+  "archetype": "fx_glitch",
+  "metrics": {
+   "peak": -6.33,
+   "level": -25.67,
+   "dc": -0.0,
+   "attack": 0.0,
+   "tail": 0.1,
+   "growth": -0.41
+  }
+ },
+ {
+  "id": "0x544701FA",
+  "name": "DATA DRONE",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 41,
+  "archetype": "fx_drone",
+  "metrics": {
+   "peak": -12.74,
+   "level": -25.77,
+   "dc": 0.0,
+   "attack": 1.09,
+   "tail": 4.35,
+   "growth": 12.22
+  }
+ },
+ {
+  "id": "0x544701FB",
+  "name": "SONAR METAL",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 42,
+  "archetype": "fx_metallic",
+  "metrics": {
+   "peak": -6.48,
+   "level": -39.6,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.5,
+   "growth": -9.86
+  }
+ },
+ {
+  "id": "0x544701FC",
+  "name": "PROBE METAL",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 43,
+  "archetype": "fx_metallic",
+  "metrics": {
+   "peak": -7.91,
+   "level": -37.72,
+   "dc": 0.0,
+   "attack": 0.0,
+   "tail": 0.85,
+   "growth": -10.48
+  }
+ },
+ {
+  "id": "0x544701FD",
+  "name": "FRACTAL LOFI",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 44,
+  "archetype": "fx_vinyl_lofi",
+  "metrics": {
+   "peak": -10.27,
+   "level": -17.94,
+   "dc": 0.0,
+   "attack": 0.06,
+   "tail": 0.6,
+   "growth": -0.6
+  }
+ },
+ {
+  "id": "0x544701FE",
+  "name": "STATIC RISER",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 45,
+  "archetype": "fx_riser",
+  "metrics": {
+   "peak": -11.41,
+   "level": -26.24,
+   "dc": -0.0,
+   "attack": 1.15,
+   "tail": 2.4,
+   "growth": 9.32
+  }
+ },
+ {
+  "id": "0x544701FF",
+  "name": "SPOOK RISER",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 46,
+  "archetype": "fx_riser",
+  "metrics": {
+   "peak": -12.57,
+   "level": -26.12,
+   "dc": -0.0,
+   "attack": 1.1,
+   "tail": 1.55,
+   "growth": 8.01
+  }
+ },
+ {
+  "id": "0x54470200",
+  "name": "PULSE SIREN",
+  "category": "Experimental and FX",
+  "bank": "10 Experimental and FX.crbank",
+  "index": 47,
+  "archetype": "fx_siren",
+  "metrics": {
+   "peak": -9.75,
+   "level": -18.04,
+   "dc": -0.0,
+   "attack": 0.28,
+   "tail": 1.25,
+   "growth": -0.14
+  }
+ }
+]
