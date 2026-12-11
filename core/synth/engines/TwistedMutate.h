@@ -137,21 +137,24 @@ int mutate(const ParamDef* defs, int n, const uint8_t* in, uint8_t* out, uint32_
     const float pChoice = a * a;
     const float reach = curve(kPow08, a);
     Rng rng(seed);
-    int best = -1;
-    float bestRoll = -1.0f;
+    float score[256];
     for (int i = 0; i < n; i++)
     {
         const ParamDef& d = defs[i];
         const float roll = rng.uni(), u = rng.uni();
         const uint32_t r = rng.next();
+        score[i] = -1.0f;
         if (!isOpen(d, src, groups))
             continue;
         const float w = static_cast<float>(d.weight) / 100.0f;
         if (d.kind == Kind::kChoice)
         {
-            if (d.nChoices < 2 || roll >= w * pChoice)
+            int others = 0; // the choices other than the current value
+            for (int c = 0; c < d.nChoices; c++)
+                others += d.choices[c] != src[i];
+            if (others == 0 || roll >= w * pChoice)
                 continue;
-            int pick = static_cast<int>(r % static_cast<uint32_t>(d.nChoices - 1));
+            int pick = static_cast<int>(r % static_cast<uint32_t>(others));
             int k = 0;
             for (int c = 0; c < d.nChoices; c++) // the pick-th choice that is not the current value
             {
@@ -165,11 +168,7 @@ int mutate(const ParamDef* defs, int n, const uint8_t* in, uint8_t* out, uint32_
             }
             continue;
         }
-        if (w * u > bestRoll) // the fallback if nothing else moves: a likely value
-        {
-            bestRoll = w * u;
-            best = i;
-        }
+        score[i] = w * u; // for the fallback below
         if (roll < w * scale)
             move(d, src[i], reach, u, (r & 1u) != 0, out[i]);
     }
@@ -177,14 +176,21 @@ int mutate(const ParamDef* defs, int n, const uint8_t* in, uint8_t* out, uint32_
     int changed = 0;
     for (int i = 0; i < n; i++)
         changed += out[i] != src[i];
-    if (changed == 0 && best >= 0) // any amount above 0 changes something
+    // any amount above 0 changes something: the likeliest free value that the synth's rules let move
+    for (int tries = 0; changed == 0 && tries < n; tries++)
     {
-        if (move(defs[best], src[best], reach, 1.0f, (rng.next() & 1u) != 0, out[best]))
-        {
-            constrain(src, out);
-            for (int i = 0; i < n; i++)
-                changed += out[i] != src[i];
-        }
+        int best = -1;
+        for (int i = 0; i < n; i++)
+            if (score[i] >= 0.0f && (best < 0 || score[i] > score[best]))
+                best = i;
+        if (best < 0)
+            break;
+        score[best] = -1.0f;
+        if (!move(defs[best], src[best], reach, 1.0f, (rng.next() & 1u) != 0, out[best]))
+            continue;
+        constrain(src, out);
+        for (int i = 0; i < n; i++)
+            changed += out[i] != src[i];
     }
     return changed;
 }

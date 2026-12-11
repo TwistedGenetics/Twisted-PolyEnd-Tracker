@@ -1,6 +1,6 @@
 // Twisted (TWP-F03): host tests of CRAFTY Mutate (core/synth/engines/CraftyMutate.h) on every factory and library
 // preset. Not part of the firmware.
-//   mutate_test <library patches.bin> <out mutated.bin>
+//   mutate_test <library patches.bin> <out mutated.bin> [<out dc sweep.bin>]
 // Checks, for each preset as a part would hold it (PRESET + knobs): 0 % changes nothing; locked groups never
 // change; the gain (VOLUME, AMP EG) never changes; a result is always held exactly by PRESET + knobs; every result
 // is a valid patch (cr_patch_check changes nothing); CRAFTY's rules hold (chords, destinations, ranges); revert is
@@ -160,6 +160,27 @@ int main(int argc, char** argv)
     }
     if (out)
         fclose(out);
+    // the DC sweep (mutate_dc.py): each part, then its results at 1, 5, 10 .. 100 %, default groups and all groups
+    if (argc > 3)
+    {
+        FILE* sw = fopen(argv[3], "wb");
+        const int sweep[] = { 1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
+        for (size_t pi = 0; sw && pi < parts.size(); pi++)
+        {
+            cr_patch_t eff;
+            effectivePatch(parts[pi].preset, parts[pi].knob, eff);
+            fwrite(&eff, sizeof eff, 1, sw);
+            for (uint32_t g : { kDefaultGroups, kAllGroups })
+                for (int a : sweep)
+                {
+                    cr_patch_t r = eff;
+                    mutate(d, CR_NP, eff.p, r.p, g, a, 977u * static_cast<uint32_t>(pi) + static_cast<uint32_t>(a), M::constrain);
+                    fwrite(&r, sizeof r, 1, sw);
+                }
+        }
+        if (sw)
+            fclose(sw);
+    }
     printf("values changed on average (default groups: oscillators, filter, envelopes, LFOs, matrix, drive):\n");
     for (int ai = 0; ai < 10; ai++)
         printf("  %3d %%: %5.1f of %d\n", amounts[ai], changedSum[ai] / changedN[ai], CR_NP);

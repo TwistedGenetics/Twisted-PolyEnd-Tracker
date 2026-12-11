@@ -24,19 +24,52 @@ namespace
 using namespace twisted::mutate;
 using namespace polysynth::crafty_model;
 
+// DC (TASK.md review: restrict DC-prone mutations). CRAFTY has no DC blocker. Its wavetables are DC-free (every bank,
+// every position: |DC| <= 0.004), but its oscillator modifiers make DC from the wave they shape, by an amount that
+// depends on that wave and on the modifier's amount (tools/crafty_library/dc_sweep.py: up to 0.37; even the folds
+// reach 0.3 on an asymmetric wave). So a mutation leaves the modifiers' DC alone:
+//   - it never changes a modifier's mode (OSC MOD MODE, B MODE) and never brings a modifier in from amount 0;
+//   - an active modifier's amount only falls, and only where the DC rises with the amount (RING MOD, RISE/RUN,
+//     SCRUNCH, MIN MOD, LO-FI PHASE, B RING WITH A); otherwise it stays;
+//   - while a modifier is active, what it shapes stays: the waves, banks and mix, the unison (SPREAD), OSC B's
+//     tuning, the depth, rate and shape of anything modulating them, and the filter's type and morph (a band-pass or
+//     formant type can hide a modifier's DC that a low-pass lets through); the modulation routings stay and only
+//     depths to destinations after the oscillators (cutoff, resonance, filter envelope, drive, chorus, phaser, sub)
+//     move;
+//   - no new modulation is routed to a modifier's amount;
+//   - the sampler eras (ERA, CRUSH) never change: their quantising adds DC even without a modifier.
+// Verified over every factory and library preset at 1 .. 100 % (mutate_dc.py).
+enum
+{
+    OM_PM, OM_WSYNC, OM_RING, OM_TFOLD, OM_DEREZ, OM_ROR, OM_GLITCH, OM_WAMP, OM_FM, OM_HSYNC, OM_MIN, OM_SFOLD,
+    OM_CRUSH, OM_SCRUNCH, OM_LOFI, OM_VOCAL
+};
+enum
+{
+    BM_FM, BM_PM, BM_SYNC, BM_RING, BM_FOLD
+};
+inline bool risingDc(int om) { return om == OM_RING || om == OM_ROR || om == OM_SCRUNCH || om == OM_MIN || om == OM_LOFI; }
+inline bool dcSensitiveDest(int d) { return d == CR_D_W1 || d == CR_D_W2 || d == CR_D_MIX; }
+inline bool modifierDest(int d) { return d == CR_D_OMAMT || d == CR_D_BAMT; }
+inline bool postOscDest(int d) // after the oscillators: cannot change a modifier's DC
+{
+    return d == CR_D_CUT || d == CR_D_RES || d == CR_D_FEGAMT || d == CR_D_DIST || d == CR_D_CHMIX || d == CR_D_PHMIX ||
+           d == CR_D_SUBLVL;
+}
+
 // the choice lists the mutation may pick from (canonical values: a part can hold them exactly)
 struct Choices
 {
-    uint8_t bank1[8], bank2[9], ommode[16], octave[5], lshape[5], lmode[3], onoff[2], bmode[5], ftype[12], vmode[6],
+    uint8_t bank1[8], bank2[9], octave[5], lshape[5], lmode[3], onoff[2], ftype[12], vmode[6],
       era[6], suboct[2], subwave[3], arprate[6], dest[CR_NSRC][CR_ND];
     uint8_t nDest[CR_NSRC];
 };
 
 // destinations a mutation may route a source to: what shapes the sound, not the pitch, the level, the arp, the banks
-// (a bank change under modulation rebuilds wavetables), the reverb mode or another source's own depth
-constexpr uint8_t kSafeDest[] = { CR_D_W1, CR_D_W2, CR_D_MIX, CR_D_OMAMT, CR_D_L1RATE, CR_D_L2RATE, CR_D_CUT,
-                                  CR_D_RES, CR_D_MORPH, CR_D_FEGAMT, CR_D_DIST, CR_D_SPREAD, CR_D_BAMT, CR_D_CHMIX,
-                                  CR_D_PHMIX, CR_D_SUBLVL };
+// (a bank change under modulation rebuilds wavetables), the reverb mode, another source's own depth or a modifier's
+// amount (DC, above)
+constexpr uint8_t kSafeDest[] = { CR_D_W1, CR_D_W2, CR_D_MIX, CR_D_L1RATE, CR_D_L2RATE, CR_D_CUT, CR_D_RES,
+                                  CR_D_MORPH, CR_D_FEGAMT, CR_D_DIST, CR_D_SPREAD, CR_D_CHMIX, CR_D_PHMIX, CR_D_SUBLVL };
 
 inline const Choices& choices()
 {
@@ -47,8 +80,6 @@ inline const Choices& choices()
             x.bank1[i] = static_cast<uint8_t>(choiceValue(CR_W1BANK, i)); // factory banks only: user banks may be empty
         for (int i = 0; i < 9; i++)
             x.bank2[i] = static_cast<uint8_t>(choiceValue(CR_W2BANK, i));
-        for (int i = 0; i < 16; i++)
-            x.ommode[i] = static_cast<uint8_t>(choiceValue(CR_OMMODE, i));
         for (int i = 0; i < 5; i++)
             x.octave[i] = static_cast<uint8_t>(choiceValue(CR_OCT, i)); // -2 .. +2
         for (int i = 0; i < 5; i++)
@@ -57,14 +88,10 @@ inline const Choices& choices()
             x.lmode[i] = static_cast<uint8_t>(choiceValue(CR_L1MODE, i));
         for (int i = 0; i < 2; i++)
             x.onoff[i] = static_cast<uint8_t>(choiceValue(CR_L1SYNC, i));
-        for (int i = 0; i < 5; i++)
-            x.bmode[i] = static_cast<uint8_t>(choiceValue(CR_BMODE, i));
         for (int i = 0; i < 12; i++)
             x.ftype[i] = static_cast<uint8_t>(choiceValue(CR_FTYPE, i));
         for (int i = 0; i < 6; i++)
             x.vmode[i] = static_cast<uint8_t>(choiceValue(CR_VMODE, i));
-        for (int i = 0; i < 6; i++)
-            x.era[i] = static_cast<uint8_t>(choiceValue(CR_ERA, i));
         for (int i = 0; i < 2; i++)
             x.suboct[i] = static_cast<uint8_t>(choiceValue(CR_SUBOCT, i));
         for (int i = 0; i < 3; i++)
@@ -105,8 +132,8 @@ inline const ParamDef* defs()
     t[CR_SPREAD] = cont(kOscillators, 0, 63, 20, 40);            // unison only: chords are pitch (constrain)
     t[CR_W1BANK] = pick(kOscillators, c.bank1, 8, 25);
     t[CR_W2BANK] = pick(kOscillators, c.bank2, 9, 25);
-    t[CR_OMMODE] = pick(kOscillators, c.ommode, 16, 30, CR_OMAMT, 0, 0);
-    t[CR_BMODE] = pick(kOscillators, c.bmode, 5, 25, CR_BAMT, 0, 0);
+    t[CR_OMMODE] = cont(kNever, 0, 127, 0, 0);                              // DC: modes never change
+    t[CR_BMODE] = cont(kNever, 0, 127, 0, 0);
     t[CR_BAMT] = cont(kOscillators, 0, 100, 36, 40);
     t[CR_SUBLVL] = cont(kOscillators, 0, 100, 30, 40);
     t[CR_SUBOCT] = pick(kOscillators, c.suboct, 2, 20, CR_SUBLVL, 0, 0);
@@ -156,8 +183,8 @@ inline const ParamDef* defs()
     // distortion and character
     t[CR_DIST] = cont(kDrive, 0, 100, 30, 60);
     t[CR_OTT] = cont(kDrive, 0, 90, 30, 40);
-    t[CR_ERA] = pick(kDrive, c.era, 6, 20);
-    t[CR_CRUSH] = cont(kDrive, 0, 127, 30, 40, CR_ERA, 0, 21); // only with an era on
+    t[CR_ERA] = cont(kNever, 0, 127, 0, 0);    // DC: the sampler eras' quantising adds DC (up to 0.08 measured)
+    t[CR_CRUSH] = cont(kNever, 0, 127, 0, 0);
     // effects
     t[CR_DMIX] = cont(kEffects, 0, 70, 20, 40);
     t[CR_DTIME] = cont(kEffects, 40, 120, 16, 30, CR_DMIX, 0, 0);
@@ -193,6 +220,41 @@ inline void constrain(const uint8_t* in, uint8_t* out)
     for (int s = 0; s < CR_NSRC; s++)
         if (!cr_dest_ok(static_cast<uint32_t>(s), out[CR_DST0 + s]))
             out[CR_DST0 + s] = in[CR_DST0 + s];
+    // DC (see above): the modifiers' amounts, and what an active modifier shapes
+    const int om = static_cast<int>(cr_om_of(in[CR_OMMODE]));
+    if (in[CR_OMAMT] == 0 || !risingDc(om) || out[CR_OMAMT] > in[CR_OMAMT])
+        out[CR_OMAMT] = in[CR_OMAMT];
+    const int bm = static_cast<int>(cr_band(in[CR_BMODE], 5));
+    if (in[CR_BAMT] == 0 || bm != BM_RING || out[CR_BAMT] > in[CR_BAMT])
+        out[CR_BAMT] = in[CR_BAMT];
+    bool active = in[CR_OMAMT] > 0 || in[CR_BAMT] > 0;
+    for (int s = 0; s < CR_NSRC; s++)
+        active = active || (modifierDest(in[CR_DST0 + s]) && in[CR_DEP0 + s] != 64);
+    for (int s = 0; s < CR_NSRC; s++)
+    {
+        const int d = in[CR_DST0 + s];
+        if (modifierDest(out[CR_DST0 + s]) || active)
+            out[CR_DST0 + s] = static_cast<uint8_t>(d); // with a modifier active, the routings stay
+        if (modifierDest(d) || (active && !postOscDest(d)))
+            out[CR_DEP0 + s] = in[CR_DEP0 + s];         // and only depths after the oscillators move
+    }
+    if (active)
+    {
+        for (int id : { CR_W1POS, CR_W2POS, CR_W1BANK, CR_W2BANK, CR_MIX, CR_SPREAD, CR_TUNE, CR_FINE, CR_FTYPE, CR_MORPH })
+            out[id] = in[id];
+        // a source shaping the modifier's input keeps its timing too
+        static const int lfo1[] = { CR_L1RATE, CR_L1SHAPE, CR_L1MODE, CR_L1SYNC };
+        static const int lfo2[] = { CR_L2RATE, CR_L2SHAPE, CR_L2MODE, CR_L2SYNC };
+        static const int meg[] = { CR_MA, CR_MD, CR_MS, CR_MR };
+        const int* timing[3] = { lfo1, lfo2, meg };
+        for (int s = 0; s < 3; s++)
+        {
+            const int d = in[CR_DST0 + s];
+            if (modifierDest(d) || dcSensitiveDest(d))
+                for (int k = 0; k < 4; k++)
+                    out[timing[s][k]] = in[timing[s][k]];
+        }
+    }
     // gain: distortion and OTT together are kept from both going hard
     if (out[CR_DIST] > 80 && out[CR_OTT] > 70 && (out[CR_DIST] > in[CR_DIST] || out[CR_OTT] > in[CR_OTT]))
         out[CR_OTT] = in[CR_OTT] > 70 ? in[CR_OTT] : 70;
