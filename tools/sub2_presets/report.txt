@@ -1,0 +1,138 @@
+Pure Sub: 12 (tried 20); skipped: near-duplicate 8
+Harmonic Sub: 14 (tried 25); skipped: near-duplicate 11
+808: 16 (tried 26); skipped: near-duplicate 10
+Punchy Jungle: 18 (tried 18); skipped: none
+Dark DnB: 18 (tried 20); skipped: near-duplicate 2
+Garage: 14 (tried 22); skipped: near-duplicate 8
+Acid: 12 (tried 12); skipped: none
+Distorted: 12 (tried 13); skipped: DC 1
+Deep House: 11 (tried 18); skipped: near-duplicate 7
+128 presets; peak -3.0 dBFS at velocity 127 (C3..C5), DC < -50.0 dBFS
+    0 Init            level 127
+    1 Pure Sub        level 123
+    2 Black Sub       level 123
+    3 Long Sub        level 123
+    4 Dark Sub        level 123
+    5 Clean Sub       level 124
+    6 Deep Sub        level 123
+    7 Low Sub         level 124
+    8 Under Sub       level 123
+    9 Wide Sub        level 123
+   10 Floor Sub       level 123
+   11 Still Sub       level 123
+   12 Soft Sub        level 127
+   13 Harmonic Sub    level 126
+   14 Even Sub        level 127
+   15 Rich Sub        level 107
+   16 Odd Sub         level 127
+   17 Laptop Sub      level 124
+   18 Rough Sub       level 127
+   19 Stack Sub       level 127
+   20 Plain Sub       level 121
+   21 Thick Sub       level 127
+   22 Grit Sub        level 110
+   23 Fifth Sub       level 127
+   24 Hollow Sub      level 100
+   25 Bright Sub      level 127
+   26 Phone Sub       level 112
+   27 808             level 107
+   28 Drop 808        level 100
+   29 Short 808       level 127
+   30 Trap 808        level 108
+   31 Dirty 808       level 93
+   32 Boom 808        level 100
+   33 Soft 808        level 100
+   34 Hard 808        level 100
+   35 Thud 808        level 109
+   36 Swing 808       level 127
+   37 Slide 808       level 100
+   38 Tight 808       level 100
+   39 Fat 808         level 93
+   40 Room 808        level 100
+   41 Knock 808       level 111
+   42 Kick 808        level 100
+   43 Punchy Jungle   level 85
+   44 Lick Bass       level 107
+   45 Ruff Bass       level 94
+   46 Bubble Bass     level 79
+   47 Amen Bass       level 100
+   48 Bounce Bass     level 92
+   49 Pressure Bass   level 110
+   50 Roller Bass     level 100
+   51 Skank Bass      level 83
+   52 Bad Bass        level 59
+   53 Tear Bass       level 108
+   54 Rinse Bass      level 73
+   55 Step Bass       level 72
+   56 Ragga Bass      level 91
+   57 Rude Bass       level 89
+   58 Dub Bass        level 72
+   59 Junglist Bass   level 83
+   60 Vibe Bass       level 64
+   61 Dark DnB        level 74
+   62 Abyss Bass      level 73
+   63 Shadow Bass     level 76
+   64 Dread Bass      level 71
+   65 Warp Bass       level 83
+   66 Crypt Bass      level 116
+   67 Riot Bass       level 81
+   68 Tar Bass        level 74
+   69 Storm Bass      level 125
+   70 Rust Bass       level 100
+   71 Smog Bass       level 100
+   72 Hollow Bass     level 100
+   73 Venom Bass      level 75
+   74 Void Bass       level 83
+   75 Grind Bass      level 100
+   76 Iron Bass       level 90
+   77 Reese Bass      level 71
+   78 Tunnel Bass     level 119
+   79 Garage          level 109
+   80 Swing Bass      level 127
+   81 2 Step Bass     level 124
+   82 Slick Bass      level 117
+   83 Bumpy Bass      level 121
+   84 Roll Bass       level 122
+   85 Organ Bass      level 100
+   86 Flex Bass       level 115
+   87 Wobble Bass     level 108
+   88 Skip Bass       level 121
+   89 Shuffle Bass    level 115
+   90 Vocal Bass      level 118
+   91 Speed Bass      level 123
+   92 Bump Bass       level 92
+   93 Acid            level 127
+   94 Pump Line       level 110
+   95 Twist Line      level 89
+   96 Snap Line       level 127
+   97 Rubber Line     level 92
+   98 Slide Line      level 127
+   99 Acid Line       level 114
+  100 Rave Line       level 115
+  101 Line Line       level 127
+  102 Bite Line       level 113
+  103 Wet Line        level 100
+  104 Chirp Line      level 127
+  105 Distorted       level 77
+  106 Fuzz Bass       level 71
+  107 Razor Bass      level 73
+  108 Crush Bass      level 72
+  109 Shred Bass      level 71
+  110 Saw Bass        level 72
+  111 Scrape Bass     level 71
+  112 Mash Bass       level 75
+  113 Rasp Bass       level 80
+  114 Grime Bass      level 76
+  115 Fold Bass       level 87
+  116 Burn Bass       level 77
+  117 Deep House      level 108
+  118 Dusk Bass       level 100
+  119 Moog Bass       level 120
+  120 Soul Bass       level 109
+  121 Mellow Bass     level 114
+  122 Late Bass       level 106
+  123 Velvet Bass     level 123
+  124 Jazz Bass       level 106
+  125 Smooth Bass     level 118
+  126 Round Bass      level 112
+  127 Club Bass       level 107

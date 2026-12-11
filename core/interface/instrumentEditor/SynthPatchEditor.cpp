@@ -25,7 +25,8 @@ static const int synthModelListImages[Synth::kSynthTypes.size()] = {
     enDisplayBitmaps::kBitmapACD,  enDisplayBitmaps::kBitmapFAT,  enDisplayBitmaps::kBitmapVAP,
     enDisplayBitmaps::kBitmapWTFM, enDisplayBitmaps::kBitmapPERC, enDisplayBitmaps::kBitmapDIRT, enDisplayBitmaps::kBitmapCHIP,
     enDisplayBitmaps::kBitmapREESE, enDisplayBitmaps::kBitmapCRAFTY,
-    enDisplayBitmaps::kBitmapSUB, enDisplayBitmaps::kBitmapJUNO, enDisplayBitmaps::kBitmapDX7
+    enDisplayBitmaps::kBitmapSUB, enDisplayBitmaps::kBitmapJUNO, enDisplayBitmaps::kBitmapDX7,
+    enDisplayBitmaps::kBitmapSUB // Twisted (Phase 2): SUB2 shows SUB's picture
 };
 
 static cInstrumentEditor* IE = &instrumentEditor;

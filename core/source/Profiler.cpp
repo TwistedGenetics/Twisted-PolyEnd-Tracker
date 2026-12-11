@@ -1030,7 +1030,7 @@ static void formatTenths(char* out, size_t cap, uint32_t tenths)
 
 static const char* const kEngineNames[Profiler::kEngineSlots] = {
   "midi_out", "simple_analog", "fat_analog", "wavetable", "va",   "fm_stock", "drum",
-  "shaping",  "chiptune",      "reese",      "crafty",    "sub",  "juno",     "dx7"};
+  "shaping",  "chiptune",      "reese",      "crafty",    "sub",  "juno",     "dx7", "sub2"};
 
 uint32_t Profiler::crc32(const void* data, size_t length, uint32_t crc)
 {

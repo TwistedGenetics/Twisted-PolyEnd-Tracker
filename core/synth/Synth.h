@@ -44,7 +44,8 @@ class Synth
                                                 polysynth::InstrumentTypeId::kCraftySynth,
                                                 polysynth::InstrumentTypeId::kSubSynth,
                                                 polysynth::InstrumentTypeId::kJunoSynth,
-                                                polysynth::InstrumentTypeId::kFmSynth };
+                                                polysynth::InstrumentTypeId::kFmSynth,
+                                                polysynth::InstrumentTypeId::kSub2Synth }; // Twisted (Phase 2): appended
     static constexpr auto kInitPatchName = "Init";
 
     Synth();
