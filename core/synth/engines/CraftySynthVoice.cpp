@@ -147,6 +147,10 @@ bool craftyPoolUsed[kPoolSize] = {};
 __NOINIT(EXTERNAL_RAM) uint8_t craftyUser[CR_USER_BYTES] __attribute__((aligned(4)));
 bool craftyUserReady = false;
 
+// Twisted (Phase 2): staged patch changes (CraftySynthVoice.h)
+volatile bool craftyStaging = false;
+volatile uint32_t craftyCommitSeq = 0;
+
 const uint8_t* userArea()
 {
     return craftyUserReady ? craftyUser : nullptr;
@@ -791,6 +795,8 @@ class CraftySynthVoice : public sdk::CustomSynthVoice<CraftySynthVoice, CraftyPa
             std::fill(outR.begin(), outR.end(), 0.0f);
             return;
         }
+        if (appliedSeq != craftyCommitSeq && !craftyStaging) // Twisted: a staged patch, all at once
+            applyStaged();
         if (!isActive()) // silent: nothing to work out
         {
             std::fill(outL.begin(), outL.end(), 0.0f);
@@ -826,6 +832,16 @@ class CraftySynthVoice : public sdk::CustomSynthVoice<CraftySynthVoice, CraftyPa
         v.preset = std::clamp<int>(static_cast<int>(std::lround(x)), 0, CR_NPRESET - 1);
         if (v.in == nullptr)
             return;
+        if (craftyStaging) // Twisted: held until the commit
+        {
+            v.stagedPreset = true;
+            return;
+        }
+        v.loadPreset();
+    }
+    void loadPreset()
+    {
+        CraftySynthVoice& v = *this;
         cr_inst_load(v.in, static_cast<uint32_t>(v.preset));
         // keep every change made on top of the preset
         for (int id = 0; id < CR_NP; id++)
@@ -842,6 +858,11 @@ class CraftySynthVoice : public sdk::CustomSynthVoice<CraftySynthVoice, CraftyPa
     static void setValue(CraftySynthVoice& v, int id, float x)
     {
         v.knob[id] = x;
+        if (craftyStaging && v.in != nullptr) // Twisted: held until the commit
+        {
+            v.staged[id >> 5] |= 1u << (id & 31);
+            return;
+        }
         v.apply(id);
     }
 
@@ -853,6 +874,28 @@ class CraftySynthVoice : public sdk::CustomSynthVoice<CraftySynthVoice, CraftyPa
     int quietBlocks = 0;
     float knob[CR_NP];
     bool suppress = false;
+    // Twisted (Phase 2): a staged patch (craftyBeginStagedUpdate .. craftyCommitStagedUpdate)
+    uint32_t appliedSeq = 0;
+    bool stagedPreset = false;
+    uint32_t staged[(CR_NP + 31) / 32] = {};
+
+    void applyStaged()
+    {
+        appliedSeq = craftyCommitSeq;
+        if (stagedPreset) // the preset, then every knob on top of it
+        {
+            stagedPreset = false;
+            std::fill(std::begin(staged), std::end(staged), 0u);
+            loadPreset();
+            return;
+        }
+        for (int id = 0; id < CR_NP; id++)
+        {
+            if (staged[id >> 5] & (1u << (id & 31)))
+                apply(id);
+        }
+        std::fill(std::begin(staged), std::end(staged), 0u);
+    }
 
     void apply(int id)
     {
@@ -1021,6 +1064,17 @@ void CraftySynthVoice::createMetadata(const Patch& /*patch*/, Patch::Metadata& m
     metadata.instrumentTypeId = static_cast<int>(InstrumentTypeId::kCraftySynth);
     metadata.outputChannels = Patch::Metadata::OutputChannels::kStereo;
     metadata.maxVoices = 1;
+}
+
+void craftyBeginStagedUpdate()
+{
+    craftyStaging = true;
+}
+
+void craftyCommitStagedUpdate()
+{
+    craftyCommitSeq = craftyCommitSeq + 1u; // first: a voice that sees the flag drop sees the new sequence too
+    craftyStaging = false;
 }
 
 std::unique_ptr<InstrumentType> createCraftySynth()

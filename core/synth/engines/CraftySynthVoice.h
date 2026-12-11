@@ -7,4 +7,11 @@ namespace polysynth
 {
 // Twisted: CRAFTY, Crafty Synth (the FM-1's CRAFTsynth 2.0-style wavetable synth) as a synth engine.
 std::unique_ptr<InstrumentType> createCraftySynth();
+
+// Twisted (Phase 2, TWP-F02 / TWP-F03): a whole patch at once. Between begin and commit, every CRAFTY voice holds the
+// values it is given instead of playing them; at its next audio block each voice applies them all together, before
+// it renders. Loading a library preset and applying a Mutate result use this, so no audio block plays half a patch,
+// and the audio interrupt is never held off. Outside a staged update a voice plays each value at once, as before.
+void craftyBeginStagedUpdate();
+void craftyCommitStagedUpdate();
 } // namespace polysynth
