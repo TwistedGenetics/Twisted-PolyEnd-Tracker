@@ -14,6 +14,7 @@
 #include "core/interfaceMenuPopup.h"
 #include "core/interfacePopups.h"
 #include "core/songTimer.h"
+#include "configEditor/configMenuActions.h"
 
 #include "Platform.h"
 #include "TrackerImpl.h"
@@ -1048,7 +1049,8 @@ void cPatternEditor::cancelPopups()
             switch (popup_type)
             {
                 case stepPopupNote:
-                    if (!isMultiSelection())
+                    // Twisted TWP-F01: no write if the hold only shifted the pad keyboard
+                    if (!isMultiSelection() && !mtPopups.isNoteInsertSuppressed())
                     {
                         sendSelection();
                         sequencer.setSelectionNote(mtProject.values.lastUsedNote);
@@ -5000,6 +5002,47 @@ void cPatternEditor::setStepButtonState(uint8_t button, uint8_t state)
     }
 }
 
+#ifndef TRACKER_MINI
+// Twisted TWP-F01: hold NOTE until the note popup opens, then screen buttons 0/1/6/7 shift the pad
+// keyboard down/up an octave or a semitone. Same value and action as Config > Pads > Root note
+// (saved with the project as before). A shift never writes or transposes a pattern note.
+static void functNoteKeyShortcut(uint8_t button)
+{
+    if (mtPopups.getStepPopupState() != stepPopupNote || PTE->fillState != 0 ||
+        !PTE->buttons->isButtonPressed(interfaceButtonNote))
+    {
+        return;
+    }
+
+    int delta = 0;
+    switch (button)
+    {
+        case InterfacePopups::kKeyShortcutOctDown: delta = -12; break;
+        case InterfacePopups::kKeyShortcutKeyDown: delta = -1; break;
+        case InterfacePopups::kKeyShortcutKeyUp: delta = 1; break;
+        case InterfacePopups::kKeyShortcutOctUp: delta = 12; break;
+        default: return;
+    }
+
+    mtPopups.suppressNoteInsertOnHide();
+
+    // Config > Pads > Root note offers 37 notes (0..36, C1..C4). Out of range: no change,
+    // so an octave shift never alters the key.
+    constexpr int kPadBoardRootNoteMax = 36;
+    const int root = mtProject.values.padBoardRootNote + delta;
+    if (root >= 0 && root <= kPadBoardRootNoteMax && root != mtProject.values.padBoardRootNote)
+    {
+        sequencer.stopManualNotes(); // as opening the note popup does: no held note left sounding
+        mtProject.values.padBoardRootNote = root;
+        setPadBoardValues(); // remap the pads, mark the project changed
+        PTE->lightUpPadBoard();
+        mtPopups.lightUpPads();
+    }
+
+    mtPopups.refreshNoteKeyShortcuts();
+}
+#endif
+
 void cPatternEditor::showNotePopup()
 {
     if (PTE->fillState == 1)
@@ -5039,6 +5082,19 @@ void cPatternEditor::showNotePopup()
 #endif
 
     mtPopups.showStepPopup(stepPopupNote, noteIdxSelect);
+
+#ifndef TRACKER_MINI
+    // Twisted TWP-F01: bound only once the popup is open, when the screen buttons are otherwise
+    // unused. Before that NOTE + screen button keeps its meaning (NOTE + Invert: notes only).
+    if (PTE->fillState == 0 && mtPopups.getStepPopupState() == stepPopupNote)
+    {
+        ip->setButtonObj(interfaceButton0, buttonPress, functNoteKeyShortcut);
+        ip->setButtonObj(interfaceButton1, buttonPress, functNoteKeyShortcut);
+        ip->setButtonObj(interfaceButton6, buttonPress, functNoteKeyShortcut);
+        ip->setButtonObj(interfaceButton7, buttonPress, functNoteKeyShortcut);
+        mtPopups.showNoteKeyShortcuts();
+    }
+#endif
 }
 
 void cPatternEditor::showInstrumentPopup()

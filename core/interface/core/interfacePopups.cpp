@@ -7,6 +7,7 @@
 
 #include "mtSequencer.h"
 #include "padToBeatNoteConverter.h"
+#include "scales.h"
 
 #ifdef GUI_HANDLE_SYNTH
 #include "Synth.h"
@@ -260,6 +261,67 @@ void InterfacePopups::showNotesPopup()
 }
 
 char* noteKeyboardNames[8];
+
+//=====================================================================================================
+// Twisted TWP-F01: octave and root-key shortcuts in the note popup (Tracker+ / original Tracker).
+// Reuses the Mini's bottom keyboard bar: buttons 0/1/6/7 highlighted, the current root key,
+// octave and scale in the middle. Shown only while the note popup is open.
+//=====================================================================================================
+static char noteKeyShortcutKey[8];
+static char noteKeyShortcutOct[8];
+static char* noteKeyShortcutNames[8];
+
+void InterfacePopups::showNoteKeyShortcuts()
+{
+    if (stepPopupState != stepPopupNote)
+    {
+        return;
+    }
+    noteKeyShortcutsShown = true;
+    refreshNoteKeyShortcuts();
+}
+
+void InterfacePopups::refreshNoteKeyShortcuts()
+{
+    if (!noteKeyShortcutsShown || stepPopupState != stepPopupNote)
+    {
+        return;
+    }
+
+    // Config > Pads > Root note lists allNotes[12..48] (C1..C4); setPadNotes adds the same 12
+    const uint8_t rootNote = mtProject.values.padBoardRootNote + 12;
+    const char* rootName = allNotes[rootNote];
+    uint8_t len = 0;
+    while (rootName[len] != 0 && (rootName[len] < '0' || rootName[len] > '9') && len < 2)
+    {
+        len++;
+    }
+    snprintf(noteKeyShortcutKey, sizeof(noteKeyShortcutKey), "Key %.*s", len, rootName);
+    snprintf(noteKeyShortcutOct, sizeof(noteKeyShortcutOct), "Oct %d", rootNote / 12);
+
+    const uint8_t scale =
+      mtProject.values.padBoardScale <= MAX_SCALE ? mtProject.values.padBoardScale : 0;
+
+    noteKeyShortcutNames[kKeyShortcutOctDown] = (char*)"Oct -";
+    noteKeyShortcutNames[kKeyShortcutKeyDown] = (char*)"Key -";
+    noteKeyShortcutNames[2] = noteKeyShortcutKey;
+    noteKeyShortcutNames[3] = noteKeyShortcutOct;
+    noteKeyShortcutNames[4] = (char*)scaleNames[scale];
+    noteKeyShortcutNames[5] = (char*)"";
+    noteKeyShortcutNames[kKeyShortcutKeyUp] = (char*)"Key +";
+    noteKeyShortcutNames[kKeyShortcutOctUp] = (char*)"Oct +";
+
+    notesKeyboardData.labels = noteKeyShortcutNames;
+    notesKeyboardData.editButtonsVisible = true;
+    display.setControlShow(notesKeyboard);
+    display.refreshControl(notesKeyboard);
+
+    // the popup's note grid shows the pads' new notes
+    reloadPadsNotes();
+    display.setControlValue(keyboardControl, selectedActualItem);
+    display.refreshControl(keyboardControl);
+    display.synchronizeRefresh();
+}
 
 void InterfacePopups::showNotesKeyboardPopup(bool showEditButtons)
 {
@@ -596,6 +658,12 @@ void InterfacePopups::hideStepPopups()
 
     padsBacklight.clearGlobalPads(0, 1, 1);
 
+    if (noteKeyShortcutsShown) // Twisted TWP-F01
+    {
+        noteKeyShortcutsShown = false;
+        display.setControlHide(notesKeyboard); // as hideNoteKeyboardPopup
+    }
+
     if (noteKeyboardPopupActive == true)
     {
         showNotesKeyboardPopup();
@@ -669,6 +737,8 @@ void InterfacePopups::setStepPopupValue(int16_t value)
     {
         return;
     }
+
+    noteInsertSuppressed = false; // Twisted TWP-F01: popup opened, or a note was chosen
 
     switch (stepPopupState)
     {
@@ -766,6 +836,8 @@ void InterfacePopups::changeStepPopupValue(int16_t value, InterfacePopups::Popup
     {
         return;
     }
+
+    noteInsertSuppressed = false; // Twisted TWP-F01: a note was chosen after any key shift
 
     if (stepPopupState == stepPopupNote)
     {

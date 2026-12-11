@@ -90,6 +90,20 @@ class InterfacePopups
     void changeStepPopupValue(int16_t value, InterfacePopups::PopupDir dir = kNotSet);
     void setStepPopupValue(int16_t value);
 
+    // Twisted TWP-F01: with the note popup open (NOTE held), screen buttons 0/1/6/7 shift the
+    // pad keyboard's root note (Config > Pads > Root note). Same buttons as the Mini's Oct-/Oct+.
+    enum noteKeyShortcutButtons
+    {
+        kKeyShortcutOctDown = 0,
+        kKeyShortcutKeyDown = 1,
+        kKeyShortcutKeyUp = 6,
+        kKeyShortcutOctUp = 7,
+    };
+    void showNoteKeyShortcuts();
+    void refreshNoteKeyShortcuts();
+    void suppressNoteInsertOnHide() { noteInsertSuppressed = true; }
+    bool isNoteInsertSuppressed() const { return noteInsertSuppressed; }
+
     enumStepPopups getStepPopupState();
     int16_t getStepPopupValue();
 
@@ -184,6 +198,8 @@ class InterfacePopups
     bool noteKeyboardPopupActive = false;
     int miniKeyboardFirstPadIdx = 12 * 3;
     bool miniKeyboardEditButtonsActive = false;
+    bool noteKeyShortcutsShown = false; // Twisted TWP-F01
+    bool noteInsertSuppressed = false;  // Twisted TWP-F01: a key shift is not a note choice
 
     //-------------------------------------------------------------
     // global
