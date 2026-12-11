@@ -435,3 +435,24 @@ Use parallel development wherever practical. Coordinate the CRAFTY preset and mu
 Engineering controls: all previous performance, memory, audio quality and compatibility restrictions remain active. Minimise GitHub Actions consumption through consolidated CI runs and local validation where available. Do not request unnecessary intermediate owner tests. Submit significant engineering decisions and consolidated results to ChatGPT for independent review.
 
 This authorisation supersedes the previous restriction preventing feature development before production hardware acceptance. It does not authorise a production release or merge to main.
+
+---
+
+# Phase 2 — Independent engineering review (ChatGPT, 11 Dec 2026)
+
+Provisionally accept TWP-F01 keyboard shortcuts. Include them in the first consolidated feature test build.
+
+CRAFTY library and Mutate: approve the proposed SD bank architecture and materialised patch storage, subject to exact project recall validation. Proceed with: SD bank browser and loader; Save As, import and export; Mutate interface; percentage control and parameter locks; Undo, Keep and Revert; preserve existing factory and user presets.
+- Do not silently discard arpeggiator patterns when saving. Warn the user and require explicit acceptance of any unsupported conversion.
+- Add bank integrity checks, malformed-file validation and safe interrupted-write recovery.
+- Prefer staged atomic patch application at audio block boundaries if the proposed interrupt-disabled batch causes excessive latency. Emulation alone cannot establish acceptable hardware interrupt duration.
+- Investigate the CRAFTY DC issue. Restrict DC-prone mutations and verify safe results across the full mutation range. An optional DC blocker may be proposed, default off, but do not change existing patch behaviour without owner approval.
+- Accept the default mutation locks.
+
+SUB2 architecture: approve a separate SUB2 engine prototype, appended without changing existing instrument IDs. Preserve classic SUB bit-exactly. Approve: dedicated clean sine and triangle sub layer; independent upper harmonic layer; protected low-frequency path; pitch envelope; phase reset; punch and retrigger controls; improved glide and legato; drive before VCA as the new default, with selectable post-VCA behaviour; removal of continuous noise injection, subject to self-oscillation validation; ADAA1 investigation for hard clipping and folding.
+- Validate ADAA behaviour during changing drive parameters and near-zero input differences.
+- Ensure phase reset does not produce unintended clicks, and measure post-distortion low-frequency leakage from the upper layer.
+- Measure oscillator accuracy, aliasing, DC, gain staging, repeated-note consistency, crossover behaviour, envelope performance and worst-case CPU consumption.
+- Proceed with the 128 SUB2 presets after successful prototype validation.
+
+Integration: continue parallel development. Preserve the production candidate and recovery firmware. Run local validation and consolidate CI usage. Submit one meaningful integrated feature candidate for independent review. Do not request multiple minor owner tests. All existing performance and memory restrictions remain active. Proceed.
