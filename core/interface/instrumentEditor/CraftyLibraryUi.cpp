@@ -609,6 +609,7 @@ struct MutState
     char* rowPtr[kGroupCount + 1];
     char saveName[13];
     char line[64];
+    lib::PartValues start; // the part as the session began: its preset and table files stay (review of f6e931a)
     Entry saveEntry; // Save As: what is written, and what a load of it gives back
     lib::Fit saveFit;
 };
@@ -644,6 +645,7 @@ void mutBegin()
     MutState& m = mt();
     float knobs[CR_NP];
     lib::readPart(partPatch(), m.preset, knobs);
+    lib::readValues(partPatch(), m.start);
     cr_patch_t p;
     (void)polysynth::craftyPresetPatch(m.preset, &p);
     session().begin(p, knobs, now());
@@ -654,12 +656,25 @@ void mutBegin()
 void mutApply(const float* knobs, const char* what)
 {
     MutState& m = mt();
-    lib::applyToPart(partPatch(), m.preset, knobs);
+    lib::applyOnStart(partPatch(), m.start, knobs);
     IE->getSynth()->setPatchDirty(m.part);
     newFileManager.setProjectStructChanged();
     mutShow();
     if (what)
         mtPopups.show(0, what);
+}
+
+// Mutate, checked: a result that would raise the DC is not taken (CraftyMutate.h, review of f6e931a)
+void mutMutate()
+{
+    MutState& m = mt();
+    using Guarded = polysynth::crafty_mutate::Session::Guarded;
+    const Guarded g = session().mutateGuarded(m.amount, m.groups, m.cumulative, [](const cr_patch_t& p, float& dc)
+                                              { return polysynth::craftyMeasureDc(&p, dc); });
+    if (g == Guarded::kTaken)
+        mutApply(session().knobs(), nullptr);
+    else
+        mtPopups.show(0, g == Guarded::kRefused ? "DC would rise: try again" : "Mutate needs a free CRAFTY slot");
 }
 
 void mutRows()
@@ -741,7 +756,7 @@ void mutButtons(uint8_t button)
     if (m.locks)
     {
         if (button == interfaceButton0)
-            mutApply(session().mutate(m.amount, m.groups, m.cumulative), nullptr);
+            mutMutate();
         else if (button == interfaceButton6)
         {
             if (m.row < kGroupCount)
@@ -759,7 +774,7 @@ void mutButtons(uint8_t button)
     }
     switch (button)
     {
-        case interfaceButton0: mutApply(session().mutate(m.amount, m.groups, m.cumulative), nullptr); break;
+        case interfaceButton0: mutMutate(); break;
         case interfaceButton1: mutApply(session().undo(), "Undo"); break;
         case interfaceButton2: mutApply(session().revert(), "Back to the start"); break;
         case interfaceButton3:
@@ -803,7 +818,7 @@ void mutEncoder(int16_t v)
         mutShow();
         return;
     }
-    m.amount = std::clamp(m.amount + v, 1, 100);
+    m.amount = std::clamp(m.amount + v, 0, 100); // the whole range, 0 % included (review of f6e931a)
     char amount[8];
     std::snprintf(amount, sizeof amount, "%d%%", m.amount);
     refreshLabel(0, "Mutate", amount);
@@ -896,6 +911,10 @@ void twCraftyLoadBegin()
     s.beforeValid = partIsCrafty();
     if (s.beforeValid)
         lib::effectivePatch(partPatch(), s.before);
+    // Twisted (review of f6e931a): Cancel gives back the workspace's copy of the patch (revertPatch), which the
+    // autosave refreshes only every 10 s: write it now if the part has changed since, so Cancel restores it exactly
+    if (s.beforeValid && IE->getSynth()->isPatchDirty(partIdx()))
+        IE->getSynth()->savePatchToWorkspace(partIdx());
 }
 
 void twCraftyLoadExtras(void (*patches)())

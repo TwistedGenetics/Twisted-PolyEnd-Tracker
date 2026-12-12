@@ -21,6 +21,7 @@
 #include "TwistedCrash.h"
 #include "CraftyUser.h"
 #include "CraftyPatchModel.h"
+#include "CraftyDc.h"
 #include "PolySynth/sdk/SynthVoiceSDK.h"
 #include "Platform.h"
 #include "Tracker.h"
@@ -1073,6 +1074,28 @@ bool craftyPresetPatch(int slot, void* out)
     const int real = cr_preset_get(userArea(), s, &t);
     std::memcpy(out, &t, sizeof t);
     return real == 1 || s < CR_NFACTORY;
+}
+
+bool craftyMeasureDc(const void* patch, float& dc)
+{
+    int pick = -1;
+    for (int i = 0; i < kPoolSize && pick < 0; i++) // as takeInstance: one that is ready, if there is one
+        if (!craftyPoolUsed[i] && craftyPoolReady[i])
+            pick = i;
+    for (int i = 0; i < kPoolSize && pick < 0; i++)
+        if (!craftyPoolUsed[i])
+            pick = i;
+    if (pick < 0)
+        return false;
+    auto* in = reinterpret_cast<cr_inst_t*>(craftyPool[pick]);
+    craftyPoolUsed[pick] = true; // the main loop's own: no voice can take it meanwhile
+    if (!craftyPoolReady[pick])
+        cr_inst_init(in);
+    dc = crafty_dc::measure(in, userArea(), *static_cast<const cr_patch_t*>(patch));
+    cr_inst_init(in); // given back ready, as prepareInstances leaves it
+    craftyPoolReady[pick] = true;
+    craftyPoolUsed[pick] = false;
+    return true;
 }
 
 void craftyBeginStagedUpdate()

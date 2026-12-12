@@ -28,6 +28,19 @@ void effectivePatch(const polysynth::Patch& patch, cr_patch_t& out);
 // the values are handed over, as for any patch edit.
 void applyToPart(polysynth::Patch& patch, int preset, const float* knobs);
 
+// Twisted (review of f6e931a): a part's values exactly as its patch holds them: the preset, the CR_NP values and the
+// two table files. Mutate keeps the part's at its start, so Undo and Revert give it back exactly. (A value the patch
+// leaves unset reads as its default, 0, and is written back as 0: CRAFTY's patches set every value.)
+constexpr int kPartValues = CR_NP + 3;
+struct PartValues
+{
+    float v[kPartValues];
+};
+void readValues(const polysynth::Patch& patch, PartValues& out);
+// applyToPart for Mutate: `knobs`, with the preset and the table files exactly as `start` holds them (the part keeps
+// its wavetable files; applyToPart would drop them)
+void applyOnStart(polysynth::Patch& patch, const PartValues& start, const float* knobs);
+
 struct Fit
 {
     int base = 0;               // the factory preset the knobs are relative to

@@ -286,29 +286,87 @@ class Session
         std::memcpy(current, knobs, sizeof current);
         depth = 0;
         seed = seed0;
+        startDcKnown = false;
     }
 
     // a new result: from the original (or, cumulative, from the current result). Returns the knobs to apply.
     const float* mutate(int amount, uint32_t groups, bool cumulative)
     {
-        push();
-        cr_patch_t from, to;
-        effectivePatch(preset, cumulative ? current : original, from);
-        to = from;
+        float k[CR_NP];
+        cr_patch_t r;
+        draw(amount, groups, cumulative, k, r);
+        return take(k);
+    }
+
+    // Twisted (review of f6e931a): Mutate never makes DC worse. A result is taken only if its DC (CraftyDc.h, `dcOf`:
+    // false when it cannot be measured) is at most the larger of the starting point's and kDcLimit, the preset
+    // library's own limit; a refused result is followed by the next draw, up to kDcTries, and then nothing changes.
+    // The starting point's DC is measured once (again after Keep).
+    static constexpr float kDcLimit = 0.02f;
+    static constexpr int kDcTries = 4;
+    enum class Guarded
+    {
+        kTaken,     // knobs() is the new result
+        kRefused,   // every draw would have raised the DC: nothing changed
+        kUnmeasured // the DC could not be measured: nothing changed
+    };
+    template <class DcOf> Guarded mutateGuarded(int amount, uint32_t groups, bool cumulative, DcOf&& dcOf)
+    {
+        if (amount <= 0) // 0 %: no value moves, nothing to measure
+        {
+            mutate(amount, groups, cumulative);
+            return Guarded::kTaken;
+        }
+        if (!startDcKnown)
+        {
+            cr_patch_t s;
+            effectivePatch(preset, original, s);
+            if (!dcOf(s, startDc))
+                return Guarded::kUnmeasured;
+            startDcKnown = true;
+        }
+        const float allowed = startDc < 0.0f ? -startDc : startDc;
+        const float limit = allowed > kDcLimit ? allowed : kDcLimit;
+        for (int t = 0; t < kDcTries; t++)
+        {
+            float k[CR_NP];
+            cr_patch_t r;
+            draw(amount, groups, cumulative, k, r);
+            float dc = 0.0f;
+            if (!dcOf(r, dc))
+                return Guarded::kUnmeasured;
+            if ((dc < 0.0f ? -dc : dc) > limit)
+                continue;
+            take(k);
+            lastDc = dc;
+            return Guarded::kTaken;
+        }
+        return Guarded::kRefused;
+    }
+    float startingDc() const { return startDcKnown ? startDc : 0.0f; } // for the tests
+    float resultDc() const { return lastDc; }                         // the last taken result's (for the tests)
+
+    // the next draw, not taken yet: its knobs (for the same PRESET) and the patch they make
+    void draw(int amount, uint32_t groups, bool cumulative, float* knobs, cr_patch_t& result)
+    {
+        const float* base = cumulative ? current : original;
+        effectivePatch(preset, base, result);
+        cr_patch_t from = result;
         seed = seed * 1664525u + 1013904223u;
-        twisted::mutate::mutate(defs(), CR_NP, from.p, to.p, groups, amount, seed, constrain);
+        twisted::mutate::mutate(defs(), CR_NP, from.p, result.p, groups, amount, seed, constrain);
         for (int id = 0; id < CR_NP; id++)
         {
             float k;
-            if (to.p[id] == from.p[id])
-                continue; // unchanged: its knob stays exactly as it was
-            if (knobFor(id, preset.p[id], to.p[id], k))
-                current[id] = k;
+            knobs[id] = base[id]; // unchanged: its knob stays exactly as it was
+            if (result.p[id] != from.p[id] && knobFor(id, preset.p[id], result.p[id], k))
+                knobs[id] = k;
         }
-        if (!cumulative)
-            for (int id = 0; id < CR_NP; id++)
-                if (to.p[id] == from.p[id])
-                    current[id] = original[id];
+    }
+    // take `knobs` (from draw) as the new result
+    const float* take(const float* knobs)
+    {
+        push();
+        std::memcpy(current, knobs, sizeof current);
         return current;
     }
     const float* revert()       // the snapshot, exactly
@@ -323,7 +381,11 @@ class Session
             std::memcpy(current, history[--depth], sizeof current);
         return current;
     }
-    void keep() { std::memcpy(original, current, sizeof original); } // the result becomes the new starting point
+    void keep() // the result becomes the new starting point (its DC is measured at the next guarded Mutate)
+    {
+        std::memcpy(original, current, sizeof original);
+        startDcKnown = false;
+    }
     void effective(cr_patch_t& out) const { effectivePatch(preset, current, out); } // for Save As
     const float* knobs() const { return current; }
     const float* snapshot() const { return original; }
@@ -343,6 +405,8 @@ class Session
     float history[kHistory][CR_NP]{};
     int depth = 0;
     uint32_t seed = 0;
+    bool startDcKnown = false;
+    float startDc = 0.0f, lastDc = 0.0f;
 };
 
 } // namespace

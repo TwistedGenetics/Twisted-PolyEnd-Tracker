@@ -18,4 +18,9 @@ void craftyCommitStagedUpdate();
 // Twisted (Phase 2, TWP-F02): preset `slot` (0..191) as CRAFTY plays it: 128 bytes, a Crafty cr_patch_t. False: an
 // empty user slot (which plays INIT, as out then holds).
 bool craftyPresetPatch(int slot, void* out);
+
+// Twisted (review of f6e931a): the DC of `patch` (a cr_patch_t) as Mutate's check measures it (CraftyDc.h), on a
+// free instance of the pool, which is set up again before it is given back. Main loop only. False when every
+// instance is in use (four CRAFTY parts).
+bool craftyMeasureDc(const void* patch, float& dc);
 } // namespace polysynth

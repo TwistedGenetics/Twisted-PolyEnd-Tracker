@@ -78,6 +78,28 @@ void applyToPart(polysynth::Patch& patch, int preset, const float* knobs)
     ENABLE_AUDIO_INTERRUPTS();
 }
 
+void readValues(const polysynth::Patch& patch, PartValues& out)
+{
+    for (int id = 0; id < kPartValues; id++)
+        out.v[id] = valueOf(patch, id);
+}
+
+void applyOnStart(polysynth::Patch& patch, const PartValues& start, const float* knobs)
+{
+    using Source = polysynth::Patch::ParamChangeSource;
+    DISABLE_AUDIO_INTERRUPTS();
+    polysynth::craftyBeginStagedUpdate();
+    patch.startBatchUpdate();
+    patch.setParamValue(kPresetParam, start.v[kPresetParam], Source::kKnob); // first: the knobs are relative to it
+    for (int id = 0; id < CR_NP; id++)
+        patch.setParamValue(id + 1, knobs[id], Source::kKnob);
+    patch.setParamValue(kTable1FileParam, start.v[kTable1FileParam], Source::kKnob);
+    patch.setParamValue(kTable2FileParam, start.v[kTable2FileParam], Source::kKnob);
+    patch.finishBatchUpdate();
+    polysynth::craftyCommitStagedUpdate();
+    ENABLE_AUDIO_INTERRUPTS();
+}
+
 Fit fitOn(int base, const cr_patch_t& wanted, float* knobs)
 {
     Fit f;

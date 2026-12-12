@@ -4,13 +4,17 @@
 # group open. Each is rendered (one note, 1 s) and its DC compared with the original's: a result may not have more
 # DC than the larger of 1.1 x the original's and 0.1 (-20 dBFS), plus 0.003 for measurement; how many go past the
 # library's own limit (0.02) is reported.
-#   python3 tools/crafty_library/mutate_dc.py <tools bin dir> <sweep.bin> <work dir>
+#   python3 tools/crafty_library/mutate_dc.py <tools bin dir> <sweep.bin> <work dir> [--guarded]
+# --guarded (review of f6e931a): <sweep.bin> is mutate_test's guarded sweep (each result went through the page's DC
+# check). Every result must have no more DC than the larger of its original's and 0.02 (no measurement allowance:
+# the check measures this way), and the check's own figures (<sweep.bin>.dc) must agree with this measurement.
 import os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from crlib import Tools, render, load, SR
 
 bindir, sweep, work = sys.argv[1:4]
+guarded = '--guarded' in sys.argv[4:]
 T = Tools(bindir)
 data = open(sweep, 'rb').read()
 P = [bytearray(data[i:i + 128]) for i in range(0, len(data), 128)]
@@ -41,4 +45,12 @@ for g in ('default', 'all'):
     print(f"  past max(1.1 x original, 0.02), {g} groups: " + ', '.join(f"{a}%: {len(worse.get((g, a), []))}" for a in amounts))
 print("  worst (part, original DC, result DC):", sorted((x for v in worse.values() for x in v), key=lambda t: -t[2])[:6])
 print(f"hard limit, no result past max(1.1 x original, 0.1): {'PASS' if not hard else 'FAIL ' + str(hard[:5])}")
-sys.exit(1 if hard else 0)
+if not guarded:
+    sys.exit(1 if hard else 0)
+cdc = np.fromfile(sweep + '.dc', dtype=np.float32).astype(np.float64)
+agree = float(np.max(np.abs(cdc - np.array(dc))))
+over = [(p, round(abs(dc[p * per]), 4), round(abs(dc[p * per + k]), 4)) for p in range(n) for k in range(1, per)
+        if abs(dc[p * per + k]) > max(abs(dc[p * per]), 0.02) + 1e-5]
+print(f"guarded: the check's DC and this measurement differ by at most {agree:.2e}")
+print(f"guarded: no result past max(original, 0.02): {'PASS' if not over else 'FAIL ' + str(len(over)) + ' ' + str(over[:5])}")
+sys.exit(1 if hard or over or agree > 1e-4 else 0)

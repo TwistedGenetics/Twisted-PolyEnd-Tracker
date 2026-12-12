@@ -1,19 +1,26 @@
 // Twisted (TWP-F03): host tests of CRAFTY Mutate (core/synth/engines/CraftyMutate.h) on every factory and library
 // preset. Not part of the firmware.
-//   mutate_test <library patches.bin> <out mutated.bin> [<out dc sweep.bin>]
+//   mutate_test <library patches.bin> <out mutated.bin> [<out dc sweep.bin> [<out guarded sweep.bin>]]
 // Checks, for each preset as a part would hold it (PRESET + knobs): 0 % changes nothing; locked groups never
 // change; the gain (VOLUME, AMP EG) never changes; a result is always held exactly by PRESET + knobs; every result
 // is a valid patch (cr_patch_check changes nothing); CRAFTY's rules hold (chords, destinations, ranges); revert is
 // bit-exact; undo and keep behave; the same seed gives the same result; any amount above 0 changes something.
 // Writes mutated patches (25, 50 and 100 %) for the audio checks (mutate_audio.py). Exit 1 on a failure.
+// The guarded sweep (review of f6e931a): the same sweep through the page's DC check (Session::mutateGuarded with
+// CraftyDc.h's measure, as the firmware runs it); mutate_dc.py --guarded checks every result it took, measuring again
+// its own way. Next to it, <guarded sweep.bin>.dc: the check's own DC of each patch (float32).
 #include "CraftyMutate.h"
+#include "CraftyDc.h"
 
 extern "C" {
 #include "cr_inst.h"
 }
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <vector>
 
 using namespace polysynth::crafty_model;
@@ -180,6 +187,67 @@ int main(int argc, char** argv)
         }
         if (sw)
             fclose(sw);
+    }
+    // the guarded sweep: as the page runs Mutate (from the start each time), with the DC check
+    if (argc > 4)
+    {
+        static cr_inst_t inst;
+        int measured = 0;
+        auto dcOf = [&](const cr_patch_t& p, float& dc)
+        {
+            cr_inst_init(&inst);
+            dc = polysynth::crafty_dc::measure(&inst, nullptr, p);
+            measured++;
+            return true;
+        };
+        FILE* gw = fopen(argv[4], "wb");
+        std::string dcPath = std::string(argv[4]) + ".dc";
+        FILE* gd = fopen(dcPath.c_str(), "wb");
+        const int sweep[] = { 1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
+        int taken = 0, refused = 0, results = 0;
+        for (size_t pi = 0; gw && gd && pi < parts.size(); pi++)
+        {
+            M::Session s;
+            s.begin(parts[pi].preset, parts[pi].knob, 977u * static_cast<uint32_t>(pi) + 1u);
+            cr_patch_t eff;
+            s.effective(eff);
+            float d0;
+            dcOf(eff, d0);
+            fwrite(&eff, sizeof eff, 1, gw);
+            fwrite(&d0, sizeof d0, 1, gd);
+            for (uint32_t g : { kDefaultGroups, kAllGroups })
+                for (int a : sweep)
+                {
+                    const auto r = s.mutateGuarded(a, g, false, dcOf);
+                    CHECK(r != M::Session::Guarded::kUnmeasured, "unmeasured");
+                    cr_patch_t out;
+                    s.effective(out);
+                    float d = r == M::Session::Guarded::kTaken ? s.resultDc() : d0;
+                    if (r == M::Session::Guarded::kTaken)
+                    {
+                        taken++;
+                        const float lim = std::max(std::fabs(s.startingDc()), M::Session::kDcLimit);
+                        CHECK(std::fabs(d) <= lim, "taken past the limit (part %zu, %d %%)", pi, a);
+                    }
+                    else
+                    {
+                        refused++;
+                        CHECK(!memcmp(s.knobs(), parts[pi].knob, sizeof parts[pi].knob), "a refused result changed the part");
+                    }
+                    CHECK(std::fabs(s.startingDc() - d0) == 0.0f, "starting DC differs");
+                    results++;
+                    fwrite(&out, sizeof out, 1, gw);
+                    fwrite(&d, sizeof d, 1, gd);
+                    if (r == M::Session::Guarded::kTaken) // Undo gives the start back exactly
+                        CHECK(!memcmp(s.undo(), parts[pi].knob, sizeof parts[pi].knob), "undo after a checked result");
+                }
+        }
+        if (gw)
+            fclose(gw);
+        if (gd)
+            fclose(gd);
+        printf("guarded sweep: %d results, %d taken, %d refused after %d draws each; %d measurements\n", results, taken,
+               refused, M::Session::kDcTries, measured);
     }
     printf("values changed on average (default groups: oscillators, filter, envelopes, LFOs, matrix, drive):\n");
     for (int ai = 0; ai < 10; ai++)

@@ -65,6 +65,7 @@ class Synth
     void saveDirtyWorkspacePatches();
     void copyWorkspacePatches(const char* sourceProjectPath, const char* destinationProjectPath);
     void setPatchDirty(int part) { parts[part].patchDirty = true; };
+    bool isPatchDirty(int part) const { return parts[part].patchDirty; } // Twisted (review of f6e931a)
     bool isAnyPatchDirty();
 
     void setGain(int part, float gainDb);
