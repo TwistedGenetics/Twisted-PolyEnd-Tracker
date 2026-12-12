@@ -15,7 +15,8 @@ Instruction: TASK.md of 12 Dec (f6e931a provisionally accepted; SUB2 as built, A
    library's limit); otherwise the next draw, up to 4, then nothing changes ("DC would rise: try again"). The DC is
    measured as `mutate_dc.py` measures it (one note, 1 s, `CraftyDc.h`), in the main loop on a free CRAFTY instance
    of the pool, which is set up again before it is given back (`craftyMeasureDc`). With all four instances in use
-   (four CRAFTY parts) Mutate changes nothing and says so. No DC blocker.
+   (four CRAFTY parts) Mutate changes nothing and says so. No DC blocker. **Limit:** a part playing wavetable
+   files is measured with its patch's banks (the files are not read for the check).
    Cost (estimate, QEMU, firmware compiler, the 64 factory presets): 24–94 M instructions a measurement (mean 54 M),
    plus 12 M to set the instance up again: about 0.1 s a Mutate at 720 MHz, more under audio load; the first Mutate
    of a session also measures the start. The audio interrupt is not held; the freeze watch is 10 s.
