@@ -3,7 +3,7 @@
 Branch `feature/phase2-candidate`: `936c260` (fd914ed's firmware, docs only on top) with three merges, no other change:
 | Feature | Branch, head | Document |
 |---|---|---|
-| TWP-F01 NOTE + arrow shortcuts (octave, root key) | `feature/keyboard-shortcuts` f438d42 | review of 11 Dec (provisionally accepted) |
+| TWP-F01 NOTE + screen-button shortcuts (octave, root key) | `feature/keyboard-shortcuts` f438d42 | review of 11 Dec (provisionally accepted) |
 | TWP-F02/F03 CRAFTY library, SD banks, Mutate | `feature/crafty-mutate` 5f1f57d | `phase2-crafty-library-mutate-2026-12-11.md` §5 |
 | TWP-F04/F05 SUB2 and its 128 presets | `feature/sub-engine-v2` 0a8fd07 | `phase2-sub2-results-2026-12-11.md` |
 

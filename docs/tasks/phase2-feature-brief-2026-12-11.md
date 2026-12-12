@@ -31,6 +31,9 @@ Allow the owner to change the playable pad keyboard's octave and root key direct
 | Hold NOTE + Right | Root key +1 semitone |
 | Hold NOTE + Left | Root key -1 semitone |
 
+> Note (12 Dec, review of f6e931a): implemented and accepted as **NOTE + screen buttons**, not arrows: hold NOTE until
+> the note popup opens, then the buttons labelled Oct − / Key − / Key + / Oct + (1st, 2nd, 7th, 8th screen button).
+
 ### Requirements
 
 - Audit existing button combinations before assigning shortcuts.
