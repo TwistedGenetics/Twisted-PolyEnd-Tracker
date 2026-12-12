@@ -45,3 +45,6 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
 - Owner checks cover only what the changes touch, plus the CPU run, and ask for the raw /TwistedPerf.txt and /TwistedCrash.txt files, not summaries.
 - Before a CI run, check ITC with a local build on the firmware's compiler (it matched CI to the byte for Build H).
 - After any change of code placement (ITC or flash), run `tools/perf/itc_hot_scan.py` and `itc_cold_scan.py` on the new image: no new call from ITC code into flash.
+- Before a CI run, also run `tools/perf/startup_audit.sh --strict` with the firmware toolchain on PATH (IR-013 start-up gate). A static object in external RAM must not have a constructor: build it on first use.
+- Put new non-audio state in external RAM (`__NOINIT(EXTERNAL_RAM)`, built on first use) or flash, not DTC (about 7 KB left).
+- Add a synth engine only by appending to `InstrumentTypeId` and `kSynthTypes` (also the model names, both bitmap tables and the profiler's engine slots). Never renumber; existing engines stay bit-exact.
