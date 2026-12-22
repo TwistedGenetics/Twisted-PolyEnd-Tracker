@@ -79,9 +79,9 @@ This register covers three sources:
 | TWP-067 | Build B: heap damage after selecting synth instruments (two faults) | Build B hardware run | ? | Open: cause not found; allocator lock, checked heap walk and damage record built (`18a46e6`), not yet run on hardware |
 | TWP-068 | Audio interrupt held off for 244.9 ms | Build B hardware run | ? | Measured; caller not yet identified; fix not started |
 | TWP-069 | Stock firmware runs the processor at 720 MHz | Build B clock check | ? | Found by reading; measurement and owner decision pending |
-| TWP-070 | CRAFTY Mutate percentage shows only a `2` | `f92b542` hardware test | ? | Confirmed; fix planned, not approved |
-| TWP-071 | SUB2 factory presets not found on the unit | `f92b542` hardware test | ? | Probable cause found; owner's observation needed |
-| TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Confirmed by reading; not reported on hardware |
+| TWP-070 | CRAFTY Mutate percentage shows only a `2` | `f92b542` hardware test | ? | Fixed in `9254890`; awaiting review and hardware |
+| TWP-071 | SUB2 factory presets not found on the unit | `f92b542` hardware test | ? | Labels fixed in `9254890`; what the owner saw is still to be confirmed |
+| TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Confirmed by test; fixed in `9254890`; awaiting review and hardware |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -817,28 +817,29 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - `60197803`: `ProjectOpen::openProjectInit` (`ProjectOpen.cpp:143`, after `stopAudioEngine()`): audio is stopped on purpose while a project opens.
 - `6010ab85`: `Synth::setInstrumentType` (`Synth.cpp:283`): `assignPatch` with the audio interrupt off, where the new engine's voices are built.
 
-#### TWP-068 update: `f92b542` diagnostic run (22 Dec, figures from the owner's brief)
+#### TWP-068 update: `f92b542` diagnostic run (22 Dec, raw log checked)
 - Before playback 3,098.1 us, caller `601cf2e7`: `PatchImpl::deserialize` in the prebuilt synth library (matched byte for byte in the packaged image). `WorkspaceProjectLoad.cpp` restarts audio before it loads the synth patches; loading a patch during playback uses the same path.
-- In playback 1,546.5 us, caller `00004bf7`: `playerEngine::noteOn` (step FX version). 0 overruns.
+- In playback 1,546.5 us, caller `00004bf7`: `playerEngine::noteOn` (step FX version), a sample note started outside the audio interrupt (holds from interrupts are not timed). 0 overruns.
 - **Review status:** Open – limitation. No fix proposed; the hold is inside the closed library.
 
 #### TWP-067 update: `f92b542` (22 Dec)
-- No processor fault reported. The fix has now run in D, E, G, H, `fd914ed` and `f92b542`. Released v1.20.1 still has the fault.
+- No processor fault in the raw logs; heap check clean, one allocator call from an interrupt (exception 16). The fix has now run in D, E, G, H, `fd914ed` and `f92b542`. Released v1.20.1 still has the fault.
 - **Review status:** Fixed in the candidates; closure is ChatGPT's decision.
 
 ### TWP-070 CRAFTY Mutate percentage shows only a `2`
 - **Source:** `core/interface/instrumentEditor/CraftyLibraryUi.cpp`, `mutShow()` and `mutEncoder()`; `core/libs/NewDisplay/label.cpp`, `setText2()`.
 - **Evidence:** failed on the owner's Tracker+. The label keeps a pointer to a local buffer and is drawn after the function has returned.
 - **Severity:** Display only; the amount itself is not affected.
-- **Review status:** Confirmed; fix planned (docs/tasks/phase2-fixes-only-plan-2026-12-22.md on `feature/phase2-candidate`), not approved
+- **Review status:** Fixed in `9254890`; awaiting ChatGPT's review and hardware (docs/tasks/phase2-fixes-review-2026-12-22.md on `feature/phase2-candidate`)
 
 ### TWP-071 SUB2 factory presets not found on the unit
 - **Source:** `core/interface/instrumentEditor/SynthPatchEditor.cpp`, `showSynthPatchSection()`.
 - **Evidence:** failed on the owner's Tracker+. SUB2's first section tile, which holds Preset, has a blank label because the grid only knows certain section names. The 128 names and the range are correct in a host run of the engine.
 - **Not yet shown:** that the blank tile is what the owner met. The Load screen lists saved patches only and would also show none.
-- **Review status:** Probable cause; owner's observation needed
+- **Owner, 22 Dec:** the screens were clear on both SUB and SUB2. SUB's first tile was labelled, so the blank tile does not explain it; the Load screen (saved patches only) would.
+- **Review status:** Labels fixed in `9254890`; the screen the owner used is to be confirmed
 
 ### TWP-072 CRAFTY popups keep a pointer to local text
 - **Source:** `CraftyLibraryUi.cpp`: bank import, Library preview and Save As messages; `interfacePopups.cpp` keeps the pointer.
 - **Evidence:** code reading. Not reported by the owner.
-- **Review status:** Confirmed by reading; fix planned with TWP-070, not approved
+- **Review status:** Fixed in `9254890`; awaiting ChatGPT's review and hardware
