@@ -1,39 +1,37 @@
 # Twisted PolyEnd Tracker — STATUS
-_The front door for every chat. Under 40 lines. Updated by /wrap; the detail lives in docs/engineering/._
-_First draft by Claude from the repo, 9 Dec 2026 — Jamie to check._
+_The front door for every chat. Under 40 lines. Updated by /wrap; the detail lives in docs/engineering/ and docs/tasks/._
+_Reconciled 22 Dec 2026 from git, docs/engineering, Jamie's ChatGPT log submissions, the raw logs on his Mac and a photo of the unit. Awaiting ChatGPT's review._
 
 ## Now
-- Programme: **Performance Recovery** (engineering instruction 001) · working branch `perf/optimised-candidate` · baseline `main` at `1dff845` (firmware v1.20.1); nothing from the programme is merged to main yet
-- **Phase 2 features** (Jamie, 11 Dec, in parallel with production validation): **latest checkpoint** = integrated candidate `feature/phase2-candidate` `f6e931a` (F01 + CRAFTY library/banks/Mutate + SUB2 and 128 presets), CI 48876444734 green; results, memory, owner check list: docs/tasks/phase2-candidate-2026-12-11.md on that branch. Task: docs/tasks/phase2-feature-development-2026-12-11.md
-- **Checkpoint:** owner package of production candidate `fd914ed` (OD-010 to OD-014 provisionally accepted, ChatGPT 10 Dec): branch `pkg/production-fd914ed` (`767e8ff`, packaging only), CI 48672961216 green, artifact `owner-package-fd914ed…`. Production `TrackerPlus_CE_fd914ed.ptf` = the reviewed file (`09a984ee…bfe0050`, ITC 127,816 B), diagnostic `TrackerPlus_DIAG_fd914ed.ptf` (`3a39d7d4…bfe342d0`, ITC 128,440 B), recovery v1.20.1 (`3c44815d…dc32da`), MANIFEST.sha256, INSTRUCTIONS.html. Cleared by ChatGPT for controlled hardware testing (11 Dec); final owner hardware acceptance outstanding
-- Owner hardware: Build H (`pkg/candidate-5` `573a619`, source `2bf269f`), reverb decays and algorithms deliberately heavier than Build G: 198,006 blocks, 574.75 s, mean 60.3%, peak 93.8% (G 99.6%); interrupt hold max 2.37 ms; 0 faults, overruns, late callbacks, allocation failures, underruns; sequencer 399.6 µs in the slowest block, 494.3 µs in another window. Build G figures: docs/tasks/build-g-results-2026-12-10.md · Build F (`pkg/candidate-3`) reviewed, not authorised for owner testing.
-- Plan: docs/engineering/PERFORMANCE_MASTER_PLAN.md · workstreams: WORKSTREAMS.md · decisions: OPTIMISATION_DECISIONS.md · restrictions, all in force: instruction 001 in PERFORMANCE_MASTER_PLAN.md; reviews 06–09 in REVIEW_06_PREFLIGHT.md, REVIEW_07/08/09_STATUS.md (branch `perf/phase0-1`); later instructions in docs/tasks/
-## Implemented, awaiting review
-- Phase 2 candidate `f6e931a` (CI 48876444734): F01 `f438d42`; CRAFTY `feature/crafty-mutate` `82534af` (CRC'd SD banks, safe writes, Library browser with recall mark, import/export, Mutate page, staged loads; doc phase2-crafty-library-mutate §5); SUB2 `feature/sub-engine-v2` `0a8fd07` (classic SUB bit-exact; doc phase2-sub2-results). ITC +0, DTC +296 B. (`feature/crafty-preset-library` is superseded by `feature/crafty-mutate`)
-- Owner package `767e8ff` / CI 48672961216 (OPTIMISATION_DECISIONS.md, OD-014 "Owner package"): image checks on both builds (crash recorder, fault vectors, report; profiling absent in production, present in diagnostic; no runner); clock, memory map, heap, stack, `SAMPLE_MEMORY_SIZE` as v1.20.1. **Finding:** TWP-067 heap-damage recording is reached only from the profiler, so it is in the diagnostic build only
-- Verification of `89fbe46`: silent mark, relocation, state (OPTIMISATION_DECISIONS.md; `tools/perf/reloc_check.py`)
-## Accepted (last 5)
-- TWP-F01 keyboard shortcuts `f438d42`: provisionally accepted (ChatGPT, 11 Dec)
-- `fd914ed` OD-010 to OD-014: provisionally accepted (ChatGPT, 10 Dec)
-- `37c50ce` OD-007 CRAFTY reverb silence path, OD-003 follow-up (mixer with an exhausted pool) · `2bf269f` OD-008 CRAFTY reverb and oscillators (bit-exact; bench estimates only), OD-009 slowest-block parts: provisionally accepted (ChatGPT, 10 Dec)
-- `6aa4c74` OD-001 idle audio graph · `6d190b0` OD-002 CRAFTY block FX · `5146532` OD-003 idle voices · `e7b4553` OD-004 / `89fbe46` OD-005 ITC placement: provisionally accepted (10 Dec)
-- Build H (`573a619`): initial hardware validation accepted, no repeat test (ChatGPT, 10 Dec) · Build G (`bf83d23`): initial diagnostic validation passed · Build E (`d5fc1cb`): owner hardware testing passed
+- `main` `1dff845` = released v1.20.1; nothing from Performance Recovery or Phase 2 is merged. Phase 2: branch `feature/phase2-candidate`, firmware source `f92b542`, package `pkg/phase2-f92b542` `6581342`, CI 48974481782 green. `f92b542` contains all of `fd914ed`, which contains all of Build H's source `2bf269f`
+- **On the unit now: `fd914ed`** (Config → Firmware photo, 22 Dec: 1.20.1 CE, build fd914ed). It starts and runs its menus. The screen alone does not say production or diagnostic. No owner report or log for it was found
+- **`f92b542`: no hardware test found.** Package downloaded to Jamie's Mac 22 Dec 21:12, all 18 files match MANIFEST.sha256. ChatGPT (22 Dec): provisionally accepted for hardware testing in place of a separate `fd914ed` test; not a release approval
+## Hardware record (Tracker+; accepted results are not repeated)
+| Build | Firmware source | Result |
+|---|---|---|
+| First profiling build, 3 Dec | `edea604` | Did not start (IR-013). v1.20.1 restored by the reset button: recovery proven |
+| A, 8 Dec | `7d78123` | PASSED |
+| B, 8–9 Dec | `d3eacc3` | Started and played; 2 synth-selection crashes (TWP-067) |
+| D, 9 Dec | `99e10b2` | PASSED initial stability: 243,903 blocks, peak 96.9%, 0 faults, 0 overruns, 11 late callbacks (raw log checked) |
+| E, 9 Dec | `d5fc1cb` | PASSED: 99,655 blocks, peak 100% (rounded), 0 faults, overruns, late callbacks |
+| G, 10 Dec | `89fbe46` | PASSED: 63,677 blocks, mean 55%, peak 99.6%, longest interrupt hold 3.52 ms, 0 faults |
+| H, 10 Dec | `2bf269f` | PASSED, no repeat (ChatGPT): 198,006 blocks, mean 60.3%, peak 93.8%, hold 2.37 ms, 0 faults |
+| Production candidate | `fd914ed` | INSTALLED (photo 22 Dec); owner result not recorded |
+| Phase 2 | `f92b542` | NOT TESTED |
+- Never run: C (benchmark, on hold), F (not authorised). Clock measured at 720 MHz (B, D raw logs; E, G reported): TWP-069's measurement is done
+## Outstanding hardware tests (only what changed after Build H; one session on `f92b542`)
+1. `fd914ed` changes (OD-010 to OD-014): sequencer timing with swing, MIDI clock in and out, synth part volume. Jamie's word on normal use of `fd914ed` may close these; ChatGPT decides. **The `f92b542` instructions do not list MIDI clock, swing or part volume: add them to the session**
+2. Phase 2 on the diagnostic build: NOTE shortcuts, CRAFTY Library, Mutate (0 % and exact Revert), SUB2, old SUB project unchanged; interrupt hold while patches load; CPU with SUB2; raw /TwistedPerf.txt and /TwistedCrash.txt
+3. Production build of `f92b542`: starts, saved CRAFTY preset recalled with the banks renamed away, clean power cycle, /TwistedCrash.txt
+- Not needed again: Builds A–H, recovery flashing, clock check, Build C. OD-003 pool exhaustion never occurred in use (0 allocation failures): covered by host tests, not an owner test
 ## Open items (search the registers for these IDs; don't read them whole)
-- TWP-067 synth-selection crashes: **not** classified resolved · TWP-068 interrupt holds (Build G 3.52 ms, Build H 2.37 ms) · TWP-069 clock: ISSUE_REGISTER.md on `perf/phase0-1` · IR-013 (branches `fix/ir-013-startup`, `audit/ir-013-*`): see ISSUE_REGISTER.md
-## Outstanding (latest tasks: docs/tasks/phase2-feature-development-2026-12-11.md: acceptance criteria, restrictions, the 11 Dec review; final-owner-package-2026-12-11.md; earlier in docs/tasks/)
-- Final owner package (task of 11 Dec): built (`767e8ff`), cleared for controlled hardware testing. Remaining: Jamie's production validation (INSTRUCTIONS.html: sequencer clock/swing/MIDI clock, synth part volume, CRAFTY, reverb tails, large sample project, raw /TwistedCrash.txt). On success: conclude Performance Recovery, resume feature development. No merge to main without Jamie's approval
-- Hardware: measurement only when ChatGPT asks; no CPU saving claimed until hardware shows it · the Build H slowest block's other parts are in its raw TwistedPerf.txt · OD-003 block-exhaustion fix `37c50ce`: hardware confirmation pending (Builds G and H: 0 allocation failures) · CRAFTY stage profiling stays off for normal performance comparisons
-- Phase 2 deviations to fix or approve: Mutate amount starts at 1 % (brief: 0–100 %, 0 % gives the identical patch); SUB2 presets follow 9 sound modes, not the brief's 8 categories and counts; no SUB2 audition files yet
-- For review/Jamie: CRAFTY optional DC blocker (proposed, not built; 2/13,824 full-range Mutate results over the DC bound); SUB2 worst case 70.7k instr./block (estimate 49.4k); SUB2 1.45 ms fade, time-constant pitch env/Punch · Phase 2 on hardware only: exact project recall, interrupt hold while applying patches, stuck notes, idle and worst-case CPU, allocation failures, overruns, underruns (owner check list in the candidate doc)
-## Decided
-- Phase 2 authorised in parallel with production validation (Jamie, 11 Dec): feature/* branches from fd914ed; nothing into the production candidate or main; a production defect is fixed on fix/* and propagated; no release or merge to main · Phase 2 review (ChatGPT, 11 Dec): F01 provisionally accepted; SD banks and materialised storage approved subject to recall validation; SUB2 as a separate appended engine, classic SUB bit-exact; DC blocker only optional, default off; one integrated candidate, no minor owner tests
-- Optimisations must not change the sound without Jamie's approval (DSP_VALIDATION.md); CRAFTY shared effects only as an optional Eco mode, the original the default (10 Dec) · No speed from lower quality: sample rate, interpolation and bit depth stay as they are · Keep the stock 720 MHz clock (ChatGPT, 9 Dec) · Hold Build C until the stability assessment is complete
-- No further owner testing yet: batch improvements into one consolidated candidate (ChatGPT, 9–10 Dec); no further minor test builds (ChatGPT, 10 Dec); minimise owner testing, documentation and GitHub Actions use
-- After Build G and for Build H (ChatGPT, 10 Dec): docs/tasks/build-g-results-2026-12-10.md and build-h-package-2026-12-10.md (worst case first; preserve audio quality, functionality, sample capacity; OD-003 follow-up, OD-007–009 provisionally accepted)
-- After Build H (ChatGPT, 10 Dec): do not reduce sample capacity or heap allocation; production candidate without developer profiling, crash diagnostics and recovery kept, diagnostic build kept separately; CRAFTY Eco mode deferred pending owner approval; then resume feature development · Deferred (ChatGPT, 10 Dec): further speculative performance optimisation (incl. sequencer step-boundary work, build-h-review-2026-12-10.md), FlexRAM reallocation (MEMORY_RECOVERY.md options A/C), CRAFTY Eco mode (OD-006)
+- TWP-067: fix ran in D, E, G, H with no new fault, but **released v1.20.1 (also the recovery firmware) still has the fault**; closing it is ChatGPT's decision · TWP-068 longest hold 2.37 ms (H) · IR-013 · TWP-013: ISSUE_REGISTER.md on `perf/phase0-1`
+- CRAFTY optional DC blocker deferred · raw E, G, H logs are attached in Jamie's ChatGPT "polyend tracker" chat, not in the repo · PT-001–034 register · `recovery/v1.20.1` tag missing
+- 20–30 % CPU reduction target: unverified; no saving is claimed
+## Decided (all earlier restrictions stay in force: CLAUDE.md, docs/tasks/, PERFORMANCE_MASTER_PLAN.md, REVIEW_06–09)
+- Provisionally accepted (ChatGPT): OD-001 to OD-005, OD-007 to OD-014, F01, `f6e931a` with SUB2 as built. Deferred: OD-006 Eco mode, FlexRAM changes, further speculative optimisation
+- No sound change without Jamie's approval; no loss of quality, sample capacity or heap; stock 720 MHz clock; no further builds or merge to main without Jamie's approval
 ## Waiting on
-- ChatGPT: review of the Phase 2 candidate (docs/tasks/phase2-candidate-2026-12-11.md); review of the owner package (CI 48672961216) and the TWP-067 heap-watch finding
-- Jamie: production validation on hardware; merge approval for main · raw /TwistedPerf.txt and /TwistedCrash.txt from the Build G and H runs (only summaries so far) · PT-001–034 register · `recovery/v1.20.1` tag
+- ChatGPT: review of this reconciliation · Jamie: how `fd914ed` has behaved in normal use, and whether it is the production or diagnostic build
 ## Next
-1. Jamie validates the production firmware fd914ed on hardware → conclude Performance Recovery; merge to main only with Jamie's approval
-2. ChatGPT reviews the Phase 2 candidate → fix the deviations above → owner package on a pkg/* branch from the reviewed commit, one owner check · parked: song mode (TWISTED_SONG_MODE.md), synth ports (REESE, CRAFTY), UPCOMING.md
+1. ChatGPT reviews → one `f92b542` session covering the list above → results reviewed → Jamie decides on release and main. Fixes-only plan: planning only, after the results
