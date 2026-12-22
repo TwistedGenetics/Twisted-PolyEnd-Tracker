@@ -62,6 +62,22 @@ void refreshLabel(int i, const char* text, const char* text2, bool active = true
     display.refreshControl(IE->label[i]);
 }
 
+// A popup keeps the pointers it is given and is drawn later, so its text lives here, not on the stack (TWP-072).
+// The screen has one popup: a newer one replaces both its lines and this text, before the next draw.
+constexpr size_t kPopupLen = 48;
+__NOINIT(EXTERNAL_RAM) char popupText[2][kPopupLen]; // always written before it is shown
+void showPopup(const char* line1)
+{
+    std::snprintf(popupText[0], kPopupLen, "%s", line1);
+    mtPopups.show(0, popupText[0]);
+}
+void showPopup(const char* line1, const char* line2)
+{
+    std::snprintf(popupText[0], kPopupLen, "%s", line1);
+    std::snprintf(popupText[1], kPopupLen, "%s", line2);
+    mtPopups.show(0, popupText[0], popupText[1]);
+}
+
 // a yes / cancel question over the current screen: `yes` runs on Yes, `after` on either
 void (*askYes)() = nullptr;
 void (*askAfter)() = nullptr;
@@ -244,7 +260,7 @@ void importBanks()
         char a[48], b[48];
         std::snprintf(a, sizeof a, "Imported %d bank%s", done, done == 1 ? "" : "s");
         std::snprintf(b, sizeof b, refused ? "%d refused: %s" : "", refused, why);
-        mtPopups.show(0, a, b);
+        showPopup(a, b);
     }
 }
 
@@ -299,7 +315,7 @@ lib::Fit libPreview()
     char t[48];
     fitText(f, t, sizeof t);
     if (t[0])
-        mtPopups.show(0, t);
+        showPopup(t);
     return f;
 }
 
@@ -608,6 +624,7 @@ struct MutState
     char rowText[kGroupCount + 1][28];
     char* rowPtr[kGroupCount + 1];
     char saveName[13];
+    char amountText[8]; // the label keeps this pointer and is drawn later (TWP-070)
     char line[64];
     lib::PartValues start; // the part as the session began: its preset and table files stay (review of f6e931a)
     Entry saveEntry; // Save As: what is written, and what a load of it gives back
@@ -638,6 +655,13 @@ polysynth::crafty_mutate::Session& session()
 
 void mutSetButtons();
 void mutShow();
+
+void mutShowAmount()
+{
+    MutState& m = mt();
+    std::snprintf(m.amountText, sizeof m.amountText, "%d%%", m.amount);
+    refreshLabel(0, "Mutate", m.amountText);
+}
 
 // a new session from the part as it is now
 void mutBegin()
@@ -700,8 +724,6 @@ void mutShow()
     display.setControlValue(IE->bgLabel, m.locks ? 193 : 255); // the backgrounds of the labels in use
     display.setControlShow(IE->bgLabel);
     display.refreshControl(IE->bgLabel);
-    char amount[8];
-    std::snprintf(amount, sizeof amount, "%d%%", m.amount);
     if (m.locks)
     {
         mutRows();
@@ -721,7 +743,7 @@ void mutShow()
         display.setControlColors(IE->list2Control, display.getTheme().activeListColors);
         display.setControlShow(IE->list2Control);
         display.refreshControl(IE->list2Control);
-        refreshLabel(0, "Mutate", amount);
+        mutShowAmount();
         for (int i = 1; i < 5; i++)
             refreshLabel(i, "", "");
         refreshLabel(5, "", "");
@@ -732,7 +754,7 @@ void mutShow()
     {
         display.setControlHide(IE->list2Control);
         display.refreshControl(IE->list2Control);
-        refreshLabel(0, "Mutate", amount);
+        mutShowAmount();
         refreshLabel(1, "Undo", "");
         refreshLabel(2, "Revert", "");
         refreshLabel(3, "Keep", "");
@@ -819,9 +841,7 @@ void mutEncoder(int16_t v)
         return;
     }
     m.amount = std::clamp(m.amount + v, 0, 100); // the whole range, 0 % included (review of f6e931a)
-    char amount[8];
-    std::snprintf(amount, sizeof amount, "%d%%", m.amount);
-    refreshLabel(0, "Mutate", amount);
+    mutShowAmount();
     display.synchronizeRefresh();
 }
 
@@ -833,7 +853,7 @@ void mutSaveWrite()
     const Status s = append(fs(), kMyPresets, "My Presets", m.saveEntry, now());
     char t[48];
     std::snprintf(t, sizeof t, s == Status::kOk ? "Saved to My Presets: %s" : "%s", s == Status::kOk ? m.saveName : statusText(s));
-    mtPopups.show(0, t);
+    showPopup(t);
 }
 
 void mutSaveDone()

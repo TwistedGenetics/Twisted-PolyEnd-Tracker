@@ -1376,7 +1376,7 @@ void cInstrumentEditor::showSynthPatchSection(bool refreshList)
                 }
                 else
                 {
-                    shortName = "";
+                    shortName = section.shortName.c_str(); // no known word: the engine's own label (TWP-071)
                     number = 0;
                     sectionImgList[idx] = -1;
                 }

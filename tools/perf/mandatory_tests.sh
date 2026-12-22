@@ -126,6 +126,8 @@ seq_clock_test() {
 }
 [[ -f tools/perf/test_seq_clock.cpp ]] && run "sequencer internal clock (OD-010): micro-steps and MIDI clock offsets as before" seq_clock_test
 
+[[ -f tools/perf/test_ui_text.py ]] && run "CRAFTY and patch editor texts (TWP-070 to 072), SUB2's 128 presets" python3 tools/perf/test_ui_text.py
+
 dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/dsp_equivalence.txt"; }
 [[ -f tools/perf/dsp/run_dsp_checks.sh ]] && run "deterministic DSP comparisons" dsp_test
 # The same engines built with the firmware's own compiler and options, run on an emulated Cortex-M7

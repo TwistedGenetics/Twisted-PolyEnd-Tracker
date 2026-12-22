@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""Twisted (TWP-070, 071, 072): the CRAFTY and patch editor texts, tested on the firmware's own functions.
+
+The functions are cut out of the sources and built on the host against small stand-ins for the display and the patch.
+The stand-in display keeps pointers and draws later, as the real one does, after the stack has been overwritten.
+  tools/perf/test_ui_text.py [git ref]     no ref: the working tree. A ref tests that version (f92b542 must fail).
+"""
+import os, re, subprocess, sys, tempfile
+
+ROOT = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
+REF = sys.argv[1] if len(sys.argv) > 1 else None
+BASE = "f92b542"  # the labels that existed before must not change
+UI = "core/interface/instrumentEditor/CraftyLibraryUi.cpp"
+ED = "core/interface/instrumentEditor/SynthPatchEditor.cpp"
+fails = 0
+
+
+def check(ok, what):
+    global fails
+    print(("ok    " if ok else "FAIL  ") + what)
+    fails += not ok
+
+
+def source(path, ref):
+    if ref:
+        data = subprocess.check_output(["git", "-C", ROOT, "show", f"{ref}:{path}"])
+    else:
+        data = open(os.path.join(ROOT, path), "rb").read()
+    return data.decode("utf-8", "replace").replace("\r\n", "\n")
+
+
+def functions(text):
+    """name -> [source] of the functions defined at the left margin"""
+    out = {}
+    for m in re.finditer(r"(?ms)^[A-Za-z_][^\n;={}()]*?([\w:]+)\([^;{}]*\)\s*\{.*?^\}", text):
+        out.setdefault(m.group(1), []).append(m.group(0))
+    return out
+
+
+def local_text(funcs):
+    """(function, call) where a local char array reaches a label or a popup, which keep the pointer"""
+    bad = []
+    for name, bodies in funcs.items():
+        for body in bodies:
+            local = set(re.findall(r"(?<!static )\bchar (\w+)\[", body))
+            local |= set(re.findall(r"\bchar \w+\[[^;]*?\], (\w+)\[", body))
+            for c in re.finditer(r"(mtPopups\.show\w*|setControlText2?|refreshLabel|setTitle|\bask)\((.*?)\);", body, re.S):
+                args = re.sub(r'"(\\.|[^"\\])*"', "", c.group(2))
+                args = re.sub(r"statusText\(.*?\)", "", args)
+                if any(re.search(rf"\b{v}\b", args) for v in local):
+                    bad.append((name, c.group(0)))
+    return bad
+
+
+FLAGS = ("-w -O1 -ffp-contract=off -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX -I./include -I./config "
+         "-I./source -I./synth -I./synth/engines -I./synth/crafty -I./libs -I./libs/crafty -I../util/include -I../util/3rdparty "
+         "-I../synth/include").split()
+
+
+def gcc(cmd):
+    r = subprocess.run(cmd, cwd=os.path.join(ROOT, "core"), capture_output=True, text=True)
+    if r.returncode:
+        print(r.stderr[:3000])
+    return r.returncode == 0
+
+
+def compile_one(tmp, path):
+    out = os.path.join(tmp, os.path.basename(path) + ".o")
+    gcc((["gcc"] if path.endswith(".c") else ["g++", "-std=gnu++20"]) + FLAGS + ["-c", path, "-o", out])
+    return out
+
+
+def build_run(tmp, name, code, extra=()):
+    src, exe = os.path.join(tmp, name + ".cpp"), os.path.join(tmp, name)
+    open(src, "w").write(code)
+    if not gcc(["g++", "-std=gnu++20", *FLAGS, src, *extra, "-o", exe]):
+        return None
+    return subprocess.run([exe], capture_output=True, text=True, errors="replace")
+
+
+TEXT_HARNESS = r'''
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#define __NOINIT(x)
+struct Control { const char* text = ""; const char* text2 = ""; int value = 0; };
+struct Theme { int* activeButtonLabelsColors; int* inactiveButtonLabelsColors; };
+struct Display
+{
+    Theme t{};
+    Theme& getTheme() { return t; }
+    void setControlText(Control* c, const char* s) { c->text = s; }
+    void setControlText2(Control* c, const char* s) { c->text2 = s; }
+    void setControlValue(Control* c, int v) { c->value = v; }
+    template <class... A> void setControlColors(A...) {}
+    template <class... A> void setControlShow(A...) {}
+    template <class... A> void refreshControl(A...) {}
+    void synchronizeRefresh() {}
+} display;
+struct Keyboard { bool getState() { return false; } };
+struct Editor { Control* label[8]; Keyboard keyboardManager; } editor, *IE = &editor;
+struct { int invertValForList = 0; } interfaceGlobals;
+struct Popups // as InterfacePopups: one popup, the pointers are kept
+{
+    const char* line[4]{}; int n = 0;
+    void show(int, const char* a) { line[0] = a; n = 1; }
+    void show(int, const char* a, const char* b) { line[0] = a; line[1] = b; n = 2; }
+} mtPopups;
+constexpr int kGroupCount = 10;
+struct MutState { bool locks = false; int amount = 0, row = 0; char amountText[8]; char saveName[13]; int saveEntry = 0; } state;
+MutState& mt() { return state; }
+void mutShow() {}
+enum class Status { kOk, kIoError };
+Status result = Status::kOk;
+const char* statusText(Status) { return "SD card error"; }
+template <class... A> Status append(A...) { return result; }
+int fs() { return 0; }
+int now() { return 0; }
+const char* kMyPresets = "";
+@@FUNCS@@
+__attribute__((noinline)) void clobber() { volatile char b[16384]; for (auto& c : b) c = '2'; b[9000] = 0; }
+int bad = 0;
+void expect(const char* got, const std::string& want, const char* what)
+{
+    std::string g(got, strnlen(got, 60));
+    if (g != want) { if (bad++ < 4) printf("%s: \"%s\", expected \"%s\"\n", what, g.c_str(), want.c_str()); }
+}
+int main()
+{
+    Control c[8]; for (int i = 0; i < 8; i++) IE->label[i] = &c[i];
+    state.amount = 0; // up from 0 to 100, and the ends held
+    for (int i = 0; i <= 101; i++)
+    {
+        mutEncoder(i == 0 ? -1 : 1);
+        clobber();
+        expect(c[0].text, "Mutate", "label");
+        expect(c[0].text2, std::to_string(std::min(i, 100)) + "%", "encoder");
+        if (c[0].value != 1) bad++; // the second line is drawn, 0 % included
+    }
+    for (int v : { 0, 1, 2, 10, 25, 50, 75, 99, 100 })
+    {
+        state.amount = v;
+        mutEncoder(0);
+        clobber();
+        expect(c[0].text2, std::to_string(v) + "%", "set value");
+        clobber(); // drawn again without a new text: playback, other controls
+        expect(c[0].text2, std::to_string(v) + "%", "redraw");
+    }
+    printf("amount_bad=%d\n", bad); bad = 0;
+    snprintf(state.saveName, sizeof state.saveName, "ABCDEFGHIJKL");
+    mutSaveWrite(); clobber();
+    expect(mtPopups.line[0], "Saved to My Presets: ABCDEFGHIJKL", "Save As");
+    mtPopups.show(0, "Mutate needs a free CRAFTY slot"); clobber(); // a fixed text queued after it
+    expect(mtPopups.line[0], "Mutate needs a free CRAFTY slot", "fixed after dynamic");
+    result = Status::kIoError; mutSaveWrite(); clobber();
+    expect(mtPopups.line[0], "SD card error", "Save As error");
+    result = Status::kOk; snprintf(state.saveName, sizeof state.saveName, "Two"); mutSaveWrite(); mutEncoder(1); clobber();
+    expect(mtPopups.line[0], "Saved to My Presets: Two", "newest of two, then a label");
+#ifdef HAS_SHOW_POPUP
+    { char a[48] = "Imported 3 banks", b[48] = "1 refused: Bank is full"; showPopup(a, b); } clobber();
+    expect(mtPopups.line[0], "Imported 3 banks", "import 1"); expect(mtPopups.line[1], "1 refused: Bank is full", "import 2");
+    { char t[48] = "123 values and the arp pattern can't be kept"; showPopup(t); } clobber();
+    if (mtPopups.n != 1) bad++;
+    expect(mtPopups.line[0], "123 values and the arp pattern can't be kept", "one line after two");
+#endif
+    printf("popup_bad=%d\n", bad);
+}
+'''
+
+EDITOR_HARNESS = r'''
+#include ENGINE_HEADER
+#include "PolySynth/Patch.h"
+#include "PolySynth/sdk/InstrumentVoice.h"
+#include <PolyUtil/string.h>
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+using std::clamp;
+#define DISABLE_AUDIO_INTERRUPTS()
+#define ENABLE_AUDIO_INTERRUPTS()
+#define __NOINIT(x)
+#define SYNTH_INSTRUMENTS_START_IDX 48
+enum { kCrumbEditorList, kCrumbEditorListDone, interfaceButtonShift };
+enum { kBitmapEnv = 1, @@BITMAPS@@ };
+enum { controlStyleValueLeftRight_100_100 = 1, controlStyleValue_0_100 = 2 };
+void twCrashCrumb(int) {}
+static int twistedCraftyTableStep(int c, int, bool) { return c; }
+struct FakePatch : polysynth::Patch // the engines' texts read the patch they belong to
+{
+    using S = ParamChangeSource; using O = optional_paramvalue_t;
+    Metadata m; std::map<int, float> v;
+    const Metadata& getMetadata() const override { return m; }
+    O getParamValue(int id) const override { auto i = v.find(id); if (i == v.end()) return {}; return i->second; }
+    O getParamFinalValue(int id) const override { return getParamValue(id); }
+    void setParamValue(int id, O x, S) override { if (x) v[id] = *x; else v.erase(id); }
+    tiny_optional<float> getParamValueEditMapped(int) const override { return {}; }
+    void setParamValueEditMapped(int, tiny_optional<float>, S) override {}
+    void subscribeParamUpdates(std::weak_ptr<ParamChangeListener>) override {}
+    void unsubscribeParamUpdates(const ParamChangeListener&) override {}
+    void startBatchUpdate() override {}
+    void finishBatchUpdate() override {}
+    O getMacroValue(int) const override { return {}; }
+    void setMacroValue(int, O, tiny_optional<int>) override {}
+    void setMacroModifier(int, int, tiny_optional<int>) override {}
+    void setMacroModifierAmount(int, int, float) override {}
+    tiny_optional<float> getMacroModifierAmount(int, int) override { return {}; }
+    void clearMacroModifiers() override {}
+    void changeMacroModifierAmount(int, int, paramvalue_t) override {}
+    void setMacroBipolar(int, bool) override {}
+    void setMacroDisplayName(int, std::string) override {}
+    const polysynth::Sample* getSample(int) const override { return nullptr; }
+    polysynth::LoadStatus loadSample(int, const std::string&) override { return {}; }
+    const Sequencer& getSequencer() const override { abort(); }
+    void setSequence(const Sequencer::Sequence&, int) override {}
+    void setSequencerConfig(const Sequencer::Config&) override {}
+};
+struct Synth
+{
+    static constexpr const char* kInitPatchName = "Init";
+    FakePatch p; std::vector<std::string> saved;
+    FakePatch& getPatch(int) { return p; }
+    std::vector<std::string_view> getPatchList(int) { return { saved.begin(), saved.end() }; }
+    std::string getPatchName(int) { return ""; }
+    void setPatchDirty(int) {}
+    template <class... A> void initSynthPartMacroValue(A...) {}
+    std::string getParamFullName(int, int) { return ""; }
+};
+struct { template <class... A> void refreshSynthInstrumentParams(A...) {} } engine;
+struct { struct { int lastUsedInstrument = 48; int synthPart[4]; } values; } mtProject;
+struct { void setProjectStructChanged() {} } newFileManager;
+struct { template <class T> bool isButtonPressed(T) { return false; } } buttonsObj, *buttons = &buttonsObj;
+struct Display { template <class... A> void any(A...) {}
+#define D(n) template <class... A> void n(A...) {}
+ D(setControlText) D(refreshControl) D(setControlValue) D(setControlData) D(setControlHide) D(setControlShow) D(synchronizeRefresh)
+ D(setAddControlStyle) D(setRemoveControlStyle) } display;
+struct List { int start, length, linesCount, rowHeight; bool scrollText; char **params, **values; const void* imageIds; };
+constexpr int kTwListMax = 1024;
+static char twListText[kTwListMax * 24];
+static char* twListNames[kTwListMax];
+struct cInstrumentEditor
+{
+    static constexpr int kGridRowsCount = 4, kGridColumnsCount = 4, kMaxSynthSectionStringsCount = 16, kMaxSynthParamStringsCount = 30,
+                         kMaxSynthListStringLen = 24, kMaxSynthGridStringLen = 8, kMaxMacroParamMods = 5;
+    enum ParamValueMode { kNone, kValue, kList };
+    Synth* s; Synth* getSynth() { return s; }
+    int8_t sectionImgList[16]; int8_t sectionListPos = 0; uint8_t sectionListLen = 0;
+    char *sectionNamesGridBuff = nullptr, *sectionNamesBufor = nullptr, **sectionNamesList = nullptr; int* sectionIds = nullptr;
+    uint8_t firstMacroIdx = 0; int paramListPos = 0; char *paramListTextBuff = nullptr, **paramListNames = nullptr, **paramListValues = nullptr;
+    int* sectionParamsIds = nullptr; ParamValueMode paramValueMode = kNone; int paramValueListPos = 0;
+    char *paramValueListTextBuff = nullptr, **paramValueListNames = nullptr;
+    std::vector<std::string> twSavedNames; int twSavedBase = -1, twSavedSelected = -1; int loaded = -1;
+    List paramsListData{}, modelListData{}; void *imgGridControl{}, *paramsListControl{}, *modelListControl{}, *label[8]{}, *barControl[8]{}, *blankSpaceCover[2]{};
+    bool isMacroSelected() { return sectionListPos >= firstMacroIdx; }
+    void twLoadSavedFromList(int i) { loaded = i; }
+    bool twIsPresetParam(int); void changeSynthPatchParamValue(int16_t); void changeSynthPatchParam(int16_t);
+    void showSynthPatchSection(bool = false); void showSynthPatchSectionParam(bool = false); void showSynthPatchSectionParamValue(bool = false);
+    void showSynthPatchMacroParam(bool = false) {} void showSynthPatchMacroParamValue(bool = false) {}
+};
+@@FUNCS@@
+int main()
+{
+    Synth s; auto type = polysynth::ENGINE_CREATE(); type->createMetadata(s.p, s.p.m);
+    auto open = [&](cInstrumentEditor& e) { e.s = &s; e.showSynthPatchSection(true); e.showSynthPatchSectionParam(true); e.showSynthPatchSectionParamValue(true); };
+    { cInstrumentEditor e; open(e); for (int i = 0; i < e.sectionListLen; i++) printf("tile %d|%s|%s|%d\n", i, &e.sectionNamesBufor[24 * i], e.sectionNamesList[i], i < e.firstMacroIdx ? e.sectionImgList[i] : 0); }
+    // from the opening screen: find Preset, then step through the list as the encoder does
+    int sec = -1, row = -1;
+    for (int i = 0; i < (int)s.p.m.layoutFlat.sections.size() && sec < 0; i++)
+        for (int k = 0; k < (int)s.p.m.layoutFlat.sections[i].elements.size(); k++) if (s.p.m.layoutFlat.sections[i].elements[k].id == 0) { sec = i; row = k; break; }
+    const auto& P = s.p.m.params[0]; const int n = (int)P.maxValue + 1; int bad = 0;
+    cInstrumentEditor e; e.sectionListPos = sec; e.paramListPos = row; open(e);
+    printf("preset at tile %d row %d, name %s\n", sec, row, e.paramListNames[row]);
+    if (e.paramValueMode != cInstrumentEditor::kList || e.modelListData.length != n) bad++;
+    e.changeSynthPatchParamValue(-2000);
+    for (int i = 0; i < n; i++)
+    {
+        const std::string want = P.valueFormatter(s.p, i);
+        if (e.paramValueListPos != i || (int)std::lround(*s.p.getParamValue(0)) != i || want != e.modelListData.params[i] || want != e.paramListValues[row] || want.empty()) bad++;
+        cInstrumentEditor again; again.sectionListPos = sec; again.paramListPos = row; open(again); // left and re-entered, or the value read back from a project
+        if (again.paramValueListPos != i || want != again.paramListValues[row]) bad++;
+        e.changeSynthPatchParamValue(1);
+    }
+    if (e.paramValueListPos != n - 1) bad++;
+    s.saved = { "My Bass" }; open(e); // a saved patch follows the built-in presets and does not shift them
+    if (e.modelListData.length != n + 1 || std::string(e.modelListData.params[n]) != "> My Bass" || P.valueFormatter(s.p, n - 1) != e.modelListData.params[n - 1]) bad++;
+    printf("presets=%d workflow_bad=%d\n", n, bad);
+}
+'''
+
+
+def tiles(out):
+    return [l.split("|") for l in out.splitlines() if l.startswith("tile ")]
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    ui = functions(source(UI, REF))
+    bad = local_text(ui)
+    for b in bad:
+        print("      local text kept:", b[0], b[1])
+    check(not bad, f"no local text reaches a label or a popup in the CRAFTY screens ({len(bad)} found)")
+    names = [n for n in ("refreshLabel", "showPopup", "mutShowAmount", "mutEncoder", "mutSaveWrite") if n in ui]
+    body = source(UI, REF)
+    decl = re.search(r"constexpr size_t kPopupLen.*?popupText[^\n]*\n", body, re.S)
+    code = TEXT_HARNESS.replace("@@FUNCS@@", (decl.group(0) if decl else "") + "\n".join("\n".join(ui[n]) for n in names))
+    r = build_run(tmp, "text", code, ["-DHAS_SHOW_POPUP"] if "showPopup" in ui else [])
+    out = r.stdout if r else ""
+    print("      " + out.strip().replace("\n", "\n      "))
+    check("amount_bad=0" in out, "Mutate shows the engine's amount, every value 0-100 %, drawn late and redrawn")
+    check("popup_bad=0" in out, "popup texts are whole when drawn late, and after a newer popup")
+
+    engines = {"SUB2": ("Sub2SynthVoice", "createSub2Synth"), "SUB": ("SubSynthVoice", "createSubSynth"),
+               "JUNO": ("JunoSynthVoice", "createJunoSynth"), "REESE": ("ReeseSynthVoice", "createReeseSynth"),
+               "DX7": ("FmSynthVoice", "createFmSynth"), "CHIPTUNE": ("ChiptuneSynthVoice", "createChiptuneSynth"),
+               "CRAFTY": ("CraftySynthVoice", "createCraftySynth")}
+    want = ["cInstrumentEditor::" + n for n in ("twIsPresetParam", "changeSynthPatchParamValue", "changeSynthPatchParam",
+            "showSynthPatchSection", "showSynthPatchSectionParam", "showSynthPatchSectionParamValue")]
+    for name, (file, create) in engines.items():
+        res = {}
+        objs = [f"synth/engines/{file}.cpp"]
+        if name == "CRAFTY":
+            objs += ["synth/engines/CraftyTables.cpp", "../tools/perf/dsp/crafty_host_stub.cpp"]
+            objs += sorted("synth/crafty/" + f for f in os.listdir(os.path.join(ROOT, "core/synth/crafty")) if f.endswith(".c"))
+        if name == "DX7":
+            objs += ["synth/dreadnought/dn_fm.c"]
+        objs = [compile_one(tmp, o) for o in objs]
+        for which, ref in (("new", REF), ("old", BASE)):
+            text = source(ED, ref)
+            f = functions(text)
+            chunk = "\n".join("\n".join(f[n]) for n in want)
+            maps = sorted(set(re.findall(r"\bkBitmap\w+", chunk)) - {"kBitmapEnv"})
+            code = EDITOR_HARNESS.replace("@@FUNCS@@", chunk).replace("@@BITMAPS@@", ", ".join(maps))
+            extra = [f'-DENGINE_HEADER="{file}.h"', f"-DENGINE_CREATE={create}", *objs,
+                     "-Wl,--unresolved-symbols=ignore-all"]  # firmware calls these screens never make
+            res[which] = build_run(tmp, name + which, code, extra)
+        if not res["new"] or not res["old"]:
+            check(False, f"{name}: harness did not build")
+            continue
+        new, old = tiles(res["new"].stdout), tiles(res["old"].stdout)
+        print(f"      {name}: " + ", ".join(t[2] or "(blank)" for t in new))
+        check(bool(new) and all(t[2] for t in new), f"{name}: every tile has a label")
+        check(len(new) == len(old) and all(a[1] == b[1] and a[3] == b[3] and (a[2] == b[2] or not b[2]) for a, b in zip(new, old)),
+              f"{name}: order, icons and the labels that existed are unchanged")
+        m = re.search(r"presets=(\d+) workflow_bad=(\d+)", res["new"].stdout)
+        if name in ("SUB2", "SUB", "JUNO", "REESE", "CRAFTY"):
+            check(bool(m) and m.group(2) == "0" and (name != "SUB2" or m.group(1) == "128"),
+                  f"{name}: Preset lists, selects and recalls all {m.group(1) if m else '?'} presets; a saved patch follows them")
+print(f"ui text: {fails} failed")
+sys.exit(1 if fails else 0)
