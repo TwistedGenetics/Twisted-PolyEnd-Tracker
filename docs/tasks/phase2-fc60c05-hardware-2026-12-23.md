@@ -1,7 +1,7 @@
 # `fc60c05` on the Tracker+: results, two investigations, release gates (23 Dec 2026)
 
-Source: the owner's results and ChatGPT's independent engineering review, as given in Jamie's brief (TASK.md). **The raw logs are not in the
-repo and Claude has not read them.** Package `pkg/phase2-crafty-fc60c05`, CI 51398627006. No code changed, no build, no merge.
+Source: the owner's results and ChatGPT's independent engineering review, as given in Jamie's brief (TASK.md). **Raw `/TwistedPerf.txt` read and
+checked by Claude on 23 Dec:** 105 records, all checksums valid, 101 of them from `fc60c05` in two start-ups. Every figure below matches it. `/TwistedCrash.txt` was not supplied. Package `pkg/phase2-crafty-fc60c05`, CI 51398627006. No code changed, no build, no merge.
 
 ## Results
 
@@ -9,6 +9,8 @@ repo and Claude has not read them.** Package `pkg/phase2-crafty-fc60c05`, CI 513
 |---|---|
 | Playback | 383,721 audio blocks (18.6 min) |
 | CPU | weighted mean 21.8 %, peak 70.4 % |
+| Playback runs | 50, of which 43 are under 0.2 s; four long ones (696, 268, 106 and 22 s) hold nearly all the blocks |
+| Longest audio interrupt hold in playback | 2,782 µs (a block lasts 2,902 µs); longest gap between blocks 3,971 µs, not counted late |
 | Overruns, late callbacks, allocation failures, streaming underruns | 0 |
 | Stack, most used | 9,549 of 20,480 B (47 %; 10,931 B never touched). Before: 9,341 B |
 | SUB2 | rendering during the last sustained session (it was almost silent in the `9254890` run) |
@@ -50,29 +52,38 @@ No sign of a gain fault: every engine gives what its code sets.
 **Not covered:** the owner's own patches (not named); Polyend's prebuilt engines; the owner's samples (0 dBFS above is the
 ceiling, not a measurement); the master section; the level on the unit.
 **Available today, no change needed:** the part fader goes to +12 dB, which is 21 dB above its default.
-**Next:** Jamie names the quiet patches and their part volume. Any change to a preset or default alters existing sound and needs his approval. No global gain change is proposed.
+**Owner, 23 Dec:** cannot recall which patches, or their part volume. Left as measured; to be noted if heard again. Any change to a preset or default alters existing sound and needs his approval. No global gain change is proposed.
 
 ## TWP-077: long main-loop delays
 
-**Status: not attributed.** The brief gives no figure, and the raw `/TwistedPerf.txt` is needed.
+**Status: located by part of the loop; the exact actions are not recorded in the log.** `fc60c05`, longest single pass in each run:
 
-- **Known:** audio runs in its own interrupt, not in the main loop. With 0 overruns, 0 late callbacks and 0 streaming underruns, the log shows
-  **no audio dropout** in the measured playback. A long pass can still delay the screen, buttons, MIDI out and stream refills (TWP-009).
-- **From the code:** `loop_period` is the whole pass, start to start. `update_all` leaves out the profiler's own work after it: the heap and
-  stack check once a second, and writing the report to the card (only while stopped). So a long `loop_period` with a short
-  `update_all` is the diagnostic build measuring itself, or time outside `update()`, and is not evidence about the production build.
+| Run | Longest pass | Where |
+|---|---|---|
+| Start-up, stopped (both) | 582, 535 ms | `file_mgr`: project load. The same in `f92b542` (581) and `9254890` (535) |
+| 22 s of playback | **1,042 ms** | `interface`; also 592 ms in `file_mgr` |
+| 696 s of playback | **792 ms** | **outside** the timed update; also 124 ms in `file_mgr` |
+| 268 s and 106 s of playback | 110, 141 ms | `file_mgr` |
+| 43 short runs | 11–14 ms | `file_mgr`: the diagnostic build writing its own report on Stop. Not in production |
 
-| In the report's `main_loop:` block | Points to |
-|---|---|
-| `loop_period` long, `update_all` short | profiler, or time outside `update()` |
-| `file_mgr` long | card work: project load, saving, preset banks |
-| `interface` long | screen actions: Library steps (up to 8 KB read for each wavetable file), Save As, Mutate |
-| `display` long | screen drawing |
-| `sd_stream` long | a blocking stream read (TWP-009) |
-| `sd_stream_gap` long | the sum: how long streams went unserved; the one that matters for underruns |
+- **No audio dropout:** audio runs in its own interrupt. 0 overruns, 0 late callbacks and 0 underruns in every record.
+- **The 792 ms:** button and encoder handlers run from the hardware update, before `TrackerImpl::update()`, so a slow screen action started by a
+  button or encoder counts in `loop_period` only. That fits, but the log does not name the action. USB and card detection run there too.
+- **Candidates for the long screen actions,** from the code: Mutate's DC check (renders a 1 s note for each try, up to five), Save As to
+  a bank, loading a patch or a Library preset with wavetable files. Not proven.
+- **`file_mgr` at 110–141 ms in playback:** autosave (every 10 s when the project has changed) or CRAFTY's wavetable service. Not separated by the log.
+- **Risk found: streamed samples.** The main loop refills them, and each voice holds 371 ms (`kRingFrames` 16,384). A stall of 592, 792 or 1,042 ms would
+  empty it. No underrun was counted, so no streamed voice ran dry in this session; the log cannot show that any was playing at those moments.
+  **This session does not prove that streamed samples survive these actions.**
+- **Correction:** the first version of this document said report writing falls outside `update_all`. It is in `file_mgr`.
 
-A report closed by `play-stop` covers playback; one closed by `play-start` covers stopped time (loading, saving).
-**Next:** the `main_loop:` blocks of this session, with each report's heading. No new hardware run.
+**For ChatGPT:** accept as a known limit, or ask for one short check: a long streamed sample playing while Mutate and Save As are used. No fix is proposed.
+
+## TWP-068: a synth patch loaded during playback
+
+Now measured. In the 268 s and 106 s runs the longest holds, 2,782 and 2,074 µs, come from `601cff1f`. That is the patch loader seen in `9254890` (`601cf377`), moved by
+2,984 B, exactly this build's flash growth; the address was not looked up in the symbols. The 696 s run has 2,277 µs from `60111cfd` (not
+identified; several engines were switched in that run). No late callback, but the margin is thin: 2,782 µs is 96 % of a block.
 
 ## Release gates still open
 
@@ -81,12 +92,13 @@ A report closed by `play-stop` covers playback; one closed by `play-start` cover
 | 1 | Wavetable preset recalled after a restart: same sound, same file (TWP-074) | Jamie |
 | 2 | Wavetable file missing: the Library says so and asks; file put back, it loads exactly (TWP-074) | Jamie |
 | 3 | LFO 1 aimed at LFO 1 Rate: Save As works, reloads, sounds the same (TWP-075) | Jamie |
-| 4 | Production image of `fc60c05` confirmed in use (the measurements come from the diagnostic image) | Jamie |
+| 4 | Production image of `fc60c05` confirmed in use (all 101 records come from the diagnostic image) | Jamie |
 | 5 | MIDI clock in and out, or Jamie's waiver after ChatGPT's review | Jamie (no equipment) |
-| 6 | Closure of TWP-067 and IR-013; the stack ruling; ruling on TWP-077 once the log is read | ChatGPT |
+| 6 | Closure of TWP-067 and IR-013; the stack ruling; ruling on TWP-077 and the streamed-sample risk | ChatGPT |
 | 7 | Approval to release and to merge to `main` | Jamie |
 
 **Not named in the results; ChatGPT to say whether they are gates:** Save As label inside its button (TWP-073); pop-up text (TWP-072);
-SUB2 preset after save and reload; a synth patch loaded during playback (TWP-068); stepping through wavetable presets during playback;
+SUB2 preset after save and reload; stepping through wavetable presets during playback;
 "Edit > Save As keeps all".
 **Not gates:** TWP-076, TG-152. **Not to be repeated:** everything under Results, and all earlier accepted tests.
+**Closed as unanswerable:** Table 1 and Table 2 File on the patch behind the earlier Save As warning (Jamie cannot recall). TWP-074 rests on the host tests and gates 1 and 2.
