@@ -79,9 +79,9 @@ This register covers three sources:
 | TWP-067 | Build B: heap damage after selecting synth instruments (two faults) | Build B hardware run | ? | Open: cause not found; allocator lock, checked heap walk and damage record built (`18a46e6`), not yet run on hardware |
 | TWP-068 | Audio interrupt held off for 244.9 ms | Build B hardware run | ? | Measured; caller not yet identified; fix not started |
 | TWP-069 | Stock firmware runs the processor at 720 MHz | Build B clock check | ? | Found by reading; measurement and owner decision pending |
-| TWP-070 | CRAFTY Mutate percentage shows only a `2` | `f92b542` hardware test | ? | Fixed in `9254890`; awaiting review and hardware |
+| TWP-070 | CRAFTY Mutate percentage shows only a `2` | `f92b542` hardware test | ? | Fixed in `9254890`; reviewed (PASS), hardware check to come |
 | TWP-071 | SUB2 factory presets not found on the unit | `f92b542` hardware test | ? | Labels fixed in `9254890`; what the owner saw is still to be confirmed |
-| TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Confirmed by test; fixed in `9254890`; awaiting review and hardware |
+| TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Confirmed by test; fixed in `9254890`; reviewed (PASS), hardware check to come |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -830,7 +830,7 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Source:** `core/interface/instrumentEditor/CraftyLibraryUi.cpp`, `mutShow()` and `mutEncoder()`; `core/libs/NewDisplay/label.cpp`, `setText2()`.
 - **Evidence:** failed on the owner's Tracker+. The label keeps a pointer to a local buffer and is drawn after the function has returned.
 - **Severity:** Display only; the amount itself is not affected.
-- **Review status:** Fixed in `9254890`; awaiting ChatGPT's review and hardware (docs/tasks/phase2-fixes-review-2026-12-22.md on `feature/phase2-candidate`)
+- **Review status:** Fixed in `9254890`; ChatGPT's review PASS (23 Dec), built in CI 51208069592, hardware check to come (docs/tasks/phase2-fixes-review-2026-12-22.md on `feature/phase2-candidate`)
 
 ### TWP-071 SUB2 factory presets not found on the unit
 - **Source:** `core/interface/instrumentEditor/SynthPatchEditor.cpp`, `showSynthPatchSection()`.
@@ -842,4 +842,4 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 ### TWP-072 CRAFTY popups keep a pointer to local text
 - **Source:** `CraftyLibraryUi.cpp`: bank import, Library preview and Save As messages; `interfacePopups.cpp` keeps the pointer.
 - **Evidence:** code reading. Not reported by the owner.
-- **Review status:** Fixed in `9254890`; awaiting ChatGPT's review and hardware
+- **Review status:** Fixed in `9254890`; ChatGPT's review PASS (23 Dec), built in CI 51208069592, hardware check to come
