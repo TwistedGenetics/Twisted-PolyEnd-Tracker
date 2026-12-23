@@ -46,3 +46,28 @@ there is new behaviour, outside this approval.
 
 MIDI clock in and out marked **untested**; no final stable release until both are verified. TWP-068 stays open; load a synth
 patch during playback in the diagnostic session.
+
+## Build and package (23 Dec 2026, after ChatGPT's review: PASS)
+
+CI run 51208069592, branch `pkg/phase2-fixes-9254890` (`7df291c`: packaging only, firmware source exactly `9254890`). It closes
+the first item under "Not checked yet". The run also built `f92b542` to compare the scans; nothing from that is packaged.
+
+| Check | Result |
+|---|---|
+| ARM equivalence, firmware's compiler on an emulated Cortex-M7 | 0 differ: CRAFTY 350, JUNO 120, REESE 120, SUB 120, master section 72, sample voices 54 cases; soft clip 6,000 blocks. SUB2 is not in this set; its source is identical to `f92b542` |
+| ITC, production | 127,816 of 131,064 B: **+0**. 160 flash functions called from ITC, the same as `f92b542`; **0 new, 0 with more callers** |
+| ITC, diagnostic | 128,440 B: **+0**. 163, the same; **0 new, 0 with more callers** |
+| Memory, production | DTC 353,032 B and OC 27,268 B: +0. External RAM +104 B (28,724 B free). Flash +144 B |
+| Memory, diagnostic | External RAM +104 B (15,892 B free); DTC, OC +0 |
+| Start-up safety, `--strict` | PASS |
+| Mandatory tests | 20 run, 0 failed |
+| Images | Both PASSED: crash recorder and fault vectors present; profiler in the diagnostic only; no benchmark runner |
+| Clock, memory map, heap, stack, sample memory | As v1.20.1 |
+| CRAFTY banks, SUB2 | 10 banks, 512 presets, 0 faults; 128 presets |
+| Recovery v1.20.1 | Published file, recorded hash matches |
+
+- Production SHA-256 `9799dd300846e7914bcdab30d075815bb8c89f5fa54eb78c4b40ae2d1ae735fb`
+- Diagnostic SHA-256 `ddafaea55c56a10e34ad75ce4532cefe48dc2edd350838d894643249a0e55d5b`
+- `6_SYMBOLS` holds the `.axf` of both images. The instructions say SUB2's factory presets are in Edit and that Load lists saved patches.
+- The package was checked inside CI. It was not downloaded again here (this session's network does not allow it); the owner's copy is checked with `verify_package.py`.
+- Still open: MIDI clock untested; TWP-068; saving and reloading a SUB2 preset on the unit.
