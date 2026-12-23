@@ -21,9 +21,9 @@ _Updated 23 Dec 2026. **Resume from docs/tasks/phase2-fc60c05-hardware-2026-12-2
 | CRAFTY corrections, 23 Dec | `fc60c05` | **PASSED for the tested workload** (raw log checked: 101 records, checksums valid): 383,721 blocks, mean 21.8%, peak 70.4%, 0 overruns, 0 late, 0 allocation failures, 0 underruns; stack 9,549 of 20,480 B; SUB2 sounding; hold 2.78 ms playing |
 - Never run: C (benchmark, on hold), F (not authorised). Clock measured at 720 MHz (B, D raw logs; E, G reported): TWP-069's measurement is done
 ## Position after the `fc60c05` session
-- **Passed:** Save As and Random Save As (Random presets appear in Library → My Presets), SUB2 sounding in sustained playback, Pattern Editor NOTE shortcuts; before that, on `9254890`: TWP-070, TWP-071, Library browsing, swing, part volume, existing SUB
+- **Passed:** wavetable recall after restart, slot aimed at its own source (TWP-075), production image runs normally, Save As and Random Save As (Random presets appear in Library → My Presets), SUB2 sounding in sustained playback, Pattern Editor NOTE shortcuts; before that, on `9254890`: TWP-070, TWP-071, Library browsing, swing, part volume, existing SUB
 - **`fc60c05`** (`fix/phase2-crafty`): TWP-073, 074 (bank version 2), 075. Package `pkg/phase2-crafty-fc60c05` `958ae0f`, CI **51398627006**, production SHA-256 `aa91005e…`, diagnostic `bf23e576…`. Limits and downgrade steps: docs/tasks/phase2-crafty-review-2026-12-23.md
-- **Unverified (release gates):** wavetable recall after restart · missing wavetable file · slot aimed at its own source (TWP-075) · production image confirmed · MIDI clock in and out (no equipment)
+- **Unverified (release gates):** missing wavetable file (host-tested only; Jamie will not rename files on his card, ChatGPT to rule) · MIDI clock in and out (not tested yet)
 - **Not named in the results, ChatGPT to rule:** TWP-073 label position, TWP-072, SUB2 preset after save and reload, stepping through wavetable presets during playback, "Edit > Save As keeps all"
 - **Under investigation:** TWP-076 quiet patches (measured; no fault found, no gain change) · TWP-077 main-loop stalls up to 1,042 ms in playback (screen actions; no dropouts, but longer than the 371 ms streamed samples hold: ChatGPT to rule) · **Proposed, not approved:** TG-152 NOTE shortcuts in the Synth Editor
 - **Deferred:** TWP-068 long holds (closed library); CRAFTY DC blocker; OD-006; FlexRAM
@@ -36,5 +36,5 @@ _Updated 23 Dec 2026. **Resume from docs/tasks/phase2-fc60c05-hardware-2026-12-2
 - Jamie, 22–23 Dec: MIDI clock stays marked untested; no stable release until MIDI clock in and out are verified and the gates met, or he waives them after ChatGPT's review. Library banks that hold wavetable files use format version 2, with ChatGPT's safeguards; the project format does not change
 - No sound change without Jamie's approval; no loss of quality, sample capacity or heap; stock 720 MHz clock; no further builds or merge to main without Jamie's approval
 ## Waiting on, and next
-- Jamie: gates 1–5 of the results document · ChatGPT: closure of TWP-067 and IR-013; acceptance of `fd914ed`; ruling on the stack limit; which unnamed checks are gates; TWP-077 and the streamed-sample risk
-- **Next:** Jamie's short check of the open gates only, with the package he has. **No implementation, build or merge to main is authorised**
+- Jamie: MIDI clock test, or a waiver after ChatGPT's review · ChatGPT: missing-file check on host tests alone; closure of TWP-067 and IR-013; acceptance of `fd914ed`; ruling on the stack limit; which unnamed checks are gates; TWP-077 and the streamed-sample risk
+- **Next:** ChatGPT's rulings, then MIDI clock. **No implementation, build or merge to main is authorised**

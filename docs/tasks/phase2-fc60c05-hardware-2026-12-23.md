@@ -85,15 +85,15 @@ Now measured. In the 268 s and 106 s runs the longest holds, 2,782 and 2,074 µs
 2,984 B, exactly this build's flash growth; the address was not looked up in the symbols. The 696 s run has 2,277 µs from `60111cfd` (not
 identified; several engines were switched in that run). No late callback, but the margin is thin: 2,782 µs is 96 % of a block.
 
-## Release gates still open
+## Release gates (updated 23 Dec, after Jamie's checks: 2, 5, 6 and 7 remain)
 
 | # | Gate | Who |
 |---|---|---|
-| 1 | Wavetable preset recalled after a restart: same sound, same file (TWP-074) | Jamie |
-| 2 | Wavetable file missing: the Library says so and asks; file put back, it loads exactly (TWP-074) | Jamie |
-| 3 | LFO 1 aimed at LFO 1 Rate: Save As works, reloads, sounds the same (TWP-075) | Jamie |
-| 4 | Production image of `fc60c05` confirmed in use (all 101 records come from the diagnostic image) | Jamie |
-| 5 | MIDI clock in and out, or Jamie's waiver after ChatGPT's review | Jamie (no equipment) |
+| 1 | Wavetable preset recalled after a restart: same sound, same file (TWP-074) | **PASSED**, Jamie, 23 Dec |
+| 2 | Wavetable file missing: the Library says so and asks; file put back, it loads exactly (TWP-074) | **Not run.** Jamie will not rename wavetables on his card. Host tests cover it. ChatGPT: accept the host tests, or ask for the check with a throwaway copy |
+| 3 | LFO 1 aimed at LFO 1 Rate: Save As works, reloads, sounds the same (TWP-075) | **PASSED**, Jamie, 23 Dec |
+| 4 | Production image of `fc60c05` installed and running normally | **CONFIRMED** by Jamie, 23 Dec (no log: the production image writes none) |
+| 5 | MIDI clock in and out, or Jamie's waiver after ChatGPT's review | **Open**: not tested yet |
 | 6 | Closure of TWP-067 and IR-013; the stack ruling; ruling on TWP-077 and the streamed-sample risk | ChatGPT |
 | 7 | Approval to release and to merge to `main` | Jamie |
 
@@ -101,4 +101,4 @@ identified; several engines were switched in that run). No late callback, but th
 SUB2 preset after save and reload; stepping through wavetable presets during playback;
 "Edit > Save As keeps all".
 **Not gates:** TWP-076, TG-152. **Not to be repeated:** everything under Results, and all earlier accepted tests.
-**Closed as unanswerable:** Table 1 and Table 2 File on the patch behind the earlier Save As warning (Jamie cannot recall). TWP-074 rests on the host tests and gates 1 and 2.
+**Closed as unanswerable:** Table 1 and Table 2 File on the patch behind the earlier Save As warning (Jamie cannot recall). TWP-074 rests on the host tests and gate 1; gate 2 is not run.
