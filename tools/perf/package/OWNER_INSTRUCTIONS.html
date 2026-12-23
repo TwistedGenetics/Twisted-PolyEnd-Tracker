@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Twisted Tracker – Phase 2 firmware __COMMIT__</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 20px; line-height: 1.5;
+         color: #000; background: #fff; max-width: 44em; margin: 2em auto; padding: 0 1em; }
+  h1 { font-size: 32px; margin-bottom: 0.2em; }
+  h2 { font-size: 25px; margin-top: 1.6em; border-bottom: 3px solid #000; padding-bottom: 0.2em; }
+  ol > li { margin: 0.8em 0; }
+  code, .file { font-family: "Courier New", monospace; background: #f0f0f0; color: #1a1a1a; padding: 0 0.25em; border: 1px solid #999; }
+  .hash { font-family: "Courier New", monospace; font-size: 15px; word-break: break-all; }
+  .box { border: 2px solid #000; padding: 0.6em 1em; margin: 1em 0; }
+  .stop { border: 4px solid #000; padding: 0.6em 1em; margin: 1em 0; font-weight: bold; }
+  .tick { display: inline-block; width: 1em; height: 1em; border: 2px solid #000; margin-right: 0.5em; vertical-align: -0.15em; }
+  table { border-collapse: collapse; width: 100%; font-size: 18px; }
+  td, th { border: 1px solid #000; padding: 0.35em 0.5em; text-align: left; vertical-align: top; }
+  @media print { body { margin: 0; font-size: 15pt; } h2 { page-break-after: avoid; } li, tr { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+<h1>CRAFTY corrections: firmware __COMMIT__</h1>
+<p>Tracker+ only. This is 9254890 with three CRAFTY corrections: the <b>Save As</b> label, Library presets that keep their <b>wavetable files</b>, and no more false <b>"Bank has a damaged preset"</b>. The sound engines have not changed. Two installs: <b>diagnostic</b> first, then <b>production</b>. About 35 minutes. Everything you accepted before stays accepted and is not repeated.</p>
+
+<div class="stop">A test version, not a stable release. MIDI clock in and out are UNTESTED.</div>
+<div class="stop">Copy your CRAFTY presets to the computer first (step 2). Once you save a preset that uses a wavetable file, older firmware (9254890, f92b542) refuses the whole My Presets bank.</div>
+
+<h2>What is in this folder</h2>
+<table>
+  <tr><th>Folder</th><th>What it is</th></tr>
+  <tr><td><span class="file">1_PRODUCTION_FIRMWARE</span></td><td>The firmware to keep: <span class="file">__PROD_FILE__</span></td></tr>
+  <tr><td><span class="file">2_DIAGNOSTIC_FIRMWARE</span></td><td>The same firmware with the profiler on (writes <span class="file">/TwistedPerf.txt</span>): <span class="file">__DIAG_FILE__</span></td></tr>
+  <tr><td><span class="file">3_SD_CARD</span></td><td>What goes on your card: both firmware files and the v1.20.1 firmware in <span class="file">Firmware</span>; the CRAFTY library (__BANKS__ banks, __PRESETS__ presets) in <span class="file">Crafty/Banks/Library</span></td></tr>
+  <tr><td><span class="file">4_TOOLS</span></td><td>The checker (needs Python 3)</td></tr>
+  <tr><td><span class="file">5_RECOVERY_CARD</span></td><td>The known-good v1.20.1 firmware alone, for an emergency recovery card</td></tr>
+  <tr><td><span class="file">6_SYMBOLS</span></td><td>For looking up addresses from the logs. Leave it on the computer</td></tr>
+</table>
+
+<h2>A. Before you start</h2>
+<ol>
+  <li><span class="tick"></span>On the Tracker, <b>save your project</b>. Switch off. Take the SD card out and <b>back it up</b> to your computer.</li>
+  <li><span class="tick"></span><b>Preset bank backup.</b> If the card has <span class="file">/Crafty/Banks/User/My Presets.crbank</span>, copy it to a folder on the computer named <span class="file">My Presets before __COMMIT__</span>. Copy any other banks in <span class="file">/Crafty/Banks/User</span> too. Keep this folder: it is the way back.</li>
+  <li><span class="tick"></span>If the card has <span class="file">/TwistedCrash.txt</span> or <span class="file">/TwistedPerf.txt</span>, move them to your computer (add <span class="file">_before</span> to their names).</li>
+  <li><span class="tick"></span>Copy everything inside <span class="file">3_SD_CARD</span> to the top of the card: the three files go into <span class="file">/Firmware</span>, the banks into <span class="file">/Crafty/Banks/Library</span>. Move any other <span class="file">.ptf</span> files out of <span class="file">/Firmware</span>.</li>
+  <li><span class="tick"></span>Check the copy. In a terminal, in this folder, run:<br>
+      <code>python3 4_TOOLS/verify_package.py . --card &lt;your card&gt;</code><br>
+      (on a Mac the card is usually <code>/Volumes/&lt;card name&gt;</code>). It must end with <b>ALL OK</b>. If it does not, stop.</li>
+  <li><span class="tick"></span><b>Recommended:</b> on a second SD card, make a folder <span class="file">/Firmware</span> containing <b>only</b> the file in <span class="file">5_RECOVERY_CARD/Firmware</span>. Check it with<br>
+      <code>python3 4_TOOLS/verify_package.py . --recovery-card &lt;second card&gt;</code><br>
+      It must end with <b>RECOVERY CARD OK</b>. Keep it beside the Tracker.</li>
+</ol>
+
+<h2>B. Diagnostic firmware (about 20 minutes)</h2>
+<p>You need three or more wavetable files in <span class="file">/Crafty/Wavetables</span>, and one test project with a CRAFTY part.</p>
+<ol start="7">
+  <li><span class="tick"></span>Card in, switch on. Config &rarr; Firmware &rarr; Firmware update &rarr; <span class="file">__DIAG_FILE__</span>. Wait for 100 %. The first start says <b>Restarted after a freeze</b>: expected.</li>
+  <li><span class="tick"></span><b>Save As label.</b> CRAFTY part &rarr; <b>Edit</b> &rarr; <b>Random</b> (4th button). <b>Save As / Preset</b> sits inside the 5th button, not over its edge.</li>
+  <li><span class="tick"></span><b>Save with a wavetable.</b> Edit &rarr; <b>Osc</b> &rarr; <b>Table 1 File</b>: choose a file. Then Edit &rarr; Random &rarr; <b>Save As</b>, name it <span class="file">WT1</span>. There is <b>no</b> "can't be kept" question. Do the same with other files for <span class="file">WT2</span> and <span class="file">WT3</span> (for WT3 set <b>Table 2 File</b> as well). Write down the file names.</li>
+  <li><span class="tick"></span><b>Reload.</b> Set Table 1 File to Off. Then <b>Load</b> &rarr; <b>Library</b> (1st button) &rarr; My Presets &rarr; WT1 &rarr; <b>Load</b> (8th button). It sounds the same, and Edit &rarr; Osc shows the same file. Check WT3 shows both files.</li>
+  <li><span class="tick"></span><b>Modulation slot.</b> Edit &rarr; <b>Mod 1-4</b> &rarr; the LFO 1 target: choose <b>L1 RATE</b>. Then Edit &rarr; Random &rarr; Save As, name it <span class="file">SELF</span>. It saves with no "damaged preset" message. Load it from the Library: it sounds the same. The target now shows <b>NONE</b>: expected.</li>
+  <li><span class="tick"></span><b>Normal patch save.</b> Load WT1, then <b>Edit</b> &rarr; <b>Save As</b> (2nd button) to save it as a synth patch. Load that patch from the <b>Load</b> screen: Table 1 File shows the same file.</li>
+  <li><span class="tick"></span><b>After a restart.</b> Switch off, then on. Load WT1 and WT3 from the Library again: same sound, same files. Save the project.</li>
+</ol>
+<p><b>Three timed runs.</b> Each Play to Stop writes its own record, so stop between them. Add SUB2 parts with notes on <b>most steps</b> of the pattern, loud enough to hear all the time. Last time SUB2 was almost silent, so its cost could not be measured.</p>
+<ol start="14">
+  <li><span class="tick"></span><b>Run 1, CPU:</b> play for <b>2 minutes</b> with SUB2 sounding and your usual samples. Touch nothing. Stop.</li>
+  <li><span class="tick"></span><b>Run 2, synth patch loading:</b> play, and with SUB2 sounding, <b>Load</b> the patch from step 12 onto the CRAFTY part, <b>three times</b>. Note any click as you confirm: a small one is a known limit (TWP-068). Stop.</li>
+  <li><span class="tick"></span><b>Run 3, card reading:</b> play, open <b>Load</b> &rarr; <b>Library</b> &rarr; My Presets, and step slowly between WT1, WT2 and WT3 for <b>1 minute</b>. Note any gap in the samples, or a screen that sticks. Cancel, then Stop.</li>
+  <li><span class="tick"></span>Switch off. Card into the computer. Copy <span class="file">/TwistedPerf.txt</span> and <span class="file">/TwistedCrash.txt</span> (or note "no file").</li>
+</ol>
+
+<h2>C. Production firmware (about 10 minutes)</h2>
+<ol start="18">
+  <li><span class="tick"></span>Card still in the computer: <b>rename</b> the wavetable file that WT1 uses (add <span class="file">_off</span> before <span class="file">.wav</span>).</li>
+  <li><span class="tick"></span>Card in, switch on. Config &rarr; Firmware &rarr; Firmware update &rarr; <span class="file">__PROD_FILE__</span>. Wait for 100 %. The restart message is expected again.</li>
+  <li><span class="tick"></span><b>Missing wavetable.</b> Load &rarr; Library &rarr; WT1. The screen says <b>Table 1 File: not on the card</b>. Press Load: it asks <b>Load anyway?</b> Answer no. Load WT2: no message.</li>
+  <li><span class="tick"></span>Switch off. On the computer give the file its old name back. Card in, switch on: it starts <b>without</b> the restart message. WT1 loads with no message and sounds right. Open the project from step 13: it sounds as before.</li>
+  <li><span class="tick"></span>Switch off. <b>Send</b> your notes and the two <b>raw</b> files from step 17, plus <span class="file">/TwistedCrash.txt</span> if it changed.</li>
+</ol>
+
+<h2>D. Going back</h2>
+<h3>To 9254890 or f92b542</h3>
+<ol>
+  <li>On the computer, copy the card's <span class="file">/Crafty/Banks/User/My Presets.crbank</span> to a folder named <span class="file">My Presets from __COMMIT__</span>. Presets you saved with this firmware are only in this copy.</li>
+  <li>Put the bank from step 2 (<span class="file">My Presets before __COMMIT__</span>) back in <span class="file">/Crafty/Banks/User</span>. If you had none, delete <span class="file">My Presets.crbank</span> from the card. Delete <span class="file">My Presets.crbank.bak</span> or <span class="file">.tmp</span> there too, if you see one.</li>
+  <li>Install the older firmware from its own package.</li>
+</ol>
+<p>If you skip this, the older firmware says <b>Not a CRAFTY bank</b> and cannot save to My Presets. It does not damage the file. Your projects and synth patches need nothing. To come back to __COMMIT__, install it and put the newer copy back.</p>
+<h3>To v1.20.1 (recovery)</h3>
+<ul>
+  <li><b>If the Tracker starts:</b> Config → Firmware → Firmware update → <span class="file">__RECOVERY_FILE__</span>.</li>
+  <li><b>If it does not start</b> (black screen for 60 seconds, or it keeps restarting): switch off and unplug. Use the recovery card from step 6, or move every <span class="file">.ptf</span> except <span class="file">__RECOVERY_FILE__</span> out of the card's <span class="file">/Firmware</span> and check it with <code>--recovery-card</code> as in step 6. Card in, then the <b>recessed reset button</b>, as on 8 December. When v1.20.1 is running, send <span class="file">/TwistedCrash.txt</span> and what you saw.</li>
+  <li>All CRAFTY banks can stay on the card: v1.20.1 has no Library and ignores them.</li>
+</ul>
+
+<h2>File checks (SHA-256)</h2>
+<table>
+  <tr><th>File</th><th>SHA-256</th></tr>
+  <tr><td>Production <span class="file">__PROD_FILE__</span></td><td class="hash">__PROD_SHA__</td></tr>
+  <tr><td>Diagnostic <span class="file">__DIAG_FILE__</span></td><td class="hash">__DIAG_SHA__</td></tr>
+  <tr><td>Recovery v1.20.1 <span class="file">__RECOVERY_FILE__</span></td><td class="hash">__RECOVERY_SHA__</td></tr>
+</table>
+<p>Every file, the library banks included, is listed in <span class="file">MANIFEST.sha256</span>. On a Mac, <code>shasum -a 256 -c MANIFEST.sha256</code> in this folder checks them all.</p>
+</body>
+</html>
