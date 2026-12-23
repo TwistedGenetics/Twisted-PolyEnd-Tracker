@@ -82,9 +82,9 @@ This register covers three sources:
 | TWP-070 | CRAFTY Mutate percentage shows only a `2` | `f92b542` hardware test | ? | Fixed in `9254890`; **passed on hardware** 23 Dec |
 | TWP-071 | SUB2 factory presets not found on the unit | `f92b542` hardware test | ? | Labels fixed in `9254890`; preset access **passed on hardware** 23 Dec |
 | TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Confirmed by test; fixed in `9254890`; reviewed (PASS), not named in the 23 Dec hardware results |
-| TWP-073 | CRAFTY Mutate: the Save As label is centred on the button's edge | `9254890` hardware test | ? | Fixed in `9f85409`; awaiting code review and hardware |
-| TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Fixed in `9f85409` (bank version 2); awaiting code review and hardware; owner's patch to be confirmed |
-| TWP-075 | CRAFTY Library refuses a part whose modulation slot aims at its own source | Host test of TWP-074 | ? | Fixed in `fc60c05`; awaiting code review and hardware |
+| TWP-073 | CRAFTY Mutate: the Save As label is centred on the button's edge | `9254890` hardware test | ? | Fixed in `fc60c05`; reviewed (PASS), built; hardware check to come |
+| TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Fixed in `fc60c05` (bank version 2); reviewed (PASS), built; hardware check to come; owner's patch to be confirmed |
+| TWP-075 | CRAFTY Library refuses a part whose modulation slot aims at its own source | Host test of TWP-074 | ? | Fixed in `fc60c05`; reviewed (PASS), built; hardware check to come |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -851,14 +851,14 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 ### TWP-073 CRAFTY Mutate: the Save As label is centred on the button's edge
 - **Source:** `CraftyLibraryUi.cpp`, `mutShow()`: label 5 at x = 400 instead of 450.
 - **Evidence:** the owner's Tracker+ (23 Dec); 30 of the text's 55 pixels lie outside the button.
-- **Review status:** Approved by the owner; fixed in `9f85409`, awaiting code review (docs/tasks/phase2-crafty-review-2026-12-23.md on `feature/phase2-candidate`)
+- **Review status:** Approved by the owner; fixed in `9f85409`, reviewed (PASS, 23 Dec), built in CI 51398627006, hardware check to come (docs/tasks/phase2-crafty-review-2026-12-23.md on `feature/phase2-candidate`)
 
 ### TWP-074 CRAFTY Save As does not keep wavetable files
 - **Source:** `CraftyLibrary.cpp`, `makeEntry()`: files are counted as one missed value and dropped.
 - **Evidence:** the owner's warning, "1 value can't be kept" (23 Dec). On a factory or Library preset nothing else can cause it (host test, 1,280,000 parts, 0 not exact). A user preset can also miss an in-between value or its arp pattern.
-- **Review status:** Approved by the owner; fixed in `9f85409` with bank version 2, awaiting code review (same document). Whether the owner's patch uses a wavetable file is being checked
+- **Review status:** Approved by the owner; fixed in `9f85409` with bank version 2, reviewed (PASS), hardware check to come (same document). Whether the owner's patch uses a wavetable file is being checked
 
 ### TWP-075 CRAFTY Library refuses a part whose modulation slot aims at its own source
 - **Source:** `CraftyLibrary.cpp`, `makeEntry()`, and `entryOk()` in `CraftyBanks.cpp`. Present in `f92b542` and `9254890`.
 - **Evidence:** host test. Save As answers "Bank has a damaged preset"; the bank is unharmed. The engine plays such a slot as no target.
-- **Review status:** Approved by the owner; fixed in `fc60c05`: the saved copy holds the slot as no target. Output bit-identical in 1,280 cases; invalid banks still refused. Awaiting code review (docs/tasks/phase2-crafty-review-2026-12-23.md on `feature/phase2-candidate`)
+- **Review status:** Approved by the owner; fixed in `fc60c05`: the saved copy holds the slot as no target. Output bit-identical in 1,280 cases; invalid banks still refused. Reviewed (PASS), hardware check to come (docs/tasks/phase2-crafty-review-2026-12-23.md on `feature/phase2-candidate`)
