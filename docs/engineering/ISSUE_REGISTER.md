@@ -86,7 +86,7 @@ This register covers three sources:
 | TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Fixed in `fc60c05` (bank version 2); reviewed (PASS), built; Save As and Random Save As work on hardware (23 Dec); **recall after restart and missing file unverified** |
 | TWP-075 | CRAFTY Library refuses a part whose modulation slot aims at its own source | Host test of TWP-074 | ? | Fixed in `fc60c05`; reviewed (PASS), built; **self-target case unverified on hardware** |
 | TWP-076 | Some synth patches sound quiet compared with samples | `fc60c05` hardware test | ? | Measured on the host: chord headroom (JUNO, DX7), −9 dB default part volume, low-frequency energy; no fault found; no change proposed |
-| TWP-077 | Long main-loop delays recorded | `fc60c05` hardware test | ? | Open: not attributed, raw log needed; no audio dropout in the measured playback |
+| TWP-077 | Long main-loop delays recorded | `fc60c05` hardware test | ? | Located: screen actions and card work, up to 1,042 ms in playback; no dropout, but longer than the 371 ms stream buffer; ruling needed |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -865,7 +865,7 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Evidence:** host test. Save As answers "Bank has a damaged preset"; the bank is unharmed. The engine plays such a slot as no target.
 - **Review status:** Approved by the owner; fixed in `fc60c05`: the saved copy holds the slot as no target. Output bit-identical in 1,280 cases; invalid banks still refused. Reviewed (PASS), hardware check to come (docs/tasks/phase2-crafty-review-2026-12-23.md on `feature/phase2-candidate`)
 
-#### TWP-073, 074, 075 update: `fc60c05` on the owner's Tracker+ (23 Dec, as reported; raw logs not read by Claude)
+#### TWP-073, 074, 075 update: `fc60c05` on the owner's Tracker+ (23 Dec, raw performance log checked)
 - Save As and Random Save As work; Random presets appear in Library → My Presets. 383,721 playback blocks, 0 overruns, late callbacks, allocation failures or streaming underruns; stack 9,549 of 20,480 B.
 - **Unverified:** wavetable recall after a restart and missing-file handling (TWP-074); a slot aimed at its own source (TWP-075); label position (TWP-073) not named. (docs/tasks/phase2-fc60c05-hardware-2026-12-23.md on `feature/phase2-candidate`)
 
@@ -876,8 +876,13 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Review status:** Measured; no fault found, no change made or proposed. A change to any level needs the owner's approval
 
 ### TWP-077 Long main-loop delays recorded
-- **Source:** `TrackerImpl::update()`; the profiler's `main_loop:` report block.
-- **Evidence:** the `fc60c05` diagnostic log, not in the repo. The profiler's own heap check and report writing fall in `loop_period` but not in `update_all`.
-- **Not evidence of dropouts:** 0 overruns, late callbacks and streaming underruns in 383,721 blocks.
-- **Next step:** read the `main_loop:` blocks (docs/tasks/phase2-fc60c05-hardware-2026-12-23.md on `feature/phase2-candidate`). No new hardware run.
-- **Review status:** Open; not attributed
+- **Source:** `TrackerImpl::update()`; button and encoder handlers called from `updateHardware()`; `cFileManager::update()`; `VoiceStreamManager.h` (`kRingFrames`).
+- **Evidence:** `fc60c05` raw log (23 Dec). In playback: 1,042 ms in `interface`, 792 ms outside the timed update, 592 ms and 110–141 ms in `file_mgr`. Stopped: 535–582 ms, project load, as in earlier builds. 0 overruns, late callbacks and underruns.
+- **Not shown:** which actions caused them (candidates: Mutate's DC check, Save As, patch or preset loading, autosave).
+- **Risk:** streamed samples are refilled by the main loop and hold 371 ms. The log does not show a stream playing during the long stalls, so they are untested together.
+- **Next step:** ChatGPT's ruling (docs/tasks/phase2-fc60c05-hardware-2026-12-23.md on `feature/phase2-candidate`). No fix proposed.
+- **Review status:** Open – risk
+
+#### TWP-068 update: `fc60c05` (23 Dec, raw log checked)
+- Patch loading during playback: holds of 2,782 and 2,074 us, caller `601cff1f` (the loader's `601cf377` moved by this build's 2,984 B growth; not looked up in the symbols). Also 2,277 us from `60111cfd`, not identified. Longest gap between blocks 3,971 us; 0 late callbacks.
+- **Review status:** Open – limitation, as before
