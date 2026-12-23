@@ -82,9 +82,11 @@ This register covers three sources:
 | TWP-070 | CRAFTY Mutate percentage shows only a `2` | `f92b542` hardware test | ? | Fixed in `9254890`; **passed on hardware** 23 Dec |
 | TWP-071 | SUB2 factory presets not found on the unit | `f92b542` hardware test | ? | Labels fixed in `9254890`; preset access **passed on hardware** 23 Dec |
 | TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Confirmed by test; fixed in `9254890`; reviewed (PASS), not named in the 23 Dec hardware results |
-| TWP-073 | CRAFTY Mutate: the Save As label is centred on the button's edge | `9254890` hardware test | ? | Fixed in `fc60c05`; reviewed (PASS), built; hardware check to come |
-| TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Fixed in `fc60c05` (bank version 2); reviewed (PASS), built; hardware check to come; owner's patch to be confirmed |
-| TWP-075 | CRAFTY Library refuses a part whose modulation slot aims at its own source | Host test of TWP-074 | ? | Fixed in `fc60c05`; reviewed (PASS), built; hardware check to come |
+| TWP-073 | CRAFTY Mutate: the Save As label is centred on the button's edge | `9254890` hardware test | ? | Fixed in `fc60c05`; reviewed (PASS), built; Save As works on hardware, label position not named in the results |
+| TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Fixed in `fc60c05` (bank version 2); reviewed (PASS), built; Save As and Random Save As work on hardware (23 Dec); **recall after restart and missing file unverified** |
+| TWP-075 | CRAFTY Library refuses a part whose modulation slot aims at its own source | Host test of TWP-074 | ? | Fixed in `fc60c05`; reviewed (PASS), built; **self-target case unverified on hardware** |
+| TWP-076 | Some synth patches sound quiet compared with samples | `fc60c05` hardware test | ? | Measured on the host: chord headroom (JUNO, DX7), −9 dB default part volume, low-frequency energy; no fault found; no change proposed |
+| TWP-077 | Long main-loop delays recorded | `fc60c05` hardware test | ? | Open: not attributed, raw log needed; no audio dropout in the measured playback |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -862,3 +864,20 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Source:** `CraftyLibrary.cpp`, `makeEntry()`, and `entryOk()` in `CraftyBanks.cpp`. Present in `f92b542` and `9254890`.
 - **Evidence:** host test. Save As answers "Bank has a damaged preset"; the bank is unharmed. The engine plays such a slot as no target.
 - **Review status:** Approved by the owner; fixed in `fc60c05`: the saved copy holds the slot as no target. Output bit-identical in 1,280 cases; invalid banks still refused. Reviewed (PASS), hardware check to come (docs/tasks/phase2-crafty-review-2026-12-23.md on `feature/phase2-candidate`)
+
+#### TWP-073, 074, 075 update: `fc60c05` on the owner's Tracker+ (23 Dec, as reported; raw logs not read by Claude)
+- Save As and Random Save As work; Random presets appear in Library → My Presets. 383,721 playback blocks, 0 overruns, late callbacks, allocation failures or streaming underruns; stack 9,549 of 20,480 B.
+- **Unverified:** wavetable recall after a restart and missing-file handling (TWP-074); a slot aimed at its own source (TWP-075); label position (TWP-073) not named. (docs/tasks/phase2-fc60c05-hardware-2026-12-23.md on `feature/phase2-candidate`)
+
+### TWP-076 Some synth patches sound quiet compared with samples
+- **Source:** `core/synth/Synth.h` (`kGainDefault = -9`), engine output levels, `mtSequencer.cpp` `getInstrumentVelo()` (synths: 100).
+- **Evidence:** owner's report; host renders of all 242 factory presets of the six fork engines (docs/tasks/phase2-fc60c05-hardware-2026-12-23.md on `feature/phase2-candidate`). Median peak after the default part volume: −15 to −16 dBFS (SUB, SUB2, REESE, CRAFTY), −27 (JUNO), −23 (DX7); a sample at its defaults is at unity.
+- **Not shown:** which of the owner's patches are quiet, and at what part volume.
+- **Review status:** Measured; no fault found, no change made or proposed. A change to any level needs the owner's approval
+
+### TWP-077 Long main-loop delays recorded
+- **Source:** `TrackerImpl::update()`; the profiler's `main_loop:` report block.
+- **Evidence:** the `fc60c05` diagnostic log, not in the repo. The profiler's own heap check and report writing fall in `loop_period` but not in `update_all`.
+- **Not evidence of dropouts:** 0 overruns, late callbacks and streaming underruns in 383,721 blocks.
+- **Next step:** read the `main_loop:` blocks (docs/tasks/phase2-fc60c05-hardware-2026-12-23.md on `feature/phase2-candidate`). No new hardware run.
+- **Review status:** Open; not attributed
