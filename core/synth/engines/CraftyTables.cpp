@@ -316,6 +316,16 @@ const char* path(int id)
     return nameOf(id);
 }
 
+int idOf(const char* path)
+{
+    return walkedOnce && path && path[0] ? find(path) : 0;
+}
+
+int total()
+{
+    return count;
+}
+
 bool isPresent(int id)
 {
     return id >= 1 && id <= count && present[id] && sortPos[id] != 0xFFFF;

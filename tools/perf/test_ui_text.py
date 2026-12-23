@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Twisted (TWP-070, 071, 072): the CRAFTY and patch editor texts, tested on the firmware's own functions.
+"""Twisted (TWP-070 to 074): the CRAFTY and patch editor texts, tested on the firmware's own functions.
 
 The functions are cut out of the sources and built on the host against small stand-ins for the display and the patch.
 The stand-in display keeps pointers and draws later, as the real one does, after the stack has been overwritten.
@@ -109,7 +109,7 @@ struct Popups // as InterfacePopups: one popup, the pointers are kept
     void show(int, const char* a, const char* b) { line[0] = a; line[1] = b; n = 2; }
 } mtPopups;
 constexpr int kGroupCount = 10;
-struct MutState { bool locks = false; int amount = 0, row = 0; char amountText[8]; char saveName[13]; int saveEntry = 0; } state;
+struct MutState { bool locks = false; int amount = 0, row = 0; char amountText[8]; char saveName[13]; int saveEntry = 0, saveRefs = 0; } state;
 MutState& mt() { return state; }
 void mutShow() {}
 enum class Status { kOk, kIoError };
@@ -294,6 +294,57 @@ int main()
 '''
 
 
+QUESTION_HARNESS = r'''
+#include "CraftyLibrary.h"
+#include <cstdio>
+namespace lib = crafty_library;
+@@FUNCS@@
+int main()
+{
+    for (int a = 0; a < 8; a++) for (int b = 0; b < 8; b++) for (int missed : { 0, 1, 2, 82 }) for (int pat = 0; pat < 2; pat++)
+        for (int id = 0; id < (missed == 1 ? CR_NP : 1); id++)
+        {
+            lib::Fit f; f.tables[0] = (lib::TableFit)a; f.tables[1] = (lib::TableFit)b; f.missed = missed; f.missedId = id; f.patternDiffers = pat;
+            char l1[64], l2[96], t[48], v[48];
+            tablesText(f, t, sizeof t); valuesText(f, v, sizeof v);
+            printf("P|%d|%s|%s\n", f.exact(), t, v);
+            if (f.exact()) continue;
+            for (const char* end : { "Load anyway?", @@SAVE@@ })
+            { fitQuestion(f, end, l1, sizeof l1, l2, sizeof l2); printf("Q|%d|%s|%s\n", (a > 2) + (b > 2) + (missed > 0) + pat, l1, l2); }
+        }
+}
+'''
+
+
+def font_widths(name):
+    """the character widths at the start of a font file, as the firmware measures text (font->data)"""
+    out = []
+    for a, b in re.findall(r"\{\s*(\d+),\s*(\d+)\s*\}", source(f"core/libs/fonts/{name}.cpp", None)):
+        out += [int(a)] * int(b)
+        if len(out) >= 128:
+            return out[:128]
+
+
+def width(font, text):
+    return sum(font[ord(c)] for c in text)
+
+
+def label_positions(text, bold):
+    """labels of the CRAFTY screens that are not inside their own 94-pixel button"""
+    bad = []
+    for name, bodies in functions(text).items():
+        body = "\n".join(bodies)
+        at = {i: 100 * i + 50 for i in range(8)}
+        for i, x in re.findall(r"setControlPosition\(IE->label\[(\d)\], ([^,]+), -1\)", body):
+            at[int(i)] = eval(x.replace("/", "//"))
+        for i, a, b in re.findall(r'refreshLabel\((\d), "([^"]*)", (?:[\w.]+ \? )?"([^"]*)"', body):
+            for t in (a, b):
+                for font in bold:
+                    if t and abs(at[int(i)] - (100 * int(i) + 50)) + width(font, t) / 2 > 47:
+                        bad.append(f"{name}: button {int(i) + 1} \"{t}\" centred at {at[int(i)]}")
+    return sorted(set(bad))
+
+
 def tiles(out):
     return [l.split("|") for l in out.splitlines() if l.startswith("tile ")]
 
@@ -313,6 +364,30 @@ with tempfile.TemporaryDirectory() as tmp:
     print("      " + out.strip().replace("\n", "\n      "))
     check("amount_bad=0" in out, "Mutate shows the engine's amount, every value 0-100 %, drawn late and redrawn")
     check("popup_bad=0" in out, "popup texts are whole when drawn late, and after a newer popup")
+
+    bold = [font_widths("LiberationSans-Bold_14_L4"), font_widths("RobotoMono-Regular_14_L4")]
+    plain = [font_widths("LiberationSans-Regular_14_L4"), font_widths("RobotoMono-Regular_14_L4")]
+    off = label_positions(body, bold)
+    for o in off:
+        print("      outside its button:", o)
+    check(not off, "every CRAFTY label lies inside its own button, in both screen fonts (TWP-073)")
+    if "fitQuestion" in ui:
+        funcs = "\n".join(ui[n][0] for n in ("valuesText", "tablesText", "fitQuestion"))
+        save = re.search(r'"Save anyway\?[^"]*"', body).group(0)
+        o = compile_one(tmp, "synth/crafty/cr_patch.c")
+        r = build_run(tmp, "question", QUESTION_HARNESS.replace("@@FUNCS@@", funcs).replace("@@SAVE@@", save), [o, "-lm"])
+        lines = [l.split("|") for l in r.stdout.splitlines()] if r else []
+        texts = [t for l in lines for t in l[2:]]
+        widest = max(texts, key=lambda t: max(width(f, t) for f in plain), default="")
+        check(bool(lines) and all(width(f, t) <= 760 for f in plain for t in texts),
+              f"the warnings fit the 800-pixel screen; the widest, {max(width(f, widest) for f in plain)}: \"{widest}\"")
+        check(all(l[2] or l[3] for l in lines if l[1] == "0" or l[0] == "Q"), "whatever is not exact is said")
+        ends = ("", "moved", "changed", "in several folders", "not on the card", "not read yet", "path too long")
+        whole = all(l[2].split(": ")[-1] in ends and (not l[3] or l[3].endswith("kept")) for l in lines if l[0] == "P")
+        whole = whole and all(l[3].endswith(("anyway?", "keeps all)")) for l in lines if l[0] == "Q")
+        check(whole, "no message or question is cut short")
+        for want in ("Table 1 File: not on the card", "Table files 1 and 2: changed", "Table 2 File: moved"):
+            check(any(want == l[2] for l in lines), f'says "{want}"')
 
     engines = {"SUB2": ("Sub2SynthVoice", "createSub2Synth"), "SUB": ("SubSynthVoice", "createSubSynth"),
                "JUNO": ("JunoSynthVoice", "createJunoSynth"), "REESE": ("ReeseSynthVoice", "createReeseSynth"),

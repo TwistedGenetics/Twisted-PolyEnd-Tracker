@@ -2,7 +2,10 @@
 //   bank_test <library Banks folder> <scratch folder>
 // Checks: every library bank passes; damaged banks of every kind are refused; Save As appends; Export and copy;
 // and power lost at every step of a write: after recover(), the bank is the old one or the new one, never damaged.
+// Version 2 (TWP-074): presets with wavetable files, and finding the files again on the same and on other cards.
 #include "CraftyBanks.h"
+#include "CraftyTableRefs.h"
+#include "CraftyTables.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -145,9 +148,20 @@ class MockFs : public FileSystem
         return {};
     }
     int readNbFiles(const char*) override { return {}; }
-    bool nesDir_open(const char*) override { return {}; }
-    bool nesDir_readItem(char*, uint8_t*, uint8_t*, uint32_t*) override { return {}; }
-    void nesDir_close() override {}
+    DIR* nes = nullptr;
+    bool nesDir_open(const char* p) override { return (nes = opendir(P(p).c_str())) != nullptr; }
+    bool nesDir_readItem(char* name, uint8_t* isDir, uint8_t* hid, uint32_t* size) override
+    {
+        dirent* e = readdir(nes);
+        if (!e)
+            return false;
+        std::strcpy(name, e->d_name);
+        *isDir = e->d_type == DT_DIR;
+        *hid = e->d_name[0] == '.';
+        *size = 0;
+        return true;
+    }
+    void nesDir_close() override { closedir(nes); }
 };
 
 static std::vector<uint8_t> slurp(const std::string& p)
@@ -188,6 +202,152 @@ static Entry anEntry(const char* name, int base, uint8_t cut)
     e.patch.p[CR_CUT] = cut;
     e.base = static_cast<uint8_t>(base);
     return e;
+}
+
+// a card with these wavetables, listed as the firmware does at its start (the index is read and written)
+static void makeWav(const std::string& scratch, const char* rel, int bytes, int seed)
+{
+    const std::string p = scratch + "/Crafty/Wavetables/" + rel;
+    if (system(("mkdir -p \"" + p.substr(0, p.rfind('/')) + "\"").c_str()) != 0)
+        std::exit(2);
+    std::vector<uint8_t> v(bytes);
+    uint32_t x = seed * 2654435761u + 1;
+    for (auto& b : v)
+    {
+        x ^= x << 13, x ^= x >> 17, x ^= x << 5;
+        b = static_cast<uint8_t>(x);
+    }
+    spit(p, v);
+}
+void restartTables(); // table_restart.cpp: CraftyTables.cpp as after a power cycle
+static void boot(MockFs& fs)
+{
+    restartTables();
+    twisted_tables::requestScan();
+    for (int i = 0; i < 10000 && !twisted_tables::known(); i++)
+        twisted_tables::service(&fs);
+}
+
+static void tableTests(const std::string& scratch)
+{
+    using namespace crafty_library;
+    wipe(scratch);
+    MockFs fs(scratch);
+    makeFolders(&fs);
+    const int kBig = 2 * 1024 * 1024 + 44;
+    makeWav(scratch, "Basses/Growl.wav", kBig, 1);
+    makeWav(scratch, "Pads/Air.wav", 5000, 2);
+    makeWav(scratch, "Other/Growl.wav", kBig, 3); // the same name and size, other content
+    const std::string longDir = std::string(90, 'L') + "/" + std::string(90, 'M');
+    makeWav(scratch, (longDir + "/Deep.wav").c_str(), 100, 4);
+
+    // before the card is listed: said, never guessed
+    restartTables();
+    TableRef r;
+    EXPECT(tableRefOf(&fs, 1, r) == TableFit::kNotRead && !r.used(), "save before the listing");
+    boot(fs);
+    const int growl = twisted_tables::idOf("Basses/Growl.wav"), air = twisted_tables::idOf("pads/AIR.wav");
+    EXPECT(growl > 0 && air > 0 && twisted_tables::idOf("Nope.wav") == 0, "ids %d %d", growl, air);
+
+    // saving: nothing, both, a path too long, a number with no file
+    TableRefs refs{}, none{};
+    EXPECT(tableRefOf(&fs, 0, r) == TableFit::kNone && !r.used(), "no file");
+    EXPECT(tableRefOf(&fs, growl, refs.t[0]) == TableFit::kSame, "keep 1");
+    EXPECT(tableRefOf(&fs, air, refs.t[1]) == TableFit::kSame, "keep 2");
+    EXPECT(tableRefOf(&fs, twisted_tables::idOf((longDir + "/Deep.wav").c_str()), r) == TableFit::kTooLong && !r.used(), "long");
+    EXPECT(tableRefOf(&fs, 3999, r) == TableFit::kMissing && !r.used(), "no such number");
+
+    // a version 1 bank becomes version 2 with the first such preset; its presets do not change
+    Entry a = anEntry("PLAIN", 3, 40), b = anEntry("TABLES", 5, 90), c = anEntry("ONE", 0, 1);
+    Header h;
+    EXPECT(append(&fs, kMyPresets, "My Presets", a, 1234, &none) == Status::kOk, "plain");
+    EXPECT(check(&fs, kMyPresets, &h) == Status::kOk && h.version == 1 && h.entryBytes == 144, "still version 1");
+    spit(scratch + "/v1.crbank", slurp(scratch + kMyPresets));
+    EXPECT(append(&fs, kMyPresets, "My Presets", b, 1234, &refs) == Status::kOk, "with files");
+    EXPECT(check(&fs, kMyPresets, &h) == Status::kOk && h.version == 2 && h.entryBytes == 512 && h.count == 2, "version 2");
+    TableRefs only2 = refs;
+    only2.t[0] = TableRef{};
+    EXPECT(append(&fs, kMyPresets, "My Presets", c, 1234, &only2) == Status::kOk, "one file");
+    Entry e;
+    TableRefs g;
+    EXPECT(readEntry(&fs, kMyPresets, 0, e, &g) == Status::kOk && !std::memcmp(&e, &a, sizeof e) && !g.any(), "plain, as it was");
+    EXPECT(readEntry(&fs, kMyPresets, 1, e, &g) == Status::kOk && !std::memcmp(&e, &b, sizeof e) && !std::memcmp(&g, &refs, sizeof g), "both files");
+    EXPECT(readEntry(&fs, kMyPresets, 2, e, &g) == Status::kOk && !g.t[0].used() && !std::memcmp(&g.t[1], &refs.t[1], sizeof r), "one file reads");
+    char names[4][13];
+    EXPECT(readNames(&fs, kMyPresets, 0, 4, names) == 3 && !std::strcmp(names[1], "TABLES"), "names");
+
+    // export: version 2 only where there is a file; a copied bank is the same bytes
+    EXPECT(writeOne(&fs, "/Crafty/Banks/Export/t.crbank", "T", b, &refs) == Status::kOk && check(&fs, "/Crafty/Banks/Export/t.crbank", &h) == Status::kOk && h.version == 2, "export with files");
+    EXPECT(writeOne(&fs, "/Crafty/Banks/Export/p.crbank", "P", a, &none) == Status::kOk && check(&fs, "/Crafty/Banks/Export/p.crbank", &h) == Status::kOk && h.version == 1, "export without");
+    EXPECT(copyBank(&fs, kMyPresets, "/Crafty/Banks/User/copy.crbank") == Status::kOk && slurp(scratch + "/Crafty/Banks/User/copy.crbank") == slurp(scratch + kMyPresets), "copy is identical");
+
+    // damage to a reference is refused, and nothing is written over
+    const std::vector<uint8_t> good = slurp(scratch + kMyPresets);
+    const size_t at = kHeaderBytes + 512 + 144; // preset 2, Table 1
+    struct { const char* what; void (*damage)(std::vector<uint8_t>&, size_t); Status want; } bad[] = {
+        { "a path byte", [](auto& v, size_t o) { v[o + 2] ^= 1; }, Status::kBadCrc },
+        { "leaves the folder", [](auto& v, size_t o) { std::memcpy(&v[o], "../x", 4); restamp(v); }, Status::kBadEntry },
+        { "absolute", [](auto& v, size_t o) { v[o] = '/'; restamp(v); }, Status::kBadEntry },
+        { "up in the middle", [](auto& v, size_t o) { std::memcpy(&v[o], "a/../x", 6); restamp(v); }, Status::kBadEntry },
+        { "not terminated", [](auto& v, size_t o) { std::memset(&v[o], 'a', kTablePath); restamp(v); }, Status::kBadEntry },
+        { "after the end", [](auto& v, size_t o) { v[o + 100] = 'z'; restamp(v); }, Status::kBadEntry },
+        { "no size", [](auto& v, size_t o) { std::memset(&v[o + kTablePath], 0, 4); restamp(v); }, Status::kBadEntry },
+        { "reserved", [](auto& v, size_t o) { v[o + 183] = 1; restamp(v); }, Status::kBadEntry },
+        { "version 1 said", [](auto& v, size_t) { v[4] = 1; }, Status::kBadHeader },
+        { "version 3", [](auto& v, size_t) { v[4] = 3; }, Status::kBadHeader },
+        { "short", [](auto& v, size_t) { v.resize(v.size() - 144); }, Status::kBadSize },
+    };
+    for (auto& d : bad)
+    {
+        std::vector<uint8_t> v = good;
+        d.damage(v, at);
+        spit(scratch + "/bad.crbank", v);
+        const Status s = check(&fs, "/bad.crbank", nullptr);
+        Entry n = anEntry("NEW", 0, 1);
+        EXPECT(s == d.want, "damage '%s': %s", d.what, statusText(s));
+        EXPECT(append(&fs, "/bad.crbank", "x", n, 7, &refs) == s && slurp(scratch + "/bad.crbank") == v, "'%s' written over", d.what);
+    }
+    fs.remove("/bad.crbank");
+
+    int id = -1;
+    // the same card, and the same after a restart
+    EXPECT(tableIdOf(&fs, refs.t[0], id) == TableFit::kSame && id == growl, "same card");
+    boot(fs);
+    EXPECT(tableIdOf(&fs, refs.t[0], id) == TableFit::kSame && id == growl, "after a restart");
+    EXPECT(tableIdOf(&fs, TableRef{}, id) == TableFit::kNone && id == 0, "none");
+    EXPECT(tableNames(refs.t[0], growl) && !tableNames(refs.t[0], air) && !tableNames(refs.t[0], 0) && tableNames(TableRef{}, 0) && !tableNames(TableRef{}, air), "names");
+
+    const auto card = [&](const char* what, std::initializer_list<std::tuple<const char*, int, int>> files, TableFit want, const char* plays)
+    {
+        if (system(("rm -rf '" + scratch + "/Crafty/Wavetables' '" + scratch + "/Crafty/TableIndex.txt'").c_str()) != 0)
+            std::exit(2);
+        makeWav(scratch, "0 First/Zzz.wav", 64, 77); // other numbers than on the first card
+        for (auto& [p, n, seed] : files)
+            makeWav(scratch, p, n, seed);
+        boot(fs);
+        int got = -1;
+        const TableFit f = tableIdOf(&fs, refs.t[0], got);
+        const char* p = twisted_tables::path(got);
+        EXPECT(f == want, "%s: %d, wanted %d", what, (int)f, (int)want);
+        EXPECT(plays ? (p && (*plays == '*' || !std::strcmp(p, plays))) : got == 0, "%s: plays %s", what, p ? p : "the bank");
+    };
+    card("another card", { { "A/A.wav", 10, 9 }, { "Basses/Growl.wav", kBig, 1 } }, TableFit::kSame, "Basses/Growl.wav");
+    card("another case", { { "BASSES/growl.WAV", kBig, 1 } }, TableFit::kSame, "BASSES/growl.WAV");
+    card("moved", { { "Mine/Growl.wav", kBig, 1 }, { "Other/Growl.wav", kBig, 3 } }, TableFit::kMoved, "Mine/Growl.wav");
+    card("moved, another in its place", { { "Basses/Growl.wav", kBig, 3 }, { "Mine/Growl.wav", kBig, 1 } }, TableFit::kMoved, "Mine/Growl.wav");
+    card("replaced, same size", { { "Basses/Growl.wav", kBig, 3 } }, TableFit::kChanged, "Basses/Growl.wav");
+    card("replaced, other size", { { "Basses/Growl.wav", 4000, 1 } }, TableFit::kChanged, "Basses/Growl.wav");
+    card("two copies", { { "M/Growl.wav", kBig, 1 }, { "N/Growl.wav", kBig, 1 } }, TableFit::kAmbiguous, "*");
+    card("missing", { { "Other/Growl.wav", kBig, 3 } }, TableFit::kMissing, nullptr);
+    card("empty file", { { "Basses/Growl.wav", 0, 1 } }, TableFit::kMissing, nullptr);
+    // taken away after the listing
+    card("there", { { "Basses/Growl.wav", kBig, 1 } }, TableFit::kSame, "Basses/Growl.wav");
+    fs.remove("/Crafty/Wavetables/Basses/Growl.wav");
+    EXPECT(tableIdOf(&fs, refs.t[0], id) == TableFit::kMissing && id == 0, "gone since");
+    // for the other readers (run_bank_tests.sh): the banks, and the card they belong to
+    makeWav(scratch, "Basses/Growl.wav", kBig, 1);
+    makeWav(scratch, "Pads/Air.wav", 5000, 2);
+    std::printf("wavetable files: done\n");
 }
 
 int main(int argc, char** argv)
@@ -320,10 +480,14 @@ int main(int argc, char** argv)
                "tmp/bak left");
     }
 
-    // 4. power lost at every change of an append, to a bank and to no bank: after recover(), old or new, never damaged
+    // 4. power lost at every change of an append, to a bank and to no bank: after recover(), old or new, never damaged.
+    // (withBank 2: the append turns a version 1 bank into version 2)
+    TableRefs someRefs{};
+    std::strcpy(someRefs.t[1].path, "A/x.wav");
+    someRefs.t[1].bytes = 1;
     {
         int steps = 0, olds = 0, news = 0;
-        for (int withBank = 0; withBank < 2; withBank++)
+        for (int withBank = 0; withBank < 3; withBank++)
             for (long stop = 0;; stop++)
             {
                 wipe(scratch);
@@ -339,7 +503,7 @@ int main(int argc, char** argv)
                 f.ops = 0;
                 f.stopAt = stop;
                 Entry n = anEntry("NEW", 2, 6);
-                const Status s = append(&f, kMyPresets, "My Presets", n, 5);
+                const Status s = append(&f, kMyPresets, "My Presets", n, 5, withBank == 2 ? &someRefs : nullptr);
                 const bool finished = !f.dead();
                 f.stopAt = -1; // the power comes back
                 recover(&f, kMyPresets);
@@ -364,6 +528,8 @@ int main(int argc, char** argv)
             }
         std::printf("power cuts: %d (old bank %d, new bank %d)\n", steps, olds, news);
     }
+
+    tableTests(scratch);
 
     std::printf(g_fail ? "bank_test: %d FAILED\n" : "bank_test: PASSED\n", g_fail);
     return g_fail ? 1 : 0;

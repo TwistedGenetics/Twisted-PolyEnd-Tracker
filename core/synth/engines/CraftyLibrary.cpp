@@ -49,9 +49,10 @@ void readPart(const polysynth::Patch& patch, int& preset, float* knobs)
         knobs[id] = valueOf(patch, id + 1);
 }
 
-bool usesTableFiles(const polysynth::Patch& patch)
+void tableFiles(const polysynth::Patch& patch, int ids[2])
 {
-    return std::lround(valueOf(patch, kTable1FileParam)) > 0 || std::lround(valueOf(patch, kTable2FileParam)) > 0;
+    ids[0] = static_cast<int>(std::max(0l, std::lround(valueOf(patch, kTable1FileParam))));
+    ids[1] = static_cast<int>(std::max(0l, std::lround(valueOf(patch, kTable2FileParam))));
 }
 
 void effectivePatch(const polysynth::Patch& patch, cr_patch_t& out)
@@ -62,7 +63,7 @@ void effectivePatch(const polysynth::Patch& patch, cr_patch_t& out)
     polysynth::crafty_model::effectivePatch(presetPatch(preset), knobs, out);
 }
 
-void applyToPart(polysynth::Patch& patch, int preset, const float* knobs)
+void applyToPart(polysynth::Patch& patch, int preset, const float* knobs, const int tables[2])
 {
     using Source = polysynth::Patch::ParamChangeSource;
     DISABLE_AUDIO_INTERRUPTS();
@@ -71,8 +72,8 @@ void applyToPart(polysynth::Patch& patch, int preset, const float* knobs)
     patch.setParamValue(kPresetParam, static_cast<float>(preset), Source::kKnob); // first: the knobs are relative to it
     for (int id = 0; id < CR_NP; id++)
         patch.setParamValue(id + 1, knobs[id], Source::kKnob);
-    patch.setParamValue(kTable1FileParam, 0.0f, Source::kKnob);
-    patch.setParamValue(kTable2FileParam, 0.0f, Source::kKnob);
+    patch.setParamValue(kTable1FileParam, static_cast<float>(tables[0]), Source::kKnob);
+    patch.setParamValue(kTable2FileParam, static_cast<float>(tables[1]), Source::kKnob);
     patch.finishBatchUpdate();
     polysynth::craftyCommitStagedUpdate();
     ENABLE_AUDIO_INTERRUPTS();
@@ -104,7 +105,11 @@ Fit fitOn(int base, const cr_patch_t& wanted, float* knobs)
 {
     Fit f;
     f.base = base;
-    f.missed = polysynth::crafty_model::knobsFor(presetPatch(base), wanted, knobs, &f.patternDiffers);
+    const cr_patch_t preset = presetPatch(base);
+    f.missed = polysynth::crafty_model::knobsFor(preset, wanted, knobs, &f.patternDiffers);
+    for (int id = 0; f.missed > 0 && f.missedId < 0 && id < CR_NP; id++)
+        if (polysynth::crafty_model::finalValue(id, preset.p[id], knobs[id]) != wanted.p[id])
+            f.missedId = id;
     return f;
 }
 
@@ -142,7 +147,8 @@ bool sameSound(const cr_patch_t& a, const cr_patch_t& b)
     return std::memcmp(a.step, b.step, std::min<uint32_t>(a.steps, CR_NSTEP)) == 0;
 }
 
-void makeEntry(const polysynth::Patch& patch, const char* name, crafty_banks::Entry& out, Fit& fit)
+void makeEntry(FileSystem* fs, const polysynth::Patch& patch, const char* name, crafty_banks::Entry& out,
+               crafty_banks::TableRefs& refs, Fit& fit)
 {
     int preset;
     float knobs[CR_NP];
@@ -151,8 +157,10 @@ void makeEntry(const polysynth::Patch& patch, const char* name, crafty_banks::En
     polysynth::crafty_model::effectivePatch(presetPatch(preset), knobs, wanted);
     float k[CR_NP];
     fit = bestFit(wanted, preset, k);
-    if (usesTableFiles(patch))
-        fit.missed++; // the files are not kept: the preset plays the banks
+    int ids[2];
+    tableFiles(patch, ids);
+    for (int k = 0; k < 2; k++)
+        fit.tables[k] = tableRefOf(fs, ids[k], refs.t[k]);
     // the entry is what a load gives back (Save As warns first when that is not the sound as it is)
     std::memset(&out, 0, sizeof out);
     polysynth::crafty_model::effectivePatch(presetPatch(fit.base), k, out.patch);
@@ -160,6 +168,15 @@ void makeEntry(const polysynth::Patch& patch, const char* name, crafty_banks::En
     std::strncpy(out.patch.name, name, sizeof out.patch.name - 1);
     out.base = static_cast<uint8_t>(fit.base);
     out.category = 0xFF; // yours
+}
+
+Fit fitEntry(FileSystem* fs, const crafty_banks::Entry& entry, const crafty_banks::TableRefs& refs, float* knobs,
+             int tables[2])
+{
+    Fit f = fitOn(entry.base, entry.patch, knobs);
+    for (int k = 0; k < 2; k++)
+        f.tables[k] = tableIdOf(fs, refs.t[k], tables[k]);
+    return f;
 }
 
 } // namespace crafty_library

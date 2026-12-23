@@ -113,17 +113,50 @@ void ask(const char* line1, const char* line2, void (*yes)(), void (*after)())
     IE->ip->setButtonObj(interfaceButton7, buttonPress, []() { askDone(true); });
 }
 
-// what a load or Save As cannot keep, in a line ("" when the fit is exact)
-void fitText(const lib::Fit& f, char* out, size_t n)
+// what a load or Save As cannot keep: the values and the arp pattern ("" when they are exact)
+void valuesText(const lib::Fit& f, char* out, size_t n)
 {
-    if (f.missed > 0 && f.patternDiffers)
+    if (f.missed > 1 && f.patternDiffers)
         std::snprintf(out, n, "%d values and the arp pattern can't be kept", f.missed);
-    else if (f.missed > 0)
-        std::snprintf(out, n, "%d value%s can't be kept", f.missed, f.missed == 1 ? "" : "s");
+    else if (f.missed == 1 && f.patternDiffers)
+        std::snprintf(out, n, "%.9s and the arp pattern can't be kept", CR_P[f.missedId].name);
+    else if (f.missed > 1)
+        std::snprintf(out, n, "%d values can't be kept", f.missed);
+    else if (f.missed == 1)
+        std::snprintf(out, n, "%.9s can't be kept", CR_P[f.missedId].name);
     else if (f.patternDiffers)
         std::snprintf(out, n, "Its arp pattern can't be kept");
     else
         out[0] = 0;
+}
+// and the wavetable files ("" when both are there, unchanged; a moved file is named, though it plays exactly)
+void tablesText(const lib::Fit& f, char* out, size_t n)
+{
+    static constexpr const char* kWhat[] = { "",        "",          "moved",       "changed",
+                                             "in several folders", "not on the card", "not read yet", "path too long" };
+    const char* w[2] = { kWhat[static_cast<int>(f.tables[0])], kWhat[static_cast<int>(f.tables[1])] };
+    if (w[0][0] && w[0] == w[1])
+        std::snprintf(out, n, "Table files 1 and 2: %s", w[0]);
+    else if (w[0][0] && w[1][0])
+        std::snprintf(out, n, "Table 1: %s, 2: %s", w[0], w[1]);
+    else if (w[0][0] || w[1][0])
+        std::snprintf(out, n, "Table %d File: %s", w[0][0] ? 1 : 2, w[0][0] ? w[0] : w[1]);
+    else
+        out[0] = 0;
+}
+// the question before a load or Save As that is not exact: what is lost, then `end`
+void fitQuestion(const lib::Fit& f, const char* end, char* line1, size_t n1, char* line2, size_t n2)
+{
+    char values[48];
+    valuesText(f, values, sizeof values);
+    if (!f.tablesExact())
+    {
+        tablesText(f, line1, n1);
+        std::snprintf(line2, n2, "%s%s%s", values, values[0] ? ". " : "", end);
+        return;
+    }
+    std::snprintf(line1, n1, "%s", values);
+    std::snprintf(line2, n2, "%s", end);
 }
 
 // a file name from a preset or bank name (FAT's forbidden characters become '_')
@@ -176,10 +209,11 @@ struct LibState
     bool bankOk;
     int matchBank, matchEntry; // the bank entry that is the sound the part had (-1: none)
     cr_patch_t before;         // that sound
+    int beforeTables[2];       // and its wavetable files
     bool beforeValid;
     void (*patches)();
     int lastBank, lastEntry; // where the library was left
-    char line[64];           // a question's text
+    char line[64], line2[96]; // a question's text
 };
 __NOINIT(EXTERNAL_RAM) alignas(8) uint8_t libBytes[sizeof(LibState)]; // as the Mutate state below (IR-013)
 bool sInit = false;
@@ -304,18 +338,23 @@ lib::Fit libPreview()
     if (!s.bankOk || s.count == 0)
         return f;
     Entry e;
-    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e) != Status::kOk)
+    TableRefs refs;
+    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e, &refs) != Status::kOk)
     {
         mtPopups.show(0, "Error reading preset");
         return f;
     }
     float knobs[CR_NP];
-    f = lib::fitOn(e.base, e.patch, knobs);
-    lib::applyToPart(partPatch(), f.base, knobs);
-    char t[48];
-    fitText(f, t, sizeof t);
-    if (t[0])
-        showPopup(t);
+    int tables[2];
+    f = lib::fitEntry(fs(), e, refs, knobs, tables);
+    lib::applyToPart(partPatch(), f.base, knobs, tables);
+    char t[48], v[48];
+    tablesText(f, t, sizeof t);
+    valuesText(f, v, sizeof v);
+    if (t[0] && v[0])
+        showPopup(t, v);
+    else if (t[0] || v[0])
+        showPopup(t[0] ? t : v);
     return f;
 }
 
@@ -364,12 +403,13 @@ void libExport()
     if (!s.bankOk || s.count == 0)
         return;
     Entry e;
-    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e) != Status::kOk)
+    TableRefs refs;
+    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e, &refs) != Status::kOk)
         return;
     char to[128];
     makeFolders(fs());
     freePath(kExportDir, e.patch.name, to, sizeof to);
-    const Status r = writeOne(fs(), to, e.patch.name, e);
+    const Status r = writeOne(fs(), to, e.patch.name, e, &refs);
     mtPopups.show(0, r == Status::kOk ? "Exported to Crafty/Banks/Export" : statusText(r));
 }
 
@@ -380,14 +420,16 @@ void libLoadNow()
     IE->getSynth()->triggerTestNote(part, cInstrumentEditor::kSynthPreviewNote1, false);
     IE->getSynth()->triggerTestNote(part, cInstrumentEditor::kSynthPreviewNote2, false);
     Entry e;
-    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e) != Status::kOk)
+    TableRefs refs;
+    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e, &refs) != Status::kOk)
     {
         mtPopups.show(0, "Error reading preset");
         return;
     }
     float knobs[CR_NP];
-    const lib::Fit f = lib::fitOn(e.base, e.patch, knobs);
-    lib::applyToPart(partPatch(), f.base, knobs); // as previewed, again: nothing else may have changed it since
+    int tables[2];
+    const lib::Fit f = lib::fitEntry(fs(), e, refs, knobs, tables);
+    lib::applyToPart(partPatch(), f.base, knobs, tables); // as previewed, again: nothing else may have changed it since
 
     char name[13];
     std::snprintf(name, sizeof name, "%s", e.patch.name);
@@ -413,18 +455,20 @@ void libConfirm()
     if (!s.bankOk || s.count == 0)
         return;
     Entry e;
-    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e) != Status::kOk)
+    TableRefs refs;
+    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e, &refs) != Status::kOk)
         return;
     float knobs[CR_NP];
-    const lib::Fit f = lib::fitOn(e.base, e.patch, knobs);
+    int tables[2];
+    const lib::Fit f = lib::fitEntry(fs(), e, refs, knobs, tables);
     if (f.exact())
     {
         libLoadNow();
         return;
     }
     // not silently: a preset that cannot load exactly is loaded only when you say so
-    fitText(f, s.line, sizeof s.line);
-    ask(s.line, f.patternDiffers ? "(it plays its base preset's arp pattern). Load anyway?" : "Load anyway?", &libLoadNow,
+    fitQuestion(f, "Load anyway?", s.line, sizeof s.line, s.line2, sizeof s.line2);
+    ask(s.line, s.line2, &libLoadNow,
         []()
         {
             if (st().open)
@@ -583,8 +627,13 @@ void libOpen()
             continue;
         const int i = findEntry(
           fs(), L().bankPath[b],
-          [](const Entry& e, const void* want) { return lib::sameSound(e.patch, *static_cast<const cr_patch_t*>(want)); },
-          &s.before);
+          [](const Entry& e, const TableRefs& refs, const void* want)
+          {
+              const LibState& w = *static_cast<const LibState*>(want);
+              return lib::sameSound(e.patch, w.before) && lib::tableNames(refs.t[0], w.beforeTables[0]) &&
+                     lib::tableNames(refs.t[1], w.beforeTables[1]);
+          },
+          &s);
         if (i >= 0)
         {
             s.matchBank = b;
@@ -625,9 +674,10 @@ struct MutState
     char* rowPtr[kGroupCount + 1];
     char saveName[13];
     char amountText[8]; // the label keeps this pointer and is drawn later (TWP-070)
-    char line[64];
+    char line[64], line2[96];
     lib::PartValues start; // the part as the session began: its preset and table files stay (review of f6e931a)
     Entry saveEntry; // Save As: what is written, and what a load of it gives back
+    TableRefs saveRefs;
     lib::Fit saveFit;
 };
 // raw external RAM, built on first use: no static constructor may touch external RAM before main (IR-013)
@@ -720,7 +770,7 @@ void mutShow()
     IE->showSynthPatchEditorScreen(); // the values as they are now
     IE->titleBar->setTitle("CRAFTY Mutate");
     display.setRemoveControlStyle(IE->label[6], controlStyleShowBitmap); // the editor's arrows
-    display.setControlPosition(IE->label[4], (800 / 8) * 4, -1);
+    display.setControlPosition(IE->label[4], (800 / 8) * 4 + (800 / 16), -1); // the middle of button 5 (TWP-073)
     display.setControlValue(IE->bgLabel, m.locks ? 193 : 255); // the backgrounds of the labels in use
     display.setControlShow(IE->bgLabel);
     display.refreshControl(IE->bgLabel);
@@ -850,7 +900,7 @@ void mutEncoder(int16_t v)
 void mutSaveWrite()
 {
     MutState& m = mt();
-    const Status s = append(fs(), kMyPresets, "My Presets", m.saveEntry, now());
+    const Status s = append(fs(), kMyPresets, "My Presets", m.saveEntry, now(), &m.saveRefs);
     char t[48];
     std::snprintf(t, sizeof t, s == Status::kOk ? "Saved to My Presets: %s" : "%s", s == Status::kOk ? m.saveName : statusText(s));
     showPopup(t);
@@ -877,7 +927,7 @@ void mutSaveKeyboard(uint8_t button)
         {
             MutState& m = mt();
             std::snprintf(m.saveName, sizeof m.saveName, "%s", IE->keyboardManager.getName());
-            lib::makeEntry(partPatch(), m.saveName, m.saveEntry, m.saveFit);
+            lib::makeEntry(fs(), partPatch(), m.saveName, m.saveEntry, m.saveRefs, m.saveFit);
             IE->keyboardManager.deactivateKeyboard();
             if (m.saveFit.exact())
             {
@@ -887,9 +937,9 @@ void mutSaveKeyboard(uint8_t button)
             else
             {
                 IE->showSynthPatchEditorScreen();
-                fitText(m.saveFit, m.line, sizeof m.line);
-                ask(m.line, m.saveFit.patternDiffers ? "(it keeps a factory arp pattern). Save anyway?" : "Save anyway?",
-                    &mutSaveWrite, &mutSaveDone);
+                fitQuestion(m.saveFit, "Save anyway? (Edit > Save As keeps all)", m.line, sizeof m.line, m.line2,
+                            sizeof m.line2);
+                ask(m.line, m.line2, &mutSaveWrite, &mutSaveDone);
             }
             break;
         }
@@ -930,7 +980,10 @@ void twCraftyLoadBegin()
     s.open = false;
     s.beforeValid = partIsCrafty();
     if (s.beforeValid)
+    {
         lib::effectivePatch(partPatch(), s.before);
+        lib::tableFiles(partPatch(), s.beforeTables);
+    }
     // Twisted (review of f6e931a): Cancel gives back the workspace's copy of the patch (revertPatch), which the
     // autosave refreshes only every 10 s: write it now if the part has changed since, so Cancel restores it exactly
     if (s.beforeValid && IE->getSynth()->isPatchDirty(partIdx()))

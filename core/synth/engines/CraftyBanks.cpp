@@ -30,10 +30,45 @@ bool entryOk(const Entry& e)
     return std::memcmp(&p, &e.patch, sizeof p) == 0; // nothing out of range (check clamps silently)
 }
 
+bool refOk(const TableRef& r)
+{
+    int len = 0;
+    while (len < kTablePath && r.path[len] != 0)
+        len++;
+    if (len == kTablePath)
+        return false;
+    for (int i = len; i < kTablePath; i++)
+        if (r.path[i] != 0)
+            return false;
+    for (uint8_t b : r.pad)
+        if (b != 0)
+            return false;
+    if (len == 0)
+        return r.bytes == 0 && r.crc == 0;
+    for (int i = 0; i < len; i++)
+        if (static_cast<uint8_t>(r.path[i]) < 32 || r.path[i] == '\\')
+            return false;
+    // inside the wavetable folder, always
+    return r.bytes > 0 && r.path[0] != '/' && std::strncmp(r.path, "../", 3) != 0 && std::strstr(r.path, "/../") == nullptr;
+}
+
 bool headerOk(const Header& h)
 {
-    return std::memcmp(h.magic, kMagic, 4) == 0 && h.version == kVersion && h.headerBytes == kHeaderBytes &&
-           h.entryBytes == kEntryBytes && h.count <= kMaxEntries;
+    return std::memcmp(h.magic, kMagic, 4) == 0 && h.headerBytes == kHeaderBytes && h.count <= kMaxEntries &&
+           ((h.version == kVersion && h.entryBytes == kEntryBytes) ||
+            (h.version == kVersionTables && h.entryBytes == kEntryBytesTables));
+}
+
+struct Record // an entry with its wavetable files, as version 2 stores it; version 1 stores its first 144 bytes
+{
+    Entry e;
+    TableRefs refs;
+};
+static_assert(sizeof(Record) == kEntryBytesTables, "no gap between them");
+
+bool recordOk(const Record& r)
+{
+    return entryOk(r.e) && refOk(r.refs.t[0]) && refOk(r.refs.t[1]);
 }
 
 struct File // an open file, closed on scope exit
@@ -66,6 +101,13 @@ uint32_t freshId(uint32_t seed)
     s ^= s << 5;
     return s;
 }
+
+bool readRecord(File& f, const Header& h, Record& r)
+{
+    if (h.entryBytes < sizeof r)
+        std::memset(static_cast<void*>(&r.refs), 0, sizeof r.refs);
+    return f.read(&r, h.entryBytes);
+}
 } // namespace
 
 const char* statusText(Status s)
@@ -97,6 +139,33 @@ uint32_t crc32(const void* data, uint32_t len, uint32_t crc)
     return ~crc;
 }
 
+bool fileMark(FileSystem* fs, const char* path, uint32_t& bytes, uint32_t& crc)
+{
+    constexpr uint32_t kBlock = 512, kBlocks = 16;
+    if (!fs->exists(path))
+        return false;
+    File f(fs, path, FileSystem::kRead);
+    if (!f.open)
+        return false;
+    bytes = static_cast<uint32_t>(fs->getFileSize(f.fh));
+    crc = 0;
+    if (bytes == 0)
+        return false;
+    uint8_t b[kBlock];
+    const bool whole = bytes <= kBlock * kBlocks;
+    const uint32_t blocks = whole ? (bytes + kBlock - 1) / kBlock : kBlocks;
+    for (uint32_t i = 0; i < blocks; i++)
+    {
+        const uint32_t at = whole ? i * kBlock
+                                  : static_cast<uint32_t>(static_cast<uint64_t>(bytes - kBlock) * i / (kBlocks - 1));
+        const uint32_t n = std::min(kBlock, bytes - at);
+        if (!fs->seekFile(at, f.fh) || !f.read(b, n))
+            return false;
+        crc = crc32(b, n, crc);
+    }
+    return true;
+}
+
 Status check(FileSystem* fs, const char* path, Header* header)
 {
     if (!fs->exists(path))
@@ -110,17 +179,17 @@ Status check(FileSystem* fs, const char* path, Header* header)
         return Status::kBadSize;
     if (!headerOk(h))
         return Status::kBadHeader;
-    if (size != static_cast<size_t>(kHeaderBytes) + static_cast<size_t>(h.count) * kEntryBytes)
+    if (size != static_cast<size_t>(kHeaderBytes) + static_cast<size_t>(h.count) * h.entryBytes)
         return Status::kBadSize;
     uint32_t crc = 0;
     bool entriesOk = true;
     for (int i = 0; i < h.count; i++)
     {
-        Entry e;
-        if (!f.read(&e, sizeof e))
+        Record r;
+        if (!readRecord(f, h, r))
             return Status::kIoError;
-        crc = crc32(&e, sizeof e, crc);
-        entriesOk = entriesOk && entryOk(e);
+        crc = crc32(&r, h.entryBytes, crc);
+        entriesOk = entriesOk && recordOk(r);
     }
     if (crc != h.crc) // damage: the CRC says so first
         return Status::kBadCrc;
@@ -131,7 +200,7 @@ Status check(FileSystem* fs, const char* path, Header* header)
     return Status::kOk;
 }
 
-Status readEntry(FileSystem* fs, const char* path, int index, Entry& out)
+Status readEntry(FileSystem* fs, const char* path, int index, Entry& out, TableRefs* refs)
 {
     File f(fs, path, FileSystem::kRead);
     if (!f.open)
@@ -141,12 +210,17 @@ Status readEntry(FileSystem* fs, const char* path, int index, Entry& out)
         return Status::kBadHeader;
     if (index < 0 || index >= h.count)
         return Status::kBadSize;
-    if (!fs->seekFile(kHeaderBytes + static_cast<uint32_t>(index) * kEntryBytes, f.fh) || !f.read(&out, sizeof out))
+    Record r;
+    if (!fs->seekFile(kHeaderBytes + static_cast<uint32_t>(index) * h.entryBytes, f.fh) || !readRecord(f, h, r))
         return Status::kIoError;
-    return entryOk(out) ? Status::kOk : Status::kBadEntry;
+    out = r.e;
+    if (refs)
+        *refs = r.refs;
+    return recordOk(r) ? Status::kOk : Status::kBadEntry;
 }
 
-int findEntry(FileSystem* fs, const char* path, bool (*match)(const Entry&, const void* ctx), const void* ctx)
+int findEntry(FileSystem* fs, const char* path, bool (*match)(const Entry&, const TableRefs&, const void* ctx),
+              const void* ctx)
 {
     File f(fs, path, FileSystem::kRead);
     if (!f.open)
@@ -156,10 +230,10 @@ int findEntry(FileSystem* fs, const char* path, bool (*match)(const Entry&, cons
         return -1;
     for (int i = 0; i < h.count; i++)
     {
-        Entry e;
-        if (!f.read(&e, sizeof e))
+        Record r;
+        if (!readRecord(f, h, r))
             return -1;
-        if (entryOk(e) && match(e, ctx))
+        if (recordOk(r) && match(r.e, r.refs, ctx))
             return i;
     }
     return -1;
@@ -173,14 +247,15 @@ int readNames(FileSystem* fs, const char* path, int first, int max, char (*names
     Header h;
     if (!f.read(&h, sizeof h) || !headerOk(h) || first >= h.count)
         return 0;
-    if (!fs->seekFile(kHeaderBytes + static_cast<uint32_t>(first) * kEntryBytes, f.fh))
+    if (!fs->seekFile(kHeaderBytes + static_cast<uint32_t>(first) * h.entryBytes, f.fh))
         return 0;
     int n = 0;
     for (int i = first; i < h.count && n < max; i++, n++)
     {
-        Entry e;
-        if (!f.read(&e, sizeof e))
+        Record r;
+        if (!readRecord(f, h, r))
             break;
+        const Entry& e = r.e;
         for (int c = 0; c < 12; c++)
         {
             const char ch = e.patch.name[c];
@@ -224,10 +299,14 @@ void makeFolders(FileSystem* fs)
 
 namespace
 {
-// the new bank `entries of from` (+ `extra`) to <path>.tmp, read back and checked, then put in place
+// the new bank `entries of from` (+ `extra`) to <path>.tmp, read back and checked, then put in place. fromHeader: from's
 Status replace(FileSystem* fs, const char* path, const char* bankName, uint32_t bankId, const char* from,
-               int fromCount, const Entry* extra)
+               const Header& fromHeader, const Record* extra)
 {
+    const int fromCount = from ? fromHeader.count : 0;
+    // version 2 only for wavetable files (and for a bank that already is: its copy is the same)
+    const bool tables = (from && fromHeader.version == kVersionTables) || (extra && extra->refs.any());
+    const uint16_t entryBytes = tables ? kEntryBytesTables : kEntryBytes;
     char tmp[kPath], bak[kPath];
     suffixed(tmp, path, ".tmp");
     suffixed(bak, path, ".bak");
@@ -240,19 +319,19 @@ Status replace(FileSystem* fs, const char* path, const char* bankName, uint32_t 
             return Status::kIoError;
         for (int i = 0; i < fromCount; i++)
         {
-            Entry e;
-            if (!f.read(&e, sizeof e))
+            Record r;
+            if (!readRecord(f, fromHeader, r))
                 return Status::kIoError;
-            crc = crc32(&e, sizeof e, crc);
+            crc = crc32(&r, entryBytes, crc);
         }
     }
     if (extra)
-        crc = crc32(extra, sizeof *extra, crc);
+        crc = crc32(extra, entryBytes, crc);
     Header h{};
     std::memcpy(h.magic, kMagic, 4);
-    h.version = kVersion;
+    h.version = tables ? kVersionTables : kVersion;
     h.headerBytes = kHeaderBytes;
-    h.entryBytes = kEntryBytes;
+    h.entryBytes = entryBytes;
     h.count = static_cast<uint16_t>(fromCount + (extra ? 1 : 0));
     h.bankId = bankId;
     std::strncpy(h.name, bankName, sizeof h.name - 1);
@@ -270,12 +349,12 @@ Status replace(FileSystem* fs, const char* path, const char* bankName, uint32_t 
                 return Status::kIoError;
             for (int i = 0; i < fromCount; i++)
             {
-                Entry e;
-                if (!in.read(&e, sizeof e) || !out.write(&e, sizeof e))
+                Record r;
+                if (!readRecord(in, fromHeader, r) || !out.write(&r, entryBytes))
                     return Status::kIoError;
             }
         }
-        if (extra && !out.write(extra, sizeof *extra))
+        if (extra && !out.write(extra, entryBytes))
             return Status::kIoError;
     }
     const Status s = check(fs, tmp, nullptr); // read back: only a good bank replaces the old one
@@ -300,9 +379,17 @@ Status replace(FileSystem* fs, const char* path, const char* bankName, uint32_t 
         fs->remove(bak);
     return Status::kOk;
 }
+
+void recordOf(const Entry& entry, const TableRefs* refs, Record& r)
+{
+    std::memset(static_cast<void*>(&r), 0, sizeof r);
+    r.e = entry;
+    if (refs)
+        r.refs = *refs;
+}
 } // namespace
 
-Status append(FileSystem* fs, const char* path, const char* bankName, Entry& entry, uint32_t seed)
+Status append(FileSystem* fs, const char* path, const char* bankName, Entry& entry, uint32_t seed, const TableRefs* refs)
 {
     makeFolders(fs);
     recover(fs, path);
@@ -335,27 +422,31 @@ Status append(FileSystem* fs, const char* path, const char* bankName, Entry& ent
                 return Status::kIoError;
             for (int i = 0; i < count && !used; i++)
             {
-                Entry e;
-                if (!f.read(&e, sizeof e))
+                Record r;
+                if (!readRecord(f, h, r))
                     return Status::kIoError;
-                used = e.id == entry.id;
+                used = r.e.id == entry.id;
             }
         }
         if (!used)
             break;
     }
-    if (!entryOk(entry))
+    Record r;
+    recordOf(entry, refs, r);
+    if (!recordOk(r))
         return Status::kBadEntry;
-    return replace(fs, path, count ? h.name : bankName, bankId, count ? path : nullptr, count, &entry);
+    return replace(fs, path, count ? h.name : bankName, bankId, count ? path : nullptr, h, &r);
 }
 
-Status writeOne(FileSystem* fs, const char* path, const char* bankName, const Entry& entry)
+Status writeOne(FileSystem* fs, const char* path, const char* bankName, const Entry& entry, const TableRefs* refs)
 {
     makeFolders(fs);
     recover(fs, path);
-    if (!entryOk(entry))
+    Record r;
+    recordOf(entry, refs, r);
+    if (!recordOk(r))
         return Status::kBadEntry;
-    return replace(fs, path, bankName, entry.id, nullptr, 0, &entry);
+    return replace(fs, path, bankName, entry.id, nullptr, Header{}, &r);
 }
 
 Status copyBank(FileSystem* fs, const char* from, const char* to)
@@ -366,7 +457,7 @@ Status copyBank(FileSystem* fs, const char* from, const char* to)
     if (s != Status::kOk)
         return s;
     recover(fs, to);
-    return replace(fs, to, h.name, h.bankId, from, h.count, nullptr);
+    return replace(fs, to, h.name, h.bankId, from, h, nullptr);
 }
 
 int listBanks(FileSystem* fs, const char* folder, char* pathBuffer, int pathBufferSize, char** paths, int max)
