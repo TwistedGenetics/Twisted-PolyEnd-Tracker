@@ -91,15 +91,15 @@ Unchanged: MIDI clock untested; TWP-068 open; no stable release and no merge to 
 ## Build and package (23 Dec 2026, after ChatGPT's review of `fc60c05`: PASS)
 
 CI run **51398627006**, branch `pkg/phase2-crafty-fc60c05` (`958ae0f`: packaging only, firmware source exactly `fc60c05`).
-Compared with `9254890`, the build accepted on hardware. The run is green, but **two results need ChatGPT's judgement** (below).
+Compared with `9254890`, the build accepted on hardware. The run is green, but **the stack result needs ChatGPT's judgement** (point 1 below).
 
 | Check | Result |
 |---|---|
 | ARM equivalence, firmware's compiler on an emulated Cortex-M7 | 0 differ: CRAFTY 350, JUNO 120, REESE 120, SUB 120, master section 72, sample voices 54 cases; soft clip 6,000 blocks. SUB2 is not in this set; its source is identical |
 | ITC, production | 127,816 of 131,064 B: **+0**. 160 flash functions called from ITC, as before; **0 new, 0 with more callers** |
-| ITC, diagnostic | Size 128,440 B: **+0** (linker). **The scan of its calls did not run** |
+| ITC, diagnostic | 128,440 B: **+0**. 163 flash functions called from ITC, as before; **0 new, 0 with more callers** (checked after the build, point 2) |
 | Memory, production | DTC 353,032 B, OC 27,268 B: +0. External RAM +576 B (28,148 B free). Flash +2,968 B |
-| Memory, diagnostic | DTC, OC +0; flash +2,984 B. External RAM not printed (expected +576 B, about 15.3 KB free) |
+| Memory, diagnostic | DTC, OC +0; flash +2,984 B. External RAM +576 B (15,316 B free) |
 | Start-up safety, `--strict` | PASS |
 | Mandatory tests | 21 run, 0 failed |
 | Images | Both PASSED: crash recorder and fault vectors; profiler in the diagnostic only; no benchmark runner |
@@ -120,12 +120,14 @@ before the run. `9254890` is over it too.
 The most measured on the Tracker+ is 9,341 of 20,480 B. Adding the whole new chain on top of that, which counts much of it
 twice, gives 16,613 B. The chain does not follow calls through a pointer (the file system). The diagnostic log will give the real figure.
 
-**2. The diagnostic call scan is missing.** The failed limit ended that step before the diagnostic image was compared. Its ITC size
-is unchanged, the production scan is clean, and no changed function is in ITC, so a difference is unlikely, but it is not shown.
-It can be done without another build from the two packages' `6_SYMBOLS` files.
+**2. The diagnostic call scan, done after the build: clean.** The failed limit had ended that step early. It was run here on the
+`.axf` files of the two packages Jamie downloaded, with the same scripts and another disassembler (capstone). No build was made.
+- The method gives the build's own production figures exactly: 160 calls, 774 ITC functions, stack 6,488 and 7,272 B.
+- Diagnostic: 163 calls before and after, 0 new; 777 ITC functions, none added, removed, resized or moved. Only the 8-byte jump stubs to flash are in another order. Its stack figures are the same as production's.
+- Not repeated for the diagnostic image: how much of ITC interrupts can reach.
 
 - Production SHA-256 `aa91005ea9e2d64cac7b7d10d2c47ff7c639d06b58ff078f96c06b0b139263ee`
 - Diagnostic SHA-256 `bf23e57675e5a9f4f762a529e0753a5d3f35ec2cc41d07b73e809c93c268fbd7`
 - `INSTRUCTIONS.html` has the preset bank backup (step 2), the downgrade steps (section D), recovery to v1.20.1 and the hardware checklist, with three separately timed runs: SUB2 CPU, patch loading, and stepping through wavetable presets (card reading).
-- The package was checked inside CI, not downloaded here (network). The owner's copy is checked with `verify_package.py`.
+- Jamie's downloaded zip matches the CI artifact's SHA-256 (`c25e07a0…`), and all 20 files match the manifest.
 - Still open: MIDI clock untested; TWP-068; everything in the hardware checklist.
