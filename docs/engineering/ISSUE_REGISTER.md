@@ -84,7 +84,7 @@ This register covers three sources:
 | TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Confirmed by test; fixed in `9254890`; reviewed (PASS), not named in the 23 Dec hardware results |
 | TWP-073 | CRAFTY Mutate: the Save As label is centred on the button's edge | `9254890` hardware test | ? | Fixed in `9f85409`; awaiting code review and hardware |
 | TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Fixed in `9f85409` (bank version 2); awaiting code review and hardware; owner's patch to be confirmed |
-| TWP-075 | CRAFTY Library refuses a part whose modulation slot aims at its own source | Host test of TWP-074 | ? | Open; fix proposed, not approved |
+| TWP-075 | CRAFTY Library refuses a part whose modulation slot aims at its own source | Host test of TWP-074 | ? | Fixed in `fc60c05`; awaiting code review and hardware |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -861,4 +861,4 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 ### TWP-075 CRAFTY Library refuses a part whose modulation slot aims at its own source
 - **Source:** `CraftyLibrary.cpp`, `makeEntry()`, and `entryOk()` in `CraftyBanks.cpp`. Present in `f92b542` and `9254890`.
 - **Evidence:** host test. Save As answers "Bank has a damaged preset"; the bank is unharmed. The engine plays such a slot as no target.
-- **Review status:** Open; proposed: save the slot as no target, which sounds the same. Not approved, not changed
+- **Review status:** Approved by the owner; fixed in `fc60c05`: the saved copy holds the slot as no target. Output bit-identical in 1,280 cases; invalid banks still refused. Awaiting code review (docs/tasks/phase2-crafty-review-2026-12-23.md on `feature/phase2-candidate`)
