@@ -79,9 +79,11 @@ This register covers three sources:
 | TWP-067 | Build B: heap damage after selecting synth instruments (two faults) | Build B hardware run | ? | Open: cause not found; allocator lock, checked heap walk and damage record built (`18a46e6`), not yet run on hardware |
 | TWP-068 | Audio interrupt held off for 244.9 ms | Build B hardware run | ? | Measured; caller not yet identified; fix not started |
 | TWP-069 | Stock firmware runs the processor at 720 MHz | Build B clock check | ? | Found by reading; measurement and owner decision pending |
-| TWP-070 | CRAFTY Mutate percentage shows only a `2` | `f92b542` hardware test | ? | Fixed in `9254890`; reviewed (PASS), hardware check to come |
-| TWP-071 | SUB2 factory presets not found on the unit | `f92b542` hardware test | ? | Labels fixed in `9254890`; what the owner saw is still to be confirmed |
-| TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Confirmed by test; fixed in `9254890`; reviewed (PASS), hardware check to come |
+| TWP-070 | CRAFTY Mutate percentage shows only a `2` | `f92b542` hardware test | ? | Fixed in `9254890`; **passed on hardware** 23 Dec |
+| TWP-071 | SUB2 factory presets not found on the unit | `f92b542` hardware test | ? | Labels fixed in `9254890`; preset access **passed on hardware** 23 Dec |
+| TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Confirmed by test; fixed in `9254890`; reviewed (PASS), not named in the 23 Dec hardware results |
+| TWP-073 | CRAFTY Mutate: the Save As label is centred on the button's edge | `9254890` hardware test | ? | Cause confirmed; fix proposed, not approved |
+| TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Under investigation; solution proposed, owner's patch to be confirmed |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -820,6 +822,7 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 #### TWP-068 update: `f92b542` diagnostic run (22 Dec, raw log checked)
 - Before playback 3,098.1 us, caller `601cf2e7`: `PatchImpl::deserialize` in the prebuilt synth library (matched byte for byte in the packaged image). `WorkspaceProjectLoad.cpp` restarts audio before it loads the synth patches; loading a patch during playback uses the same path.
 - In playback 1,546.5 us, caller `00004bf7`: `playerEngine::noteOn` (step FX version), a sample note started outside the audio interrupt (holds from interrupts are not timed). 0 overruns.
+- `9254890` (23 Dec, raw log): 1,713.6 us before playback, the same loader (`601cf377`); 0.2 us at most in playback. No synth patch load appears in the playback record, so loading during playback is untested.
 - **Review status:** Open – limitation. No fix proposed; the hold is inside the closed library.
 
 #### TWP-067 update: `f92b542` (22 Dec)
@@ -830,16 +833,26 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Source:** `core/interface/instrumentEditor/CraftyLibraryUi.cpp`, `mutShow()` and `mutEncoder()`; `core/libs/NewDisplay/label.cpp`, `setText2()`.
 - **Evidence:** failed on the owner's Tracker+. The label keeps a pointer to a local buffer and is drawn after the function has returned.
 - **Severity:** Display only; the amount itself is not affected.
-- **Review status:** Fixed in `9254890`; ChatGPT's review PASS (23 Dec), built in CI 51208069592, hardware check to come (docs/tasks/phase2-fixes-review-2026-12-22.md on `feature/phase2-candidate`)
+- **Review status:** Fixed in `9254890`; ChatGPT's review PASS (23 Dec), built in CI 51208069592, passed on the owner's Tracker+ (23 Dec) (docs/tasks/phase2-fixes-review-2026-12-22.md on `feature/phase2-candidate`)
 
 ### TWP-071 SUB2 factory presets not found on the unit
 - **Source:** `core/interface/instrumentEditor/SynthPatchEditor.cpp`, `showSynthPatchSection()`.
 - **Evidence:** failed on the owner's Tracker+. SUB2's first section tile, which holds Preset, has a blank label because the grid only knows certain section names. The 128 names and the range are correct in a host run of the engine.
 - **Not yet shown:** that the blank tile is what the owner met. The Load screen lists saved patches only and would also show none.
 - **Owner, 22 Dec:** the screens were clear on both SUB and SUB2. SUB's first tile was labelled, so the blank tile does not explain it; the Load screen (saved patches only) would.
-- **Review status:** Labels fixed in `9254890`; the screen the owner used is to be confirmed
+- **Review status:** Labels fixed in `9254890`; preset access and labels passed on the owner's Tracker+ (23 Dec). Save and reload of a SUB2 preset was not named in the results
 
 ### TWP-072 CRAFTY popups keep a pointer to local text
 - **Source:** `CraftyLibraryUi.cpp`: bank import, Library preview and Save As messages; `interfacePopups.cpp` keeps the pointer.
 - **Evidence:** code reading. Not reported by the owner.
-- **Review status:** Fixed in `9254890`; ChatGPT's review PASS (23 Dec), built in CI 51208069592, hardware check to come
+- **Review status:** Fixed in `9254890`; ChatGPT's review PASS (23 Dec), built in CI 51208069592, not named in the 23 Dec hardware results
+
+### TWP-073 CRAFTY Mutate: the Save As label is centred on the button's edge
+- **Source:** `CraftyLibraryUi.cpp`, `mutShow()`: label 5 at x = 400 instead of 450.
+- **Evidence:** the owner's Tracker+ (23 Dec); 30 of the text's 55 pixels lie outside the button.
+- **Review status:** Fix proposed (docs/tasks/phase2-final-corrections-proposal-2026-12-23.md on `feature/phase2-candidate`), not approved
+
+### TWP-074 CRAFTY Save As does not keep wavetable files
+- **Source:** `CraftyLibrary.cpp`, `makeEntry()`: files are counted as one missed value and dropped.
+- **Evidence:** the owner's warning, "1 value can't be kept" (23 Dec). On a factory or Library preset nothing else can cause it (host test, 1,280,000 parts, 0 not exact). A user preset can also miss an in-between value or its arp pattern.
+- **Review status:** Under investigation: whether the owner's patch uses a wavetable file. Solution proposed (same document), not approved
