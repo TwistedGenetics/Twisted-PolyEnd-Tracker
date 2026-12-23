@@ -87,3 +87,45 @@ Save As says, is true. That is from reading the code.
 6. Diagnostic build: step through Library presets with wavetables while a pattern plays and listen for gaps; load a synth patch during playback with SUB2 notes sounding. Raw logs.
 
 Unchanged: MIDI clock untested; TWP-068 open; no stable release and no merge to main.
+
+## Build and package (23 Dec 2026, after ChatGPT's review of `fc60c05`: PASS)
+
+CI run **51398627006**, branch `pkg/phase2-crafty-fc60c05` (`958ae0f`: packaging only, firmware source exactly `fc60c05`).
+Compared with `9254890`, the build accepted on hardware. The run is green, but **two results need ChatGPT's judgement** (below).
+
+| Check | Result |
+|---|---|
+| ARM equivalence, firmware's compiler on an emulated Cortex-M7 | 0 differ: CRAFTY 350, JUNO 120, REESE 120, SUB 120, master section 72, sample voices 54 cases; soft clip 6,000 blocks. SUB2 is not in this set; its source is identical |
+| ITC, production | 127,816 of 131,064 B: **+0**. 160 flash functions called from ITC, as before; **0 new, 0 with more callers** |
+| ITC, diagnostic | Size 128,440 B: **+0** (linker). **The scan of its calls did not run** |
+| Memory, production | DTC 353,032 B, OC 27,268 B: +0. External RAM +576 B (28,148 B free). Flash +2,968 B |
+| Memory, diagnostic | DTC, OC +0; flash +2,984 B. External RAM not printed (expected +576 B, about 15.3 KB free) |
+| Start-up safety, `--strict` | PASS |
+| Mandatory tests | 21 run, 0 failed |
+| Images | Both PASSED: crash recorder and fault vectors; profiler in the diagnostic only; no benchmark runner |
+| Sample memory, heap, stack size, clock, memory map | As v1.20.1 |
+| Sound engines, audio, project format, sample handling, file manager, platform | Sources identical to `9254890`; the package script refuses anything else |
+| CRAFTY library, SUB2 | 10 banks, 512 presets, 0 faults; 128 presets |
+| Recovery v1.20.1 | Published file, recorded hash matches |
+
+**1. The new stack check failed its own limit.** The limit, 6 KB for the deepest chain of direct calls, was Claude's guess, set
+before the run. `9254890` is over it too.
+
+| | `9254890` | `fc60c05` |
+|---|---|---|
+| Deepest chain of direct calls (Library, Load, screen redraw) | 6,488 B | 7,272 B (**+784**) |
+| Bank writing, `replace()` | 680 B | 1,072 B (+392) |
+| Deepest function that uses the card, `importBanks()` | 2,512 B | 2,512 B |
+
+The most measured on the Tracker+ is 9,341 of 20,480 B. Adding the whole new chain on top of that, which counts much of it
+twice, gives 16,613 B. The chain does not follow calls through a pointer (the file system). The diagnostic log will give the real figure.
+
+**2. The diagnostic call scan is missing.** The failed limit ended that step before the diagnostic image was compared. Its ITC size
+is unchanged, the production scan is clean, and no changed function is in ITC, so a difference is unlikely, but it is not shown.
+It can be done without another build from the two packages' `6_SYMBOLS` files.
+
+- Production SHA-256 `aa91005ea9e2d64cac7b7d10d2c47ff7c639d06b58ff078f96c06b0b139263ee`
+- Diagnostic SHA-256 `bf23e57675e5a9f4f762a529e0753a5d3f35ec2cc41d07b73e809c93c268fbd7`
+- `INSTRUCTIONS.html` has the preset bank backup (step 2), the downgrade steps (section D), recovery to v1.20.1 and the hardware checklist, with three separately timed runs: SUB2 CPU, patch loading, and stepping through wavetable presets (card reading).
+- The package was checked inside CI, not downloaded here (network). The owner's copy is checked with `verify_package.py`.
+- Still open: MIDI clock untested; TWP-068; everything in the hardware checklist.
