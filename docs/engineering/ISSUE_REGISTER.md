@@ -83,8 +83,8 @@ This register covers three sources:
 | TWP-071 | SUB2 factory presets not found on the unit | `f92b542` hardware test | ? | Labels fixed in `9254890`; preset access **passed on hardware** 23 Dec |
 | TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Confirmed by test; fixed in `9254890`; reviewed (PASS), not named in the 23 Dec hardware results |
 | TWP-073 | CRAFTY Mutate: the Save As label is centred on the button's edge | `9254890` hardware test | ? | Fixed in `fc60c05`; reviewed (PASS), built; Save As works on hardware, label position not named in the results |
-| TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Fixed in `fc60c05` (bank version 2); reviewed (PASS), built; Save As and Random Save As work on hardware (23 Dec); **recall after restart and missing file unverified** |
-| TWP-075 | CRAFTY Library refuses a part whose modulation slot aims at its own source | Host test of TWP-074 | ? | Fixed in `fc60c05`; reviewed (PASS), built; **self-target case unverified on hardware** |
+| TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Fixed in `fc60c05` (bank version 2); reviewed (PASS), built; Save As and Random Save As work on hardware (23 Dec); recall after restart passed; **missing file not run on hardware** |
+| TWP-075 | CRAFTY Library refuses a part whose modulation slot aims at its own source | Host test of TWP-074 | ? | Fixed in `fc60c05`; reviewed (PASS), built; **passed on hardware** 23 Dec |
 | TWP-076 | Some synth patches sound quiet compared with samples | `fc60c05` hardware test | ? | Measured on the host: chord headroom (JUNO, DX7), −9 dB default part volume, low-frequency energy; no fault found; no change proposed |
 | TWP-077 | Long main-loop delays recorded | `fc60c05` hardware test | ? | Located: screen actions and card work, up to 1,042 ms in playback; no dropout, but longer than the 371 ms stream buffer; ruling needed |
 
@@ -886,3 +886,8 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 #### TWP-068 update: `fc60c05` (23 Dec, raw log checked)
 - Patch loading during playback: holds of 2,782 and 2,074 us, caller `601cff1f` (the loader's `601cf377` moved by this build's 2,984 B growth; not looked up in the symbols). Also 2,277 us from `60111cfd`, not identified. Longest gap between blocks 3,971 us; 0 late callbacks.
 - **Review status:** Open – limitation, as before
+
+#### TWP-074, 075 update: owner's checks of `fc60c05` (23 Dec)
+- TWP-074: wavetable preset recalled after a restart with the same sound and file. Missing-file handling not run: the owner will not rename files on his card; host tests only, ChatGPT to rule.
+- TWP-075: LFO 1 aimed at LFO 1 Rate saved, reloaded and sounded the same.
+- The production image runs normally (owner). MIDI clock not tested yet.
