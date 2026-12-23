@@ -10,6 +10,10 @@
 #include "CraftySynthVoice.h"
 #include "PolySynth/Patch.h"
 
+extern "C" {
+#include "cr_inst.h"
+}
+
 #include <map>
 #include <random>
 
@@ -23,6 +27,8 @@ struct FakePatch : polysynth::Patch
     using O = optional_paramvalue_t;
     Metadata m;
     std::map<int, float> v;
+    FakePatch() = default;
+    FakePatch(const FakePatch& o) : v(o.v) {}
     const Metadata& getMetadata() const override { return m; }
     O getParamValue(int id) const override
     {
@@ -61,6 +67,149 @@ struct FakePatch : polysynth::Patch
     void setSequencerConfig(const Sequencer::Config&) override {}
 };
 
+// what the engine plays for a part, set value by value as the voice does (CraftySynthVoice apply): a chord with every
+// controller moving, so that all eight modulation sources are at work
+static std::vector<float> played(const FakePatch& p)
+{
+    static cr_inst_t in;
+    std::memset(static_cast<void*>(&in), 0, sizeof in);
+    cr_inst_init(&in);
+    int preset;
+    float knobs[CR_NP];
+    readPart(p, preset, knobs);
+    cr_patch_t e;
+    effectivePatch(p, e);
+    cr_inst_load(&in, static_cast<uint32_t>(preset));
+    for (int id = 0; id < CR_NP; id++)
+        cr_inst_param(&in, static_cast<uint32_t>(id), e.p[id]);
+    std::vector<float> out;
+    float lr[256];
+    for (int b = 0; b < 48; b++)
+    {
+        const uint8_t at[2] = { 0xD0, static_cast<uint8_t>(20 + b * 2) }, mw[3] = { 0xB0, 1, static_cast<uint8_t>(127 - b) },
+                      ex[3] = { 0xB0, 11, static_cast<uint8_t>(40 + b) };
+        cr_inst_midi(&in, at, 2);
+        cr_inst_midi(&in, mw, 3);
+        cr_inst_midi(&in, ex, 3);
+        if (b == 0 || b == 12)
+            cr_inst_note(&in, b ? 55 : 43, b ? 60 : 110);
+        if (b == 36)
+            cr_inst_note(&in, 43, 0), cr_inst_note(&in, 55, 0);
+        while (cr_inst_tables_pending(&in))
+            cr_inst_tables(&in);
+        cr_inst_render(&in, lr, 128);
+        out.insert(out.end(), lr, lr + 256);
+    }
+    return out;
+}
+
+// TWP-075: modulation slots aimed at their own source
+static void selfTargets(FileSystem& fs, const std::string& scratch)
+{
+    const char* path = "/Crafty/Banks/User/My Presets.crbank";
+    fs.remove(path);
+    const auto withRoute = [](int slot, int src, int dst)
+    {
+        FakePatch p;
+        p.v[0] = static_cast<float>(slot);
+        cr_patch_t preset;
+        polysynth::craftyPresetPatch(slot, &preset);
+        for (int id = 0; id < CR_NP; id++)
+            p.v[id + 1] = 0.0f;
+        p.v[CR_DST0 + src + 1] = static_cast<float>(dst + 1);                       // the choice, as the screen sets it
+        p.v[CR_DEP0 + src + 1] = static_cast<float>(120 - preset.p[CR_DEP0 + src]); // well away from no depth
+        return p;
+    };
+    // save, write, check, read, load into another part; the part saved must not change
+    int saved = 0;
+    const auto roundTrip = [&](const FakePatch& p, const char* what, int src, int dst) -> FakePatch
+    {
+        const std::map<int, float> before = p.v;
+        Entry e, back;
+        TableRefs refs, backRefs;
+        Fit f;
+        makeEntry(&fs, p, "SELF", e, refs, f);
+        EXPECT(p.v == before, "%s %d -> %d: the part changed", what, src, dst);
+        EXPECT(f.exact(), "%s %d -> %d: a warning", what, src, dst);
+        const Status s = append(&fs, path, "My Presets", e, 77, &refs);
+        EXPECT(s == Status::kOk, "%s %d -> %d: %s", what, src, dst, statusText(s));
+        Header h{};
+        EXPECT(check(&fs, path, &h) == Status::kOk && readEntry(&fs, path, h.count - 1, back, &backRefs) == Status::kOk, "%s: reads", what);
+        FakePatch q;
+        float knobs[CR_NP];
+        int tables[2];
+        const Fit g = fitEntry(&fs, back, backRefs, knobs, tables);
+        EXPECT(g.exact(), "%s %d -> %d: a warning on loading", what, src, dst);
+        applyToPart(q, g.base, knobs, tables);
+        if (++saved % 200 == 0) // a small bank again
+            fs.remove(path);
+        return q;
+    };
+    int self = 0, valid = 0, heard = 0;
+    for (int slot = 0; slot < static_cast<int>(CR_NFACTORY); slot++)
+        for (int src = 0; src < static_cast<int>(CR_NSRC); src++)
+            for (int dst = 0; dst < static_cast<int>(CR_ND); dst++)
+            {
+                const bool ok = cr_dest_ok(src, dst);
+                if (ok && slot != 1) // every valid routing once; every self-aimed one on every preset
+                    continue;
+                const FakePatch p = withRoute(slot, src, dst);
+                const FakePatch q = roundTrip(p, ok ? "valid" : "self", src, dst);
+                cr_patch_t a, b;
+                effectivePatch(p, a);
+                effectivePatch(q, b);
+                EXPECT(b.p[CR_DST0 + src] == (ok ? dst : static_cast<int>(CR_D_NONE)), "%d -> %d came back as %d", src, dst, b.p[CR_DST0 + src]);
+                b.p[CR_DST0 + src] = a.p[CR_DST0 + src];
+                EXPECT(sameSound(a, b), "%d -> %d: another value changed", src, dst);
+                if (ok)
+                {
+                    valid++;
+                    // the control: the comparison hears every source, on destinations any preset plays
+                    if (dst == CR_D_PITCH || dst == CR_D_VOL || dst == CR_D_CUT)
+                    {
+                        const bool h = played(p) != played(withRoute(slot, src, CR_D_NONE));
+                        EXPECT(h, "the listening control: source %d -> %d is not heard", src, dst);
+                        heard += h;
+                    }
+                }
+                else
+                {
+                    self++;
+                    EXPECT(played(p) == played(q), "slot %d, %d -> %d: it sounds different", slot, src, dst);
+                }
+            }
+    // all eight at once
+    const int own[CR_NSRC] = { CR_D_L1RATE, CR_D_L2DEP, CR_D_MA, CR_D_NOTEDEP, CR_D_VELODEP, CR_D_MODWDEP, CR_D_EXPRDEP, CR_D_AFTTDEP };
+    for (int slot = 0; slot < static_cast<int>(CR_NFACTORY); slot++)
+    {
+        FakePatch p = withRoute(slot, 0, own[0]);
+        for (int k = 0; k < static_cast<int>(CR_NSRC); k++)
+            p.v[CR_DST0 + k + 1] = static_cast<float>(own[k] + 1);
+        EXPECT(played(p) == played(roundTrip(p, "all eight", 0, 0)), "slot %d, all eight: it sounds different", slot);
+    }
+    EXPECT(self == 20 * static_cast<int>(CR_NFACTORY), "self-aimed routings %d", self);
+    // a bank that really holds one, or any other fault, is still refused, and not written over
+    Entry e = anEntry("RAW", 0, 10);
+    fs.remove(path);
+    EXPECT(append(&fs, path, "x", e, 5) == Status::kOk, "a good bank");
+    const std::vector<uint8_t> good = slurp(scratch + path);
+    for (int src = 0; src < static_cast<int>(CR_NSRC); src++)
+    {
+        Entry raw = e;
+        raw.patch.p[CR_DST0 + src] = static_cast<uint8_t>(own[src]);
+        EXPECT(append(&fs, path, "x", raw, 5) == Status::kBadEntry && slurp(scratch + path) == good, "a raw entry was taken");
+        std::vector<uint8_t> v = good;
+        v[kHeaderBytes + 12 + CR_DST0 + src] = static_cast<uint8_t>(own[src]);
+        spit(scratch + "/bad.crbank", v);
+        EXPECT(check(&fs, "/bad.crbank", nullptr) == Status::kBadCrc, "damaged: the CRC");
+        restamp(v);
+        spit(scratch + "/bad.crbank", v);
+        EXPECT(check(&fs, "/bad.crbank", nullptr) == Status::kBadEntry, "written wrongly: the entry");
+    }
+    std::printf("self-aimed slots: %d routings and all eight at once saved, reloaded, sound bit-identical; "
+                "%d valid routings unchanged; control: %d of 24 working routings heard when removed\n", self, valid, heard);
+}
+
 int main(int argc, char** argv)
 {
     const std::string scratch = argv[1];
@@ -84,13 +233,6 @@ int main(int argc, char** argv)
                 const int n = polysynth::crafty_model::choiceCount(id);
                 p.v[id + 1] = r() % 3 ? 0.0f : static_cast<float>(n ? static_cast<int>(r() % (n + 1)) : static_cast<int>(r() % 255) - 127);
             }
-            // a modulation slot aimed at its own source: the engine plays it as no target, and a bank refuses it, in
-            // 9254890 too (TWP-075, not part of this change): kept out here
-            cr_patch_t w;
-            effectivePatch(p, w);
-            for (int k = 0; k < static_cast<int>(CR_NSRC); k++)
-                if (!cr_dest_ok(k, w.p[CR_DST0 + k]))
-                    p.v[CR_DST0 + k + 1] = 0.0f;
             p.v[CR_NP + 1] = static_cast<float>(file[pair % 3]);
             p.v[CR_NP + 2] = static_cast<float>(file[pair / 3]);
             Entry e, back;
@@ -111,12 +253,16 @@ int main(int argc, char** argv)
             cr_patch_t a, b;
             effectivePatch(p, a);
             effectivePatch(q, b);
+            for (uint32_t k = 0; k < CR_NSRC; k++) // aimed at its own source: no target (TWP-075, below)
+                if (!cr_dest_ok(k, a.p[CR_DST0 + k]))
+                    a.p[CR_DST0 + k] = CR_D_NONE;
             int ta[2], tb[2];
             tableFiles(p, ta);
             tableFiles(q, tb);
             EXPECT(sameSound(a, b) && ta[0] == tb[0] && ta[1] == tb[1], "slot %d pair %d: another sound came back", slot, pair);
             parts++;
         }
+    selfTargets(fs, scratch);
     // what a part cannot hold is still said, and named
     cr_patch_t w;
     polysynth::craftyPresetPatch(0, &w);

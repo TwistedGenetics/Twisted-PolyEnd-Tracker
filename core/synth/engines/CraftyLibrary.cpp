@@ -35,6 +35,15 @@ cr_patch_t presetPatch(int slot)
     (void)polysynth::craftyPresetPatch(slot, &t);
     return t;
 }
+
+// Twisted (TWP-075): a modulation slot aimed at its own source plays as no target (cr_synth_param), and a bank holds it
+// as that: a patch with the slot as it was set is refused there. Every other routing is left alone
+void playedTargets(cr_patch_t& p)
+{
+    for (uint32_t src = 0; src < CR_NSRC; src++)
+        if (p.p[CR_DST0 + src] >= CR_ND || !cr_dest_ok(src, p.p[CR_DST0 + src]))
+            p.p[CR_DST0 + src] = CR_D_NONE;
+}
 } // namespace
 
 bool isCrafty(const polysynth::Patch& patch)
@@ -155,6 +164,7 @@ void makeEntry(FileSystem* fs, const polysynth::Patch& patch, const char* name, 
     readPart(patch, preset, knobs);
     cr_patch_t wanted;
     polysynth::crafty_model::effectivePatch(presetPatch(preset), knobs, wanted);
+    playedTargets(wanted); // in the copy that is saved: the part itself keeps its settings
     float k[CR_NP];
     fit = bestFit(wanted, preset, k);
     int ids[2];
