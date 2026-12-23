@@ -1,6 +1,6 @@
 # Twisted PolyEnd Tracker — STATUS
 _The front door for every chat. Under 40 lines. Updated by /wrap; the detail lives in docs/engineering/ and docs/tasks/._
-_Updated 23 Dec 2026: `9254890` tested on hardware and accepted for the tested workload (ChatGPT). Two CRAFTY findings; proposal awaiting review._
+_Updated 23 Dec 2026: CRAFTY corrections `9f85409` written and host-tested, awaiting ChatGPT's code review. `9254890` stays the tested build._
 
 ## Now
 - `main` `1dff845` = released v1.20.1; nothing from Performance Recovery or Phase 2 is merged. Phase 2: branch `feature/phase2-candidate`, firmware source `f92b542`, package `pkg/phase2-f92b542` `6581342`, CI 48974481782 green. `f92b542` contains all of `fd914ed`, which contains all of Build H's source `2bf269f`
@@ -22,18 +22,18 @@ _Updated 23 Dec 2026: `9254890` tested on hardware and accepted for the tested w
 - Never run: C (benchmark, on hold), F (not authorised). Clock measured at 720 MHz (B, D raw logs; E, G reported): TWP-069's measurement is done
 ## Position after the `9254890` session
 - **Passed:** Mutate percentage (TWP-070), SUB2 preset access and section labels (TWP-071), CRAFTY Library browsing, swing, part volume, NOTE shortcuts, existing SUB, general playback
-- **Failed:** the Save As label on the Mutate screen (TWP-073) · **Under investigation:** a CRAFTY preset saved without its wavetable files (TWP-074). Both: **docs/tasks/phase2-final-corrections-proposal-2026-12-23.md** (on `feature/phase2-candidate`)
+- **Failed on `9254890`, corrected in `9f85409` (`fix/phase2-crafty`, not built):** the Save As label (TWP-073); wavetable files lost by library presets (TWP-074, bank version 2). Review: **docs/tasks/phase2-crafty-review-2026-12-23.md** (on `feature/phase2-candidate`)
+- **Under investigation:** which table file caused the owner's warning (Jamie is checking) · TWP-075: a self-aimed modulation slot stops a Library save; fix proposed, not approved
 - **Untested:** MIDI clock in and out (no equipment); a synth patch loaded during playback; SUB2 sounding at full load; not named in the results: copied pop-up text (TWP-072), SUB2 preset after save and reload, CRAFTY preset with the banks renamed away
 - **Deferred:** TWP-068 long holds (closed library); CRAFTY DC blocker; OD-006; FlexRAM
 - Not needed again: Builds A–H, recovery flashing, clock check, Build C. OD-003 pool exhaustion never occurred in use (0 allocation failures): covered by host tests, not an owner test
 ## Open items (search the registers for these IDs; don't read them whole)
 - TWP-067: fix ran in D, E, G, H with no new fault, but **released v1.20.1 (also the recovery firmware) still has the fault**; closing it is ChatGPT's decision · TWP-068 longest hold now 3.10 ms (synth patch load, in the prebuilt library) · IR-013 · TWP-013: ISSUE_REGISTER.md on `perf/phase0-1`
-- Mutate DC does not read external wavetable files · raw E, G, H logs are attached in Jamie's ChatGPT "polyend tracker" chat, not in the repo · PT-001–034 register · `recovery/v1.20.1` tag missing
-- 20–30 % CPU reduction target: unverified; no saving is claimed
+- 20–30 % CPU target: unverified, no saving claimed · Mutate DC does not read external wavetable files · raw E, G, H logs are attached in Jamie's ChatGPT "polyend tracker" chat, not in the repo · PT-001–034 register · `recovery/v1.20.1` tag missing
 ## Decided (all earlier restrictions stay in force: CLAUDE.md, docs/tasks/, PERFORMANCE_MASTER_PLAN.md, REVIEW_06–09)
 - Provisionally accepted (ChatGPT): OD-001 to OD-005, OD-007 to OD-014, F01, `f6e931a` with SUB2 as built. Deferred: OD-006 Eco mode, FlexRAM changes, further speculative optimisation
 - No sound change without Jamie's approval; no loss of quality, sample capacity or heap; stock 720 MHz clock; no further builds or merge to main without Jamie's approval
 ## Waiting on
-- ChatGPT: review of the proposal; closure of TWP-067 and IR-013 · Jamie: whether Table 1 File or Table 2 File is set on the patch that gave the warning
+- ChatGPT: code review of `9f85409`, its six limits and TWP-075; closure of TWP-067 and IR-013 · Jamie: Table 1 File and Table 2 File on the affected patch
 ## Next
-1. Review → Jamie approves → fixes on `fix/phase2-crafty` from `9254890` → code review → a CI build only if Jamie approves one. **No further build, no merge to main; no stable release until the gates are met or waived by Jamie**
+1. Review → Jamie approves one CI build and package → targeted hardware test. **No build before that, no merge to main; no stable release until the gates are met or waived by Jamie**
