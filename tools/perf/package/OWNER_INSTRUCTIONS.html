@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Twisted Tracker – Phase 2 firmware __COMMIT__</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 20px; line-height: 1.5;
+         color: #000; background: #fff; max-width: 44em; margin: 2em auto; padding: 0 1em; }
+  h1 { font-size: 32px; margin-bottom: 0.2em; }
+  h2 { font-size: 25px; margin-top: 1.6em; border-bottom: 3px solid #000; padding-bottom: 0.2em; }
+  ol > li { margin: 0.8em 0; }
+  code, .file { font-family: "Courier New", monospace; background: #f0f0f0; color: #1a1a1a; padding: 0 0.25em; border: 1px solid #999; }
+  .hash { font-family: "Courier New", monospace; font-size: 15px; word-break: break-all; }
+  .box { border: 2px solid #000; padding: 0.6em 1em; margin: 1em 0; }
+  .stop { border: 4px solid #000; padding: 0.6em 1em; margin: 1em 0; font-weight: bold; }
+  .tick { display: inline-block; width: 1em; height: 1em; border: 2px solid #000; margin-right: 0.5em; vertical-align: -0.15em; }
+  table { border-collapse: collapse; width: 100%; font-size: 18px; }
+  td, th { border: 1px solid #000; padding: 0.35em 0.5em; text-align: left; vertical-align: top; }
+  @media print { body { margin: 0; font-size: 15pt; } h2 { page-break-after: avoid; } li, tr { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+<h1>Phase 2 fixes: firmware __COMMIT__</h1>
+<p>Tracker+ only. This is f92b542 with three display fixes: the CRAFTY Mutate percentage, the CRAFTY pop-up messages and the missing labels on the synth Edit screen. The sound code has not changed. Two installs: <b>diagnostic</b> first, then <b>production</b>. About 25 minutes. Everything you accepted on f92b542 stays accepted and is not repeated.</p>
+
+<div class="stop">A test version, not a stable release. MIDI clock in and out are UNTESTED. Installing it does not change your projects or samples.</div>
+
+<h2>Where the SUB2 presets are</h2>
+<div class="box"><p><b>Edit</b> (8th button) &rarr; first tile, <b>Sub</b> &rarr; <b>Preset</b>: all 128 factory sounds.</p>
+<p><b>Load</b> (7th button) lists only the patches <b>you have saved</b>. If you have not saved any for that synth, it is empty. That is normal, and the same for SUB and SUB2. For SUB, the factory sounds are under Edit too, on the first tile.</p></div>
+
+<h2>What is in this folder</h2>
+<table>
+  <tr><th>Folder</th><th>What it is</th></tr>
+  <tr><td><span class="file">1_PRODUCTION_FIRMWARE</span></td><td>The firmware to keep: <span class="file">__PROD_FILE__</span></td></tr>
+  <tr><td><span class="file">2_DIAGNOSTIC_FIRMWARE</span></td><td>The same firmware with the profiler on (writes <span class="file">/TwistedPerf.txt</span>): <span class="file">__DIAG_FILE__</span></td></tr>
+  <tr><td><span class="file">3_SD_CARD</span></td><td>What goes on your card: both firmware files and the v1.20.1 firmware in <span class="file">Firmware</span>; the CRAFTY library (__BANKS__ banks, __PRESETS__ presets) in <span class="file">Crafty/Banks/Library</span></td></tr>
+  <tr><td><span class="file">4_TOOLS</span></td><td>The checker (needs Python 3)</td></tr>
+  <tr><td><span class="file">5_RECOVERY_CARD</span></td><td>The known-good v1.20.1 firmware alone, for an emergency recovery card</td></tr>
+  <tr><td><span class="file">6_SYMBOLS</span></td><td>For looking up addresses from the logs. Leave it on the computer</td></tr>
+</table>
+
+<h2>A. Before you start</h2>
+<ol>
+  <li><span class="tick"></span>On the Tracker, <b>save your project</b>. Switch off. Take the SD card out and <b>back it up</b> to your computer.</li>
+  <li><span class="tick"></span>If the card has <span class="file">/TwistedCrash.txt</span> or <span class="file">/TwistedPerf.txt</span>, move them to your computer (add <span class="file">_before</span> to their names).</li>
+  <li><span class="tick"></span>Copy everything inside <span class="file">3_SD_CARD</span> to the top of the card: the three files go into <span class="file">/Firmware</span>, the banks into <span class="file">/Crafty/Banks/Library</span>. Move any other <span class="file">.ptf</span> files out of <span class="file">/Firmware</span>.</li>
+  <li><span class="tick"></span>Check the copy. In a terminal, in this folder, run:<br>
+      <code>python3 4_TOOLS/verify_package.py . --card &lt;your card&gt;</code><br>
+      (on a Mac the card is usually <code>/Volumes/&lt;card name&gt;</code>). It must end with <b>ALL OK</b>. If it does not, stop.</li>
+  <li><span class="tick"></span><b>Recommended:</b> on a second SD card, make a folder <span class="file">/Firmware</span> containing <b>only</b> the file in <span class="file">5_RECOVERY_CARD/Firmware</span>. Check it with<br>
+      <code>python3 4_TOOLS/verify_package.py . --recovery-card &lt;second card&gt;</code><br>
+      It must end with <b>RECOVERY CARD OK</b>. Keep it beside the Tracker.</li>
+</ol>
+
+<h2>B. Diagnostic firmware (about 15 minutes)</h2>
+<ol start="6">
+  <li><span class="tick"></span>Card in, switch on. Config &rarr; Firmware &rarr; Firmware update &rarr; <span class="file">__DIAG_FILE__</span>. Wait for 100 %. The first start says <b>Restarted after a freeze</b>: expected.</li>
+  <li><span class="tick"></span><b>SUB2 presets.</b> Choose SUB2 as the model, then <b>Edit</b>. Every tile has a name and the first says <b>Sub</b>. Open <b>Preset</b> and step through some of the list, up to the last one, <b>128</b>. Note any that sound wrong or silent. Choose one you like, save the project, open it again: the same preset is chosen and sounds the same.</li>
+  <li><span class="tick"></span><b>SUB2 CPU.</b> A project with <b>three SUB2 instruments playing together</b> (three synths is the most a project holds) and your usual samples. Play it for <b>2 minutes</b>, then stop. Listen for clicks or gaps.</li>
+  <li><span class="tick"></span><b>Loading a patch while playing.</b> Stopped, in <b>Edit</b>, press <b>Save As</b> (2nd button) to save one synth patch, so that <b>Load</b> has something to list. Start the pattern, then <b>Load</b> &rarr; pick that patch &rarr; <b>Confirm</b>, three times. Note any click each time you confirm. A small click is a known limit (TWP-068), not a new fault. Stop.</li>
+  <li><span class="tick"></span><b>Mutate.</b> A CRAFTY instrument &rarr; <b>Edit</b> &rarr; <b>Random</b> (4th button). While a pattern plays, turn the amount from <b>0 to 100 %</b>: the whole number shows all the way. Open Locks and come back: still right. Press Mutate, then <b>Save As</b>: the message <b>Saved to My Presets</b> and the name are complete.</li>
+  <li><span class="tick"></span>Stop, save, switch off. Card into the computer. Copy <span class="file">/TwistedPerf.txt</span> and <span class="file">/TwistedCrash.txt</span> (or note "no file").</li>
+</ol>
+
+<h2>C. Production firmware (about 10 minutes)</h2>
+<ol start="12">
+  <li><span class="tick"></span>Card still in the computer: rename <span class="file">/Crafty/Banks/Library</span> to <span class="file">LibraryOff</span>. (This checks that projects do not need the library.)</li>
+  <li><span class="tick"></span>Card in, switch on. Config &rarr; Firmware &rarr; Firmware update &rarr; <span class="file">__PROD_FILE__</span>. Wait for 100 %. The restart message is expected again.</li>
+  <li><span class="tick"></span>Open a project that uses a CRAFTY Library preset: it sounds as before. Open the project from step 7: the SUB2 preset is still right. Turn the Mutate amount once: the whole number shows.</li>
+  <li><span class="tick"></span>Switch off normally, then on: it starts <b>without</b> the restart message. Switch off.</li>
+  <li><span class="tick"></span>Rename <span class="file">LibraryOff</span> back to <span class="file">Library</span>. <b>Send</b> your notes and the two <b>raw</b> files from step 11, plus <span class="file">/TwistedCrash.txt</span> if it changed.</li>
+</ol>
+
+<h2>D. Going back to v1.20.1</h2>
+<ul>
+  <li><b>If the Tracker starts:</b> Config → Firmware → Firmware update → <span class="file">__RECOVERY_FILE__</span>.</li>
+  <li><b>If it does not start</b> (black screen for 60 seconds, or it keeps restarting): switch off and unplug. Use the recovery card from step 5, or move every <span class="file">.ptf</span> except <span class="file">__RECOVERY_FILE__</span> out of the card's <span class="file">/Firmware</span> and check it with <code>--recovery-card</code> as in step 5. Card in, then the <b>recessed reset button</b>, as on 8 December. When v1.20.1 is running, send <span class="file">/TwistedCrash.txt</span> and what you saw.</li>
+  <li>The library banks can stay on the card: v1.20.1 ignores them.</li>
+</ul>
+
+<h2>File checks (SHA-256)</h2>
+<table>
+  <tr><th>File</th><th>SHA-256</th></tr>
+  <tr><td>Production <span class="file">__PROD_FILE__</span></td><td class="hash">__PROD_SHA__</td></tr>
+  <tr><td>Diagnostic <span class="file">__DIAG_FILE__</span></td><td class="hash">__DIAG_SHA__</td></tr>
+  <tr><td>Recovery v1.20.1 <span class="file">__RECOVERY_FILE__</span></td><td class="hash">__RECOVERY_SHA__</td></tr>
+</table>
+<p>Every file, the library banks included, is listed in <span class="file">MANIFEST.sha256</span>. On a Mac, <code>shasum -a 256 -c MANIFEST.sha256</code> in this folder checks them all.</p>
+</body>
+</html>
