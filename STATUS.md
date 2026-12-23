@@ -34,6 +34,6 @@ _Updated 23 Dec 2026: `fc60c05` (TWP-073, 074, 075) passed ChatGPT's code review
 - Provisionally accepted (ChatGPT): OD-001 to OD-005, OD-007 to OD-014, F01, `f6e931a` with SUB2 as built. Deferred: OD-006 Eco mode, FlexRAM changes, further speculative optimisation
 - No sound change without Jamie's approval; no loss of quality, sample capacity or heap; stock 720 MHz clock; no further builds or merge to main without Jamie's approval
 ## Waiting on
-- ChatGPT: final review of the `fc60c05` build: stack +784 B (over Claude's own 6 KB limit, as `9254890` was) and the diagnostic ITC call scan that did not run; closure of TWP-067 and IR-013 · Jamie: Table 1 File and Table 2 File on the affected patch
+- ChatGPT: final review of the `fc60c05` build: stack +784 B (over Claude's own 6 KB limit, as `9254890` was); the diagnostic ITC scan is now done and clean; closure of TWP-067 and IR-013 · Jamie: Table 1 File and Table 2 File on the affected patch
 ## Next
 1. Final review → Jamie's hardware session with the package → results to ChatGPT. The approved build is used: **no further build or development, no merge to main; no stable release until the gates are met or waived by Jamie**
