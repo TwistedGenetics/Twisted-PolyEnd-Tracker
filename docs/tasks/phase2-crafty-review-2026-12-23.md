@@ -1,60 +1,89 @@
-# CRAFTY final corrections: for ChatGPT's code review (23 Dec 2026)
+# CRAFTY corrections TWP-073, 074 and 075: combined review (23 Dec 2026)
 
-Candidate: `9f85409` on `fix/phase2-crafty`, one commit on `9254890`. Not built; no CI run. Diff: `git diff 9254890 9f85409`.
+For ChatGPT's independent code review. Replaces the earlier notes on `9f85409`.
+Candidate: **`fc60c05`** on `fix/phase2-crafty`, two commits on `9254890`: `9f85409` (TWP-073, 074) and `fc60c05` (TWP-075).
+**No firmware build and no CI run.** Diff: `git diff 9254890 fc60c05`.
 
-## What changed
+## TWP-073: Save As label
 
-**TWP-073, Save As label:** centred in button 5 (x = 450). One line.
+It was centred at x = 400, the line between buttons 4 and 5. It is now at 450, the middle of button 5. One line; nothing else
+moves. Test: every CRAFTY label lies inside its button in both screen fonts. `9254890` fails it.
 
-**TWP-074, wavetable files in library presets.** A preset now keeps, for each of Table 1 and Table 2, the file's **full path**
-inside `/Crafty/Wavetables`, its **size**, and a **content mark** (CRC-32). The card's own file numbers are never stored.
+## TWP-074: wavetable files in library presets
 
-| Your safeguard | How |
+For each of Table 1 and Table 2 a preset now keeps the file's **full path** inside `/Crafty/Wavetables`, its **size** and a
+**content mark** (CRC-32). The card's own file numbers are never stored.
+
+| Safeguard asked for | How |
 |---|---|
-| Version 1 banks | Read as before. A bank is written as version 1, the same layout as before, unless a preset in it has a wavetable file |
-| Explicit version | Header version **2**, 512-byte entries: the 144 bytes of version 1 plus two 184-byte references. `9254890`'s own reader, compiled from its commit, refuses such a bank ("Not a CRAFTY bank"), reads nothing from it and does not write over it |
-| Identity across cards | Path, size and content must all match. The number is looked up afresh on each card |
-| Moved | Not at its path: files of the same name are checked. One with the same content is used, and the screen says "moved" |
-| Ambiguous | Several such copies: "in several folders"; asks before loading, then plays the first |
+| Version 1 banks | Read as before. A bank stays version 1, same layout, unless a preset in it has a wavetable file |
+| Explicit version | Header version **2**, 512-byte entries: version 1's 144 bytes plus two 184-byte references |
+| Identity across cards | Path, size and content must all match; the number is looked up afresh on each card |
+| Moved | A file of the same name with the same content is used, and the screen says "moved" |
+| Ambiguous | Several such copies: "in several folders"; asks, then plays the first |
 | Replaced | Another file at that path: "changed"; asks, then plays that file |
 | Missing, or not listed yet after start-up | Says so; asks, then plays the preset's bank |
-| Exact recall | 576 parts (every factory preset with every pairing of none, file 1, file 2) saved, written, read, loaded: same values, pattern and files, no warning |
-| Other warnings | Kept, and now name the setting when one is lost ("TYPE can't be kept") |
-| Safe saving | The same code: temporary file, read back and checked, then swapped. Power cut at every step, version 1 to 2 included: old bank or new bank, never damaged |
+| Exact recall | 576 parts (every factory preset, every pairing of none, file 1, file 2) saved, written, read and loaded: same values, pattern and files |
+| Warnings for what a part cannot hold | Kept; they now name the setting |
+| Safe saving | Same steps: temporary file, read back, checked, swapped. Power cut at every step, version 1 to 2 included: old bank or new bank, never damaged |
 | Tools | `bank_check.py` checks both versions; `--wavetables=FOLDER` also checks the files. Import and Export carry the references |
 
-## Limits to accept or reject
+## TWP-075: "Bank has a damaged preset" on Save As
 
-1. **The content mark samples large files.** Up to 8 KB the whole file is read; above that, 16 blocks of 512 bytes spread from first to last. A 2 MB read on each step through the Library would hold up sample streaming. A different file with the same path, the same size **and** the same 8 KB of samples would pass as unchanged.
-2. **Renamed files count as missing.** Only the same file name is searched for, 64 files at most.
-3. **Paths over 167 characters** cannot be kept; Save As says "path too long".
-4. **My Presets becomes version 2 with the first such preset**, so `f92b542` and `9254890` then refuse the whole bank, its older presets included. v1.20.1 has no Library. Going back needs a copy of the bank from before.
-5. If power fails in the moment between the swap and removing the old copy, and the card is then opened in `9254890`, that firmware restores the old bank and the newest preset is lost. The new firmware keeps it.
-6. The question on Save As says "Edit > Save As keeps all". That is from reading the code, not a hardware test.
+**Cause.** A modulation slot aimed at its own source (LFO 1 to LFO 1 Rate, say) can be set on the screen. The engine turns it
+into "no target" as it is set (`cr_synth_param`). Save As wrote the slot as set, and the bank's entry check rightly refuses that.
+
+**Fix.** In `makeEntry()`, on the copy being saved, such a slot is written as "no target". 10 lines in `CraftyLibrary.cpp`.
+The bank's checks are unchanged.
+
+| Asked for | Result |
+|---|---|
+| The sound is preserved | All 20 self-aimed routings on all 64 factory presets (1,280), and all eight slots at once on all 64: the engine's output before saving and after reloading is **bit-identical**. Two notes, with wheel, expression and aftertouch moving |
+| The comparison can hear a routing | Control: removing a working routing to pitch, volume or cutoff changes the output for all 8 sources (24 of 24) |
+| The live patch is not modified | Every value of the part is the same after Save As |
+| Valid routings are not changed | All 596 saved and reloaded with the same target; no other value moves |
+| Saves and reloads without the false error | Yes, with no warning. **With the fix removed, the test gives "Bank has a damaged preset"** |
+| Damaged and invalid banks still refused | A bank that holds a self-aimed slot is refused (bad CRC, or bad entry with the CRC corrected) and never written over; so are all 16 version 1 and 11 version 2 kinds of damage |
+
+What the owner sees: the reloaded preset shows the slot as "no target", not the setting that did nothing. For such a part the
+Library does not show the "=" mark beside its saved preset.
+
+## Compatibility and rollback
+
+- **My Presets becomes version 2** with the first preset that has a wavetable file. `f92b542` and `9254890` then refuse the **whole bank**, older presets included. Their reader, compiled from `9254890`, was tested: it reads nothing from the bank and does not write over it. v1.20.1 has no Library.
+- **Before installing:** copy `/Crafty/Banks/User/My Presets.crbank` from the card to the computer.
+- **To go back:** install the older firmware and put that copy back. Presets saved since are only in the version 2 bank: keep it too.
+- Projects and synth patches are not affected in either direction.
+- **Rare:** power fails between the swap and removing the old copy, **and** the card is next opened in `f92b542` or `9254890`. That firmware puts the old bank back and the newest preset is lost. The new firmware keeps it.
+
+## The content mark: what it does not prove
+
+- Up to 8 KB the whole file is read. Above that, 16 blocks of 512 bytes spread evenly from first to last: reading 2 MB on each step through the Library would hold up sample streaming.
+- So a changed file passes as unchanged only if its path, its size **and** all 8 KB of samples are the same. A small edit between the sampled blocks is not seen.
+- CRC-32 finds accidental differences. It is not protection against a file made to deceive.
+- Renamed files count as missing: only the same file name is searched for, in at most 64 files. Paths over 167 characters cannot be kept; Save As says "path too long".
 
 ## Checks
 
 | Check | Result |
 |---|---|
-| `mandatory_tests.sh` on `9f85409` | 20 run, 0 failed (new: `run_bank_tests.sh`; the ARM comparison is not included here) |
-| Bank tests | 16 kinds of version 1 damage and 11 of version 2 refused, nothing written over; 10 library banks and 512 presets unchanged |
-| Screen texts | Every label inside its button and every warning on the screen, in both fonts. `9254890` fails the label check |
-| CRAFTY voice, DSP, audio, file manager, platform sources | Identical to `9254890` |
+| `mandatory_tests.sh` on `fc60c05` | 20 run, 0 failed. The ARM comparison is not among them here |
+| CRAFTY voice, DSP, audio, file manager and platform sources | Identical to `9254890` |
 | Project format, sample memory, heap | Not touched |
+| 10 library banks, 512 presets | Unchanged, 0 faults |
 
-**Not checked yet** (no ARM compiler here): ARM comparison, ITC, start-up audit, sizes. Expected: ITC, DTC +0; external RAM
-about +0.6 KB (28.7 KB free in production, 15.9 KB in the diagnostic build); up to about 2 KB more stack while saving
-(9.3 KB of 20 KB used so far). Time to read the marks on a real card is not measured.
-
-## Found on the way, not changed: TWP-075
-
-A CRAFTY part with a modulation slot aimed at its own source (LFO 1 to LFO 1 Rate, say) cannot be saved to the Library: the
-bank check refuses it as "Bank has a damaged preset". The bank itself is unharmed. The engine plays such a slot as "no
-target", so saving it that way would sound the same. In `9254890` too. Proposed: one small change in `makeEntry()`, if approved.
+**Left for the build** (no ARM compiler here): ARM comparison, ITC scans, start-up audit, sizes, image checks. Expected: ITC and DTC +0;
+external RAM about +0.6 KB (28.7 KB free in production, 15.9 KB in the diagnostic build); up to about 2 KB more stack while saving (9.3 of 20 KB used so far).
+**Only hardware can show:** the time to read the marks on a real card, and that "Edit > Save As keeps all", which the question on
+Save As says, is true. That is from reading the code.
 
 ## Hardware test, after a build
 
-1. Mutate screen: "Save As / Preset" sits inside button 5.
-2. CRAFTY part with a wavetable file: Mutate, Save As gives no warning. Load it from the Library: same sound, same file shown. Again after a restart.
-3. Rename that wavetable on the computer: the Library says "not on the card" and asks. Put the name back: loads exactly.
-4. Diagnostic build: step through Library presets with wavetables while a pattern plays, listen for gaps; load a synth patch during playback with SUB2 notes sounding. Raw logs.
+1. Copy My Presets to the computer first.
+2. Mutate screen: "Save As / Preset" sits inside button 5.
+3. CRAFTY part with a wavetable file: Mutate, Save As gives no warning. Loaded from the Library: same sound, same file shown. Again after a restart.
+4. Rename that wavetable on the computer: the Library says "not on the card" and asks. Put the name back: it loads exactly.
+5. Aim LFO 1 at LFO 1 Rate, Save As: it saves, reloads and sounds the same.
+6. Diagnostic build: step through Library presets with wavetables while a pattern plays and listen for gaps; load a synth patch during playback with SUB2 notes sounding. Raw logs.
+
+Unchanged: MIDI clock untested; TWP-068 open; no stable release and no merge to main.
