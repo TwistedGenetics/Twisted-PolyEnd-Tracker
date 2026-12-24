@@ -1,16 +1,39 @@
-Please reconcile STATUS.md with Jamie's latest fc60c05 hardware results and ChatGPT's independent engineering review.
+Twisted Tracker — Phase 2 Engineering Review
+ChatGPT has reviewed the latest `fc60c05` diagnostic logs and Jamie's hardware feedback dated 24 December 2026.
+Confirmed hardware results
 
-* 383,721 playback audio blocks tested.
-* Weighted mean CPU 21.8%; peak 70.4%.
-* Zero overruns, late callbacks, allocation failures or streaming underruns.
-* Maximum measured stack usage 9,549 of 20,480 bytes.
-* SUB2 actively rendering during the final sustained playback session.
-* Both normal Save As and Random Save As confirmed working; Random presets appear in Library → My Presets.
-* Existing Pattern Editor NOTE shortcuts work.
-* Synth Editor NOTE shortcuts are a new proposed enhancement, TG-152, not a regression.
-* Some synth patches reportedly sound quiet compared with samples. Investigate the cause using measurements, without applying global gain changes.
-* Investigate the recorded long main-loop delays without assuming audio dropouts occurred.
+* Long streamed WAV sample playback: PASS.
+* No audible glitches noticed during a busy project.
+* CRAFTY external wavetable preset saving and reloading: PASS.
+* SUB2 preset saving and reloading: PASS.
+* Access Virus TI2 wavetables change sound after the jog wheel settles: PASS.
 
-Keep external wavetable recall after restart, missing-file handling, the explicit self-target modulation regression test, production firmware confirmation and MIDI clock as unverified unless supported by owner results.
-Do not repeat previously accepted tests. Update the engineering records and identify only the outstanding release gates.
-No new implementation, build or merge to main is authorised.
+Diagnostic evidence
+
+* 250,960 additional audio blocks.
+* 24.4% average playback CPU.
+* 79.5% peak playback CPU.
+* Zero deadline overruns.
+* Zero streaming underruns.
+* Zero allocation failures.
+* Maximum stack usage: 9,389 of 20,480 bytes.
+* All nine additional diagnostic record checksums verified.
+
+Record the single 84.7% CPU peak outside sequencer playback and the approximately 800 ms SD service gaps during playback. Retain the underlying TWP-077 streaming risk as a documented engineering concern; the hardware acceptance test has passed, but this does not establish universal streaming safety.
+Update STATUS.md and the hardware acceptance records accordingly.
+Future improvement — TG-111
+Prepare a proposal for the improved CRAFTY wavetable browser:
+
+* Separate folder and wavetable selection rows.
+* Display readable filenames independently of folder names.
+* Display the selected wavetable index and total available.
+* Indicate successful loading or a file-loading error.
+* Investigate large folders and long folder names.
+* Preserve existing preset references and project compatibility.
+* Avoid additional audio-thread CPU overhead or reduced sample capacity.
+
+This is a planning request only.
+Release readiness
+MIDI clock input/output remains untested and requires an explicit owner decision.
+Report the remaining release gates and recommend whether `fc60c05` is suitable as the stable Phase 2 release candidate.
+Do not initiate development, trigger CI, create another firmware build, merge to main or publish a release. Stop for ChatGPT's engineering review and Jamie's approval.
