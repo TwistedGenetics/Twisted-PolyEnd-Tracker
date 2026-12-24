@@ -86,7 +86,8 @@ This register covers three sources:
 | TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Fixed in `fc60c05` (bank version 2); reviewed (PASS), built; Save As and Random Save As work on hardware (23 Dec); recall after restart passed; **missing file not run on hardware** |
 | TWP-075 | CRAFTY Library refuses a part whose modulation slot aims at its own source | Host test of TWP-074 | ? | Fixed in `fc60c05`; reviewed (PASS), built; **passed on hardware** 23 Dec |
 | TWP-076 | Some synth patches sound quiet compared with samples | `fc60c05` hardware test | ? | Measured on the host: chord headroom (JUNO, DX7), −9 dB default part volume, low-frequency energy; no fault found; no change proposed |
-| TWP-077 | Long main-loop delays recorded | `fc60c05` hardware test | ? | Located: screen actions and card work, up to 1,042 ms in playback; no dropout, but longer than the 371 ms stream buffer; ruling needed |
+| TWP-077 | Long main-loop delays recorded | `fc60c05` hardware test | ? | Located: screen actions and card work, up to 1,042 ms in playback; no dropout, but longer than the 371 ms stream buffer; streaming acceptance passed 24 Dec, risk kept open |
+| TWP-078 | CRAFTY wavetable files look missing during a re-scan | Reading for TG-111 | ? | Open: list behaviour reproduced on the host; also in v1.20.1; not fixed |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -891,3 +892,14 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - TWP-074: wavetable preset recalled after a restart with the same sound and file. Missing-file handling not run: the owner will not rename files on his card; host tests only, ChatGPT to rule.
 - TWP-075: LFO 1 aimed at LFO 1 Rate saved, reloaded and sounded the same.
 - The production image runs normally (owner). MIDI clock not tested yet.
+
+#### TWP-077 update: second `fc60c05` session (24 Dec, as reported by ChatGPT; logs not seen by Claude)
+- Long streamed WAV passed; 250,960 playback blocks, 0 overruns, 0 underruns. SD service gaps of about 800 ms in playback; one 84.7 % CPU peak outside playback.
+- **Review status:** Acceptance passed; open as a documented risk, not proof of safety in every case
+
+### TWP-078 CRAFTY wavetable files look missing during a re-scan
+- **Source:** `core/synth/engines/CraftyTables.cpp` `service()` clears `present[]` at the start; `isPresent()`, `step()`; `serviceFileTables()` in `CraftySynthVoice.cpp`.
+- **Evidence:** host run of the firmware's file at `fc60c05`: until its folder is read again, a file is reported absent and one step back goes to Off. By reading: a load due then falls back to the bank and is not retried. The same code is in v1.20.1.
+- **Not affected:** saving presets and finding their files (`CraftyTableRefs.cpp`).
+- **Not known:** how often it happens on the Tracker.
+- **Review status:** Open; fix proposed with TG-111 (docs/tasks/tg-111-crafty-wavetable-browser-proposal.md on `feature/phase2-candidate`), not authorised
