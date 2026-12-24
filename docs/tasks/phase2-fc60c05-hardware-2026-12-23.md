@@ -96,7 +96,8 @@ Source: ChatGPT's review of the logs and Jamie's feedback (TASK.md). **Claude ha
 | CRAFTY preset with an external wavetable: save and reload | **PASS** |
 | SUB2 preset: save and reload | **PASS** |
 | Access Virus TI2 wavetables: sound changes once the jog wheel settles | **PASS** (by design: a file loads after 150 ms at rest) |
-| Playback | 250,960 more audio blocks; mean CPU 24.4 %, **peak 79.5 %** |
+| All audio, playing or stopped | 250,960 blocks |
+| Sequencer playback | **79,062 blocks, 229.475 s**; weighted mean CPU 24.4 %, **peak 79.5 %** |
 | Overruns, streaming underruns, allocation failures | 0 |
 | Stack, most used | 9,389 of 20,480 B (the highest so far stays 9,549 B) |
 | Records | 9, all checksums valid (checked by ChatGPT) |
@@ -109,32 +110,30 @@ Source: ChatGPT's review of the logs and Jamie's feedback (TASK.md). **Claude ha
 **TWP-077 after this session: acceptance test passed, risk stays open.** Streamed playback worked and nothing ran dry. That does not make streaming safe in every case:
 a voice that needs a refill during a gap longer than 371 ms would still run out. The record does not say whether the gaps came while a sample was streaming.
 
-**Both sessions together:** 634,681 playback blocks (30.7 min), mean 22.8 %, peak 79.5 %, 0 overruns, 0 underruns, 0 allocation failures.
+**Both sessions together, sequencer playback only:** 462,783 blocks (about 22.4 minutes), weighted mean CPU about 22.3 %, peak 79.5 %; 0 overruns, 0 streaming underruns, 0 allocation failures.
 
-## Release gates (24 December)
+**Correction, 24 Dec:** this document first counted all 250,960 blocks of the second session as playback (634,681 blocks, 30.7 minutes, 22.8 %). That was wrong: most of them were
+processed with the sequencer stopped. The first session's 383,721 blocks were all playback (checked in its raw log).
 
-| # | Gate | State |
+## Rulings, 24 December (Jamie and ChatGPT; full text in TASK.md)
+
+`fc60c05` is **accepted as the Phase 2 release candidate** and `fd914ed` is accepted. The Performance Recovery programme is closed for its accepted scope; no benchmark improvement is claimed.
+
+| Item | Decision | Tested on the Tracker+? |
 |---|---|---|
-| 1 | Wavetable preset recalled after a restart (TWP-074) | PASSED, 23 Dec |
-| 2 | Missing wavetable file (TWP-074) | **Open: ChatGPT.** Not run on hardware; host tests only. Jamie will not rename files on his card |
-| 3 | Slot aimed at its own source (TWP-075) | PASSED, 23 Dec |
-| 4 | Production image runs normally | CONFIRMED by Jamie, 23 Dec |
-| 5 | MIDI clock in and out | **Open: Jamie.** Test it, or waive it explicitly |
-| 6 | Streaming (TWP-077) | Acceptance PASSED, 24 Dec; documented risk |
-| 7 | Closure of TWP-067 and IR-013; the stack ruling | **Open: ChatGPT** |
-| 8 | Not named in either session: Save As label inside its button (TWP-073), pop-up text (TWP-072), stepping through wavetable presets during playback, "Edit > Save As keeps all" | **Open: ChatGPT** to say whether any is a gate |
-| 9 | Approval to merge to `main` and release | **Open: Jamie** |
+| Wavetable preset after a restart (TWP-074) | Passed | Yes, 23 Dec |
+| Slot aimed at its own source (TWP-075) | Passed | Yes, 23 Dec |
+| Production image runs normally | Confirmed | Yes, 23 Dec |
+| Long streamed sample (TWP-077) | Passed; SD delay risk stays open | Yes, 24 Dec |
+| SUB2 and CRAFTY presets, save and reload | Passed | Yes, 24 Dec |
+| Missing wavetable file (TWP-074) | Computer tests accepted | **No** |
+| Pop-up text (TWP-072), Save As label position (TWP-073) | Computer tests accepted | **Not reported** |
+| **MIDI clock in and out** | **Waived by Jamie for this release** | **No: untested, not passed** |
+| Stack chain 7,272 B against 6,144 B | Documented exception for this candidate only; the limit stays | Most measured: 9,549 of 20,480 B |
+| TWP-067, IR-013 | Closed for the candidate. v1.20.1 still has the TWP-067 fault | Builds D to H and Phase 2: no new fault |
+| TWP-078 | Confirmed, exists in v1.20.1 too; corrected with TG-111 | Computer only |
+| TWP-076 | No gain change authorised | – |
+| Stepping through wavetable presets during playback; "Edit > Save As keeps all" | **Not named in the rulings.** Kept as not reported; ChatGPT to confirm they do not hold the release | **Not reported** |
 
-**Not gates:** TWP-076, TG-152, TG-111. **New, for ChatGPT to rule on:** TWP-078 (wavetable files look missing during a re-scan; also in v1.20.1).
-**Not to be repeated:** everything that passed in either session, and all earlier accepted tests.
-**Closed as unanswerable:** Table 1 and Table 2 File on the patch behind the earlier Save As warning (Jamie cannot recall).
-
-## Is `fc60c05` suitable? (Claude's recommendation; ChatGPT and Jamie decide)
-
-**Yes, as the Phase 2 release candidate. Not yet as the stable release.**
-
-- **For:** two sessions without an audio fault, both images run, every fix the owner checked works, and all of `fd914ed` is included. The released v1.20.1 still has the TWP-067 crash fault, so waiting has a cost.
-- **Before "stable":** gates 2, 5, 7, 8 and 9. None is a known failure of `fc60c05`; they are untested items and rulings.
-- **If MIDI clock is waived,** the release notes should say it is untested.
-- **Known limits for the release notes:** long card or screen actions could interrupt a streamed sample (TWP-077); loading a synth patch while playing leaves little spare time (TWP-068); older firmware cannot open version 2 banks.
-- **What a release still needs, not authorised:** merging `fix/phase2-crafty` into the Phase 2 branch, then `main`, the version number, and a release build. That build would be a new image, so its source must be shown to match `fc60c05`.
+**What remains:** the release steps in docs/tasks/phase2-release-plan-v1.21.0.md, each needing Jamie's approval.
+**Not to be repeated:** all accepted tests.

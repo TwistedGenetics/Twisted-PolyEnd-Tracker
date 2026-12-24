@@ -1,6 +1,6 @@
 # TG-111: a clearer CRAFTY wavetable browser (proposal, 24 Dec 2026)
 
-**Planning only. Nothing is implemented, built or approved.** Read from the source at `fc60c05`; items marked *host* were run on a computer with a simulated card.
+**Design approved by Jamie, 24 Dec (three rows, stop at folder ends, SHIFT = 10). Not authorised to build. The plan is now tg-111-development-plan.md, which also corrects the memory note under Cost.** Read from the source at `fc60c05`; items marked *host* were run on a computer with a simulated card.
 
 ## Why it is hard to use today
 
@@ -67,9 +67,3 @@ It can be fixed alone, before TG-111, if ChatGPT wants it.
 3. Folder reading in slices, and messages at the limits.
 
 **Tests:** host tests for order, stepping, a re-scan in use, limits, and every status, including broken WAVs; old projects and banks load the same; the label test (`test_ui_text.py`). On the Tracker: one check with Jamie's own folders, with no renaming or removing of files.
-
-## Decisions for Jamie
-
-1. At the end of a folder: stop (recommended), or run on into the next as now?
-2. Is Shift = 10 files at a time right, now that folders have their own row?
-3. Three rows for each table, or two with the position in the File row (which leaves fewer letters for the name)?
