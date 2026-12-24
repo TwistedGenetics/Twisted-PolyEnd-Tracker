@@ -1,6 +1,6 @@
 # Twisted PolyEnd Tracker — STATUS
 _The front door for every chat. Under 40 lines. Updated by /wrap; the detail lives in docs/engineering/ and docs/tasks/._
-_Updated 24 Dec 2026. **Resume from docs/tasks/phase2-fc60c05-hardware-2026-12-23.md** (on `feature/phase2-candidate`): both sessions, release gates, recommendation. **`fc60c05` is the tested build**, recommended as release candidate, not yet stable; awaiting ChatGPT and Jamie._
+_Updated 24 Dec 2026. **`fc60c05` is accepted as the Phase 2 release candidate** (ChatGPT). **Resume from docs/tasks/phase2-release-plan-v1.21.0.md** (on `feature/phase2-candidate`); test record: docs/tasks/phase2-fc60c05-hardware-2026-12-23.md._
 
 ## Now
 - `main` `1dff845` = released v1.20.1; nothing from Performance Recovery or Phase 2 is merged. Phase 2: branch `feature/phase2-candidate`, firmware source `f92b542`, package `pkg/phase2-f92b542` `6581342`, CI 48974481782 green. `f92b542` contains all of `fd914ed`, which contains all of Build H's source `2bf269f`. The fixes (`fix/phase2-ui`, then `fix/phase2-crafty` on top) are **not yet merged into it**
@@ -15,26 +15,25 @@ _Updated 24 Dec 2026. **Resume from docs/tasks/phase2-fc60c05-hardware-2026-12-2
 | E, 9 Dec | `d5fc1cb` | PASSED: 99,655 blocks, peak 100% (rounded), 0 faults, overruns, late callbacks |
 | G, 10 Dec | `89fbe46` | PASSED: 63,677 blocks, mean 55%, peak 99.6%, longest interrupt hold 3.52 ms, 0 faults |
 | H, 10 Dec | `2bf269f` | PASSED, no repeat (ChatGPT): 198,006 blocks, mean 60.3%, peak 93.8%, hold 2.37 ms, 0 faults |
-| Production candidate | `fd914ed` | Owner reports normal use fine ("all seems fine", 22 Dec); awaiting ChatGPT's acceptance |
+| Production candidate | `fd914ed` | Accepted (ChatGPT, 24 Dec); owner reports normal use fine |
 | Phase 2, 22 Dec | `f92b542` | **2 FAILED:** Mutate percentage (TWP-070), SUB2 presets (TWP-071). Accepted: busy and light playback, swing, part volume, NOTE shortcuts, CRAFTY Library, existing SUB. Raw log checked: 16,570 blocks, mean 53.3%, peak 85.1%, 0 overruns, 0 late, 0 faults; hold 1.55 ms playing, 3.10 ms before playback |
 | Phase 2 fixes, 23 Dec | `9254890` | **PASSED for the tested workload** (raw log checked): 188,223 blocks, mean 27.9%, peak 49.1%, 0 overruns, 0 late, 0 faults; hold 1.71 ms before playback. SUB2 loaded but almost silent (0.6 µs a block). Package and hashes: docs/tasks/phase2-fixes-review-2026-12-22.md |
 | CRAFTY corrections, 23 Dec | `fc60c05` | **PASSED for the tested workload** (raw log checked: 101 records, checksums valid): 383,721 blocks, mean 21.8%, peak 70.4%, 0 overruns, 0 late, 0 allocation failures, 0 underruns; stack 9,549 of 20,480 B; SUB2 sounding; hold 2.78 ms playing |
-| Second session, 24 Dec | `fc60c05` | **PASSED** (as reported by ChatGPT; logs not seen by Claude): 250,960 blocks, mean 24.4%, peak 79.5% playing, one 84.7% outside playback, 0 overruns, 0 underruns, 0 allocation failures; stack 9,389 B; SD gaps about 800 ms |
-- Never run: C (benchmark, on hold), F (not authorised). Clock measured at 720 MHz (B, D raw logs; E, G reported): TWP-069's measurement is done
+| Second session, 24 Dec | `fc60c05` | **PASSED** (as reported by ChatGPT; logs not seen by Claude): 79,062 playback blocks (229.5 s) of 250,960 in all; playback mean 24.4%, peak 79.5%; one 84.7% outside playback; stack 9,389 B; SD gaps about 800 ms. **Both sessions:** 462,783 playback blocks (22.4 min), mean 22.3%, peak 79.5%, 0 overruns, underruns or allocation failures |
+- Never run: C (benchmark, on hold), F (not authorised). Clock measured at 720 MHz (B, D raw logs; E, G reported): TWP-069's measurement is done · Not needed again: Builds A–H, recovery flashing, clock check, Build C. OD-003 pool exhaustion never occurred in use (0 allocation failures): covered by host tests, not an owner test
 ## Position after the `fc60c05` session
 - **Passed:** long streamed sample, SUB2 and CRAFTY wavetable presets saved and reloaded, TI2 wavetables, wavetable recall after restart, slot aimed at its own source (TWP-075), production image runs normally, Save As and Random Save As (Random presets appear in Library → My Presets), SUB2 sounding in sustained playback, Pattern Editor NOTE shortcuts; before that, on `9254890`: TWP-070, TWP-071, Library browsing, swing, part volume, existing SUB
 - **`fc60c05`** (`fix/phase2-crafty`): TWP-073, 074 (bank version 2), 075. Package `pkg/phase2-crafty-fc60c05` `958ae0f`, CI **51398627006**, production SHA-256 `aa91005e…`, diagnostic `bf23e576…`. Limits and downgrade steps: docs/tasks/phase2-crafty-review-2026-12-23.md
-- **Open gates:** MIDI clock in and out (Jamie: test or waive) · missing wavetable file (host-tested only) · TWP-067, IR-013, stack ruling · unnamed checks: TWP-072, TWP-073 label, stepping wavetable presets while playing, "Edit > Save As keeps all" (all ChatGPT) · release and merge approval (Jamie)
-- **Concerns kept open:** TWP-077 main-loop stalls up to 1,042 ms against 371 ms held by a streamed sample (acceptance passed; not proof of safety in every case) · TWP-078 wavetable files look missing during a re-scan (new, also in v1.20.1; ChatGPT to rule) · TWP-076 quiet patches (no fault found, no gain change)
-- **Proposed, not approved:** TG-111 wavetable browser (docs/tasks/tg-111-crafty-wavetable-browser-proposal.md) · TG-152 NOTE shortcuts in the Synth Editor
-- **Deferred:** TWP-068 long holds (closed library); CRAFTY DC blocker; OD-006; FlexRAM
-- Not needed again: Builds A–H, recovery flashing, clock check, Build C. OD-003 pool exhaustion never occurred in use (0 allocation failures): covered by host tests, not an owner test
+- **MIDI clock in and out: UNTESTED, waived by Jamie for this release (24 Dec).** Accepted on computer tests only: missing wavetable file, TWP-072, TWP-073 label. Not named in any ruling: stepping wavetable presets while playing, "Edit > Save As keeps all"
+- **Concerns kept open:** TWP-077 main-loop stalls up to 1,042 ms against 371 ms held by a streamed sample (acceptance passed) · TWP-078 files look missing during a re-scan · TWP-079 (new) a damaged wavetable index can swap wavetables in projects; both also in v1.20.1, planned with TG-111 · TWP-076 no gain change
+- **TG-111** design approved, build not authorised: docs/tasks/tg-111-development-plan.md · **TG-152** proposed only · **Deferred:** TWP-068 long holds (closed library); CRAFTY DC blocker; OD-006; FlexRAM
 ## Open items (search the registers for these IDs; don't read them whole)
-- TWP-067: fix ran in D, E, G, H with no new fault, but **released v1.20.1 (also the recovery firmware) still has the fault**; closing it is ChatGPT's decision · TWP-068 longest hold 3.10 ms stopped, 2.78 ms in playback (synth patch load, in the prebuilt library; 0 late) · IR-013 · TWP-013: ISSUE_REGISTER.md on `perf/phase0-1`
+- TWP-067 and IR-013: closed for the candidate; **released v1.20.1 (also the recovery firmware) still has the TWP-067 fault** · TWP-068 longest hold 3.10 ms stopped, 2.78 ms in playback (synth patch load, in the prebuilt library; 0 late) · TWP-013: ISSUE_REGISTER.md on `perf/phase0-1`
 - 20–30 % CPU target: unverified, no saving claimed · Mutate DC does not read external wavetable files · raw E, G, H logs are attached in Jamie's ChatGPT "polyend tracker" chat, not in the repo · PT-001–034 register · `recovery/v1.20.1` tag missing
 ## Decided (all earlier restrictions stay in force: CLAUDE.md, docs/tasks/, PERFORMANCE_MASTER_PLAN.md, REVIEW_06–09)
 - Provisionally accepted (ChatGPT): OD-001 to OD-005, OD-007 to OD-014, F01, `f6e931a` with SUB2 as built. Deferred: OD-006 Eco mode, FlexRAM changes, further speculative optimisation
-- Jamie, 22–23 Dec: MIDI clock stays marked untested; no stable release until MIDI clock in and out are verified and the gates met, or he waives them after ChatGPT's review. Library banks that hold wavetable files use format version 2, with ChatGPT's safeguards; the project format does not change
+- Stack: 7,272 B chain accepted for `fc60c05` only; the 6,144 B limit stays. Performance Recovery closed for its accepted scope, no benchmark claims. Library banks that hold wavetable files use format version 2, with ChatGPT's safeguards; the project format does not change
 - No sound change without Jamie's approval; no loss of quality, sample capacity or heap; stock 720 MHz clock; no further builds or merge to main without Jamie's approval
 ## Waiting on, and next
-- ChatGPT: the open gates above, `fd914ed` acceptance, TWP-078, review of TG-111 · Jamie: MIDI clock, TG-111's three questions, final approval. **No implementation, CI, build, merge or release is authorised**
+- **Never push to `main` without a version change: it publishes, and would overwrite the v1.20.1 recovery files (TWP-016)**
+- ChatGPT: review of the release plan and the TG-111 plan (with TWP-079) · Jamie: approvals A to F of the release plan, one at a time. **No implementation, CI, build, merge, tag or release is authorised**
