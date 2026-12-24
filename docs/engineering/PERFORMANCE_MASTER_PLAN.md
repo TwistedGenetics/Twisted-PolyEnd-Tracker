@@ -1,5 +1,7 @@
 # Performance Recovery Programme – Master Plan
 
+> **Closed for the accepted scope, 24 December 2026 (ChatGPT).** The benchmarks B01 to B16 were never run, so no benchmark improvement is claimed and the targets below stay unverified.
+
 | Item | Value |
 |---|---|
 | Instruction | Engineering implementation instruction 001 |

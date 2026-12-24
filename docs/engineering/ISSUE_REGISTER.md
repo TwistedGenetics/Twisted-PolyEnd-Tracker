@@ -76,18 +76,19 @@ This register covers three sources:
 | TWP-064 | Idle sample voices send a block of zeros through filter, amplifier and mixers every block | Review 08 (audio graph investigation) | ? | Found by reading; unmeasured; no change made |
 | TWP-065 | Granular envelope index: one integer division per sample | Review 09 (item 4) | ? | Investigated: exact form exists (all inputs checked); not applied, no evidence of gain |
 | TWP-066 | Wavetable and granular routines run from flash; control-rate routines occupy ITC | Review 09 (items 5, 6) | ? | Experiment `exp/itc-wavetable` builds; cold ITC list recorded; nothing adopted until measured |
-| TWP-067 | Build B: heap damage after selecting synth instruments (two faults) | Build B hardware run | ? | Open: cause not found; allocator lock, checked heap walk and damage record built (`18a46e6`), not yet run on hardware |
+| TWP-067 | Build B: heap damage after selecting synth instruments (two faults) | Build B hardware run | ? | **Closed for candidate `fc60c05`** (ChatGPT, 24 Dec): no new fault in Builds D to H and Phase 2. v1.20.1 still has it |
 | TWP-068 | Audio interrupt held off for 244.9 ms | Build B hardware run | ? | Measured; caller not yet identified; fix not started |
 | TWP-069 | Stock firmware runs the processor at 720 MHz | Build B clock check | ? | Found by reading; measurement and owner decision pending |
 | TWP-070 | CRAFTY Mutate percentage shows only a `2` | `f92b542` hardware test | ? | Fixed in `9254890`; **passed on hardware** 23 Dec |
 | TWP-071 | SUB2 factory presets not found on the unit | `f92b542` hardware test | ? | Labels fixed in `9254890`; preset access **passed on hardware** 23 Dec |
-| TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Confirmed by test; fixed in `9254890`; reviewed (PASS), not named in the 23 Dec hardware results |
-| TWP-073 | CRAFTY Mutate: the Save As label is centred on the button's edge | `9254890` hardware test | ? | Fixed in `fc60c05`; reviewed (PASS), built; Save As works on hardware, label position not named in the results |
-| TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Fixed in `fc60c05` (bank version 2); reviewed (PASS), built; Save As and Random Save As work on hardware (23 Dec); recall after restart passed; **missing file not run on hardware** |
+| TWP-072 | CRAFTY popups keep a pointer to local text | Review of TWP-070 | ? | Fixed in `9254890`; **accepted on host tests** (24 Dec), not reported on hardware |
+| TWP-073 | CRAFTY Mutate: the Save As label is centred on the button's edge | `9254890` hardware test | ? | Fixed in `fc60c05`; **accepted on host tests** (24 Dec); Save As works on hardware, label position not reported |
+| TWP-074 | CRAFTY Save As does not keep wavetable files | `9254890` hardware test | ? | Fixed in `fc60c05` (bank version 2); passed on hardware, except the missing file: **accepted on host tests** (24 Dec), not tried on hardware |
 | TWP-075 | CRAFTY Library refuses a part whose modulation slot aims at its own source | Host test of TWP-074 | ? | Fixed in `fc60c05`; reviewed (PASS), built; **passed on hardware** 23 Dec |
-| TWP-076 | Some synth patches sound quiet compared with samples | `fc60c05` hardware test | ? | Measured on the host: chord headroom (JUNO, DX7), −9 dB default part volume, low-frequency energy; no fault found; no change proposed |
+| TWP-076 | Some synth patches sound quiet compared with samples | `fc60c05` hardware test | ? | Measured; no fault found; no gain change authorised (24 Dec) |
 | TWP-077 | Long main-loop delays recorded | `fc60c05` hardware test | ? | Located: screen actions and card work, up to 1,042 ms in playback; no dropout, but longer than the 371 ms stream buffer; streaming acceptance passed 24 Dec, risk kept open |
-| TWP-078 | CRAFTY wavetable files look missing during a re-scan | Reading for TG-111 | ? | Open: list behaviour reproduced on the host; also in v1.20.1; not fixed |
+| TWP-078 | CRAFTY wavetable files look missing during a re-scan | Reading for TG-111 | ? | Confirmed (24 Dec); also in v1.20.1; correction planned with TG-111, not authorised |
+| TWP-079 | A damaged wavetable index can swap wavetables in projects | Reading for TG-111 | ? | Open: simulated on the host; also in v1.20.1; correction planned with TG-111, not authorised |
 
 Source locations refer to the audit baseline `1dff845` unless a later commit is named.
 
@@ -903,3 +904,18 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - **Not affected:** saving presets and finding their files (`CraftyTableRefs.cpp`).
 - **Not known:** how often it happens on the Tracker.
 - **Review status:** Open; fix proposed with TG-111 (docs/tasks/tg-111-crafty-wavetable-browser-proposal.md on `feature/phase2-candidate`), not authorised
+
+### TWP-079 A damaged wavetable index can swap wavetables in projects
+- **Source:** `core/synth/engines/CraftyTables.cpp`: `saveNew()` ignores the result of each write; `loadIndex()` accepts a last line without a line end.
+- **Evidence:** host run of the firmware's file at `fc60c05`: with the last line cut short, the next name is joined to it. After two restarts the numbers 4 and 5 played each other's files.
+- **Affected:** projects and synth patches (they store numbers). Library banks store paths and are not.
+- **Cause needed:** full card, card error, or a file edited by hand. A power cut alone should not do it (from the code, not tested).
+- **Not seen on the Tracker.**
+- **Review status:** Open; for ChatGPT's ruling (docs/tasks/tg-111-development-plan.md on `feature/phase2-candidate`)
+
+#### Rulings of 24 December 2026 (ChatGPT; text in TASK.md on `feature/phase2-candidate`)
+- `fc60c05` accepted as release candidate, `fd914ed` accepted. TWP-067 and IR-013 (TWP-052 to 055) closed for the candidate; the fault in v1.20.1 stays documented.
+- Stack: 7,272 B static chain is an exception for this candidate only; the 6,144 B limit stays.
+- TWP-077: hardware acceptance passed; SD delay risk stays open. TWP-078 confirmed.
+- MIDI clock in and out: untested, waived by Jamie for this release.
+- TWP-016: still open. The release plan (docs/tasks/phase2-release-plan-v1.21.0.md) needs the protected recovery copy first.
