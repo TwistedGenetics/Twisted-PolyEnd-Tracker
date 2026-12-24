@@ -85,20 +85,56 @@ Now measured. In the 268 s and 106 s runs the longest holds, 2,782 and 2,074 µs
 2,984 B, exactly this build's flash growth; the address was not looked up in the symbols. The 696 s run has 2,277 µs from `60111cfd` (not
 identified; several engines were switched in that run). No late callback, but the margin is thin: 2,782 µs is 96 % of a block.
 
-## Release gates (updated 23 Dec, after Jamie's checks: 2, 5, 6 and 7 remain)
+## Second session, 24 December 2026
 
-| # | Gate | Who |
+Source: ChatGPT's review of the logs and Jamie's feedback (TASK.md). **Claude has not seen these logs;** the figures are as reported.
+
+| Item | Result |
+|---|---|
+| Long streamed WAV sample | **PASS** |
+| Busy project | No audible glitches noticed |
+| CRAFTY preset with an external wavetable: save and reload | **PASS** |
+| SUB2 preset: save and reload | **PASS** |
+| Access Virus TI2 wavetables: sound changes once the jog wheel settles | **PASS** (by design: a file loads after 150 ms at rest) |
+| Playback | 250,960 more audio blocks; mean CPU 24.4 %, **peak 79.5 %** |
+| Overruns, streaming underruns, allocation failures | 0 |
+| Stack, most used | 9,389 of 20,480 B (the highest so far stays 9,549 B) |
+| Records | 9, all checksums valid (checked by ChatGPT) |
+
+**To keep in view:**
+- **One CPU peak of 84.7 % outside sequencer playback.** No overrun. It is above the plan's 80 % ceiling, which is set for the benchmarks; those were never run.
+  The playback peak is 0.5 points below it. Earlier: 85.1 % on `f92b542`.
+- **SD service gaps of about 800 ms during playback.** A streamed voice holds 371 ms.
+
+**TWP-077 after this session: acceptance test passed, risk stays open.** Streamed playback worked and nothing ran dry. That does not make streaming safe in every case:
+a voice that needs a refill during a gap longer than 371 ms would still run out. The record does not say whether the gaps came while a sample was streaming.
+
+**Both sessions together:** 634,681 playback blocks (30.7 min), mean 22.8 %, peak 79.5 %, 0 overruns, 0 underruns, 0 allocation failures.
+
+## Release gates (24 December)
+
+| # | Gate | State |
 |---|---|---|
-| 1 | Wavetable preset recalled after a restart: same sound, same file (TWP-074) | **PASSED**, Jamie, 23 Dec |
-| 2 | Wavetable file missing: the Library says so and asks; file put back, it loads exactly (TWP-074) | **Not run.** Jamie will not rename wavetables on his card. Host tests cover it. ChatGPT: accept the host tests, or ask for the check with a throwaway copy |
-| 3 | LFO 1 aimed at LFO 1 Rate: Save As works, reloads, sounds the same (TWP-075) | **PASSED**, Jamie, 23 Dec |
-| 4 | Production image of `fc60c05` installed and running normally | **CONFIRMED** by Jamie, 23 Dec (no log: the production image writes none) |
-| 5 | MIDI clock in and out, or Jamie's waiver after ChatGPT's review | **Open**: not tested yet |
-| 6 | Closure of TWP-067 and IR-013; the stack ruling; ruling on TWP-077 and the streamed-sample risk | ChatGPT |
-| 7 | Approval to release and to merge to `main` | Jamie |
+| 1 | Wavetable preset recalled after a restart (TWP-074) | PASSED, 23 Dec |
+| 2 | Missing wavetable file (TWP-074) | **Open: ChatGPT.** Not run on hardware; host tests only. Jamie will not rename files on his card |
+| 3 | Slot aimed at its own source (TWP-075) | PASSED, 23 Dec |
+| 4 | Production image runs normally | CONFIRMED by Jamie, 23 Dec |
+| 5 | MIDI clock in and out | **Open: Jamie.** Test it, or waive it explicitly |
+| 6 | Streaming (TWP-077) | Acceptance PASSED, 24 Dec; documented risk |
+| 7 | Closure of TWP-067 and IR-013; the stack ruling | **Open: ChatGPT** |
+| 8 | Not named in either session: Save As label inside its button (TWP-073), pop-up text (TWP-072), stepping through wavetable presets during playback, "Edit > Save As keeps all" | **Open: ChatGPT** to say whether any is a gate |
+| 9 | Approval to merge to `main` and release | **Open: Jamie** |
 
-**Not named in the results; ChatGPT to say whether they are gates:** Save As label inside its button (TWP-073); pop-up text (TWP-072);
-SUB2 preset after save and reload; stepping through wavetable presets during playback;
-"Edit > Save As keeps all".
-**Not gates:** TWP-076, TG-152. **Not to be repeated:** everything under Results, and all earlier accepted tests.
-**Closed as unanswerable:** Table 1 and Table 2 File on the patch behind the earlier Save As warning (Jamie cannot recall). TWP-074 rests on the host tests and gate 1; gate 2 is not run.
+**Not gates:** TWP-076, TG-152, TG-111. **New, for ChatGPT to rule on:** TWP-078 (wavetable files look missing during a re-scan; also in v1.20.1).
+**Not to be repeated:** everything that passed in either session, and all earlier accepted tests.
+**Closed as unanswerable:** Table 1 and Table 2 File on the patch behind the earlier Save As warning (Jamie cannot recall).
+
+## Is `fc60c05` suitable? (Claude's recommendation; ChatGPT and Jamie decide)
+
+**Yes, as the Phase 2 release candidate. Not yet as the stable release.**
+
+- **For:** two sessions without an audio fault, both images run, every fix the owner checked works, and all of `fd914ed` is included. The released v1.20.1 still has the TWP-067 crash fault, so waiting has a cost.
+- **Before "stable":** gates 2, 5, 7, 8 and 9. None is a known failure of `fc60c05`; they are untested items and rulings.
+- **If MIDI clock is waived,** the release notes should say it is untested.
+- **Known limits for the release notes:** long card or screen actions could interrupt a streamed sample (TWP-077); loading a synth patch while playing leaves little spare time (TWP-068); older firmware cannot open version 2 banks.
+- **What a release still needs, not authorised:** merging `fix/phase2-crafty` into the Phase 2 branch, then `main`, the version number, and a release build. That build would be a new image, so its source must be shown to match `fc60c05`.
