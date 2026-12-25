@@ -12,6 +12,10 @@ on:
         description: 'Release build, e.g. 1.21.0: only on the branch release/<version>, with every other option left as it is. Builds and checks the release files; publishes nothing.'
         type: string
         default: ''
+      verify_saved_build:
+        description: 'Check only, compiles nothing: "yes" runs the four checks left open for the saved v1.21.0 build (run 51785418784). Every other option is ignored.'
+        type: string
+        default: ''
       tuned_files:
         description: 'P4 experiment: file names to build with extra options (e.g. "JunoSynthVoice.cpp SubSynthVoice.cpp")'
         type: string
@@ -59,7 +63,43 @@ permissions:
   pull-requests: write
 
 jobs:
+  # Twisted: no compiler is started in this job. It reads the saved files of one run and the accepted reference files.
+  verify-saved-build:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_saved_build != ''
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Inspection tools (size, nm, objdump, objcopy of the toolchain that built both images)
+        id: tools
+        uses: actions/cache/restore@v4
+        with:
+          path: agt/10.3
+          key: arm-none-eabi-10.3-2021.10-linux-x86_64
+          fail-on-cache-miss: true
+
+      - name: The four outstanding checks on the saved files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/release/verify_saved_build.sh
+
+      - name: Upload the verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: twisted-verification-1.21.0
+          path: build/Verification/
+          if-no-files-found: error
+          retention-days: 90
+
   build-firmware:
+    if: github.event_name != 'workflow_dispatch' || inputs.verify_saved_build == ''
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository

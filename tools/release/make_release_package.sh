@@ -5,10 +5,6 @@
 # Every check runs even when one fails; the files stay for the review, and the step fails at the end.
 set -uo pipefail
 VER="${1:?version}"
-ACCEPTED=fc60c05e7713549b2921ec8c54d7267468e22396
-ACCEPTED_RUN=51398627006                              # the CI run that built the accepted images
-ACCEPTED_SHA=aa91005ea9e2d64cac7b7d10d2c47ff7c639d06b58ff078f96c06b0b139263ee   # the accepted production file, all 64 characters
-STACK_ACCEPTED=7272                                   # documented exception for this source only; the limit stays 6144
 RECOVERY_COMMIT=2258276e96dad132cdfd6739376853384f206c6d   # branch recovery-files/v1.20.1
 RECOVERY_FILE=TrackerPlus_Twisted_1.20.1.ptf
 RECOVERY_SHA=3c44815daa728c4860e6f97b987ee064950a93cd102d4b7f89a4e46955dc32da
@@ -22,7 +18,7 @@ WORK=$(mktemp -d)
 REP=$OUT/TEST_RESULTS.txt
 FAILED=()
 rm -rf "$OUT"; mkdir -p "$OUT"
-sha() { sha256sum "$1" | cut -d' ' -f1; }
+source "$T/accepted.sh"   # the accepted build: its hashes, how it is fetched, the stack rule
 stop() { echo "::error::$*"; exit 1; }
 check() { # name command...
   local name="$1"; shift
@@ -45,20 +41,6 @@ found = sys.argv[3].encode() in b; print(sys.argv[3], "found" if found else "not
 }
 banks_ok() { local r; r=$(python3 -I tools/crafty_library/bank_check.py "$1"/*.crbank | tail -1); echo "$r"; [[ "$r" == "10 banks, 512 presets, 0 faults" ]]; }
 sub2_ok() { local n; n=$(grep -c '^  { "' core/synth/engines/Sub2Presets.inc); echo "SUB2 presets: $n"; [[ "$n" == 128 ]]; }
-get_accepted() {
-  gh run download "$ACCEPTED_RUN" -R "$GITHUB_REPOSITORY" -n "owner-package-$ACCEPTED" -D "$WORK/pkg" &&
-  gh run download "$ACCEPTED_RUN" -R "$GITHUB_REPOSITORY" -n engineering-reports -D "$WORK/rep" &&
-  cp "$WORK/pkg/6_SYMBOLS/TrackerPlus_CE_${ACCEPTED:0:7}.axf" "$WORK/accepted.axf" &&
-  cp "$WORK/pkg/1_PRODUCTION_FIRMWARE/TrackerPlus_CE_${ACCEPTED:0:7}.ptf" "$WORK/accepted.ptf" &&
-  cp "$(find "$WORK/rep" -name TrackerPlus.map | head -1)" "$WORK/accepted.map" &&
-  sha256sum "$WORK/accepted.ptf" && [[ ${#ACCEPTED_SHA} == 64 && "$(sha "$WORK/accepted.ptf")" == "$ACCEPTED_SHA" ]]
-}
-stack_ok() {
-  local r n; r=$(python3 -I "$T/stack_compare.py" "$WORK/accepted.axf" "$AXF" "$TC"); echo "$r"
-  n=$(sed -nE 's/^candidate: .*deepest chain ([0-9]+) B$/\1/p' <<< "$r")
-  echo "limit 6144 B (unchanged); exception for the source of ${ACCEPTED:0:7}: at most $STACK_ACCEPTED B; here: ${n:-none}"
-  [[ -n "$n" && "$n" -le "$STACK_ACCEPTED" ]]
-}
 recovery_ok() {
   git cat-file -e "$RECOVERY_COMMIT" 2>/dev/null || git fetch -q --depth 1 origin "$RECOVERY_COMMIT" || return 1
   mkdir -p "$WORK/recovery/Firmware"
@@ -74,7 +56,7 @@ check "production image: crash recorder, fault vectors, no profiling" python3 -I
 check "accepted images of run $ACCEPTED_RUN" get_accepted
 check "same RAM use as the accepted image (other differences listed)" python3 -I "$T/image_compare.py" "$WORK/accepted.axf" "$AXF" "$WORK/accepted.ptf" "$OUT/$FW" "$TC"
 check "fast RAM (ITC): same size, no new call into flash" python3 -I "$T/itc_compare.py" "$WORK/accepted.axf" "$AXF" "$TC" tools/perf
-check "stack of the CRAFTY library code" stack_ok
+check "stack of the CRAFTY library code" stack_ok "$AXF"
 check "CRAFTY library" banks_ok "$BANKS"
 check "SUB2 presets" sub2_ok
 check "recovery firmware v1.20.1" recovery_ok
