@@ -1,114 +1,61 @@
-# Twisted Tracker — Phase 2 Final Engineering Decisions and TG-111 Planning
+Twisted Tracker — Final Phase 2 Release Preparation
 
-## 1. Owner decisions — 24 December 2026
+Proceed with the final release preparation for v1.21.0, based on the accepted fc60c05 firmware.
 
-Jamie has explicitly approved:
+1. Scope
 
-- Waiving MIDI clock input/output hardware testing for this release. Record both as **untested**, not passed.
-- TG-111 three-row wavetable browser design.
-- Stopping wavetable selection at folder boundaries.
-- SHIFT + jog wheel moving ten wavetables at a time.
-- TG-111 detailed development planning only.
+* Proposed stable release: v1.21.0 for Tracker+ only.
+* MIDI clock input/output testing waived by Jamie and documented as untested.
+* All previously accepted hardware results remain valid.
+* TG-111, TWP-078, TWP-079 and TG-152 remain separate future development work.
 
-## 2. ChatGPT independent engineering rulings
+2. Release preparation
 
-- `fd914ed`: accepted.
-- Performance Recovery programme: close for the accepted scope. Do not claim unverified benchmark improvements.
-- `fc60c05`: accepted as the Phase 2 release candidate.
-- TWP-067 and IR-013: close for the candidate. Retain documentation of the known fault in the older recovery firmware.
-- Stack capacity: accepted for this candidate as a documented exception to the static stack limit. Do not globally relax that limit.
-- Missing wavetable file test: host evidence accepted; hardware test not performed.
-- TWP-072 and TWP-073: host evidence accepted.
-- TWP-077: streamed-sample hardware acceptance passed. Retain the underlying SD-service delay risk.
-- TWP-078: confirmed pre-existing wavetable scanning defect. Plan a separate correction with TG-111.
-- TWP-076: no gain changes authorised.
-- TG-152: remains a proposed enhancement.
-- Previously accepted hardware tests do not need repeating.
+* Protect and verify the v1.20.1 emergency recovery firmware.
+* Correct the publishing workflow so pushes to main cannot overwrite existing releases.
+* Prepare the release branch from fc60c05.
+* Preserve the existing DSP, sound quality, sample capacity, memory configuration and project compatibility.
+* Include the 512 CRAFTY presets, updated manual, release notes, checksums and recovery instructions.
+* Prepare for one final production build. Avoid unnecessary recompilation.
 
-Record individual tests accurately, including any checks not explicitly performed on hardware.
+3. Engineering checkpoint
 
-## 3. Correct diagnostic statistics
+Provide ChatGPT with:
 
-Correct the playback accounting in STATUS.md and the hardware acceptance report.
+* Exact proposed release commit.
+* Changes relative to fc60c05.
+* Recovery protection evidence.
+* Release workflow changes.
+* Known limitations.
+* Confirmation that the proposed production build will be the exact artifact subsequently published.
 
-Second `fc60c05` diagnostic session:
+Stop for ChatGPT’s review and Jamie’s approval before triggering CI.
 
-- Total audio blocks: 250,960.
-- Sequencer playback blocks: 79,062.
-- Sequencer playback duration: 229.475 seconds.
-- Weighted playback CPU: 24.4%.
-- Peak playback CPU: 79.5%.
+4. Final firmware
 
-Combined `fc60c05` sessions:
+Following approval, produce:
 
-- Sequencer playback blocks: 462,783.
-- Sequencer playback duration: approximately 22.4 minutes.
-- Weighted mean playback CPU: approximately 22.3%.
-- Peak playback CPU: 79.5%.
-- Zero recorded deadline overruns, streaming underruns or allocation failures.
+TrackerPlus_Twisted_1.21.0.ptf
 
-Do not confuse total audio processing time with sequencer playback time.
+Provide a working direct download link, build identifier, SHA-256 and automated test results.
 
-## 4. Stable release preparation
+5. Jamie’s final hardware checklist
 
-Prepare a final release plan covering:
+Only the following tests are required:
 
-- Controlled integration of the tested `fc60c05` source.
-- Proposed firmware version.
-- Source equivalence verification.
-- Production firmware packaging.
-- Release notes and documented limitations.
-- SD card backup instructions.
-- Version 2 CRAFTY preset bank compatibility and downgrade implications.
-- Firmware recovery instructions and verified recovery image.
-- Minimum final production-image verification.
+1. Install the firmware and confirm version 1.21.0.
+2. Play an existing busy project for three minutes.
+3. Check CRAFTY and SUB2 playback.
+4. Load a CRAFTY factory preset.
+5. Load a saved CRAFTY preset containing an external wavetable.
+6. Browse wavetable presets during playback and listen for glitches.
+7. Use normal Edit → Save As and reload the saved patch.
+8. Save the project, restart and confirm correct sound recall.
 
-Explicitly document MIDI clock as untested and waived by Jamie for this release.
+No repeat diagnostic campaign or MIDI clock testing is required.
 
-## 5. TG-111 — approved interface design
+6. Restrictions
 
-For both CRAFTY wavetable oscillators, use three rows:
+Do not merge to main, publish the release, trigger CI or begin the next development phase without explicit approval.
 
-| Parameter | Example |
-|---|---|
-| Table 1 Folder | Virus TI2 |
-| Table 1 File | Growl 07 |
-| Table 1 Status | 12/128 Loaded |
-| Table 2 Folder | Bass Tables |
-| Table 2 File | Dark Bass 16 |
-| Table 2 Status | 16/64 Loaded |
-
-### Navigation
-
-- Folder row selects the folder independently.
-- File row selects wavetables within that folder.
-- Stop at folder boundaries.
-- SHIFT + jog wheel advances ten files at a time.
-- Show filenames independently from their folder paths.
-- Preserve readable filenames, including distinguishing characters at the end.
-- Display loading, loaded, scanning, missing and relevant file-error states.
-
-### Engineering requirements
-
-- Correct TWP-078 so a background rescan does not temporarily invalidate existing wavetable selections.
-- Investigate large folder performance and long paths.
-- Investigate bounded directory scanning, ensuring shared filesystem access remains safe.
-- Avoid blocking streamed-sample servicing.
-- Preserve stable wavetable IDs and existing saved references.
-- Maintain compatibility with existing projects, patches and preset banks.
-- Do not increase audio interrupt processing.
-- Do not reduce sample capacity or existing memory reserves without explicit approval.
-- Establish actual memory, CPU and SD latency budgets rather than relying on estimates.
-- Preserve existing DSP behaviour and sound quality.
-
-Provide implementation stages, risks, regression tests, hardware acceptance criteria and estimated development effort.
-
-Keep TG-111 separate from the Phase 2 stable release.
-
-## 6. Governance and next checkpoint
-
-Update the relevant engineering records and prepare the release-readiness and TG-111 planning packages for ChatGPT's independent review.
-
-**This is not authorisation to implement TG-111, trigger CI, create a firmware build, merge branches or publish a release.**
-
-Stop after documentation and planning. Report precisely what remains for Jamie to approve.
+The priority is completing Phase 2 safely, not adding new functionality.
