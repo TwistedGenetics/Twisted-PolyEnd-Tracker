@@ -25,7 +25,7 @@ This register covers three sources:
 | TWP-013 | Freeze and reboot | — | ? | Open |
 | TWP-014 | Heap fragmentation not visible | — | ? | Open |
 | TWP-015 | Earlier claims unverified | Additional req. 6 | ? | Open |
-| TWP-016 | Recovery provenance | Additional req. 7 | ? | Open – owner action |
+| TWP-016 | Recovery provenance | Additional req. 7 | ? | Fix prepared, in review (25 Dec) |
 | TWP-017 | Fast-RAM headroom | Additional req. 2 | ? | Constraint |
 | TWP-018 | Stack frames against 20 KB stack | Additional req. 3 | ? | Instrumented |
 | TWP-019 | Histogram read while being written | IR-001 | ? | Fixed – awaiting review |
@@ -919,3 +919,4 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - TWP-077: hardware acceptance passed; SD delay risk stays open. TWP-078 confirmed.
 - MIDI clock in and out: untested, waived by Jamie for this release.
 - TWP-016: still open. The release plan (docs/tasks/phase2-release-plan-v1.21.0.md) needs the protected recovery copy first.
+- TWP-016 (25 Dec): checked copies of v1.20.1 on branch `recovery-files/v1.20.1` `2258276`; `release/1.21.0` `292823a` removes publishing on push. Open until that is on `main`.
