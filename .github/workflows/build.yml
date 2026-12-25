@@ -1,13 +1,17 @@
 name: Build Tracker CE Firmware
 
+# Twisted: this workflow never publishes. A push to main or a version tag starts nothing here, so no push can replace the
+# files of a release. A release is one manual run with release_version, on the branch release/<version>; its files are
+# then published, unchanged and without another build, by publish-release.yml.
 on:
-  push:
-    branches: [ main ]
-    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
     inputs:
+      release_version:
+        description: 'Release build, e.g. 1.21.0: only on the branch release/<version>, with every other option left as it is. Builds and checks the release files; publishes nothing.'
+        type: string
+        default: ''
       tuned_files:
         description: 'P4 experiment: file names to build with extra options (e.g. "JunoSynthVoice.cpp SubSynthVoice.cpp")'
         type: string
@@ -50,7 +54,8 @@ on:
         default: ''
 
 permissions:
-  contents: write
+  contents: read
+  actions: read
   pull-requests: write
 
 jobs:
@@ -104,19 +109,27 @@ jobs:
       - name: Check version configuration
         run: make version
 
-      - name: Work out the Twisted release version
+      - name: Release build - check that it may be one
+        if: github.event_name == 'workflow_dispatch' && inputs.release_version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ inputs.release_version }}
+          OTHER_OPTIONS: ${{ inputs.tuned_files }}${{ inputs.tuned_options }}${{ inputs.firmware_ref }}${{ inputs.expect_fw_sha }}${{ inputs.selftest_break }}
+          DEV_OPTIONS: ${{ inputs.perf_build || inputs.crafty_stages || inputs.diag_too || inputs.boot_trace }}
         run: |
-          # Releases are published from version tags and from every push to main.
-          # On main the release tag comes from the Tracker+ version in version.mk.
+          set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+          [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "release_version must look like 1.21.0"
+          [[ "$GITHUB_REF" == "refs/heads/release/$VER" ]] || fail "a release is built only on the branch release/$VER, not $GITHUB_REF"
+          [[ -z "$OTHER_OPTIONS" && "$DEV_OPTIONS" == false ]] || fail "a release build takes no other option"
           get() { sed -nE "s/^$1[[:space:]]*:=[[:space:]]*([0-9]+).*/\1/p" version.mk; }
-          PLUS_VER="$(get PLUS_VER_MAJOR).$(get PLUS_VER_MINOR).$(get PLUS_VER_PATCH)"
-          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
-            echo "RELEASE_TAG=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
-            echo "RELEASE_VER=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
-          elif [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF}" == "refs/heads/main" ]]; then
-            echo "RELEASE_TAG=v${PLUS_VER}" >> "$GITHUB_ENV"
-            echo "RELEASE_VER=${PLUS_VER}" >> "$GITHUB_ENV"
-          fi
+          HAVE="$(get PLUS_VER_MAJOR).$(get PLUS_VER_MINOR).$(get PLUS_VER_PATCH)"
+          [[ "$HAVE" == "$VER" ]] || fail "version.mk says $HAVE, not $VER"
+          git rev-parse -q --verify "refs/tags/v$VER" > /dev/null && fail "the tag v$VER exists: a published version is never built again"
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/v$VER")
+          [[ "$CODE" == 404 ]] || fail "release v$VER exists or cannot be looked up (HTTP $CODE)"
+          bash tools/release/check_source.sh
+          echo "RELEASE_VER=$VER" >> "$GITHUB_ENV"
 
       - name: Build Original Tracker, Tracker+, and Tracker Mini firmware
         run: |
@@ -280,6 +293,7 @@ jobs:
           path: build/HardwareTestPackage/
 
       - name: Upload Firmware Artifacts (.ptf)
+        if: env.RELEASE_VER == ''   # a release run offers only the Tracker+ release files
         uses: actions/upload-artifact@v4
         with:
           name: polyend-tracker-ce-firmware
@@ -374,42 +388,17 @@ jobs:
               });
             }
 
-      - name: Package symbols for crash reports (Tracker+ / Mini .axf)
-        if: env.RELEASE_TAG != ''
-        run: |
-          mkdir -p build/symbols
-          cp platforms/imx/build-PLUS/TrackerPlus.axf build/symbols/ 2>/dev/null || cp platforms/imx/build-PLUS/*.axf build/symbols/ || true
-          cp platforms/imx/build-MINI/TrackerMini.axf build/symbols/ 2>/dev/null || true
-          ls -l build/symbols || true
-          (cd build && zip -r Twisted_Symbols.zip symbols) || true
+      - name: Release files - collect, check and hash (Tracker+)
+        if: env.RELEASE_VER != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/release/make_release_package.sh "$RELEASE_VER"
 
-      - name: Package .ptfx Effects for GitHub Release
-        if: env.RELEASE_TAG != ''
-        run: |
-          cd editor-fx-sdk/build
-          zip -r ../../build/PolyendTracker_CE_Effects.zip Effects README.txt
-
-      - name: Publish GitHub Release
-        if: env.RELEASE_TAG != ''
-        uses: softprops/action-gh-release@v2
+      - name: Upload the release files (these are the files that get published)
+        if: always() && env.RELEASE_VER != ''
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          target_commitish: ${{ github.sha }}
-          make_latest: true
-          overwrite_files: true
-          name: Twisted PolyEnd Tracker ${{ env.RELEASE_TAG }}
-          body: |
-            Twisted Song Mode for the Polyend Tracker+: named song sections, Loop Section with live jumping, Loop Selection, Clone In Place and linked pattern variations.
-
-            **Downloads**
-            - `TrackerPlus_Twisted_*.ptf`: Tracker+ firmware (copy to `/Firmware` on the SD card)
-            - `Twisted_Song_Mode_Manual.pdf`: the user manual
-            - `PolyendTracker_Twisted_*.ptf` / `TrackerMini_Twisted_*.ptf`: original Tracker and Tracker Mini builds (untested; the Mini has no song tools)
-
-            Unofficial community fork of Polyend Tracker Community Edition. Keep backups of your projects.
-          generate_release_notes: true
-          files: |
-            build/*.ptf
-            build/Twisted_Symbols.zip
-            build/PolyendTracker_CE_Effects.zip
-            docs/Twisted_Song_Mode_Manual.pdf
+          name: twisted-release-${{ env.RELEASE_VER }}
+          path: build/Release/
+          if-no-files-found: error
+          retention-days: 90

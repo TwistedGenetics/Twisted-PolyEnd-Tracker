@@ -1,0 +1,76 @@
+name: Publish Twisted Release
+
+# Publishes the files of one finished release build, byte for byte. It compiles nothing. Started by hand only, on main,
+# after the owner has tested the firmware file and approved the release. It never touches a release that exists.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The version, e.g. 1.21.0'
+        type: string
+        required: true
+      run_id:
+        description: 'The number of the release build run whose files were tested'
+        type: string
+        required: true
+      firmware_sha256:
+        description: 'SHA-256 of the firmware file that was tested on the Tracker'
+        type: string
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VER: ${{ inputs.version }}
+      RUN: ${{ inputs.run_id }}
+      SHA: ${{ inputs.firmware_sha256 }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: The build run, its commit, and that nothing is published yet
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+          [[ "$GITHUB_REF" == refs/heads/main ]] || fail "start this on main"
+          [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$RUN" =~ ^[0-9]+$ ]] || fail "check the version and the run number"
+          read -r CONCLUSION EVENT BRANCH COMMIT FILE < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '[.conclusion, .event, .head_branch, .head_sha, .path] | join(" ")')
+          [[ "$CONCLUSION" == success && "$EVENT" == workflow_dispatch && "$BRANCH" == "release/$VER" && "$FILE" == .github/workflows/build.yml* ]] \
+            || fail "run $RUN is not a finished release build of $VER: $CONCLUSION, $EVENT, $BRANCH, $FILE"
+          git merge-base --is-ancestor "$COMMIT" HEAD || fail "the built commit $COMMIT is not in main yet"
+          git rev-parse -q --verify "refs/tags/v$VER" > /dev/null && fail "the tag v$VER exists"
+          gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name' > /tmp/tags
+          grep -qxF "v$VER" /tmp/tags && fail "a release or draft v$VER exists; it is not touched"
+          echo "COMMIT=$COMMIT" >> "$GITHUB_ENV"
+
+      - name: The files of that run
+        run: |
+          set -euo pipefail
+          gh run download "$RUN" -n "twisted-release-$VER" -D /tmp/release
+          bash tools/release/verify_release_files.sh /tmp/release "$VER" "$COMMIT" "$RUN" "$SHA"
+
+      - name: Upload as a draft, read it back, compare, then publish
+        run: |
+          set -euo pipefail
+          gh release create "v$VER" /tmp/release/* --draft --target "$COMMIT" \
+            --title "Twisted Tracker v$VER" --notes-file /tmp/release/RELEASE_NOTES.md
+          mkdir /tmp/back
+          gh release download "v$VER" -D /tmp/back
+          diff -r /tmp/release /tmp/back || { echo "::error::the uploaded files differ; the draft stays unpublished"; exit 1; }
+          bash tools/release/verify_release_files.sh /tmp/back "$VER" "$COMMIT" "$RUN" "$SHA"
+          gh release edit "v$VER" --draft=false --latest
+          git ls-remote origin "refs/tags/v$VER" | tee /tmp/tag
+          grep -q "^$COMMIT" /tmp/tag || { echo "::error::the tag v$VER is not on $COMMIT"; exit 1; }

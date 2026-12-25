@@ -4,6 +4,17 @@ All notable changes to the **Polyend Tracker Community Edition (CE)** firmware a
 
 ---
 
+## [Twisted 1.21.0] - Tracker+ only
+
+Twisted fork. Changes since Twisted 1.20.1; the full text, with the known limits, is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).
+
+* **Added:** SUB2 synth (128 presets); CRAFTY Library (512 presets on the SD card, My Presets) and Mutate; CRAFTY Library presets keep their wavetable files; octave and key shortcuts in the Pattern Editor (hold NOTE).
+* **Fixed:** memory damage and crashes when choosing synth instruments.
+* **Changed:** synth code reworked to use less processor time (no figure claimed). Releases are published by hand from one tested build; a push no longer publishes.
+* **Untested:** MIDI clock in and out (waived by the owner for this release); Original Tracker and Tracker Mini (no files published).
+
+---
+
 ## [1.0.0] - Initial Community Edition Release
 
 > **⚠️ Important :: Project Compatibility Notice:**

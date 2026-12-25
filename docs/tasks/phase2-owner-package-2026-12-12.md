@@ -15,7 +15,8 @@ Instruction: TASK.md of 12 Dec (f6e931a provisionally accepted; SUB2 as built, A
    library's limit); otherwise the next draw, up to 4, then nothing changes ("DC would rise: try again"). The DC is
    measured as `mutate_dc.py` measures it (one note, 1 s, `CraftyDc.h`), in the main loop on a free CRAFTY instance
    of the pool, which is set up again before it is given back (`craftyMeasureDc`). With all four instances in use
-   (four CRAFTY parts) Mutate changes nothing and says so. No DC blocker.
+   (four CRAFTY parts) Mutate changes nothing and says so. No DC blocker. **Limit:** a part playing wavetable
+   files is measured with its patch's banks (the files are not read for the check).
    Cost (estimate, QEMU, firmware compiler, the 64 factory presets): 24–94 M instructions a measurement (mean 54 M),
    plus 12 M to set the instance up again: about 0.1 s a Mutate at 720 MHz, more under audio load; the first Mutate
    of a session also measures the start. The audio interrupt is not held; the freeze watch is 10 s.
@@ -36,8 +37,9 @@ Instruction: TASK.md of 12 Dec (f6e931a provisionally accepted; SUB2 as built, A
 | `mandatory_tests.sh` | 19 run, 0 failed |
 | ITC hot / cold scans | the same as f6e931a (no new call from ITC into flash) |
 
-Memory (local build, Tracker+, against f6e931a): ITC 127,816 (**+0**), DTC 353,028 (+0), OC 27,268 (+0), external RAM
-67,080,036 (+356: the session's start values and DC), flash 2,401,420 (+1,912).
+Memory (Tracker+, CI against f6e931a's CI 48876444734; local build the same changes): ITC 127,816 (**+0**), DTC 353,032
+(+0), OC 27,268 (+0), external RAM 67,080,036 (+356: the session's start values and DC), flash 2,397,148 (+1,912).
+Diagnostic build: ITC 128,440 (as fd914ed's).
 
 ## Interrupt holds during staged patch application
 Unchanged in kind: `applyToPart` / `applyOnStart` hand over the preset, 82 values and 2 table files with the audio
@@ -47,4 +49,18 @@ playback session of its own, so those windows' longest holds are these hand-over
 `tools/symbolicate`). The DC measurement does not hold the interrupt.
 
 ## Owner package
-Built by CI from this candidate on a `pkg/*` branch (packaging commits only): see the next section once the run is in.
+Branch `pkg/phase2-f92b542` (`6581342`: candidate `f92b542` + one packaging commit), CI **48974481782** (firmware_ref
+f92b542, diag_too): green; artifact `owner-package-f92b5428…`. In the same run: Tracker, Tracker+ and Mini built,
+start-up gate PASS, mandatory tests 19 run 0 failed, both image checks PASSED, verify_package ALL OK and RECOVERY CARD OK.
+| File | SHA-256 |
+|---|---|
+| Production `TrackerPlus_CE_f92b542.ptf` | `ad9b882e0ef2f4e3e48d038dc55384b763cb845eb7335a45efb685cf9d4ca6b0` |
+| Diagnostic `TrackerPlus_DIAG_f92b542.ptf` | `ed256fcc4b060466de777e32ba9b8e9fdd82d876c268fc6da9a45e8020e3a80a` |
+| Recovery v1.20.1 `TrackerPlus_Twisted_1.20.1.ptf` | `3c44815daa728c4860e6f97b987ee064950a93cd102d4b7f89a4e46955dc32da` |
+| `INSTRUCTIONS.html` | `9c2e0d73b2af8ce9612cf7e7fa3e6f2b27e14bede8a55ba705ea1cfd07f3d2b9` |
+
+Contents: production and diagnostic firmware; `3_SD_CARD` (both firmware files, v1.20.1, and the 10 library banks in
+`Crafty/Banks/Library`: 512 presets, 0 faults); `verify_package.py`; the v1.20.1 recovery card; `MANIFEST.sha256`;
+printable instructions (where every new feature is; diagnostic CPU check with the features while playing, then
+production with the library banks renamed away to show recall without them; raw TwistedPerf.txt and TwistedCrash.txt).
+**Not yet cleared for flashing.** No merge to main without Jamie's approval.

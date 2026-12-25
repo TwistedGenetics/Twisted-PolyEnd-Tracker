@@ -196,13 +196,13 @@
   <div>
     <div class="kicker">Twisted PolyEnd Tracker · Firmware Manual</div>
     <h1>Twisted<br><span>Song Mode</span></h1>
-    <p class="sub">Named sections, live section looping, selection loops, clone in place, linked pattern variations, colour-coded blocks, pattern naming, and the Akaizer timestretch (in the Sample Editor, as a live play mode and as FX commands) for the Polyend Tracker+.</p>
+    <p class="sub">Named sections, live section looping, selection loops, clone in place, linked pattern variations, colour-coded blocks, pattern naming, and the Akaizer timestretch (in the Sample Editor, as a live play mode and as FX commands), the REESE, CRAFTY, SUB, SUB2, JUNO and DX7 synths, and the CRAFTY preset library, for the Polyend Tracker+.</p>
   </div>
   <div class="meta">
     <b>Firmware:</b> Twisted PolyEnd Tracker, based on Polyend Tracker Community Edition 1.0.0<br>
-    <b>For:</b> Tracker+ (the original Tracker builds too; the Tracker Mini has no song tools)<br>
+    <b>Version:</b> 1.21.0, for the Tracker+ only<br>
     <b>Repository:</b> github.com/TwistedGenetics/Twisted-PolyEnd-Tracker<br>
-    <b>Manual version:</b> 3.7 · November 2026
+    <b>Manual version:</b> 4.0 · December 2026
   </div>
 </div>
 
@@ -225,7 +225,7 @@
     <li><span class="n">13</span> Crop to New (Sample Editor)</li>
     <li><span class="n">14</span> REESE synth</li>
     <li><span class="n">15</span> CRAFTY synth</li>
-    <li><span class="n">16</span> SUB, JUNO and DX7 synths</li>
+    <li><span class="n">16</span> SUB, SUB2, JUNO and DX7 synths</li>
     <li><span class="n">17</span> Capture</li>
     <li><span class="n">18</span> Projects, saving and compatibility</li>
     <li><span class="n">19</span> Messages and troubleshooting</li>
@@ -236,6 +236,16 @@
 <!-- ============================================================ 1 -->
 <section class="page-break">
   <h2>1 · What's new</h2>
+  <h3>New in 1.21.0</h3>
+  <table>
+    <tr><th>Feature</th><th>What it does</th></tr>
+    <tr><td><b>SUB2 synth</b></td><td>A new bass synth with a clean sub layer under a separate upper layer, and 128 presets. SUB is still there, unchanged. See section 16.</td></tr>
+    <tr><td><b>CRAFTY Library</b></td><td>512 CRAFTY presets in 10 banks on the SD card, plus your own in My Presets. See section 15.</td></tr>
+    <tr><td><b>CRAFTY Mutate</b></td><td>Varies a CRAFTY patch by the amount you choose, with Undo, Revert and Locks. See section 15.</td></tr>
+    <tr><td><b>Octave and key shortcuts</b></td><td>In the pattern editor, hold <kbd>Note</kbd> until its window opens, then use the screen buttons: <b>Oct -</b>, <b>Key -</b>, <b>Key +</b>, <b>Oct +</b>.</td></tr>
+    <tr><td><b>Fixes</b></td><td>Memory damage and crashes when choosing synth instruments, a fault that v1.20.1 still has.</td></tr>
+  </table>
+  <h3>All the Twisted features</h3>
   <p>Twisted Song Mode adds the arrangement tools of Paula's Revenge to the Tracker's Song screen. The rest of the Tracker works exactly as in Polyend's Community Edition.</p>
   <table>
     <tr><th>Feature</th><th>What it does</th></tr>
@@ -261,23 +271,25 @@
 <!-- ============================================================ 2 -->
 <section>
   <h2>2 · Installing the firmware</h2>
-  <h3>Download</h3>
+  <p>The release has a printable guide, <code>INSTALL_AND_RECOVERY.html</code>, with the same steps and the file check.</p>
+  <h3>Back up</h3>
   <ol class="steps">
-    <li>Open the repository's <b>Releases</b> page and download <code>TrackerPlus_Twisted_&lt;version&gt;.ptf</code> from the latest release (for example <code>TrackerPlus_Twisted_1.0.0.ptf</code>). This manual is attached to the same release.</li>
-    <li>Alternatively, open the <b>Actions</b> tab, choose the latest successful <i>Build Tracker CE Firmware</i> run and download the <code>polyend-tracker-ce-firmware</code> zip. The Tracker+ file inside is called <code>TrackerPlus_CE_&lt;commit&gt;.ptf</code>.</li>
+    <li>Save your project, switch off and take the SD card out.</li>
+    <li>Copy the <b>whole card</b> to your computer. Keep <code>/Crafty/TableIndex.txt</code> together with your projects: they find their CRAFTY wavetables through it.</li>
   </ol>
-
-  <h3>Flash</h3>
+  <h3>Install</h3>
   <ol class="steps">
-    <li>Back up your SD card, or at least your <code>Projects</code> folder.</li>
-    <li>Copy the <code>.ptf</code> file into the <code>Firmware</code> folder on the SD card. Keep a stock firmware file in the same folder so you can go back.</li>
+    <li>From the repository's <b>Releases</b> page, download <code>Twisted_1.21.0_SD_Card.zip</code>. It holds the firmware and the 512 CRAFTY presets.</li>
+    <li>Unpack it onto the card, so its <code>Firmware</code> and <code>Crafty</code> folders join the ones already there. On a Mac choose <b>Merge</b>, never Replace: Replace deletes what is in the folder.</li>
     <li>Put the card in the Tracker+ and switch it on.</li>
-    <li>Go to <b>Config › Firmware › Firmware update</b>, pick the Twisted file and confirm.</li>
-    <li>Let the update finish. Don't switch off while it runs. The Tracker restarts on its own.</li>
+    <li>Go to <b>Config › Firmware › Firmware update</b>, pick <code>TrackerPlus_Twisted_1.21.0.ptf</code> and confirm.</li>
+    <li>Let the update finish. Don't switch off while it runs. The Tracker restarts on its own. "Restarted after a freeze" can appear once after an update: that's normal.</li>
   </ol>
-
-  <div class="warn"><b>Going back to stock</b>Flash the stock Polyend <code>.ptf</code> the same way. The update loader is separate from the firmware, so you can always re-flash, even if a build won't start.</div>
-  <div class="note"><b>Testing status</b>This firmware builds cleanly for all three Trackers, but it is new. Try it on a copy of a project before you trust it with a gig set.</div>
+  <h3>Make a recovery card</h3>
+  <p>Unpack <code>Recovery_Card_v1.20.1.zip</code> onto a <b>second</b> SD card and keep it with the Tracker. If the Tracker ever doesn't start: switch off, unplug, put that card in, power on, and press the recessed reset button. It installs v1.20.1 by itself.</p>
+  <div class="warn"><b>Going back to v1.20.1</b>v1.20.1 doesn't have SUB2, and what it does with a project that uses SUB2 hasn't been tested. Open the copy of that project from your backup, or change those parts to another synth first. It also still has the synth-choosing fault that 1.21.0 fixes.</div>
+  <div class="note"><b>Going back to stock</b>Flash the stock Polyend <code>.ptf</code> the same way. The update loader is separate from the firmware, so you can always re-flash.</div>
+  <div class="note"><b>Not tested in 1.21.0</b><b style="display:inline">MIDI clock in and out is untested</b> in this version. If you need it, try it with your gear before a gig. This version has been tested on the Tracker+ only, and there are no Original Tracker or Mini files.</div>
 </section>
 
 <!-- ============================================================ 3 -->
@@ -810,23 +822,49 @@
   </ul>
   <div class="note"><b>Memory</b>The file list and the loaded files take 320 KB more from the sample memory (now about 58.6 MB).</div>
 
+  <h3>The CRAFTY Library</h3>
+  <p>512 presets made for CRAFTY, in 10 banks: Reese and Dark DnB Basses, Jungle and Atmospheric Basses, Sub and Deep Basses, Neuro and Distorted Basses, UK Garage and Speed Garage, Pads and Atmospheres, Chords and Stabs, Leads, Plucks and Arpeggios, and Experimental and FX. The bank files belong in <code>/Crafty/Banks/Library</code> on the SD card.</p>
+  <ol class="steps">
+    <li>On a CRAFTY part, open <b>Load</b> and press <b>Library CRAFTY</b> (1st button).</li>
+    <li>Choose a bank with <b>Bank -</b> and <b>Bank +</b> (2nd and 3rd buttons), and a preset with the encoder. Each preset is put on the part at once: play a pattern, or hold the 5th or 6th button, to hear it.</li>
+    <li>Press <b>Load</b> (8th button) to keep it. <b>Cancel</b> (7th) puts back the sound you had. <b>Patches</b> (1st) returns to the usual patch list.</li>
+  </ol>
+  <ul>
+    <li>Your own presets are in the bank <b>My: My Presets</b>, saved from Mutate with <b>Save As Preset</b>. The file is <code>/Crafty/Banks/User/My Presets.crbank</code>: include it in your backups.</li>
+    <li>A preset remembers the wavetable files it uses. If one isn't on the card, the Tracker says so and asks <b>Load anyway?</b></li>
+    <li><b>Export Preset</b> (4th button) writes the preset to <code>/Crafty/Banks/Export</code>, to copy off the card.</li>
+    <li>The project keeps the whole sound, so it plays the same even if you later remove the bank.</li>
+  </ul>
+  <h3>Mutate</h3>
+  <p>In the patch editor of a CRAFTY part, press <b>Random</b> (4th button) to open <b>CRAFTY Mutate</b>.</p>
+  <table>
+    <tr><th>Button</th><th>What it does</th></tr>
+    <tr><td><b>Mutate</b> (1st)</td><td>Varies the patch by the percentage shown. Set 0–100 % with the encoder: low for small changes, high for a new sound.</td></tr>
+    <tr><td><b>Undo</b>, <b>Revert</b></td><td>Undo goes back one step (up to 16). Revert goes back to the sound you started from.</td></tr>
+    <tr><td><b>Keep</b></td><td>Makes this sound the new starting point.</td></tr>
+    <tr><td><b>Save As Preset</b></td><td>Saves the sound to My Presets, with a name of up to 11 characters.</td></tr>
+    <tr><td><b>Locks</b></td><td>Chooses the parts of the patch that may not change. Effects, pitch and arp start locked. The last line, <b>MODE</b>, sets whether each Mutate starts from the first sound or builds on the last one.</td></tr>
+    <tr><td><b>Random</b></td><td>The Random Patch of section 16. Hold <kbd>Shift</kbd> to keep the wavetables.</td></tr>
+  </table>
+  <div class="note"><b>Two ways to save</b><b style="display:inline">Edit › Save As</b> saves an ordinary synth patch with everything in it. <b style="display:inline">Mutate › Save As Preset</b> saves to the Library. A Library preset can't hold an arp pattern of your own; the Tracker tells you when something can't be kept.</div>
+
   <h3>Your FM-1 / plugin presets and banks</h3>
   <p>Copy the plugin's user file to <code>/Crafty/Crafty Synth.user</code>. Its 128 user presets show up after the factory ones (<b>U1-1</b> to <b>U16-8</b>), and its user banks come first; the folder's tables fill the banks it leaves free.</p>
 </section>
 
 <!-- ============================================================ dreadnought -->
 <section>
-  <h2>16 · SUB, JUNO and DX7 synths</h2>
+  <h2>16 · SUB, SUB2, JUNO and DX7 synths</h2>
   <p>Three more of DREADNOUGHT's engines are now Tracker+ synths. Pick them as the model on a SYN slot, like REESE and CRAFTY. SUB and JUNO work like REESE: <b>Preset</b> picks a sound and every other knob moves it (switches start on <b>Preset (…)</b>).</p>
 
   <h3>Your saved patches in the Preset list</h3>
-  <p>On REESE, CRAFTY, SUB, JUNO and DX7, the <b>Preset</b> list in the patch editor (DX7: <b>Voice</b>) also lists the patches you've saved for that model, after the built-in ones, each starting with <b>&gt;</b>. Turn onto one and it loads, just like choosing it on the Load Patch screen. Turn back into the built-in presets to carry on from there. A patch you save shows up in the list straight away.</p>
+  <p>On REESE, CRAFTY, SUB, SUB2, JUNO and DX7, the <b>Preset</b> list in the patch editor (DX7: <b>Voice</b>) also lists the patches you've saved for that model, after the built-in ones, each starting with <b>&gt;</b>. Turn onto one and it loads, just like choosing it on the Load Patch screen. Turn back into the built-in presets to carry on from there. A patch you save shows up in the list straight away.</p>
 
   <h3>Random Patch (every synth model)</h3>
-  <p>In the synth patch editor, press <b>Random Patch</b> (the fourth button, next to Init Patch). Every press makes a new sound; press <b>Save</b> or <b>Save As</b> to keep one you like.</p>
+  <p>In the synth patch editor, press <b>Random Patch</b> (the fourth button, next to Init Patch; on CRAFTY it opens Mutate, where <b>Random</b> does this). Every press makes a new sound; press <b>Save</b> or <b>Save As</b> to keep one you like.</p>
   <ul>
     <li><b>CRAFTY's wavetables:</b> each oscillator gets one of the 8 factory banks or, half the time, one of your wavetable files. Hold <b>Shift</b> and press Random Patch to keep the wavetables (banks and files) and randomise everything else.</li>
-    <li><b>REESE, CRAFTY, SUB, JUNO and DX7:</b> a random preset (DX7: a random voice; empty slots are skipped), then the knobs nudged either side of it and about a third of the switches changed. The results stay playable.</li>
+    <li><b>REESE, CRAFTY, SUB, SUB2, JUNO and DX7:</b> a random preset (DX7: a random voice; empty slots are skipped), then the knobs nudged either side of it and about a third of the switches changed. The results stay playable.</li>
     <li><b>The other models</b> (ACD, FAT, VAP, WTFM, PERC, DIRT, CHIP): every parameter random over its range, with attack, decay and release leaning short.</li>
     <li>Volume, gain, tuning, octave, transpose, tempo, arp, glide, pan and voice settings are left as they are, so a random patch stays in key and at the same level.</li>
     <li>Anything that could keep a note sounding after its release is left alone too: CRAFTY's <b>Amp EG</b> amount, the DX7's <b>Algorithm</b>, delay feedback and time, the reverb's mode, size and decay, and mod routings to the amp or volume.</li>
@@ -840,6 +878,24 @@
     <li><b>Accent:</b> a loud note (velocity above 100) is an accent. It opens the filter and lifts the level, by the <b>Accent</b> amount, like the 101's sequencer accents.</li>
     <li><b>Portamento:</b> Off, Auto (only when notes overlap) or On (every note).</li>
     <li>It has its own <b>filter envelope</b> (starting as the amp's, like the 101's single envelope) and an <b>LFO</b> on the cutoff (shape, rate, depth, key reset) for wobbles.</li>
+  </ul>
+
+  <h3>SUB2: layered bass (mono)</h3>
+  <p>A separate synth, listed after DX7. It has two layers. The <b>sub layer</b> stays clean: no filter and no drive touch it. The <b>upper layer</b> carries the character, through a resonant filter and the drive.</p>
+  <table>
+    <tr><th>Page</th><th>What's on it</th></tr>
+    <tr><td>Sub</td><td>Wave (sine, triangle, square), octave, level, and <b>Even</b> / <b>Odd</b> harmonics, which help the sub to be heard on small speakers</td></tr>
+    <tr><td>Upper</td><td>Saw, pulse (width, PWM), triangle, noise and the layer's octave</td></tr>
+    <tr><td>Pitch</td><td>Pitch envelope, phase reset and start phase, glide, portamento, legato, transpose</td></tr>
+    <tr><td>Punch</td><td>Punch, its time, click, and how repeated notes restart (<b>Smooth</b> or <b>Hard</b>)</td></tr>
+    <tr><td>Filter / Filter Envelope</td><td><b>Split</b> (keeps the upper layer out of the sub's range), cutoff, resonance, envelope amount, key track, accent; then attack, decay, sustain, release</td></tr>
+    <tr><td>Drive</td><td>Amount, type (Soft, Warm, Hard, Fold, Rect), before or after the amp, crush, tone</td></tr>
+    <tr><td>Amp / LFO</td><td>Envelope or gate, velocity, level; LFO shape, rate, depth to the cutoff, key reset</td></tr>
+  </table>
+  <ul>
+    <li><b>128 presets:</b> Init, then pure subs, harmonic subs, 808s, punchy jungle, dark DnB, garage, acid, distorted and deep house.</li>
+    <li><b>Accent</b> works as on SUB: a note with velocity above 100. Pattern steps without a volume play at velocity 100, just below an accent. Give a step a volume of 80 or more to accent it.</li>
+    <li>Pure subs measure loud but sound quiet on small speakers. Turn up <b>Even</b> or <b>Odd</b>, or add some of the upper layer.</li>
   </ul>
 
   <h3>JUNO: Juno-60 / 106-style polysynth (6 voices)</h3>
@@ -892,7 +948,7 @@
   <ul>
     <li>Sections and block colours aren't shown.</li>
     <li>Instruments in Akaizer play mode don't play on stock firmware (it doesn't know the mode), and <code>K</code> / <code>Y</code> FX are ignored. Switch an instrument to another mode, or render it with the Sample Editor's Akaizer, before sharing.</li>
-    <li>A SYN slot set to REESE, CRAFTY, SUB, JUNO or DX7 won't play on stock firmware, which doesn't have the engine. Resample the part to audio before sharing the project.</li>
+    <li>A SYN slot set to REESE, CRAFTY, SUB, SUB2, JUNO or DX7 won't play on stock firmware, which doesn't have the engine. Resample the part to audio before sharing the project.</li>
     <li>Variations play as ordinary patterns with the notes they had when last saved.</li>
     <li>Edits made on stock firmware don't update variations. When you're back on Twisted firmware, the links resume from the next time an original is saved.</li>
   </ul>
@@ -932,6 +988,12 @@
     <tr><td>A faint click from SUB between notes (before v1.19.2)</td><td>Fixed: SUB's accent and velocity now glide to each new note's values over a few milliseconds instead of jumping.</td></tr>
     <tr><td>The audio-load box is yellow with nothing playing, orange or red on a key, and the screen pauses (before v1.19.3)</td><td>Fixed in v1.19.3: a CRAFTY instrument whose AMP EG wasn't at full (two factory presets, and random patches made before v1.14.0) counted as playing for ever, so the whole CRAFTY engine and its effects ran all the time. CRAFTY (and REESE / SUB) now stop working out sound 2 seconds after they go silent.</td></tr>
     <tr><td>CRAFTY pushes the audio load to red</td><td>v1.19.4 makes CRAFTY about 40% lighter (its modulation is worked out every 16 samples instead of 4, its effects' settings only when they change, and its sound code runs from the fast memory the stock synths use). The heaviest parts that are left: <b>Reverb</b>, <b>OTT</b>, <b>Spread</b> (up to 8 oscillators), Chorus and Phaser. Turning those down on a patch lightens it most.</td></tr>
+    <tr><td>The CRAFTY Library is empty (<b>No banks in Crafty/Banks</b>)</td><td>The bank files aren't on the card. Unpack <code>Twisted_1.21.0_SD_Card.zip</code> onto it again (Merge, not Replace).</td></tr>
+    <tr><td>A wavetable file shows <b>Missing</b> for a moment</td><td>The Tracker is reading the wavetable folders again. Wait a few seconds and choose the file again.</td></tr>
+    <tr><td>A project plays the wrong wavetable</td><td><code>/Crafty/TableIndex.txt</code> may have been changed or damaged, for example by a full card. Put back the copy from your backup, and keep free space on the card.</td></tr>
+    <tr><td>A long sample drops out while saving or using Mutate</td><td>Samples streamed from the card have to wait while the card or the screen is busy. Avoid saving, Mutate and loading patches during a performance that uses them.</td></tr>
+    <tr><td>A click when loading a synth patch during playback</td><td>A known limit. Load patches while stopped if it matters.</td></tr>
+    <tr><td><b>DC would rise: try again</b></td><td>Mutate refused a result that would push the sound off centre. Press Mutate again.</td></tr>
     <tr><td>My DX7 banks don't show</td><td>Check they're 32-voice banks (4104-byte <code>.syx</code>) directly in <code>/DX7</code>, then choose DX7 again or reload the project. Single-voice sysex files aren't read.</td></tr>
     <tr><td>My wavetables don't show as USER banks</td><td>Check they're WAV files in <code>/Crafty/Wavetables</code> (not a sub-folder), then choose CRAFTY again or reload the project. Files with frames longer than 4096 samples, or unreadable WAVs, are skipped.</td></tr>
     <tr><td>A CRAFTY instrument is silent</td><td>Up to four CRAFTY instruments can play at once (there are only three SYN slots, so this shouldn't happen). Choose the model again or reload the project.</td></tr>
@@ -964,11 +1026,14 @@
     <tr><td>Colour a track in the pattern editor</td><td><kbd>F8</kbd> (More) to the Name page, <kbd>F3</kbd>, pick <kbd>F1</kbd>–<kbd>F8</kbd></td></tr>
     <tr><td>Load a saved patch while editing</td><td>Patch editor, <b>Preset</b> (DX7: <b>Voice</b>): scroll past the built-in presets to the <b>&gt;</b> names</td></tr>
     <tr><td>CRAFTY: play a wavetable file</td><td>Oscillators page, <b>Table 1 File</b> / <b>Table 2 File</b> (Shift + turn: a folder at a time)</td></tr>
-    <tr><td>Random patch, keep the wavetables</td><td>Hold <b>Shift</b>, press <b>Random Patch</b></td></tr>
+    <tr><td>CRAFTY Library preset</td><td><b>Load</b>, 1st button <b>Library</b>, choose, 8th button <b>Load</b></td></tr>
+    <tr><td>Vary a CRAFTY patch</td><td>Patch editor, <b>Random</b> (4th button), then <b>Mutate</b></td></tr>
+    <tr><td>Change octave or key while editing a pattern</td><td>Hold <kbd>Note</kbd>, then the 1st, 2nd, 7th or 8th screen button</td></tr>
+    <tr><td>Random patch, keep the wavetables</td><td>Hold <b>Shift</b>, press <b>Random Patch</b> (CRAFTY: <b>Random</b> inside Mutate)</td></tr>
     <tr><td>Random names</td><td>The keyboard's random name now always starts <b>TG - </b>, with each word capitalised (<i>TG - Nonchalant Cheese</i>, <i>TG - Cake-Burn</i>)</td></tr>
     <tr><td>Capture what you played</td><td>Pattern editor, <kbd>Shift</kbd> + <kbd>Instr</kbd> (or <b>More</b> to page 3, <b>Capture Played</b>)</td></tr>
     <tr><td>Random synth patch</td><td>Synth patch editor, <b>Random Patch</b> (press again for another)</td></tr>
-    <tr><td>SH-101 bass / Juno / DX7</td><td>Instrument screen, a SYN slot, model <b>SUB</b>, <b>JUNO</b> or <b>DX7</b></td></tr>
+    <tr><td>SH-101 bass / layered bass / Juno / DX7</td><td>Instrument screen, a SYN slot, model <b>SUB</b>, <b>SUB2</b>, <b>JUNO</b> or <b>DX7</b></td></tr>
     <tr><td>Load DX7 banks</td><td>Copy <code>.syx</code> banks to <code>/DX7</code> on the SD card, then choose DX7</td></tr>
     <tr><td>Play Crafty Synth</td><td>Instrument screen, a SYN slot, model <b>CRAFTY</b>, turn Preset</td></tr>
     <tr><td>Play a Reese bass</td><td>Instrument screen, a SYN slot, model <b>REESE</b>, turn Preset</td></tr>

@@ -28,8 +28,9 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
 - Keep each file's line endings: several core files use CRLF; edit with tools that preserve them.
 - Nothing merges to main without Jamie's approval. Work happens on perf/*, fix/*, pkg/* and feature/* branches (feature/* authorised by Jamie, 11 Dec: Phase 2).
 - Feature branches never merge into the production candidate (fd914ed, pkg/production-fd914ed) or main. A production defect is fixed on its own fix/* branch; the accepted fix is then propagated to the feature branches.
-- Builds start automatically only for main (push or PR) and tags. Other branches are built by running "Build Tracker CE Firmware" manually.
-- A docs-only commit to main has `[skip ci]` in its message. Run `git pull --rebase` before every push: another session may be on the same branch.
+- From v1.21.0: a push to main or a tag builds and publishes nothing; only a pull request to main builds by itself. A release is one manual "Build Tracker CE Firmware" run with `release_version` on `release/<version>`. "Publish Twisted Release" then publishes those exact files, with no second build. Each needs Jamie's approval.
+- A release's firmware source is checked by `tools/release/check_source.sh`: set its accepted commit, and the accepted run, hash and stack figure in `make_release_package.sh`, for each new release. Never change or delete the branch `recovery-files/v1.20.1`.
+- A docs-only commit to main has `[skip ci]` in its message (it also stops the wiki sync). Run `git pull --rebase` before every push: another session may be on the same branch.
 - Keep replies short. Show diffs or targeted edits, never whole files.
 - Before integrating any audio change, run `tools/perf/arm/compare_arm.sh` (the firmware's compiler on an emulated Cortex-M7): it must show 0 differing cases. A host-only (x86) comparison is not proof of bit-exactness.
 - When a change makes a multiply-add the firmware's compiler fused explicit, fuse it only where the target fuses (`CR_FMA`, `__ARM_FEATURE_FMA`): the host DSP checks build with `-ffp-contract=off`. Run both `compare_arm.sh` and `tools/perf/dsp/run_dsp_checks.sh`.
@@ -45,3 +46,7 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
 - Owner checks cover only what the changes touch, plus the CPU run, and ask for the raw /TwistedPerf.txt and /TwistedCrash.txt files, not summaries.
 - Before a CI run, check ITC with a local build on the firmware's compiler (it matched CI to the byte for Build H).
 - After any change of code placement (ITC or flash), run `tools/perf/itc_hot_scan.py` and `itc_cold_scan.py` on the new image: no new call from ITC code into flash.
+- Read the results, not the green tick: confirm ITC, stack and image results from the CI log. One failed check must not stop later checks from running.
+- A changed file format gets a new version number, older firmware must refuse it instead of misreading it, and existing files must still load.
+- Text given to a label or pop-up must stay in memory until it is drawn. Run `tools/perf/test_ui_text.py` after any change to these screens.
+- Owner packages include the symbols (`.axf`) of both firmware images, so log addresses can be looked up without another build.

@@ -220,6 +220,15 @@ Code: `core/FileManager/fileManagerBrowse.cpp`, `platforms/*/SD.cpp`
 - Editor: those params step in name order (Shift: by folder). Random Patch: factory banks or random files; Shift keeps them.
 - SAMPLE_MEMORY_SIZE 320 KB smaller again.
 
+## SUB2, CRAFTY Library and Mutate (v1.21.0)
+
+* **SUB2** (`core/synth/engines/Sub2SynthVoice.cpp`, `Sub2Presets.inc`): a separate engine after DX7, 128 presets. SUB is unchanged.
+* **CRAFTY Library** (`CraftyLibrary.*`, `CraftyBanks.*`, `CraftyLibraryUi.cpp`): 512 presets in `/Crafty/Banks/Library`, your own in
+  `/Crafty/Banks/User/My Presets.crbank`. Banks that hold wavetable files use format version 2.
+* **Mutate** (`CraftyMutate.*`): opened by the 4th button of a CRAFTY part's patch editor.
+* **NOTE shortcuts:** hold NOTE in the pattern editor, then screen buttons 1, 2, 7 and 8 for octave and key.
+* The manual covers all of these. Release files and checks: `tools/release/`.
+
 ## Files
 
 | File | What |
