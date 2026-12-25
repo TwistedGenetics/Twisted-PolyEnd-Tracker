@@ -36,4 +36,4 @@ _Updated 25 Dec 2026. **v1.21.0 is prepared on `release/1.21.0`, from the accept
 - No sound change without Jamie's approval; no loss of quality, sample capacity or heap; stock 720 MHz clock; no further builds or merge to main without Jamie's approval
 ## Waiting on, and next
 - **`main` still has the old publishing workflow until `release/1.21.0` is on it: until then, push nothing else to `main`, and never push a `v*` tag onto an older commit** (TWP-016)
-- ChatGPT: review of the release checkpoint · Jamie: approval of the one CI run. Then his 8-step check, then his separate approval to move `main` and publish. **CI, merge, tag, release, TG-111 and the next phase are not authorised**
+- ChatGPT accepted the firmware source and, with two corrections, the packaging; both are in `ca2a076`. **Jamie: approval of the one CI run.** Then his 8-step check, then his separate approval to move `main` and publish. **CI, merge, tag, release, TG-111 and the next phase are not authorised**

@@ -2,11 +2,19 @@
 
 **Stopped before CI.** Nothing has been built, merged, tagged or published. Task: TASK.md, "Final Phase 2 Release Preparation".
 
+## 0. Corrections after ChatGPT's review of `292823a` (25 Dec)
+ChatGPT accepted the firmware source, and the packaging and single-build publishing subject to two corrections. Both are in **`ca2a076d8179e258837d8ac1ef4fc046ba3cbe40`**: 4 files in `tools/release/` and `publish-release.yml`; no firmware, document or build-workflow change.
+1. **Full hash of the accepted firmware.** The release run now requires all 64 characters: `aa91005ea9e2d64cac7b7d10d2c47ff7c639d06b58ff078f96c06b0b139263ee`. Taken from the log of run 51398627006 and the same as in phase2-crafty-review-2026-12-23.md.
+2. **Tag checked before the release is public.** New `tools/release/publish_release.sh`: draft, read back, compare, make the tag, read the tag back from GitHub, and publish only if it is directly on the approved commit. An existing, unreadable or mismatched tag, or a draft for another target, leaves the release a draft. The tag is read once more afterwards; if it moved in between, the release goes back to draft.
+   Also added: the full approved commit is typed in when publishing, and must be the commit that the run built.
+
+All earlier checks stay. The tools' own tests are now 28 cases (10 new ones for publishing, against a stand-in for GitHub's tool): 28 of 28 as expected. The real publishing step has still never run on GitHub.
+
 ## 1. Proposed release commit
-**`292823a8555a3a33216cad200b050887daba7291`**, branch `release/1.21.0`: one commit on top of the accepted `fc60c05e7713549b2921ec8c54d7267468e22396`. `main` (`1dff845`) is its ancestor, so `main` can be fast-forwarded to it without a merge commit.
+**`ca2a076d8179e258837d8ac1ef4fc046ba3cbe40`**, branch `release/1.21.0`: two commits on top of the accepted `fc60c05e7713549b2921ec8c54d7267468e22396`. `main` (`1dff845`) is its ancestor, so `main` can be fast-forwarded to it without a merge commit.
 
 ## 2. Changes relative to `fc60c05`
-30 files. **Nothing in `core/`, `synth/`, `platforms/`, `util/`, the Makefiles or the preset banks.** Sound, sample memory, heap, memory map, 720 MHz clock and project format are therefore the accepted source.
+31 files. **Nothing in `core/`, `synth/`, `platforms/`, `util/`, the Makefiles or the preset banks.** Sound, sample memory, heap, memory map, 720 MHz clock and project format are therefore the accepted source.
 
 | Files | Change |
 |---|---|
@@ -44,14 +52,14 @@ v1.20.1 is the recovery version because recovery with it is proven on the hardwa
 ## 5. The tested file is the published file
 - The run saves the release files as one artifact, `twisted-release-1.21.0` (kept 90 days), with SHA-256 for each.
 - Jamie tests the firmware from that artifact.
-- Publishing takes the run number and the SHA-256 of the tested firmware. It downloads that artifact, checks every hash, the commit and the run number, uploads a draft, downloads it again, compares it byte for byte, and only then publishes.
+- Publishing takes the run number and the SHA-256 of the tested firmware. It downloads that artifact, checks every hash, the commit and the run number, uploads a draft, downloads it again, compares it byte for byte, checks the tag, and only then publishes.
 - So there is no second build. **If the hash differs in one character, publishing stops.**
 
 ## 6. Checked without a build
 | Check | Result |
 |---|---|
 | Source check on the release commit | PASS |
-| Release tools: 18 cases, good files accepted; changed firmware, rewritten sums, wrong run, extra or missing file, failed check, and changed synth, project format, linker, bank or version files refused | 18 of 18 as expected |
+| Release tools (first 18 cases), good files accepted; changed firmware, rewritten sums, wrong run, extra or missing file, failed check, and changed synth, project format, linker, bank or version files refused | 18 of 18 as expected |
 | Packaging rehearsal with v1.20.1 files standing in for the new build | All 11 files made; contents, presets (512), SUB2 (128), recovery hash and documents PASS |
 | Same rehearsal: build number, crash recorder, accepted image, ITC, stack | Fail, as they must: the stand-in is not this build, and has no map file |
 
@@ -66,7 +74,7 @@ v1.20.1 is the recovery version because recovery with it is proven on the hardwa
 - Stack: 7,272 B, accepted for this source only. The run fails above that; the 6,144 B limit is unchanged.
 
 ## 8. After approval
-1. Claude starts "Build Tracker CE Firmware" once on `release/1.21.0` with `release_version` = `1.21.0`, and checks that the built commit is `292823a`.
+1. Claude starts "Build Tracker CE Firmware" once on `release/1.21.0` with `release_version` = `1.21.0`, and checks that the built commit is `ca2a076`.
 2. Claude reports the download link, build number, SHA-256 and test results. The link opens GitHub's page for the run; Jamie must be signed in.
 3. Jamie's check, 8 steps, not repeating earlier tests:
    1. Install; Config > Firmware shows 1.21.0.
@@ -79,6 +87,5 @@ v1.20.1 is the recovery version because recovery with it is proven on the hardwa
    8. Save the project, restart, and check the sounds come back.
 4. With Jamie's separate approval: `main` is fast-forwarded to the release commit, then "Publish Twisted Release" is run.
 
-## Decisions asked for
-- **ChatGPT:** is `292823a` accepted as the release commit, and are the workflow and checks accepted?
-- **Jamie, after that:** may Claude start the one release build?
+## Decision asked for
+- **Jamie:** may Claude start the one v1.21.0 release build from `ca2a076`?

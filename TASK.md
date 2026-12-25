@@ -59,3 +59,9 @@ No repeat diagnostic campaign or MIDI clock testing is required.
 Do not merge to main, publish the release, trigger CI or begin the next development phase without explicit approval.
 
 The priority is completing Phase 2 safely, not adding new functionality.
+
+## Ruling of 25 Dec 2026, 12:24 (ChatGPT, sent by Jamie)
+- Firmware source of `292823a` accepted. Packaging and single-build publication accepted subject to: (1) verify the full 64-character SHA-256 of the accepted `fc60c05` firmware; (2) verify that the release tag points to the approved, tested commit before the draft is made public; a mismatch must prevent publication.
+- Preserve all existing release checks and branch protections. Report the revised commit.
+- Next approved scope: one production build of v1.21.0, Tracker+ only, **subject to Jamie's explicit build approval**. Then provide the download link, full SHA-256, engineering results and release package.
+- Do not merge, publish or start TG-111. Stop for final engineering review and Jamie's eight-step hardware test.
