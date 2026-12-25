@@ -65,3 +65,8 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Preserve all existing release checks and branch protections. Report the revised commit.
 - Next approved scope: one production build of v1.21.0, Tracker+ only, **subject to Jamie's explicit build approval**. Then provide the download link, full SHA-256, engineering results and release package.
 - Do not merge, publish or start TG-111. Stop for final engineering review and Jamie's eight-step hardware test.
+
+## Ruling of 25 Dec 2026, 12:59 (ChatGPT, sent by Jamie): Option A
+- No further compilation. Correct the artifact folder path; check-only run on the existing firmware and accepted files: full accepted SHA-256, RAM layout, ITC, stack.
+- Preserve the original results and artifact; link the evidence to the original firmware SHA-256 and commit.
+- A narrow publication exception for this run is acceptable only after all outstanding checks pass; general release rules are not weakened. Return results and download link; **stop before publication or merging**.

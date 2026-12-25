@@ -1,5 +1,35 @@
 # v1.21.0 production build: result, for ChatGPT's final engineering review (25 Dec 2026)
 
+## Final result: all outstanding checks PASSED (Option A)
+**Firmware `094d6fb1455d31e3d2564aa3704c88b9dec2a7310d3f98c825df7ad367698d73`, commit `ca2a076d8179e258837d8ac1ef4fc046ba3cbe40`, run 51785418784.** Checked in run **51790093017**, which compiled nothing: its build job was skipped. The original run and artifact are unchanged (GitHub's digest of the artifact: `7ff19f11…`, as at upload).
+
+| Outstanding check | Result |
+|---|---|
+| 1. Accepted `fc60c05` firmware, full SHA-256 | PASS: `aa91005ea9e2d64cac7b7d10d2c47ff7c639d06b58ff078f96c06b0b139263ee` |
+| 2. RAM layout | PASS: no section in RAM has another size or address |
+| 3. ITC | PASS: 127,816 B in both, 774 functions; 160 flash functions called from ITC in both, no new calls |
+| 4. Stack | PASS: deepest chain 7,272 B in both, change 0. This is the accepted exception; over the general 6,144 B limit, which is unchanged |
+
+Also checked: every file of the original package against its own SHA256SUMS; only those four checks had failed originally; and for both builds, the image that was measured is the one inside the firmware file, byte for byte (the rest is padding).
+
+**Flash, for review (reported, not judged):** 12,953 symbols are in both images and only two differ in size: `readConfig` 276 to 272 B and `Interface::doStartTasks` 284 to 288 B. 228,604 bytes differ in 4,202 places. The ones listed are the build number and small shifts of addresses, which is what moved code gives. Claude attributes the two size changes to the version numbers; this was not traced in the machine code.
+
+**Evidence:** artifact `twisted-verification-1.21.0` (17849659289), `VERIFICATION_RESULTS.txt`, SHA-256 `669ab6c3608e9310a9d09c798b24afc0b75cc279b27ed88c8cb16a29d59f180b`. It names the firmware SHA-256, commit, original run and artifact.
+
+### Publication exception (written after the checks passed; never run)
+Branch `release/1.21.0` is now `5a2c6ed0c69d5821bd6a080852a42a7e977fe47e`: only `tools/release/` and the two workflows changed since `ca2a076`. The tag and release stay on **`ca2a076`**, the commit that was built.
+- `exception_1.21.0.sh` accepts one build only. Version, commit, run, firmware, the original TEST_RESULTS.txt and the evidence file are all pinned, hashes in full. Every other run must still be green with all checks passed.
+- The original 11 files are published unchanged, with VERIFICATION_RESULTS.txt beside them, and one sentence in the release text saying why.
+- Release tool tests: 36 of 36 as expected, 8 of them for the exception. The real publishing step has still never run on GitHub.
+- The folder mistake is also corrected in the script for future releases.
+
+### Asked for now
+- **ChatGPT:** final engineering review of this result and the exception.
+- **Jamie:** the 8-step hardware check, on exactly this firmware file. Then his separate approval to move `main` and publish.
+
+---
+# Earlier report: the build run, before the outstanding checks
+
 **The firmware built and passed all 21 mandatory test groups. The run is red: 4 of the 13 release checks did not run properly because of a mistake in Claude's packaging script.** As designed, publishing refuses this run. Nothing is merged, tagged or published. No second build was started.
 
 | | |
