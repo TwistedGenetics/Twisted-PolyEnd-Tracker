@@ -41,7 +41,7 @@ mkdir -p "$W/bin"; cat > "$W/bin/gh" <<'GH'
 #!/usr/bin/env bash
 S="$FAKE"; echo "$*" >> "$S/calls"
 case "$1 $2" in
-  "release create") shift 3; mkdir -p "$S/up"; while [[ "$1" != --* ]]; do cp "$1" "$S/up/"; shift; done; echo true > "$S/draft"
+  "release create") cat "${@: -1}" > "$S/notes"; shift 3; mkdir -p "$S/up"; while [[ "$1" != --* ]]; do cp "$1" "$S/up/"; shift; done; echo true > "$S/draft"
                     [[ "$CASE" != upload ]] || printf x >> "$S/up/BUILD_INFO.txt";;
   "release download") cp "$S"/up/* "$5/";;
   "release view") [[ "$CASE" == target ]] && echo "$3 main true" || echo "$3 $GOOD $(cat "$S/draft")";;
@@ -62,4 +62,22 @@ for k in "upload:uploaded file differs" "exists:tag exists already" "notag:tag c
 done
 no "publish: another commit approved" pub good "$(printf '2%.0s' {1..40})"; isdraft "another commit"
 no "publish: short commit" pub good "${C:0:7}"; isdraft "short commit"
+# The one exception: the tools as they are refuse everything here; a copy with this test's own hashes shows what it needs
+half() { new; echo "FAILED: four checks" > "$W/r/TEST_RESULTS.txt"; cp docs/release/RELEASE_NOTES.md "$W/r/"; sums; mkdir -p "$W/e"; EVF="$W/e/VERIFICATION_RESULTS.txt"
+  printf 'evidence\n%s\n' "${1:-ALL OUTSTANDING CHECKS PASSED for $S}" > "$EVF"
+  rm -rf "$W/t"; cp -r tools/release "$W/t"; h() { sha256sum "$1" | cut -d' ' -f1; }
+  sed -i -e "s/^FW_SHA=.*/FW_SHA=$S/" -e "s/^RESULTS_SHA=.*/RESULTS_SHA=$(h "$W/r/TEST_RESULTS.txt")/" -e "s/^EVIDENCE_SHA=.*/EVIDENCE_SHA=$(h "$EVF")/" \
+      -e "s/1.21.0 ca2a076[0-9a-f]* 51785418784 /1.21.0 $C 7 /" "$W/t/exception_1.21.0.sh"; }
+ex() { bash "$W/t/verify_release_files.sh" "$W/r" "$V" "$C" "${RUNNO:-7}" "$S" "${1-$EVF}"; }
+half; ok "exception: the named build with its evidence" ex
+half; no "exception: without the evidence" ex ""
+half; echo x >> "$EVF"; no "exception: another evidence file" ex
+half "FAILED: OUTSTANDING 4"; no "exception: evidence with a failed check" ex
+half; echo x >> "$W/r/TEST_RESULTS.txt"; sums; no "exception: other test results" ex
+half; sed -i 's/run: 7/run: 8/' "$W/r/BUILD_INFO.txt"; sums; RUNNO=8 no "exception: another run" ex
+half; no "exception: real hashes, another build" bash tools/release/verify_release_files.sh "$W/r" "$V" "$C" 7 "$S" "$EVF"
+half; rm -rf "$W/f"; mkdir "$W/f"
+expub() { PATH="$W/bin:$PATH" FAKE="$W/f" CASE=good GOOD="$C" GH_REPO=x/y bash "$W/t/publish_release.sh" "$W/r" "$V" "$C" 7 "$S" "$EVF"; }
+ok "exception: published with the evidence beside the original files" expub
+[[ "$(cat "$W/f/draft")" == false && -f "$W/f/up/VERIFICATION_RESULTS.txt" ]] && grep -q 'VERIFICATION_RESULTS' "$W/f/notes" || { echo "WRONG   evidence not published"; BAD=1; }
 [[ $BAD == 0 ]] && echo "RELEASE TOOLS OK"; exit $BAD

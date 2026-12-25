@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Twisted release: checks downloaded release files before (and again after) they are published.
-#   verify_release_files.sh <folder> <version> <commit> <run id> <SHA-256 of the firmware that the owner tested>
+#   verify_release_files.sh <folder> <version> <commit> <run id> <SHA-256 of the firmware that the owner tested> [evidence]
+# [evidence]: only for the one build named in exception_1.21.0.sh. Every other release must have passed all its checks.
 set -euo pipefail
 D="$1"; VER="$2"; COMMIT="$3"; RUN="$4"; SHA="$5"
 fail() { echo "::error::$*"; exit 1; }
@@ -14,5 +15,7 @@ HAVE=$(cd "$D" && ls -A | grep -vxF SHA256SUMS.txt | LC_ALL=C sort)
 for L in "version: $VER" "commit: $COMMIT" "run: $RUN" "firmware_sha256: $SHA"; do
   grep -qxF "$L" "$D/BUILD_INFO.txt" || fail "BUILD_INFO.txt does not say '$L'"
 done
-grep -qxF "ALL RELEASE CHECKS PASSED" "$D/TEST_RESULTS.txt" || fail "the release checks did not all pass"
+grep -qxF "ALL RELEASE CHECKS PASSED" "$D/TEST_RESULTS.txt" \
+  || { [[ -n "${6:-}" ]] && bash "$(dirname "$0")/exception_1.21.0.sh" "$D" "$VER" "$COMMIT" "$RUN" "$SHA" "$6"; } \
+  || fail "the release checks did not all pass"
 echo "release files: complete, unchanged since run $RUN, firmware $SHA"

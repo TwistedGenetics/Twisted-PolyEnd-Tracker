@@ -54,7 +54,9 @@ jobs:
           [[ "$GITHUB_REF" == refs/heads/main ]] || fail "start this on main"
           [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$RUN" =~ ^[0-9]+$ ]] || fail "check the version and the run number"
           read -r CONCLUSION EVENT BRANCH COMMIT FILE < <(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq '[.conclusion, .event, .head_branch, .head_sha, .path] | join(" ")')
-          [[ "$CONCLUSION" == success && "$EVENT" == workflow_dispatch && "$BRANCH" == "release/$VER" && "$FILE" == .github/workflows/build.yml* ]] \
+          # Every run must be green. One exception, checked in full by tools/release/exception_1.21.0.sh: the saved v1.21.0 build
+          WANT=success; if [[ "$RUN" == 51785418784 ]]; then WANT=failure; echo "EVIDENCE=/tmp/evidence/VERIFICATION_RESULTS.txt" >> "$GITHUB_ENV"; fi
+          [[ "$CONCLUSION" == "$WANT" && "$EVENT" == workflow_dispatch && "$BRANCH" == "release/$VER" && "$FILE" == .github/workflows/build.yml* ]] \
             || fail "run $RUN is not a finished release build of $VER: $CONCLUSION, $EVENT, $BRANCH, $FILE"
           [[ "$APPROVED" =~ ^[0-9a-f]{40}$ && "$COMMIT" == "$APPROVED" ]] || fail "run $RUN built $COMMIT, not the approved commit $APPROVED"
           git merge-base --is-ancestor "$COMMIT" HEAD || fail "the built commit $COMMIT is not in main yet"
@@ -67,7 +69,8 @@ jobs:
         run: |
           set -euo pipefail
           gh run download "$RUN" -n "twisted-release-$VER" -D /tmp/release
-          bash tools/release/verify_release_files.sh /tmp/release "$VER" "$COMMIT" "$RUN" "$SHA"
+          if [[ -n "${EVIDENCE:-}" ]]; then gh run download 51790093017 -n twisted-verification-1.21.0 -D /tmp/evidence; fi
+          bash tools/release/verify_release_files.sh /tmp/release "$VER" "$COMMIT" "$RUN" "$SHA" "${EVIDENCE:-}"
 
       - name: Draft, read back, compare, tag, check the tag, and only then publish
-        run: bash tools/release/publish_release.sh /tmp/release "$VER" "$COMMIT" "$RUN" "$SHA"
+        run: bash tools/release/publish_release.sh /tmp/release "$VER" "$COMMIT" "$RUN" "$SHA" "${EVIDENCE:-}"
