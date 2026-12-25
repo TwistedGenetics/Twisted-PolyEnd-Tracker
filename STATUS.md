@@ -1,6 +1,6 @@
 # Twisted PolyEnd Tracker — STATUS
 _The front door for every chat. Under 40 lines. Updated by /wrap; the detail lives in docs/engineering/ and docs/tasks/._
-_Updated 24 Dec 2026. **`fc60c05` is accepted as the Phase 2 release candidate** (ChatGPT). **Resume from docs/tasks/phase2-release-plan-v1.21.0.md** (on `feature/phase2-candidate`); test record: docs/tasks/phase2-fc60c05-hardware-2026-12-23.md._
+_Updated 25 Dec 2026. **v1.21.0 is prepared on `release/1.21.0`, from the accepted `fc60c05`; nothing is built.** Resume from docs/tasks/phase2-release-checkpoint-v1.21.0.md (on `feature/phase2-candidate`); test record: docs/tasks/phase2-fc60c05-hardware-2026-12-23.md._
 
 ## Now
 - `main` `1dff845` = released v1.20.1; nothing from Performance Recovery or Phase 2 is merged. Phase 2: branch `feature/phase2-candidate`, firmware source `f92b542`, package `pkg/phase2-f92b542` `6581342`, CI 48974481782 green. `f92b542` contains all of `fd914ed`, which contains all of Build H's source `2bf269f`. The fixes (`fix/phase2-ui`, then `fix/phase2-crafty` on top) are **not yet merged into it**
@@ -29,11 +29,11 @@ _Updated 24 Dec 2026. **`fc60c05` is accepted as the Phase 2 release candidate**
 - **TG-111** design approved, build not authorised: docs/tasks/tg-111-development-plan.md · **TG-152** proposed only · **Deferred:** TWP-068 long holds (closed library); CRAFTY DC blocker; OD-006; FlexRAM
 ## Open items (search the registers for these IDs; don't read them whole)
 - TWP-067 and IR-013: closed for the candidate; **released v1.20.1 (also the recovery firmware) still has the TWP-067 fault** · TWP-068 longest hold 3.10 ms stopped, 2.78 ms in playback (synth patch load, in the prebuilt library; 0 late) · TWP-013: ISSUE_REGISTER.md on `perf/phase0-1`
-- 20–30 % CPU target: unverified, no saving claimed · Mutate DC does not read external wavetable files · raw E, G, H logs are attached in Jamie's ChatGPT "polyend tracker" chat, not in the repo · PT-001–034 register · `recovery/v1.20.1` tag missing
+- 20–30 % CPU target: unverified, no saving claimed · Mutate DC does not read external wavetable files · raw E, G, H logs are attached in Jamie's ChatGPT "polyend tracker" chat, not in the repo · PT-001–034 register · `recovery/v1.20.1` tag: refused to Claude by GitHub; the branch `recovery-files/v1.20.1` `2258276` holds checked copies instead
 ## Decided (all earlier restrictions stay in force: CLAUDE.md, docs/tasks/, PERFORMANCE_MASTER_PLAN.md, REVIEW_06–09)
 - Provisionally accepted (ChatGPT): OD-001 to OD-005, OD-007 to OD-014, F01, `f6e931a` with SUB2 as built. Deferred: OD-006 Eco mode, FlexRAM changes, further speculative optimisation
 - Stack: 7,272 B chain accepted for `fc60c05` only; the 6,144 B limit stays. Performance Recovery closed for its accepted scope, no benchmark claims. Library banks that hold wavetable files use format version 2, with ChatGPT's safeguards; the project format does not change
 - No sound change without Jamie's approval; no loss of quality, sample capacity or heap; stock 720 MHz clock; no further builds or merge to main without Jamie's approval
 ## Waiting on, and next
-- **Never push to `main` without a version change: it publishes, and would overwrite the v1.20.1 recovery files (TWP-016)**
-- ChatGPT: review of the release plan and the TG-111 plan (with TWP-079) · Jamie: approvals A to F of the release plan, one at a time. **No implementation, CI, build, merge, tag or release is authorised**
+- **`main` still has the old publishing workflow until `release/1.21.0` is on it: until then, push nothing else to `main`, and never push a `v*` tag onto an older commit** (TWP-016)
+- ChatGPT: review of the release checkpoint · Jamie: approval of the one CI run. Then his 8-step check, then his separate approval to move `main` and publish. **CI, merge, tag, release, TG-111 and the next phase are not authorised**
