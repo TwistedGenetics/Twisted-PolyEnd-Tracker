@@ -36,4 +36,30 @@ no "project format source changed" src 'echo "//" >> core/source/mtStructs.h'
 no "linker script changed" src 'echo "/* */" >> platforms/imx/linker/linkerScript.ld'
 no "preset bank changed" src 'printf x >> "tools/crafty_library/library/Banks/08 Leads.crbank"'
 no "build option added to version.mk" src 'echo "CUSTOM := 1" >> version.mk'
+# Publishing, against a stand-in for GitHub's gh: PUB says whether the release went public
+mkdir -p "$W/bin"; cat > "$W/bin/gh" <<'GH'
+#!/usr/bin/env bash
+S="$FAKE"; echo "$*" >> "$S/calls"
+case "$1 $2" in
+  "release create") shift 3; mkdir -p "$S/up"; while [[ "$1" != --* ]]; do cp "$1" "$S/up/"; shift; done; echo true > "$S/draft"
+                    [[ "$CASE" != upload ]] || printf x >> "$S/up/BUILD_INFO.txt";;
+  "release download") cp "$S"/up/* "$5/";;
+  "release view") [[ "$CASE" == target ]] && echo "$3 main true" || echo "$3 $GOOD $(cat "$S/draft")";;
+  "release edit") [[ "$*" == *draft=false* ]] && { echo false > "$S/draft"; [[ "$CASE" != moved ]] || touch "$S/bad"; } || echo true > "$S/draft";;
+  "api -X") [[ "$CASE" != exists ]] || { echo "Reference already exists" >&2; exit 1; };;
+  "api repos/"*) T=commit; C=$GOOD; [[ "$CASE" != wrongtag && ! -e "$S/bad" ]] || C=$(printf '1%.0s' {1..40}); [[ "$CASE" != annotated ]] || T=tag
+                 [[ "$CASE" != notag ]] || exit 1; echo "refs/tags/v1.21.0 $T $C";;
+esac
+GH
+chmod +x "$W/bin/gh"
+pub() { new; rm -rf "$W/f"; mkdir "$W/f"; echo true > "$W/f/draft"; cp docs/release/RELEASE_NOTES.md "$W/r/"; sums
+  PATH="$W/bin:$PATH" FAKE="$W/f" CASE="$1" GOOD="$C" GH_REPO=x/y bash tools/release/publish_release.sh "$W/r" "$V" "${2:-$C}" 7 "$S"; }
+isdraft() { [[ "$(cat "$W/f/draft")" == true ]] || { echo "WRONG   $1: it went public"; BAD=1; }; }
+ok "publish: tag on the approved commit" pub good; [[ "$(cat "$W/f/draft")" == false ]] || { echo "WRONG   not published"; BAD=1; }
+for k in "upload:uploaded file differs" "exists:tag exists already" "notag:tag cannot be read" "wrongtag:tag on another commit" "annotated:tag is not directly on a commit" "target:draft is for another target" "moved:tag moved while publishing"; do
+  no "publish: ${k#*:}" pub "${k%%:*}"; isdraft "${k#*:}"
+  [[ ${k%%:*} == moved ]] || ! grep -q 'draft=false' "$W/f/calls" || { echo "WRONG   ${k#*:}: publishing was attempted"; BAD=1; }
+done
+no "publish: another commit approved" pub good "$(printf '2%.0s' {1..40})"; isdraft "another commit"
+no "publish: short commit" pub good "${C:0:7}"; isdraft "short commit"
 [[ $BAD == 0 ]] && echo "RELEASE TOOLS OK"; exit $BAD
