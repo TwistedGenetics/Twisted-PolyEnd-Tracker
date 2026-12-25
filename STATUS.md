@@ -1,6 +1,6 @@
 # Twisted PolyEnd Tracker — STATUS
 _The front door for every chat. Under 40 lines. Updated by /wrap; the detail lives in docs/engineering/ and docs/tasks/._
-_Updated 25 Dec 2026. **v1.21.0 is prepared on `release/1.21.0`, from the accepted `fc60c05`; nothing is built.** Resume from docs/tasks/phase2-release-checkpoint-v1.21.0.md (on `feature/phase2-candidate`); test record: docs/tasks/phase2-fc60c05-hardware-2026-12-23.md._
+_Updated 25 Dec 2026. **v1.21.0 is prepared on `release/1.21.0`, from the accepted `fc60c05`; built once, 4 checks outstanding.** Resume from docs/tasks/phase2-release-build-v1.21.0.md (on `feature/phase2-candidate`); test record: docs/tasks/phase2-fc60c05-hardware-2026-12-23.md._
 
 ## Now
 - `main` `1dff845` = released v1.20.1; nothing from Performance Recovery or Phase 2 is merged. Phase 2: branch `feature/phase2-candidate`, firmware source `f92b542`, package `pkg/phase2-f92b542` `6581342`, CI 48974481782 green. `f92b542` contains all of `fd914ed`, which contains all of Build H's source `2bf269f`. The fixes (`fix/phase2-ui`, then `fix/phase2-crafty` on top) are **not yet merged into it**
@@ -36,4 +36,4 @@ _Updated 25 Dec 2026. **v1.21.0 is prepared on `release/1.21.0`, from the accept
 - No sound change without Jamie's approval; no loss of quality, sample capacity or heap; stock 720 MHz clock; no further builds or merge to main without Jamie's approval
 ## Waiting on, and next
 - **`main` still has the old publishing workflow until `release/1.21.0` is on it: until then, push nothing else to `main`, and never push a `v*` tag onto an older commit** (TWP-016)
-- ChatGPT accepted the firmware source and, with two corrections, the packaging; both are in `ca2a076`. **Jamie: approval of the one CI run.** Then his 8-step check, then his separate approval to move `main` and publish. **CI, merge, tag, release, TG-111 and the next phase are not authorised**
+- **v1.21.0 built once from `ca2a076`, run 51785418784, firmware `094d6fb1…`: 21 of 21 mandatory tests passed, but 4 release checks could not run (wrong folder in Claude's script), so the run is red and cannot be published.** ChatGPT decides A (check the saved files, no build) or B (build again): docs/tasks/phase2-release-build-v1.21.0.md. Then Jamie's approval, then his 8-step check. **CI, merge, tag, release, TG-111 and the next phase are not authorised**
