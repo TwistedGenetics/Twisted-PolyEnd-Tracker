@@ -23,12 +23,18 @@ extern uint32_t measureBuffer[INSTANT_BUFFER_SIZE];
 class mtSliceDetector
 {
   public:
-    void start(int16_t* addr, uint32_t len, uint16_t* sliceTab, uint8_t* sliceNumber);
+    void start(int16_t* addr, uint32_t len, uint16_t* sliceTab, uint8_t* sliceNumber, int streamed = -1);
     void update();
     uint8_t getState();
     uint8_t getProgress();
 
   private:
+    // TWP-081: these samples of the source. A streamed instrument's are read from the card into the file manager's
+    // buffer, which is only used until this update() returns.
+    const int16_t* samples(uint32_t from, uint32_t count);
+    int streamedInstrument = -1; // -1: address points at the whole sample
+    bool readFailed = false;
+
     uint32_t preciseDetect(uint32_t position);
     uint32_t calcInstantAverage(uint32_t* buf, uint16_t size);
     uint32_t calcLocalAverage(uint32_t* buf, uint16_t size);

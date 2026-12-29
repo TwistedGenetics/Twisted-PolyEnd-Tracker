@@ -510,6 +510,13 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
                     instrumentPlayer[row].setStepVelocity(stepToSend.volume);
                 }
             }
+            else if (stepToSend.volume == STEP_VELO_OFF) // D5. Only this value is new: nothing else plays differently
+            {
+                stepToSend.volume = STEP_VELO_DEFAULT;
+                stepSent.volume = STEP_VELO_DEFAULT;
+                if (stepToSend.note == STEP_NOTE_EMPTY && isSampleTrack(row))
+                    instrumentPlayer[row].setStepVelocity(STEP_VELO_DEFAULT);
+            }
         }
 
         for (int8_t fxIndex = 1; fxIndex >= 0; fxIndex--)
@@ -2459,7 +2466,7 @@ AUDIO_CORE_RAM void Sequencer::sendMidiChordOn(uint8_t track,
             noteToSend >= STEP_NOTE_MIN)
 
         {
-            int velocity = step->volume == -1
+            int velocity = step->volume < 0
                              ? instrumentVelo
                              : mapClamped<int>(step->volume, 0, 100, 0, kMaxMidiVelocity);
 
@@ -2533,7 +2540,7 @@ AUDIO_CORE_RAM void Sequencer::sendNoteOn(uint8_t track,
         {
             uint8_t instrumentVelo = getInstrumentVelo(step->instrument);
 
-            int velocity = step->volume == -1
+            int velocity = step->volume < 0
                              ? instrumentVelo
                              : mapClamped<int>(step->volume, 0, 100, 0, kMaxMidiVelocity);
 

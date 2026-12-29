@@ -1,12 +1,33 @@
 #include "mtSliceDetector.h"
 
+#include "VoiceStreamManager.h"
+#include "fileTransfer.h"
+
+#include <algorithm>
 #include <cr_section_macros.h>
+#include <cstring>
+
+extern uint8_t externalRamFileManagerBuffL[READ_WRITE_BUFOR_SIZE];
+static_assert(READ_WRITE_BUFOR_SIZE >= PRECISE_LOCAL_BUFFER_SIZE * sizeof(int16_t), "the widest look at the sample");
 
 __NOINIT(EXTERNAL_RAM) uint32_t measureBuffer[INSTANT_BUFFER_SIZE];
 
 mtSliceDetector sliceDetector;
 
-void mtSliceDetector::start(int16_t* addr, uint32_t len, uint16_t* sliceTab, uint8_t* sliceNumber)
+const int16_t* mtSliceDetector::samples(uint32_t from, uint32_t count)
+{
+    if (streamedInstrument < 0)
+        return address + from;
+    int16_t* window = reinterpret_cast<int16_t*>(externalRamFileManagerBuffL);
+    if (!voiceStreamManager.readInstrumentFramesBlocking(streamedInstrument, 0, from, count, window))
+    {
+        readFailed = true;
+        memset(window, 0, count * sizeof(int16_t));
+    }
+    return window;
+}
+
+void mtSliceDetector::start(int16_t* addr, uint32_t len, uint16_t* sliceTab, uint8_t* sliceNumber, int streamed)
 {
     if (len < LOCAL_BUFFER_SIZE)
         return;
@@ -17,6 +38,8 @@ void mtSliceDetector::start(int16_t* addr, uint32_t len, uint16_t* sliceTab, uin
     averagePositionHead = 0;
     currentSlice = 0;
     address = addr;
+    streamedInstrument = streamed;
+    readFailed = false;
     slice = sliceTab;
     length = len;
     sliceNumberToWrite = sliceNumber;
@@ -26,7 +49,7 @@ void mtSliceDetector::update()
     if (state == detectState::ended)
         return;
 
-    int16_t* localAddr = address + position;
+    const int16_t* localAddr = samples(position, std::min<uint32_t>(length - position, INSTANT_BUFFER_SIZE));
     uint32_t dif = length - position;
 
     uint16_t constrainSize = (dif < INSTANT_BUFFER_SIZE) ? (uint16_t)dif : INSTANT_BUFFER_SIZE;
@@ -95,7 +118,7 @@ void mtSliceDetector::update()
     if (averagePositionHead == LOCAL_BUFFER_SIZE / INSTANT_BUFFER_SIZE)
         averagePositionHead = 0;
     position += constrainSize;
-    if ((position == length) || (currentSlice >= MAX_SLICE_NUMBER))
+    if ((position == length) || (currentSlice >= MAX_SLICE_NUMBER) || readFailed)
     {
         state = detectState::ended;
         *sliceNumberToWrite = currentSlice;
@@ -180,7 +203,7 @@ uint32_t mtSliceDetector::preciseDetect(uint32_t presicePosition)
         presicePosition -= (PRECISE_LOCAL_BUFFER_SIZE / 2);
     }
 
-    int16_t* localAddr = address + presicePosition;
+    const int16_t* localAddr = samples(presicePosition, localLength);
     uint32_t presiceMeasureBuf[PRECISE_INSTANT_BUFFER_SIZE];
     uint32_t preciseInstantAverageBuffer[PRECISE_LOCAL_BUFFER_SIZE / PRECISE_INSTANT_BUFFER_SIZE];
 

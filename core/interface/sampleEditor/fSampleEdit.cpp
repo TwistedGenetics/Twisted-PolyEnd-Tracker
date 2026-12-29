@@ -1758,10 +1758,15 @@ static void functSwitchModule(uint8_t button)
             //			SE->setSaveChangesFunctions();
             //			SE->moduleToChange = button;
         }
-        else if (SE->currentEffect->isDataLoaded() && newFileManager.samplesReachEditBuffers() &&
-                 newFileManager.reloadSamplesFromWorkspace())
+        else if (SE->currentEffect->isDataLoaded() && newFileManager.samplesReachEditBuffers())
         {
-            // Twisted: nothing to save, but the editor worked in memory that other instruments' samples use
+            // Twisted (TWP-081): nothing to save, but the editor worked in memory that other instruments' samples use.
+            // They have to be read again before anything can play them.
+            if (!newFileManager.reloadSamplesFromWorkspace())
+            {
+                mtPopups.show(0, "The card is busy, try again");
+                return;
+            }
             SE->moduleToChange = button;
             SE->ip->blockAllInputs();
         }

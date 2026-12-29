@@ -819,6 +819,10 @@ void cPatternEditor::refreshPattern()
                                                       seqStep.volume,
                                                       Sequencer::fxValLabelAlign_right);
                 }
+                else if (seqStep.volume == Sequencer::STEP_VELO_OFF)
+                {
+                    strcpy(row.fx[1], "!OFF"); // D5
+                }
                 else
                 {
                     row.fx[1][0] = 'V';

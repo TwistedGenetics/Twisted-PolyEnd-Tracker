@@ -46,6 +46,9 @@ class cBreakLab : public ModuleBase
     void changeGain(int value);
     void changeTempo(int value);
     bool keepSlices();
+    bool keptUnchanged() const;
+    bool canUndoKeep() const;
+    void undoKeep();
     void toPattern();
     void saveAsNew();
     void beginSave();

@@ -55,6 +55,13 @@ struct Session
     char value[8][16];
     char panel[4][24];
     char message[3][40];
+    // Keep Slices: what the instrument had before, so that pressing it again puts it back
+    struct Before
+    {
+        uint16_t slices[MAX_SLICE_NUMBER], kept[MAX_SLICE_NUMBER];
+        uint8_t sliceNumber, selectedSlice, playMode, keptNumber;
+        bool valid;
+    } before;
 };
 // Plain memory: a constructor would write to external RAM before main() has switched it on (IR-013)
 __NOINIT(EXTERNAL_RAM) alignas(Session) uint8_t sessionMemory[sizeof(Session)];
@@ -142,8 +149,10 @@ static void functSwitchModule(uint8_t button) { breakLab.leave(button); }
 void cBreakLab::leave(uint8_t button)
 {
     mtPadBoard.releaseAllInstruments();
-    if (s.length > 0 && newFileManager.samplesReachEditBuffers() && newFileManager.reloadSamplesFromWorkspace())
+    if (s.length > 0 && newFileManager.samplesReachEditBuffers())
     {
+        if (!newFileManager.reloadSamplesFromWorkspace())
+            return say("The card is busy, try again");
         job = Job::leaving; // other instruments' samples were where Break Lab worked: read them again first
         s.renderedTo = button;
         ip->blockAllInputs();
@@ -214,6 +223,7 @@ void cBreakLab::start(uint32_t)
         s.beats = 0;
         s.slice = 0;
         s.quantise = 0;
+        s.before.valid = false;
         s.instrument = i;
         s.length = length;
         s.hash = memory.sampleHash;
@@ -395,7 +405,7 @@ void cBreakLab::showValues()
     {
         value(0, "%d", any ? i + 1 : 0);
         value(1, "%d ms", any ? (int)((uint64_t)s.slices.position[i] * 10 / 441) : 0);
-        s.cut < kCutsCount && kCuts[s.cut] > 0 ? value(2, "%d parts", kCuts[s.cut]) : value(2, "Hits");
+        s.cut < kCutsCount && kCuts[s.cut] > 0 ? value(2, kCuts[s.cut] > kMaxSlices ? "%d, hits" : "%d parts", kCuts[s.cut]) : value(2, "Hits");
         value(3, "%d", s.sensitivity);
         value(4, "%+d dB", any ? s.slices.gain[i] : 0);
         value(5, "%s", any && s.slices.reversed(i) ? "On" : "Off");
@@ -408,6 +418,7 @@ void cBreakLab::showValues()
         value(1, "%d ms", s.fade);
         s.beats > 0 ? value(2, "%d beats", s.beats) : value(2, "Auto");
         value(3, "%s", s.quantise ? "1/16" : "Exact");
+        display.setControlText(label[5], canUndoKeep() ? "Undo Keep" : kNames[1][5]);
     }
     for (int k = 0; k < 7; k++)
     {
@@ -602,8 +613,14 @@ void cBreakLab::press(int button)
         return toPattern();
     if (page == 1 && button == 5)
     {
-        if (keepSlices())
+        if (canUndoKeep())
+        {
+            undoKeep();
+            say("The instrument's own slices are back");
+        }
+        else if (keepSlices())
             say("Slices kept", s.slices.edited() ? "Save New for gain and reverse" : nullptr);
+        refresh();
         return;
     }
     if (page == 1 && button == 6)
@@ -702,6 +719,38 @@ void cBreakLab::playAll()
 }
 
 //======================================================================================================== results
+// The instrument still has the markers that Keep Slices or To Pattern gave it
+bool cBreakLab::keptUnchanged() const
+{
+    const strInstrument& instrument = mtProject.instrument[s.instrument];
+    return s.before.valid && instrument.sliceNumber == s.before.keptNumber &&
+           memcmp(instrument.slices, s.before.kept, s.before.keptNumber * sizeof(uint16_t)) == 0;
+}
+
+// ... and there is nothing newer here to keep: the button undoes
+bool cBreakLab::canUndoKeep() const
+{
+    if (!keptUnchanged() || s.slices.count != s.before.keptNumber)
+        return false;
+    for (int i = 0; i < s.slices.count; i++)
+        if (toInstrument(s.slices.position[i], s.length) != s.before.kept[i])
+            return false;
+    return true;
+}
+
+void cBreakLab::undoKeep()
+{
+    strInstrument& instrument = mtProject.instrument[s.instrument];
+    memcpy(instrument.slices, s.before.slices, sizeof(s.before.slices));
+    instrument.sliceNumber = s.before.sliceNumber;
+    instrument.selectedSlice = s.before.selectedSlice;
+    instrument.playMode = s.before.playMode;
+    s.before.valid = false;
+    if (mtProject.sampleMemory[s.instrument].isStreamed)
+        voiceStreamManager.refreshInstrumentSliceCache(s.instrument);
+    newFileManager.setInstrumentStructChanged(s.instrument);
+}
+
 bool cBreakLab::keepSlices()
 {
     if (s.slices.count == 0)
@@ -710,8 +759,19 @@ bool cBreakLab::keepSlices()
         return false;
     }
     strInstrument& instrument = mtProject.instrument[s.instrument];
+    Session::Before& b = s.before;
+    if (!keptUnchanged()) // kept twice: undo still goes back to what was there before the first time
+    {
+        memcpy(b.slices, instrument.slices, sizeof(b.slices));
+        b.sliceNumber = instrument.sliceNumber;
+        b.selectedSlice = instrument.selectedSlice;
+        b.playMode = instrument.playMode;
+    }
     for (int i = 0; i < s.slices.count; i++)
         instrument.slices[i] = toInstrument(s.slices.position[i], s.length);
+    memcpy(b.kept, instrument.slices, sizeof(b.kept));
+    b.keptNumber = s.slices.count;
+    b.valid = true;
     instrument.sliceNumber = s.slices.count;
     instrument.selectedSlice = s.slice;
     if (instrument.playMode != playModeSlice)
@@ -757,6 +817,7 @@ void cBreakLab::toPattern()
         written++;
     }
     newFileManager.setPatternStructChanged(mtProject.values.actualPattern);
+    refresh();
 
     snprintf(s.message[0], sizeof(s.message[0]), "%d slices on track %d", written, track + 1);
     s.message[1][0] = 0;
