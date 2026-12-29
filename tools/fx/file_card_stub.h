@@ -7,8 +7,9 @@ extern "C" {
 #include <cstdio>
 #include <cstring>
 #include <cstddef>
+#include <functional>
 #include <tuple>
-constexpr int kMaxFilePathLen = 255, kMaxFileNameLen = 60, kMaxFilesListLength = 499;
+constexpr int kMaxFilePathLen = 255, kMaxFileNameLen = 80, kMaxFilesListLength = 256;
 template<class T> void polystrncpy(char* to, const char* from, T n) { snprintf(to, n, "%s", from); }
 struct FileSystem
 {
@@ -40,7 +41,10 @@ struct FileSystem
         FILINFO i; if (!dirOpen || f_readdir(&dir, &i) != FR_OK || i.fname[0] == 0) return false;
         strcpy(name, i.fname); *isDir = (i.fattrib & AM_DIR) != 0; *hidden = 0; *size = i.fsize; return true;
     }
+    enum DirContentType { kFolders, kFiles };
+    void listDirContents(const char* path, DirContentType type, std::function<bool(const char*)> filter, char* names, int bytes, int longest, int& count, char** list);
+    int countContainedFiles(const char* p) { DIR d; FILINFO i; int n = 0; if (f_opendir(&d, p) != FR_OK) return 0; while (f_readdir(&d, &i) == FR_OK && i.fname[0]) n++; f_closedir(&d); return n; }
     void nesDir_close() { if (dirOpen) f_closedir(&dir); dirOpen = false; }
 };
-struct Manager { FileSystem* fs = nullptr; void updateProjectFileMetadata(const char* dir, const char* finalPath = nullptr); void updatePtiInstrumentName(const char*, const char* = nullptr) {} };
+struct Manager { FileSystem* fs = nullptr; FileSystem* getFileSystem() { return fs; } void getCurrentProjectPathWithName(char* to, int n) { snprintf(to, n, "Projects/Live"); } void updateProjectFileMetadata(const char* dir, const char* finalPath = nullptr); void updatePtiInstrumentName(const char*, const char* = nullptr) {} };
 extern Manager newFileManager;

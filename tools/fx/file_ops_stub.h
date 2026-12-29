@@ -6,7 +6,7 @@
 #include <string>
 #include <tuple>
 #include <vector>
-constexpr int kMaxFilePathLen = 255, kMaxFileNameLen = 60, kMaxFilesListLength = 499;
+constexpr int kMaxFilePathLen = 255, kMaxFileNameLen = 80, kMaxFilesListLength = 256;
 template<class T> void polystrncpy(char* to, const char* from, T n) { snprintf(to, n, "%s", from); }
 struct FileSystem
 {
