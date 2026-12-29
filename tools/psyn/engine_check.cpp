@@ -4,6 +4,7 @@
 #include "PolySynth/sdk/InstrumentTypeRegistry.h"
 #include "PolySynth/sdk/InstrumentVoice.h"
 #include "engine_stub.h"
+#include "PluginGuard.h"
 #include <cstdio>
 #include <cmath>
 #include <array>
@@ -179,7 +180,20 @@ int main()
     check(clean == hung && silent, "cut in the middle of a block: that block and all later ones are silence");
     check(once, "cut once, never entered again; closed and loaded afresh it plays");
     check(others, "the other part's plugin plays on");
-    { samples(1000000); check(sampleMemoryLimit() < SAMPLE_MEMORY_SIZE, "still loaded"); }
+    // both at once: the main loop hangs in a plugin, the audio interrupt comes and hangs too
+    { static volatile bool in, out; in = out = true; const uint32_t t0 = ticks; static uint32_t innerTook;
+      const auto hang = [](void*) { for (volatile uint32_t i = 0;; i = i + 1) {} };
+      audioWork = [&] { const uint32_t t1 = ticks; twpsyn::Guard g; g.bytes = 0xF0000000u; g.left = kAudioLimitMs; in = twpsyn::guardedCall(g, hang, nullptr); innerTook = ticks - t1; };
+      const bool kept = keeps(false, [&] { twpsyn::Guard g; g.bytes = 0xF0000000u; g.left = kLoopLimitMs; out = twpsyn::guardedCall(g, [](void*) { *(volatile uint32_t*)0xE000ED04 = 1u << 28; __asm volatile("dsb\nisb"); for (volatile uint32_t i = 0;; i = i + 1) {} }, nullptr); });
+      check(kept && !in && !out && innerTook <= 2 && ticks - t0 <= 24, "main loop and audio interrupt hang at the same time: each is cut at its own limit, registers and stack kept"); }
+    // too slow, without hanging: the clock is turned up so that a block seems to take most of the time; then half as much with pauses
+    { auto v = all(0); for (auto& x : v) x->setPatch(patch); cyclesPerTick = 2900; int blocks = 0;
+            const auto block = [&] { l.fill(0); r.fill(0); v[0]->renderVoiceAudio(ctx, std::nullopt, { polysynth::AudioBufferRef(l), polysynth::AudioBufferRef(r) }, sends); };
+      for (; blocks < 20000 && stopped(0) == Stop::kNo; blocks++) { const uint32_t a = tw_timer_now(); keeps(true, block); const uint32_t took = tw_timer_now() - a; while (tw_timer_now() - a < took * 3) {} }
+            const bool light = stopped(0) == Stop::kNo && loadPercent(0) > 5 && loadPercent(0) < 60; const int at = loadPercent(0);
+      for (blocks = 0; blocks < 20000 && stopped(0) == Stop::kNo; blocks++) keeps(true, [&] { for (int i = 0; i < 20; i++) block(); });
+      printf("      %d %% was allowed, %d %% was switched off\n", at, loadPercent(0)); check(light && stopped(0) == Stop::kTooSlow && stopped(2) == Stop::kNo, "over 60 % of the processor for 0.3 s: switched off; below that it plays on"); cyclesPerTick = 29; }
+    { check(sampleMemoryLimit() < SAMPLE_MEMORY_SIZE, "still loaded"); }
     closePlugin(0); closePlugin(2); check(sampleMemoryLimit() == SAMPLE_MEMORY_SIZE, "all closed: every byte is back");
     printf("plugin engine: %d failed\n", failed); return failed != 0;
 }
