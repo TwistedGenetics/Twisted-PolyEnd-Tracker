@@ -24,7 +24,7 @@ CE-050	Approved, not started			CE 1c9b5959; needs the file browser first (CE Glo
 CE-051	Partly done			Listed as merged in the base we use; not yet confirmed on screen	Seen on the unit
 CE-052	Needs a decision			D5: CE cc533037 also changes how loud Volume, Random Volume and Roll steps play in existing songs	
 CE-053	In progress			feature/milestone-2: ported, Original by default; full checks still to run	
-CE-054	Built, not tried on a Tracker			feature/milestone-1: 92 Polyend fixes, and D2: the pattern repeats when the next is not ready	
+CE-054	Built, not tried on a Tracker			feature/milestone-1: 93 Polyend fixes, and D2: the pattern repeats when the next is not ready	
 CE-055	In progress			Fill, cursor and roll limits are in feature/milestone-1; new operations not started	
 CE-056	Built, not tried on a Tracker			feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt	Tests pass; a MIDI clock check by the owner when convenient
 TG-011	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More	

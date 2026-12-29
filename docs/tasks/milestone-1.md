@@ -6,7 +6,7 @@ How each feature is used: `docs/guide/Milestone_1_Break_Lab_and_Sample_Tools.md`
 ## In it
 - All 18 items of D4: TG-011, 012, 013, 016, 017, 019, 021, 028, 034, 037, 038, 039, 044, 064, 065, 066, 067, 068
 - D2: the pattern repeats when the next isn't ready; the next is asked for about 200 ms ahead. D3: only the last 5 ms of Analog Kick changed
-- 92 Polyend fixes; new since `c0e6eef`: radio (`07265ce2`, `d8b68fee`) and USB audio unplugging (`db397a4f`)
+- 93 Polyend fixes; new since `c0e6eef`: radio (`07265ce2`, `d8b68fee`) and USB audio unplugging (`db397a4f`)
 - Faults found on the way, with their fixes: TWP-081 (other samples overwritten above about 43 MB; Auto Slice still open), TWP-082 (a recent change undone when a sample is saved)
 
 ## Protections

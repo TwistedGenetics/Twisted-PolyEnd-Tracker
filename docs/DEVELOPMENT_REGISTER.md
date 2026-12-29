@@ -99,7 +99,7 @@ Decisions D1 to D7: docs/tasks/ce-1.1-assessment.md
 | CE-051 | Clearer volume and microtiming lanes | Partly done | E |  | Listed as merged in the base we use; not yet confirmed on screen | Seen on the unit |
 | CE-052 | Volume lane OFF/reset commands | Needs a decision | E |  | D5: CE cc533037 also changes how loud Volume, Random Volume and Roll steps play in existing songs | Old projects unchanged; tests pass |
 | CE-053 | Alternative note display formatting | In progress | E |  | feature/milestone-2: ported, Original by default; full checks still to run | Old projects unchanged; tests pass |
-| CE-054 | Sequencer and Song Mode reliability fixes | Built, not tried on a Tracker | E |  | feature/milestone-1: 92 Polyend fixes, and D2: the pattern repeats when the next is not ready | Old projects unchanged; tests pass |
+| CE-054 | Sequencer and Song Mode reliability fixes | Built, not tried on a Tracker | E |  | feature/milestone-1: 93 Polyend fixes, and D2: the pattern repeats when the next is not ready | Old projects unchanged; tests pass |
 | CE-055 | Improved pattern and Fill operations | In progress | E |  | Fill, cursor and roll limits are in feature/milestone-1; new operations not started | Old projects unchanged; tests pass |
 | CE-056 | Improved external MIDI start handling | Built, not tried on a Tracker | E |  | feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt | Tests pass; a MIDI clock check by the owner when convenient |
 
