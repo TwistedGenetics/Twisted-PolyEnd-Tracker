@@ -131,6 +131,7 @@ seq_clock_test() {
 
 dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/dsp_equivalence.txt"; }
 [[ -f tools/perf/dsp/run_dsp_checks.sh ]] && run "deterministic DSP comparisons" dsp_test
+[[ -f tools/perf/test_card_folder.py ]] && run "SD card: a power cut while a file is written leaves its folder readable (TWP-083)" python3 tools/perf/test_card_folder.py
 # The same engines built with the firmware's own compiler and options, run on an emulated Cortex-M7
 # (tools/perf/arm): what the compiler fuses into multiply-adds, and the Tracker's maths library, are then
 # the real ones. Bit-exact means every case's hash is equal. Needs qemu-system-arm (CI installs it).
@@ -145,7 +146,6 @@ arm_test() { bash tools/perf/arm/compare_arm.sh 0129fc188a3bb5d425eff8beb6840b94
 
 echo "===== mandatory_tests.txt"; cat "$LOG"
 [[ -f "$OUT/dsp_equivalence.txt" ]] && { echo "===== dsp_equivalence.txt"; cat "$OUT/dsp_equivalence.txt"; }
-[[ -f tools/perf/test_card_folder.py ]] && run "SD card: a power cut while a file is written leaves its folder readable (TWP-083)" python3 tools/perf/test_card_folder.py
 echo "===== mandatory_tests_summary.txt"; cat "$SUMMARY"
 if [[ $FAILED -ne 0 ]]; then
   echo "::error::mandatory host tests failed ($FAILED of $TOTAL)"
