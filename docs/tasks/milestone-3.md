@@ -1,6 +1,6 @@
 # Milestone 3: file manager (29 Dec 2026)
 
-Branch `feature/milestone-3` `0091fcbe`, on `feature/milestone-2`. **Copy, move, rename, delete and new folder work on a computer, with a screen (File > File Manager). Nothing has run on a Tracker. The folder migration is not built.**
+Branch `feature/milestone-3` `20b87a48`, on `feature/milestone-2`. **Copy, move, rename, delete and new folder work on a computer, with a screen (File > File Manager). Nothing has run on a Tracker. The folder migration is not built.**
 
 | ID | State |
 |---|---|

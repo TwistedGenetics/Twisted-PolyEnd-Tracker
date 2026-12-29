@@ -56,4 +56,4 @@ A cut can leave a click, and the part is silent until its plugin is loaded again
 Polyend's files are not in our repository: their licence allows use on Polyend hardware, and they come from Polyend's release.
 Checks: `tools/psyn/run_cost.sh`, `run_engine_check.sh` (need Polyend's files), `test_psyn_memory.cpp` (mandatory suite).
 
-The full mandatory suite has not been run on this branch yet; it is run before review of the finished feature.
+Full mandatory suite on `ec439cb5`: 33 of 33, start-up audit passes, stack unchanged, no new call from fast memory into flash.
