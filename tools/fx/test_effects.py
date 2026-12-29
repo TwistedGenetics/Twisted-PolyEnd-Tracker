@@ -20,7 +20,11 @@ class Host(C.Structure):
         + [(n, F1) for n in ("expf", "sqrtf", "logf", "log10f")] + [("fminf", F2), ("fmaxf", F2), ("fabsf", F1)] \
         + [("memcpy", C.CFUNCTYPE(C.c_void_p, C.c_void_p, C.c_void_p, C.c_size_t)),
            ("memset", C.CFUNCTYPE(C.c_void_p, C.c_void_p, C.c_int, C.c_size_t)),
-           ("rand", C.CFUNCTYPE(C.c_int)), ("extra", C.CFUNCTYPE(None, C.c_uint32, C.c_uint32))]
+           ("rand", C.CFUNCTYPE(C.c_int)), ("extra", C.CFUNCTYPE(None, C.c_uint32, C.c_uint32)),
+           ("read_file", C.CFUNCTYPE(C.c_int32, C.c_char_p, C.c_void_p, C.c_uint32)),
+           ("write_file", C.CFUNCTYPE(C.c_int32, C.c_char_p, C.c_void_p, C.c_uint32)),
+           ("second", C.CFUNCTYPE(C.c_void_p, C.POINTER(C.c_uint32), C.POINTER(C.c_uint8))),
+           ("file_path", C.CFUNCTYPE(C.c_char_p, C.c_uint8)), ("text", C.CFUNCTYPE(C.c_char_p, C.c_uint8))]
 
 
 libm, libc, failed = C.CDLL("libm.so.6"), C.CDLL("libc.so.6"), 0
@@ -34,7 +38,7 @@ def check(name, ok, detail=""):
 
 
 class Plugin:
-    def __init__(self, path):
+    def __init__(self, path, scratch=0):
         so = f"{tmp}/{path.replace('/', '_')}.so"
         subprocess.run(["gcc", "-O2", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-ffp-contract=off", "-shared", "-fPIC", "-Ieditor-fx-sdk",
                         "-o", so, path], check=True)
@@ -46,9 +50,24 @@ class Plugin:
                 setattr(h, n, t(self.rand))
             elif n == "extra":
                 setattr(h, n, t(lambda a, b: setattr(self, "extra", (a, b))))
+            elif n == "second":
+                setattr(h, n, t(self.second))
+            elif n == "text":
+                setattr(h, n, t(lambda i: self.words))
+            elif n in ("read_file", "write_file", "file_path"):
+                pass  # none of the effects uses them
             else:
                 setattr(h, n, C.cast(getattr(libc if n.startswith("mem") else libm, n), t))
-        self.h = h
+        self.h, self.words, self.sample = h, b"", None
+        self.scratch, self.scratch_size = (C.create_string_buffer(scratch + 16) if scratch else None), scratch
+
+    def second(self, frames, channels):  # the file chosen for a File parameter: one list per side
+        frames[0], channels[0] = (len(self.sample[0]), len(self.sample)) if self.sample else (0, 0)
+        if not self.sample:
+            return None
+        flat = [v for f in zip(*self.sample) for v in f]
+        self.keep = (C.c_int16 * len(flat))(*flat)
+        return C.addressof(self.keep)
 
     def rand(self):
         self.seed = (self.seed * 1103515245 + 12345) & 0x7FFFFFFF
@@ -56,9 +75,15 @@ class Plugin:
 
     def run(self, params, chans=None, length=0, block=BLOCK):
         self.seed = 1
-        self.so.plugin_init(None, 0, C.byref(self.h))
+        self.extra = (0, 0)
+        if self.scratch:
+            C.memset(self.scratch, 0, self.scratch_size)
+            C.memset(C.addressof(self.scratch) + self.scratch_size, 0x5A, 16)
+        self.so.plugin_init(self.scratch, self.scratch_size, C.byref(self.h))
         for i in range(12):
             self.so.plugin_set_param(i, params[i] if i < len(params) else 0.0)
+        if length is None:  # a generator that says itself how long it is
+            length = sum(self.extra)
         n = len(chans[0]) if chans else length
         nch = len(chans) if chans else 2
         src = [(C.c_int16 * n)(*c) for c in chans] if chans else []
@@ -73,6 +98,7 @@ class Plugin:
             assert got == k, (got, k)
             done += k
         assert all(d[n] == 12345 for d in dst), "wrote past the end"
+        assert not self.scratch or self.scratch.raw[self.scratch_size:self.scratch_size + 16] == b"Z" * 16, "wrote past its memory"
         return [list(d[:n]) for d in dst]
 
 
@@ -164,6 +190,44 @@ for speed, rate in ((0, 26040), (12, 13020), (7, 26040 * 2 ** (-7 / 12))):
     got, want = im([0, speed, 0, 0, 20000, 12], rate - img, img), expected(rate, rate - img, img)
     check(f"12-bit: Speed {speed}: image of 5 kHz at {img} Hz as calculated", abs(got - want) < 1.5, f"{got:.1f}, calculated {want:.1f} dB")
 check("12-bit: Cutoff removes it", im([0, 0, 0, 0, 6000, 12], 5000, 21040) < -45)
+
+# --- CE-038, CE-039, CE-040: Polyend's three effects that use a second file or a text
+p = Plugin("editor-fx-sdk/effects/cross_mod.c")
+check("cross-mod: without a second sample nothing changes", p.run([0, 1, 0, 75], [noise, quiet[:20000]]) == [noise, quiet[:20000]])
+p.sample = [sine(1000, .3)]
+check("cross-mod: mix 0 is the original to within one step", max(abs(a - b) for a, b in zip(p.run([1, 0, 0, 0], [noise])[0], noise)) <= 1)
+x = p.run([1, 0, 0, 100], [[0] * RATE])[0]
+check("cross-mod: Layer adds the second sample at its level (-3 dB)", abs(db(level(x, 1000)) - db(.3 * .707)) < .3, f"{db(level(x, 1000)):.1f} dB")
+x = p.run([1, 0, 12, 100], [[0] * RATE])[0]
+check("cross-mod: Pitch +12 plays it an octave up", level(x, 2000) > .15 and level(x, 1000) < .01)
+for mode in range(5):
+    x = p.run([1, mode, 5, 100], [noise, noise])
+    check(f"cross-mod: mode {mode}: repeatable, block size does not matter", x == p.run([1, mode, 5, 100], [noise, noise], block=777) and any(x[0]))
+
+p = Plugin("editor-fx-sdk/effects/convolution_reverb.c", 376832)
+check("convolution: without a file nothing changes", p.run([0, 100, 0, 50, 20000], [noise])[0] == noise)
+p.sample = [[32767] + [0] * 999]
+x = p.run([1, 100, 0, 100, 20000], [sine(441, .3), sine(882, .3)])
+gain = level(x[0], 441) / .3
+rest = max(abs(a - gain * b) for a, b in zip(x[0], sine(441, .3)))
+check("convolution: a single click as the room gives the sound back", rest < 40 and level(x[1], 882) / .3 > .9 * gain, f"gain {gain:.2f}, largest difference {rest:.0f} of 32768")
+p.sample = [[0] * 1000 + [32767] + [0] * 999]
+x = p.run([1, 100, 0, 100, 20000], [[0] * 100 + [20000] + [0] * 9900])[0]
+check("convolution: an echo 1,000 samples late is 1,000 samples late", max(range(len(x)), key=lambda i: abs(x[i])) in (100, 1100), str(max(range(len(x)), key=lambda i: abs(x[i]))))
+p.sample = [noise * 6, noise * 6]
+x = p.run([1, 100, 60, 100, 500], [noise, noise])
+check("convolution: the longest file, repeatable", x == p.run([1, 100, 60, 100, 500], [noise, noise]) and any(x[0]))
+
+p = Plugin("editor-fx-sdk/effects/speech_gen.c", 16384)
+par = [1, 0, 0, 110, 150, 100, 100, 0]
+seen = []
+for words in (b"HELLO WORLD", b"JUNGLE", b"THIS IS A MUCH LONGER SENTENCE FOR THE TRACKER TO SAY OUT LOUD OK", b"", b"?!. 123"):
+    p.words = words
+    x = p.run(par, length=None)
+    n = len(x[0])
+    check(f"speech: {words.decode()!r}: {n / RATE:.2f} s, sides alike, repeatable", x[0] == x[1] and x == p.run(par, length=None) and 4410 <= n <= 441000)
+    seen.append((n, max(map(abs, x[0]))))
+check("speech: a longer text is longer, and it can be heard", seen[1][0] < seen[0][0] < seen[2][0] and min(v for _, v in seen[:3]) > 3000, str(seen))
 
 print(f"\neffects: {failed} failed")
 sys.exit(bool(failed))

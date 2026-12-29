@@ -18,6 +18,7 @@ __NOINIT(EXTERNAL_RAM) char* PtfxManager::s_effectDisplayNames[kBuiltInEffectsCo
 
 uint16_t PtfxManager::s_pluginCount = 0;
 bool PtfxManager::s_scanned = false;
+int16_t PtfxManager::s_activeIndex = -1;
 
 static PtfxEntry* getPluginEntry(uint16_t index)
 {
@@ -158,6 +159,10 @@ bool PtfxManager::loadPlugin(uint16_t index, mtEffectModular& modularEffect)
     if (!entry)
         return false;
 
+    if (s_activeIndex != index) // the files and texts belong to one plugin
+        PtfxLoader::clearSelectedFiles();
+    s_activeIndex = index;
+
     char filepath[64];
     snprintf(filepath, sizeof(filepath), "/Effects/%s", entry->filename);
 
@@ -173,13 +178,23 @@ bool PtfxManager::loadPlugin(uint16_t index, mtEffectModular& modularEffect)
 
     modularEffect.configurePlugin(s_activeHeader,
                                  (twScratchUse(TW_SCRATCH_PTFX_WORK), PtfxLoader::getScratchBuffer()),
-                                 PtfxLoader::getMaxScratchSize(),
+                                 PtfxLoader::getMaxScratchSize(s_activeHeader),
                                  PtfxLoader::getHostApi(),
                                  initFunc,
                                  setParamFunc,
                                  processBlockFunc);
 
     return true;
+}
+
+const PtfxEntry* PtfxManager::getActivePlugin()
+{
+    return s_activeIndex >= 0 ? getPluginEntry(s_activeIndex) : nullptr;
+}
+
+bool PtfxManager::reloadActivePlugin(mtEffectModular& modularEffect)
+{
+    return s_activeIndex >= 0 && loadPlugin(s_activeIndex, modularEffect);
 }
 
 char** PtfxManager::getEffectListNames()

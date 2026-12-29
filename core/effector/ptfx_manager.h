@@ -29,6 +29,10 @@ class PtfxManager
     // Loads the selected plugin into executable RAM and configures mtEffectModular
     static bool loadPlugin(uint16_t index, mtEffectModular& modularEffect);
 
+    // The plugin loaded last (nullptr before the first), and loading it again after its memory was used
+    static const PtfxEntry* getActivePlugin();
+    static bool reloadActivePlugin(mtEffectModular& modularEffect);
+
     // Active loaded plugin header (single in-RAM instance)
     static const PtfxHeader& getActiveHeader();
 
@@ -39,6 +43,7 @@ class PtfxManager
   private:
     static uint16_t s_pluginCount;
     static bool     s_scanned;
+    static int16_t  s_activeIndex;
     static char*    s_effectDisplayNames[kBuiltInEffectsCount + kMaxModularPlugins];
     static PtfxHeader s_activeHeader;
 };

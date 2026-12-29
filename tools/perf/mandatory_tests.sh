@@ -130,6 +130,7 @@ effects_test() { python3 tools/fx/test_effects.py; }
 [[ -f tools/fx/test_sample_tools.cpp ]] && run "sample clean-up tools (TG-064, 066 to 068)" host_test tools/fx/test_sample_tools.cpp
 [[ -f tools/fx/test_break_lab.py ]] && run "Break Lab screen against stand-ins: buttons, saving, pattern, card errors, random use" python3 tools/fx/test_break_lab.py
 [[ -f tools/fx/test_auto_slice.py ]] && run "Auto Slice of a streamed sample: same slices, no use of the edit buffers (TWP-081)" python3 tools/fx/test_auto_slice.py
+[[ -f tools/fx/test_card_files.py ]] && run "presets, second samples and .pti files on a card that fails (CE-041, 043, 046, 050)" python3 tools/fx/test_card_files.py
 [[ -f tools/fx/test_wav_normalise.cpp ]] && run "batch normalisation: 8 to 32 bit, loop points kept, damaged files, full card (TG-065)" host_test tools/fx/test_wav_normalise.cpp
 [[ -f tools/fx/test_break_core.cpp ]] && run "Break Lab: hits, grid, locks, rendering, tempo, pattern (TG-011 to 028, 044)" host_test tools/fx/test_break_core.cpp
 [[ -f tools/song/test_handover.cpp ]] && run "Song Mode handover (D2): 2,000 random songs, late loads, read failures" host_test tools/song/test_handover.cpp

@@ -71,6 +71,17 @@ void mtEffectModular::configurePlugin(const PtfxHeader& hdr,
     }
 }
 
+void mtEffectModular::unloadPlugin()
+{
+    m_initFunc         = nullptr;
+    m_setParamFunc     = nullptr;
+    m_processBlockFunc = nullptr;
+    m_state            = false;
+    operationType      = OperationType::operationTypeIdle;
+    processing.processParams.state = false;
+    processing.isApplyOnEnd        = false;
+}
+
 void mtEffectModular::setParameter(float& value, int idx)
 {
     if (idx >= 0 && idx < 12)
@@ -85,7 +96,13 @@ uint32_t mtEffectModular::getExpectedProcessLength()
 {
     bool isGenerator = (m_flags & PTFX_FLAG_GENERATOR) != 0;
     if (isGenerator)
+    {
+        // CE-045: a generator may ask for its own length with set_extra_samples
+        const uint32_t requested = m_prependSamples + m_appendSamples;
+        if (requested > 0)
+            return requested;
         return (m_targetLength > 0) ? m_targetLength : 44100;
+    }
     return confirmed[0].selection.length + m_prependSamples + m_appendSamples;
 }
 

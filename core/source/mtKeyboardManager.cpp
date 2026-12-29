@@ -38,7 +38,7 @@ void mtKeyboardManager::refreshColors()
 
 void mtKeyboardManager::activateKeyboard(int nameLengthLimit)
 {
-    if (nameLengthLimit > 0 && nameLengthLimit <= 32)
+    if (nameLengthLimit > 0 && nameLengthLimit < MAX_TEXT_LENGTH)
     {
         setNameLengthLimit(nameLengthLimit);
     }
@@ -69,7 +69,7 @@ void mtKeyboardManager::setRandomName()
     editNameData.selectionWidth = 0;
     editNameData.selectionStart = 0;
     strcpy(name, randomNameGenerator.getRandomName(timer));
-    if (nameLengthLimit < MAX_NAME_LENGTH)
+    if (nameLengthLimit < MAX_TEXT_LENGTH)
     {
         name[nameLengthLimit] = 0;
     }
@@ -79,7 +79,7 @@ void mtKeyboardManager::setRandomName()
 
 char* mtKeyboardManager::getName()
 {
-    if (nameLengthLimit < MAX_NAME_LENGTH)
+    if (nameLengthLimit < MAX_TEXT_LENGTH)
     {
         name[nameLengthLimit] = 0;
     }
@@ -87,7 +87,7 @@ char* mtKeyboardManager::getName()
     return name;
 }
 
-void mtKeyboardManager::fillName(const char* txt)
+void mtKeyboardManager::fillName(const char* txt, uint8_t size)
 {
     if (txt == nullptr)
     {
@@ -95,8 +95,8 @@ void mtKeyboardManager::fillName(const char* txt)
         return;
     }
 
-    strncpy(name, txt, MAX_NAME_LENGTH - 1);
-    name[MAX_NAME_LENGTH - 1] = 0;
+    strncpy(name, txt, size - 1);
+    name[size - 1] = 0;
 }
 
 void mtKeyboardManager::onPadChange(uint8_t pad, uint8_t state)

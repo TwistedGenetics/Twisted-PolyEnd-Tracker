@@ -257,6 +257,9 @@ class cSampleEditor : public ModuleBase
     void setCommonFunctions();
     void setMainScreenFunctions();
     void setParamsScreenFunctions();
+    void setTextParamKeyboardFunctions();
+    void showTextParamKeyboard();
+    void openModularParamTextKeyboard(int paramIdx);
     void switchScreen(enScreenType s);
     void restoreFunctions();
     void setStopSeqFunctions();
@@ -389,6 +392,12 @@ class cSampleEditor : public ModuleBase
     int getParamsPagesCount();
     int getCurrentPageParams();
     bool areThereMoreThanOneParamsPage();
+    bool isModularPresetPage() const;
+    void openModularPresetLoadBrowser();
+    void openModularPresetSaveBrowser();
+    void resetModularEffectParams();
+    static constexpr uint32_t kReturnFromBrowser = 0x100;
+    void showParamsAfterBrowser(uint8_t page);
 
     //*******************
     float samplePosToTime(uint32_t pos);
@@ -478,6 +487,7 @@ class cSampleEditor : public ModuleBase
 
     // params screen
     char parameterValueLabel[kMaxParametersInEffect][16];
+    char parameterFileText[kMaxParametersInEffect][40] = {};
 
     char* const parameterValueLabelPtr[kMaxParametersInEffect] = {
         &parameterValueLabel[0][0], &parameterValueLabel[1][0],  &parameterValueLabel[2][0],
@@ -539,6 +549,9 @@ class cSampleEditor : public ModuleBase
     void loadModularEffectUI(const PtfxHeader& header);
     const strEffectDisplayConstantParams& getCurrentEffectDisplayParams() const;
     bool isParameterList(uint8_t paramIdx) const;
+    bool isParameterFile(uint8_t paramIdx) const;
+    bool isParameterText(uint8_t paramIdx) const;
+    const char* getParameterFileText(uint8_t paramIdx) const;
     uint8_t getParameterListCount(uint8_t paramIdx) const;
     char** getParameterListItems(uint8_t paramIdx) const;
 };

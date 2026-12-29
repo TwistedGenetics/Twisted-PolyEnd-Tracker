@@ -341,7 +341,18 @@ void cSampleEditor::showEffectParamsScreen()
                     display.setControlHide(paramList[i]);
                     display.refreshControl(paramList[i]);
                 }
-                display.setControlValue(bar[i], paramsBarValue[paramIdx]);
+                if (isParameterFile(paramIdx) || isParameterText(paramIdx))
+                {
+                    display.setAddControlStyle(bar[i], controlStyleVerticalText | controlStyleFont2);
+                    display.setControlText(bar[i], getParameterFileText(paramIdx));
+                    display.setControlValue(bar[i], 0);
+                }
+                else
+                {
+                    display.setRemoveControlStyle(bar[i], controlStyleVerticalText);
+                    display.setControlText(bar[i], nullptr);
+                    display.setControlValue(bar[i], paramsBarValue[paramIdx]);
+                }
                 display.setControlShow(bar[i]);
                 display.refreshControl(bar[i]);
             }
@@ -358,30 +369,43 @@ void cSampleEditor::showEffectParamsScreen()
         }
     }
     // Labels
-
-    for (uint8_t i = 0; i < kEffectPageParams; i++)
+    if (isModularPresetPage())
     {
-        int paramIdx = i + effectScreenPage * kEffectPageParams;
-
-        if (i < visibleParamsCount)
+        display.setControlText(label[0], "Load Preset");
+        display.setControlText2(label[0], "");
+        display.setControlText(label[1], "Save Preset");
+        display.setControlText2(label[1], "");
+        display.setControlText(label[2], "Reset Params");
+        display.setControlText2(label[2], "");
+        display.setControlText(label[3], "");
+        display.setControlText2(label[3], "");
+    }
+    else
+    {
+        for (uint8_t i = 0; i < kEffectPageParams; i++)
         {
-            display.setControlText(
-              label[i], getCurrentEffectDisplayParams().labelsText[paramIdx]);
-            display.setControlText2(label[i], parameterValueLabelPtr[paramIdx]);
+            int paramIdx = i + effectScreenPage * kEffectPageParams;
 
-            if (parameterValueLabelPtr[paramIdx][0] > 0)
+            if (i < visibleParamsCount)
             {
-                display.setControlValue(label[i], 1);
+                display.setControlText(
+                  label[i], getCurrentEffectDisplayParams().labelsText[paramIdx]);
+                display.setControlText2(label[i], parameterValueLabelPtr[paramIdx]);
+
+                if (parameterValueLabelPtr[paramIdx][0] > 0)
+                {
+                    display.setControlValue(label[i], 1);
+                }
+                else
+                {
+                    display.setControlValue(label[i], 1);
+                }
             }
             else
             {
-                display.setControlValue(label[i], 1);
+                display.setControlText(label[i], "");
+                display.setControlText2(label[i], "");
             }
-        }
-        else
-        {
-            display.setControlText(label[i], "");
-            display.setControlText2(label[i], "");
         }
     }
 
@@ -458,7 +482,15 @@ void cSampleEditor::showEffectParamsScreen()
 
     hidePlayhead();
     // frame
-    showFrame();
+    if (isModularPresetPage())
+    {
+        display.setControlHide(frame);
+        display.refreshControl(frame);
+    }
+    else
+    {
+        showFrame();
+    }
 
     // title label
     showTitleBar(paramsScreenLabel);
@@ -609,7 +641,18 @@ void cSampleEditor::showParameterBar(uint8_t n)
     }
     else
     {
-        display.setControlValue(bar[barIdx], paramsBarValue[n]);
+        if (isParameterFile(n) || isParameterText(n))
+        {
+            display.setAddControlStyle(bar[barIdx], controlStyleVerticalText | controlStyleFont2);
+            display.setControlText(bar[barIdx], getParameterFileText(n));
+            display.setControlValue(bar[barIdx], 0);
+        }
+        else
+        {
+            display.setRemoveControlStyle(bar[barIdx], controlStyleVerticalText);
+            display.setControlText(bar[barIdx], nullptr);
+            display.setControlValue(bar[barIdx], paramsBarValue[n]);
+        }
         display.setControlShow(bar[barIdx]);
         display.refreshControl(bar[barIdx]);
     }
@@ -808,4 +851,55 @@ void cSampleEditor::hideUselessControls()
     display.setControlHide(playhead);
     display.setControlHide(spectrum[0]);
     display.setControlHide(spectrum[1]);
+}
+
+void cSampleEditor::showTextParamKeyboard()
+{
+    for (uint8_t i = 0; i < 8; i++)
+    {
+        display.setControlHide(bar[i]);
+        display.refreshControl(bar[i]);
+        if (i < kEffectPageParams)
+        {
+            display.setControlHide(paramList[i]);
+            display.refreshControl(paramList[i]);
+        }
+    }
+    display.setControlHide(blankSpaceCover);
+    display.refreshControl(blankSpaceCover);
+    display.setControlHide(frame);
+    display.refreshControl(frame);
+    hideEffectList();
+    hideSpectrum();
+    hideSpectrumPoints();
+    hidePlayhead();
+
+    for (uint8_t i = 0; i < 8; i++)
+    {
+        display.setControlValue(label[i], 0);
+        display.setControlText(label[i], "");
+        display.setControlText2(label[i], "");
+        display.setControlColors(label[i], display.getTheme().activeButtonLabelsColors);
+        display.setControlStyle(label[i],
+                                controlStyleCenterX | controlStyleCenterY | controlStyleFont3);
+        display.setControlPosition(label[i], (800 / 8) * i + (800 / 16), 424);
+        display.setControlSize(label[i], 800 / 8 - 6, 55);
+    }
+
+    display.setControlText(label[0], "Enter");
+    display.setControlText(label[1], "Clear");
+    display.setControlColors(label[2], display.getTheme().inactiveLabelsColors);
+    display.setControlColors(label[3], display.getTheme().inactiveLabelsColors);
+    display.setControlColors(label[4], display.getTheme().inactiveLabelsColors);
+    display.setControlColors(label[5], display.getTheme().inactiveLabelsColors);
+    display.setControlText(label[6], "Cancel");
+    display.setControlText(label[7], "Confirm");
+
+    for (uint8_t i = 0; i < 8; i++)
+    {
+        display.setControlShow(label[i]);
+        display.refreshControl(label[i]);
+    }
+
+    display.synchronizeRefresh();
 }

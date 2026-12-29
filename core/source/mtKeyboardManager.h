@@ -68,6 +68,7 @@ constexpr uint8_t F_PAD = 27;
 constexpr uint8_t J_PAD = 30;
 
 constexpr uint8_t MAX_NAME_LENGTH = 33;
+constexpr uint8_t MAX_TEXT_LENGTH = 65; // CE-044: text for a plugin; names stay at 32 characters
 
 class Leds;
 class Timer;
@@ -80,7 +81,7 @@ class mtKeyboardManager
 
     void onPadChange(uint8_t pad, uint8_t state);
     char* getName();
-    void fillName(const char* txt);
+    void fillName(const char* txt, uint8_t size = MAX_NAME_LENGTH);
 
     void activateKeyboard(int nameLengthLimit = -1);
     void deactivateKeyboard();
@@ -113,7 +114,7 @@ class mtKeyboardManager
 
     uint8_t nameLengthLimit;
 
-    char name[MAX_NAME_LENGTH];
+    char name[MAX_TEXT_LENGTH];
     Leds* leds;
     Timer* timer;
 };
