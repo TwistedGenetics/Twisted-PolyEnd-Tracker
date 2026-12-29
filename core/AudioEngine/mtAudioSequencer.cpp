@@ -2842,6 +2842,7 @@ void playerEngine::clearFxAmpRateLFO()
 
 void playerEngine::syncFxAmpLFO()
 {
+    const AudioHold hold; // D6: both sides, then the audio interrupt
     for (int channel = 0; channel < (int)playMemPtr.size(); channel++)
     {
         playMemPtr[channel]->envelopeNoteOff();

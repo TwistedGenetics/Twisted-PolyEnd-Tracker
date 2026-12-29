@@ -857,20 +857,38 @@ void cSampleImporter::calcImportFreeMem()
 
 bool cSampleImporter::calcImportIsEnoughMemoryNormal()
 {
+    constexpr uint32_t kSafetyMarginBytes = 10000;
+    if (importMemoryFree <= kSafetyMarginBytes)
+    {
+        return false;
+    }
+
     float sampleStartPoint = ((float)importSampleSamplesCount / MAX_16BIT) * importStartPoint;
     float sampleEndPoint = ((float)importSampleSamplesCount / MAX_16BIT) * importEndPoint;
+    bool isStereo = (lowerData.size() >= 2 &&
+                     newFileManager.getSampleMode() == FileManagerOperation::kLeftAndRight);
+    uint32_t bytesPerFrame = isStereo ? 4u : 2u;
 
-    return ((sampleEndPoint - sampleStartPoint) * 2) <
-           (importMemoryFree - 10000); // 10000B mniej dla bezpieczenstwa
+    return ((sampleEndPoint - sampleStartPoint) * bytesPerFrame) <
+           (float)(importMemoryFree - kSafetyMarginBytes); // 10000B mniej dla bezpieczenstwa
 }
 
 bool cSampleImporter::calcImportIsEnoughMemoryLoFi()
 {
+    constexpr uint32_t kSafetyMarginBytes = 10000;
+    if (importMemoryFree <= kSafetyMarginBytes)
+    {
+        return false;
+    }
+
     float sampleStartPoint = ((float)importSampleSamplesCount / MAX_16BIT) * importStartPoint;
     float sampleEndPoint = ((float)importSampleSamplesCount / MAX_16BIT) * importEndPoint;
+    bool isStereo = (lowerData.size() >= 2 &&
+                     newFileManager.getSampleMode() == FileManagerOperation::kLeftAndRight);
+    uint32_t bytesPerSourceFrame = isStereo ? 2u : 1u;
 
-    return (sampleEndPoint - sampleStartPoint) <
-           (importMemoryFree - 10000); // 10000B mniej dla bezpieczenstwa
+    return ((sampleEndPoint - sampleStartPoint) * bytesPerSourceFrame) <
+           (float)(importMemoryFree - kSafetyMarginBytes); // 10000B mniej dla bezpieczenstwa
 }
 
 bool cSampleImporter::calcImportIsEnoughMemoryStream()
@@ -882,10 +900,10 @@ bool cSampleImporter::calcImportIsEnoughMemoryStream()
     {
         return false;
     }
-    uint32_t preCacheBytes =
-      kStreamPreCacheFrames *
-      ((newFileManager.getSampleMode() == FileManagerOperation::kLeftAndRight) ? 4 : 2);
-    return (preCacheBytes + 10000) < importMemoryFree;
+    bool isStereo = (lowerData.size() >= 2 &&
+                     newFileManager.getSampleMode() == FileManagerOperation::kLeftAndRight);
+    uint32_t preCacheBytes = kStreamPreCacheFrames * (isStereo ? 4u : 2u);
+    return (preCacheBytes + 10000u) < importMemoryFree;
 }
 //==============================================================================================================
 //==============================================================================================================

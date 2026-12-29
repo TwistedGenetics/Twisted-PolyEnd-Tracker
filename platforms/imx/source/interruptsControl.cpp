@@ -20,8 +20,15 @@ static inline bool inHandlerMode()
 }
 #endif
 
+// Counted before the interrupt goes off and after it was off: a handler that comes in between finds and leaves the same count
+static volatile uint32_t audioHolds;
+
 AUDIO_CORE_RAM void enableAudioInterrupt() // Twisted (OD-011): small, called from ITC
 {
+    if (audioHolds != 0u) // D6: a note start is not complete yet
+    {
+        return;
+    }
     NVIC_EnableIRQ(IRQn_Type::DMA0_DMA16_IRQn);
 #ifdef TWISTED_PERF
     if (inHandlerMode())
@@ -74,4 +81,18 @@ AUDIO_CORE_RAM void disableAudioInterrupt() // Twisted (OD-011): small, called f
         audioIrqOff = true;
     }
 #endif
+}
+
+AUDIO_CORE_RAM void holdAudioInterrupt()
+{
+    audioHolds = audioHolds + 1u;
+    disableAudioInterrupt();
+    __DSB();
+    __ISB();
+}
+
+AUDIO_CORE_RAM void releaseAudioInterrupt()
+{
+    audioHolds = audioHolds - 1u;
+    enableAudioInterrupt();
 }

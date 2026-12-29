@@ -44,6 +44,7 @@ for (name, m) in MODES.items():
                 d = offset(l, r, at * 128, 88 * 128)
                 late.append(0 if d is None else d)
             stat[(label, who)] = stat.get((label, who), []) + late
+            fail += who == "Polyend" and any(late)
             print(f"   {name:14s}{label:11s}{who:8s} right later by, for each place it can fall: {late}")
 for k, v in stat.items(): print(f"   {k[0]}, {k[1]}: at most {max(map(abs, v))} samples = {max(map(abs, v)) / 44.1:.2f} ms")
 print("3. Level, same notes, worst case of the present version")

@@ -2159,6 +2159,8 @@ uint8_t playerEngine ::noteOnWithoutInstrument(std::vector<int16_t*> addr,
 
     assert(playMemPtr.size() <= addr.size());
 
+    const AudioHold hold; // D6: both sides, then the audio interrupt
+
     for (int channel = 0; channel < (int)playMemPtr.size(); channel++)
     {
         playMemPtr[channel]->envelopeSetIsRandom(false);

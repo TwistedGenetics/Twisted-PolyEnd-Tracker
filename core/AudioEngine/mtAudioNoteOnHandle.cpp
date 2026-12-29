@@ -46,10 +46,13 @@ uint8_t playerEngine ::noteOn(uint8_t instr_idx, int8_t note, int8_t _velocity)
 
     bool isAmpRandom = (mtProject.instrument[instr_idx].envelope[envAmp].loop == 1) &&
                        (mtProject.instrument[instr_idx].lfo[envAmp].shape == lfoShapeRandom);
-    for (int channel = 0; channel < (int)playMemPtr.size(); channel++)
     {
-        playMemPtr[channel]->envelopeSetIsRandom(isAmpRandom);
-        playMemPtr[channel]->envelopeNoteOn(instr_idx, note);
+        const AudioHold hold; // D6: both sides, then the audio interrupt
+        for (int channel = 0; channel < (int)playMemPtr.size(); channel++)
+        {
+            playMemPtr[channel]->envelopeSetIsRandom(isAmpRandom);
+            playMemPtr[channel]->envelopeNoteOn(instr_idx, note);
+        }
     }
 
     for (uint8_t i = envPan; i < ACTIVE_ENVELOPES; i++)
@@ -183,11 +186,14 @@ AUDIO_CORE_RAM uint8_t playerEngine ::noteOn(uint8_t instr_idx,
     bool isAmpRandom = (mtProject.instrument[instr_idx].envelope[envAmp].loop == 1) &&
                        (mtProject.instrument[instr_idx].lfo[envAmp].shape == lfoShapeRandom);
 
-    for (int channel = 0; channel < playMemPtr.size(); channel++)
     {
-        playMemPtr[channel]->envelopeSetIsRandom(isAmpRandom);
-        playMemPtr[channel]->envelopeNoteOn(instr_idx,
-                                            note); // zawsze odpalamy nawet jak nie aktywny
+        const AudioHold hold; // D6: both sides, then the audio interrupt
+        for (int channel = 0; channel < playMemPtr.size(); channel++)
+        {
+            playMemPtr[channel]->envelopeSetIsRandom(isAmpRandom);
+            playMemPtr[channel]->envelopeNoteOn(instr_idx,
+                                                note); // zawsze odpalamy nawet jak nie aktywny
+        }
     }
 
     for (uint8_t i = envPan; i < ACTIVE_ENVELOPES; i++)
@@ -241,10 +247,13 @@ AUDIO_CORE_RAM void playerEngine::noteOffFade()
 {
     //	__disable_irq();
     AudioNoInterrupts();
-    for (int channel = 0; channel < playMemPtr.size(); channel++)
     {
-        playMemPtr[channel]->envelopeRelease(300);
-        playMemPtr[channel]->envelopeNoteOff();
+        const AudioHold hold; // D6: both sides, then the audio interrupt
+        for (int channel = 0; channel < playMemPtr.size(); channel++)
+        {
+            playMemPtr[channel]->envelopeRelease(300);
+            playMemPtr[channel]->envelopeNoteOff();
+        }
     }
     // lfo ma dzialac do konca fade
 
@@ -268,10 +277,13 @@ AUDIO_CORE_RAM void playerEngine::noteOffCut()
     //	__disable_irq();
     AudioNoInterrupts();
     // caly voice i automatyka zabijane
-    for (int channel = 0; channel < playMemPtr.size(); channel++)
     {
-        playMemPtr[channel]->envelopeNoteOff();
-        playMemPtr[channel]->envelopeSetIdle();
+        const AudioHold hold; // D6: both sides, then the audio interrupt
+        for (int channel = 0; channel < playMemPtr.size(); channel++)
+        {
+            playMemPtr[channel]->envelopeNoteOff();
+            playMemPtr[channel]->envelopeSetIdle();
+        }
     }
 
     for (uint8_t i = envPan; i < ACTIVE_ENVELOPES; i++)
@@ -296,9 +308,12 @@ AUDIO_CORE_RAM void playerEngine::noteOffOrdinary()
     //	__disable_irq();
     AudioNoInterrupts();
 
-    for (int channel = 0; channel < playMemPtr.size(); channel++)
     {
-        playMemPtr[channel]->envelopeNoteOff();
+        const AudioHold hold; // D6: both sides, then the audio interrupt
+        for (int channel = 0; channel < playMemPtr.size(); channel++)
+        {
+            playMemPtr[channel]->envelopeNoteOff();
+        }
     }
 
     uint8_t curAmpLoop = mtProject.instrument[currentInstrument_idx].envelope[envAmp].loop;
