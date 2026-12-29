@@ -168,6 +168,8 @@ int dataBuffSize(DataBuff* buf)
     return buf->wridx - buf->rdidx;
 }
 
+static bool usbAudioBlockActive = false;
+
 void resetUsbAudioBuffer()
 {
 #if defined(USB_LOG_ENABLED) && USB_LOG_ENABLED == 1
@@ -184,17 +186,25 @@ void resetUsbAudioBuffer()
     audioRecBuffer.rdidx = 0;
     audioRecBuffer.wridx = 0;
     usbIsoReady = false;
+    usbAudioBlockActive = false;
     audioReady = false;
+}
+
+bool isUsbAudioInputActive(void)
+{
+    return g_deviceAudioComposite != NULL && g_deviceAudioComposite->attach != 0 &&
+           g_deviceAudioComposite->audioUnified.attach != 0 &&
+           g_deviceAudioComposite->audioUnified.startPlayFlag != 0;
 }
 
 void beginUsbAudioFill()
 {
-    if (!usbIsoReady)
-        return;
-
     USB_DeviceIsrDisable();
 
-    if (audioToSend > (AUDIO_BUFFERS - 1) * SAMPLES_CODEC)
+    const bool active = usbIsoReady && g_deviceAudioComposite != NULL &&
+                        g_deviceAudioComposite->audioUnified.attach != 0;
+    usbAudioBlockActive = active;
+    if (active && audioToSend > (AUDIO_BUFFERS - 1) * SAMPLES_CODEC)
         resetUsbAudioBuffer();
 
     USB_DeviceIsrEnable();
@@ -205,12 +215,12 @@ void beginUsbAudioFill()
 
 void finishUsbAudioFill()
 {
-    if (!usbIsoReady)
+    if (!usbAudioBlockActive)
         return;
 
     USB_DeviceIsrDisable();
 
-    if (usbIsoReady)
+    if (usbAudioBlockActive && usbIsoReady)
     {
         if (audioReady)
         {
@@ -234,17 +244,18 @@ void finishUsbAudioFill()
             audioReady = true;
     }
 
+    usbAudioBlockActive = false;
     USB_DeviceIsrEnable();
 }
 
 void fillUsbAudioChannelData(void* data, int count, int channel)
 {
-    if (!usbIsoReady || channel >= CHANNELS_REC_COUNT)
+    if (!usbAudioBlockActive || !usbIsoReady || channel >= CHANNELS_REC_COUNT)
         return;
 
     USB_DeviceIsrDisable();
 
-    if (usbIsoReady)
+    if (usbAudioBlockActive && usbIsoReady)
     {
         for (int i = 0; i < count; i++)
         {
@@ -497,6 +508,10 @@ void USB_DeviceAudioPlayerStatusReset()
     audioPlayReadOffset = 0;
     audioPlayBuffer.rdidx = 0;
     audioPlayBuffer.wridx = 0;
+    if (g_deviceAudioComposite != NULL)
+    {
+        g_deviceAudioComposite->audioUnified.startPlayFlag = 0;
+    }
 }
 /*!
  * @brief Audio set configuration function.
@@ -511,6 +526,7 @@ void USB_DeviceAudioPlayerStatusReset()
 usb_status_t USB_DeviceAudioCompositeSetConfigure(class_handle_t handle, uint8_t configure)
 {
     USB_DeviceAudioRecorderStatusReset();
+    USB_DeviceAudioPlayerStatusReset();
     if (USB_COMPOSITE_CONFIGURE_INDEX == configure)
     {
         g_deviceAudioComposite->audioUnified.attach = 1U;
