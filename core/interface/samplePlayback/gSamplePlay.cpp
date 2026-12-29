@@ -169,6 +169,7 @@ void cSamplePlayback::showDefaultScreen()
 
     display.setControlColors(label[0], display.getTheme().activeLabelsColors);
     display.setControlColors(label[1], display.getTheme().activeLabelsColors);
+    display.setControlColors(label[4], display.getTheme().activeLabelsColors);
 
     for (uint8_t i = 0; i < 7; i++)
     {
@@ -227,7 +228,7 @@ void cSamplePlayback::showDefaultScreen()
                 display.setControlText(label[1], "Slice");
                 display.setControlText(label[2], "No of Slices");
                 display.setControlText(label[3], "Play Thru");
-                display.setControlText(label[4], "");
+                display.setControlText(label[4], "Break Lab"); // Twisted: TG-011
                 display.setControlText(label[5], "More");
 
                 display.setControlText2(label[0], "Auto");
@@ -239,6 +240,7 @@ void cSamplePlayback::showDefaultScreen()
                   label[1], controlStyleCenterX | controlStyleCenterY | controlStyleFont3);
                 display.setControlColors(label[0], display.getTheme().activeButtonLabelsColors);
                 display.setControlColors(label[1], display.getTheme().activeButtonLabelsColors);
+                display.setControlColors(label[4], display.getTheme().activeButtonLabelsColors);
 
                 showSlicesEqualNumberValue();
                 showSlicesPlayThruValue();

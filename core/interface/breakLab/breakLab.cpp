@@ -1,0 +1,857 @@
+#include "breakLab.h"
+
+#include "core/graphicProcessing.h"
+#include "core/interface.h"
+#include "core/interfaceMenuPopup.h"
+#include "core/interfacePopups.h"
+#include "patternEditor/patternEditor.h"
+#include "samplePlayback/samplePlayback.h"
+
+#include "VoiceStreamManager.h"
+#include "mtEffectAkaizer.h"
+#include "fileManager.h"
+#include "mtAudioEngine.h"
+#include "mtPadBoard.h"
+#include "mtPadsBacklight.h"
+#include "mtSequencer.h"
+
+#include <algorithm>
+#include <cr_section_macros.h>
+#include <cstdio>
+#include <cstring>
+
+using namespace breaklab;
+
+extern int16_t* externalRamEffectsBuff;
+
+cBreakLab breakLab;
+
+static_assert(kMaxSlices == MAX_SLICE_NUMBER, "Break Lab fills an instrument's slices");
+static_assert(sizeof(Plan::slice) >= Sequencer::MAXSTEP + 1, "Break Lab plans a whole pattern");
+
+namespace
+{
+constexpr uint32_t kMaxLength = EDIT_BUFF_SIZE / 2; // samples, as the Sample Editor
+constexpr uint32_t kClosest = 64;                   // samples between two markers
+constexpr int kAllSource = 99;                      // the voice that plays the whole break: no pad has this number
+
+const uint8_t kCuts[] = { 0, 4, 8, 16, 32, 64 }; // 0: at the hits
+constexpr int kCutsCount = sizeof(kCuts);
+
+// Kept while the Tracker is on, so that going back to the same sample continues where it was left.
+struct Session
+{
+    Slices slices;
+    Plan plan;
+    strSlicePoints points;
+    strZoomParams zoom;
+    strFrameData frame;
+    strLabelData more;
+    uint32_t length, hash, renderedTo;
+    int16_t instrument;
+    bool stereo, saveNext;
+    uint8_t cut, sensitivity, fade, beats, slice, quantise;
+    float foundBpm;
+    char value[8][16];
+    char panel[4][24];
+    char message[3][40];
+};
+// Plain memory: a constructor would write to external RAM before main() has switched it on (IR-013)
+__NOINIT(EXTERNAL_RAM) alignas(Session) uint8_t sessionMemory[sizeof(Session)];
+Session& s = reinterpret_cast<Session&>(sessionMemory);
+Renderer renderer[strSampleMemory::Channel::kCount];
+bool sessionValid = false;
+
+int16_t* source(int channel) { return externalRamEffectsBuff + channel * EDIT_BUFF_SIZE; }
+int16_t* rendered(int channel) { return source(channel) + EDIT_BUFF_SIZE / 2; }
+
+uint32_t fadeSamples() { return s.fade * 44; }
+uint32_t sliceEnd(int i) { return i + 1 < s.slices.count ? s.slices.position[i + 1] : s.length; }
+
+// The sample itself lies where its copy would go
+bool reachesBuffers(int i)
+{
+    const strSampleMemory& memory = mtProject.sampleMemory[i];
+    const uint32_t frames = memory.isStreamed ? memory.ramFrames : mtProject.instrument[i].sample.length;
+    for (const int16_t* start : memory.address)
+        if (start != nullptr && start + frames > externalRamEffectsBuff)
+            return true;
+    return false;
+}
+
+void say(const char* a, const char* b = nullptr)
+{
+    if (b != nullptr)
+        mtPopups.show(0, a, b);
+    else
+        mtPopups.show(0, a);
+}
+
+const uint16_t kPlaces[8][4] = {
+    { 1, 424, 98, 55 },   { 101, 424, 98, 55 }, { 201, 424, 98, 55 }, { 301, 424, 98, 55 },
+    { 401, 424, 98, 55 }, { 501, 424, 98, 55 }, { 601, 424, 98, 55 }, { 701, 424, 98, 55 },
+};
+const char* const kNames[2][8] = {
+    { "Slice", "Move", "Cut By", "Sensitivity", "Gain", "Reverse", "Lock", "More" },
+    { "Zoom", "Crossfade", "Tempo", "Timing", "To Pattern", "Keep Slices", "Save New", "More" },
+};
+} // namespace
+
+//======================================================================================================== buttons
+static void functButton(uint8_t button, uint8_t state)
+{
+    if (state == buttonPress)
+        breakLab.press(button - interfaceButton0);
+}
+static void functJog(int16_t value) { breakLab.turn(value); }
+static void functLeft() { breakLab.selectSlice(s.slice - 1); }
+static void functRight() { breakLab.selectSlice(s.slice + 1); }
+static void functAdd() { breakLab.addSlice(); }
+static void functRemove() { breakLab.removeSlice(); }
+static void functPlay() { breakLab.playAll(); }
+static void functPads(uint8_t pad, uint8_t state, int16_t)
+{
+    if (state == buttonPress)
+    {
+        padsBacklight.setFrontLayer(1, mtConfig.values.padsLightFront, pad);
+        breakLab.playSlice(pad, pad);
+    }
+    else if (state == buttonRelease)
+    {
+        padsBacklight.setFrontLayer(0, 0, pad);
+        breakLab.stopSound(pad);
+    }
+}
+static void functMiniMiddle(uint8_t, uint8_t state)
+{
+    if (state == buttonPress)
+        breakLab.playSlice(s.slice, kAllSource);
+    else if (state == buttonRelease)
+        breakLab.stopSound(kAllSource);
+}
+static void functMenu(uint8_t state)
+{
+    if (state == buttonPress)
+        mtMenuPopup.showModulePopup(&breakLab);
+    else if (state == buttonRelease)
+        mtMenuPopup.hideModulePopup(&breakLab);
+}
+static void functSwitchModule(uint8_t button) { breakLab.leave(button); }
+
+void cBreakLab::leave(uint8_t button)
+{
+    mtPadBoard.releaseAllInstruments();
+    if (s.length > 0 && newFileManager.samplesReachEditBuffers() && newFileManager.reloadSamplesFromWorkspace())
+    {
+        job = Job::leaving; // other instruments' samples were where Break Lab worked: read them again first
+        s.renderedTo = button;
+        ip->blockAllInputs();
+        refresh();
+        return;
+    }
+    eventFunct(eventSwitchModule, this, &button, 0);
+}
+
+//======================================================================================================== start
+bool cBreakLab::canOpen()
+{
+    const int i = mtProject.values.lastUsedInstrument;
+    if (i >= kSampleInstrumentsCount || !mtProject.instrument[i].isActive ||
+        mtProject.instrument[i].sample.type != mtSampleTypeWaveFile || mtProject.instrument[i].sample.length < 1000)
+        say("Break Lab needs a sample");
+    else if (mtProject.instrument[i].sample.length > kMaxLength)
+        say("Sample too long for Break Lab", "44 seconds at most");
+    else if (sequencer.getSeqState() != Sequencer::SEQ_STATE_STOP)
+        say("Stop playback first");
+    else if (newFileManager.getStatus() != fmIdle || newFileManager.getCurrentOperation() != fmNoOperation)
+        say("The card is busy, try again");
+    else if (reachesBuffers(i))
+        say("Sample memory too full for Break Lab", "Load this sample as Stream");
+    else
+        return true;
+    return false;
+}
+
+void cBreakLab::start(uint32_t)
+{
+    moduleRefresh = 1;
+    job = Job::none;
+
+    ip->unblockAllInputs();
+    for (int b = interfaceButtonParams; b <= interfaceButtonSong; b++)
+        ip->setButtonObj(b, buttonPress, functSwitchModule);
+    ip->setButtonObj(interfaceButtonPattern, buttonPress, functSwitchModule);
+    ip->setButtonObj(interfaceButtonMiniMenu, functMenu);
+    for (int b = 0; b < 8; b++)
+        ip->setButtonObj(interfaceButton0 + b, functButton);
+    ip->setButtonObj(interfaceButtonLeft, buttonPress, functLeft);
+    ip->setButtonObj(interfaceButtonRight, buttonPress, functRight);
+    ip->setButtonObj(interfaceButtonInsert, buttonPress, functAdd);
+    ip->setButtonObj(interfaceButtonDelete, buttonPress, functRemove);
+    ip->setButtonObj(interfaceButtonPlay, buttonPress, functPlay);
+    ip->setButtonObj(interfaceButtonMiniMiddle, functMiniMiddle);
+    ip->setPotObj(interfacePot0, functJog);
+    ip->setPadsGlobal(functPads);
+
+    engine.blockDelayRefresh();
+    engine.disableLineInImpact();
+
+    const bool there = mtProject.values.lastUsedInstrument < kSampleInstrumentsCount;
+    const int i = there ? mtProject.values.lastUsedInstrument : 0;
+    const strInstrument& instrument = mtProject.instrument[i];
+    const strSampleMemory& memory = mtProject.sampleMemory[i];
+    const uint32_t length = std::min(instrument.sample.length, kMaxLength);
+
+    const bool same = sessionValid && s.instrument == i && s.length == length && s.hash == memory.sampleHash;
+    if (!same)
+    {
+        s.slices = Slices();
+        s.zoom = strZoomParams();
+        s.cut = 0;
+        s.sensitivity = 50;
+        s.fade = 2;
+        s.beats = 0;
+        s.slice = 0;
+        s.quantise = 0;
+        s.instrument = i;
+        s.length = length;
+        s.hash = memory.sampleHash;
+        // the markers the instrument has already
+        for (int k = 0; k < instrument.sliceNumber && k < kMaxSlices; k++)
+            s.slices.insert(fromInstrument(instrument.slices[k], length), kClosest);
+    }
+    s.points = strSlicePoints();
+    s.renderedTo = 0;
+    s.foundBpm = 0.0f;
+    s.saveNext = false;
+    s.stereo = newFileManager.isInstrumentStereo(i);
+    sessionValid = false; // until the sample is here
+
+    bool loaded = there && instrument.isActive && instrument.sample.length <= kMaxLength && !reachesBuffers(i) &&
+                  voiceStreamManager.readInstrumentFramesBlocking(i, 0, 0, length, source(0));
+    if (loaded && s.stereo)
+        loaded = voiceStreamManager.readInstrumentFramesBlocking(i, 1, 0, length, source(1));
+    if (!loaded)
+    {
+        s.length = 0;
+        s.slices = Slices();
+        say("Can't read the sample");
+    }
+    else
+    {
+        if (!s.stereo)
+            memcpy(source(1), source(0), length * sizeof(int16_t));
+        sessionValid = true;
+        twistedHitFinder.start(source(0), length);
+        job = Job::listening;
+    }
+    showPage();
+    refresh();
+}
+
+void cBreakLab::stop()
+{
+    moduleRefresh = 0;
+    mtPadBoard.releaseAllInstruments();
+    padsBacklight.clearGlobalPads(1, 1, 1);
+    engine.unblockDelayRefresh();
+    engine.enableLineInImpact();
+    engine.resetLimiter();
+}
+
+//======================================================================================================== screen
+void cBreakLab::initDisplayControls()
+{
+    strControlProperties p;
+    s.frame = strFrameData();
+    s.frame.placesCount = 8;
+    for (int i = 0; i < 8; i++)
+        s.frame.places[i] = kPlaces[i];
+    p.style = 0;
+    p.value = 0;
+    p.colors = nullptr;
+    p.data = &s.frame;
+    frame = display.createControl<cFrame>(&p);
+
+    s.more = strLabelData();
+    s.more.dotIndicator.count = 2;
+
+    strControlProperties l;
+    for (int i = 0; i < 8; i++)
+    {
+        l.value = 1;
+        l.colors = display.getTheme().activeLabelsColors;
+        l.style = controlStyleCenterX | controlStyleCenterY | controlStyleFont3;
+        l.x = 100 * i + 50;
+        l.y = 424;
+        l.w = 94;
+        l.h = 55;
+        label[i] = display.createControl<cLabel>(&l);
+    }
+    for (int i = 0; i < 4; i++)
+    {
+        l.x = 700;
+        l.y = 50 + 90 * i;
+        l.w = 196;
+        l.h = 70;
+        l.style = controlStyleCenterX | controlStyleCenterY | controlStyleFont4;
+        panel[i] = display.createControl<cLabel>(&l);
+    }
+
+    l.text = nullptr;
+    l.colors = nullptr;
+    l.value = 255;
+    l.style = controlStyleNoTransparency | controlStyleShow;
+    l.x = 0;
+    l.y = 425;
+    l.w = 800;
+    l.h = 54;
+    background = display.createControl<cBgLabel>(&l);
+
+    strControlProperties w;
+    w.style = 0;
+    w.colors = nullptr;
+    w.x = 0;
+    w.y = 75 + (300 - MAX_16BIT / 300) / 2;
+    w.w = 600;
+    w.h = MAX_16BIT / 300;
+    w.data = &s.points;
+    markers = display.createControl<cSlicePoints>(&w);
+    cSamplePlayback::spectrum[0].init();
+    w.data = &cSamplePlayback::spectrum[0];
+    wave = display.createControl<cSpectrum>(&w);
+}
+
+void cBreakLab::showPage()
+{
+    titleBar->show(true);
+    titleBar->setTitle("Break Lab");
+    titleBar->showCurrentInstrumentOnRightLabel();
+    mtPopups.hideInfoPopup();
+
+    s.more.dotIndicator.current = page;
+    for (int i = 0; i < 8; i++)
+    {
+        display.setControlText(label[i], kNames[page][i]);
+        display.setControlStyle2(label[i], controlStyleCenterX | controlStyleCenterY | controlStyleFont3);
+        display.setControlValue(label[i], 1);
+        display.setControlShow(label[i]);
+    }
+    display.setAddControlStyle(label[7], controlStyleSpecialFx2);
+    display.setControlData(label[7], &s.more);
+    display.setControlColors(label[7], display.getTheme().moreButtonColors);
+
+    cSamplePlayback::spectrum[0].pointsLimit = strTrackerSpectrum::k300;
+    display.setControlValue(background, 127);
+    display.setControlShow(background);
+    display.refreshControl(background);
+    display.setControlShow(wave);
+    display.setControlShow(markers);
+    display.setControlValue(frame, selected[page]);
+    display.setControlShow(frame);
+    display.refreshControl(frame);
+    wantRefresh = true;
+}
+
+void cBreakLab::refresh() { wantRefresh = true; }
+
+void cBreakLab::drawWave()
+{
+    strSpectrumParams p;
+    p.address = source(0);
+    p.length = s.length;
+    s.zoom.zoomPosition = s.slices.count > 0 ? toInstrument(s.slices.position[s.slice], s.length) : 0;
+    GP.processSpectrum(&p, &s.zoom, &cSamplePlayback::spectrum[0]);
+    display.refreshControl(wave);
+
+    s.points.sliceCount = s.slices.count;
+    s.points.selected = s.slice;
+    for (int i = 0; i < s.slices.count; i++)
+    {
+        const int32_t at = toInstrument(s.slices.position[i], s.length);
+        s.points.slice[i] = at >= s.zoom.zoomStart && at <= s.zoom.zoomEnd
+                              ? (int16_t)((at - s.zoom.zoomStart) * 599 / std::max<int>(s.zoom.zoomWidth, 1))
+                              : -1;
+        s.points.isSliceZerocrossed[i] = false;
+    }
+    display.refreshControl(markers);
+}
+
+float cBreakLab::tempo() const
+{
+    return s.beats > 0 ? 60.0f * AUDIO_SAMPLE_RATE_EXACT * s.beats / s.length : s.foundBpm;
+}
+
+void cBreakLab::showValues()
+{
+    const int i = s.slice;
+    const bool any = s.slices.count > 0;
+    const float bpm = tempo();
+    const int bpm10 = (int)(bpm * 10.0f + 0.5f);
+    auto value = [&](int k, const char* format, auto... args) { snprintf(s.value[k], sizeof(s.value[k]), format, args...); };
+
+    for (auto& v : s.value)
+        v[0] = 0;
+    if (page == 0)
+    {
+        value(0, "%d", any ? i + 1 : 0);
+        value(1, "%d ms", any ? (int)((uint64_t)s.slices.position[i] * 10 / 441) : 0);
+        s.cut < kCutsCount && kCuts[s.cut] > 0 ? value(2, "%d parts", kCuts[s.cut]) : value(2, "Hits");
+        value(3, "%d", s.sensitivity);
+        value(4, "%+d dB", any ? s.slices.gain[i] : 0);
+        value(5, "%s", any && s.slices.reversed(i) ? "On" : "Off");
+        value(6, "%s", any && s.slices.locked(i) ? "On" : "Off");
+    }
+    else
+    {
+        const int zoom10 = (int)(s.zoom.zoomValue * 10.0f + 0.5f);
+        value(0, "%d.%d x", zoom10 / 10, zoom10 % 10);
+        value(1, "%d ms", s.fade);
+        s.beats > 0 ? value(2, "%d beats", s.beats) : value(2, "Auto");
+        value(3, "%s", s.quantise ? "1/16" : "Exact");
+    }
+    for (int k = 0; k < 7; k++)
+    {
+        display.setControlText2(label[k], s.value[k]);
+        display.refreshControl(label[k]);
+    }
+    display.refreshControl(label[7]);
+
+    auto line = [&](int k, const char* format, auto... args) { snprintf(s.panel[k], sizeof(s.panel[k]), format, args...); };
+    line(0, any ? "%d of %d" : "No slices", i + 1, s.slices.count);
+    line(1, !any ? "" : s.slices.reversed(i) ? "%+d dB rev" : "%+d dB", any ? s.slices.gain[i] : 0);
+    line(2, "%s", any && s.slices.locked(i) ? "Locked" : "");
+    if (job == Job::listening)
+        line(3, "Listening");
+    else if (job != Job::none)
+        line(3, "%s", job == Job::saving ? "Saving" : "Working");
+    else if (bpm10 > 0)
+        line(3, "%d.%d BPM", bpm10 / 10, bpm10 % 10);
+    else
+        line(3, "No tempo");
+    for (int k = 0; k < 4; k++)
+    {
+        display.setControlText(panel[k], s.panel[k]);
+        display.setControlShow(panel[k]);
+        display.refreshControl(panel[k]);
+    }
+}
+
+//======================================================================================================== work in steps
+void cBreakLab::update()
+{
+    if (job == Job::listening)
+    {
+        twistedHitFinder.step(256);
+        if (twistedHitFinder.done())
+        {
+            job = Job::none;
+            s.foundBpm = findTempo(twistedHitFinder, s.length, AUDIO_SAMPLE_RATE_EXACT).bpm;
+            if (s.slices.count == 0)
+                cut();
+            wantRefresh = true;
+        }
+    }
+    else if (job == Job::rendering)
+    {
+        const uint32_t n = std::min<uint32_t>(8192, s.length - s.renderedTo);
+        for (int c = 0; c < (s.stereo ? 2 : 1); c++)
+            renderer[c].process(rendered(c) + s.renderedTo, s.renderedTo, n);
+        if (!s.stereo)
+            memcpy(rendered(1) + s.renderedTo, rendered(0) + s.renderedTo, n * sizeof(int16_t));
+        s.renderedTo += n;
+        if (s.renderedTo >= s.length)
+        {
+            job = Job::none;
+            wantRefresh = true;
+            if (s.saveNext)
+                beginSave();
+            else
+                mtPadBoard.startNoteWithoutInstrument(kC5Note + mtProject.instrument[s.instrument].tuneResample,
+                                                      { rendered(0), rendered(1) },
+                                                      s.length,
+                                                      DEFAULT_INSTRUMENT_VOLUME,
+                                                      kAllSource);
+        }
+    }
+    else if (job == Job::saving)
+    {
+        updateSave();
+    }
+    else if (job == Job::leaving)
+    {
+        const auto status = newFileManager.getStatus();
+        if (status == fmReloadSamplesEnd || status >= fmError)
+        {
+            newFileManager.clearStatus();
+            ip->unblockAllInputs();
+            job = Job::none;
+            uint8_t button = (uint8_t)s.renderedTo;
+            eventFunct(eventSwitchModule, this, &button, 0);
+            return;
+        }
+    }
+
+    if (wantRefresh)
+    {
+        wantRefresh = false;
+        if (s.length > 0)
+            drawWave();
+        showValues();
+        display.synchronizeRefresh();
+    }
+}
+
+//======================================================================================================== slices
+void cBreakLab::cut()
+{
+    if (busy() || s.length == 0)
+        return;
+    if (kCuts[s.cut] == 0)
+        sliceHits(s.slices, twistedHitFinder, s.sensitivity);
+    else
+        sliceGrid(s.slices, twistedHitFinder, s.length, kCuts[s.cut]);
+    s.slice = std::min<int>(s.slice, std::max(s.slices.count - 1, 0));
+    refresh();
+}
+
+void cBreakLab::selectSlice(int slice)
+{
+    s.slice = std::clamp<int>(slice, 0, std::max(s.slices.count - 1, 0));
+    refresh();
+}
+
+void cBreakLab::moveSlice(int value)
+{
+    if (s.slices.count == 0)
+        return;
+    const int i = s.slice;
+    const int32_t step = std::max<int32_t>(1, (int32_t)(s.length / (600.0f * std::max(s.zoom.zoomValue, 1.0f))));
+    const int64_t low = i > 0 ? (int64_t)s.slices.position[i - 1] + kClosest : 0;
+    const int64_t high = (int64_t)sliceEnd(i) - kClosest;
+    if (high < low)
+        return;
+    s.slices.position[i] = (uint32_t)std::clamp<int64_t>((int64_t)s.slices.position[i] + (int64_t)value * step, low, high);
+    s.slices.flags[i] |= Slices::kLocked; // placed by hand: cutting again leaves it there
+    refresh();
+}
+
+void cBreakLab::addSlice()
+{
+    if (busy() || s.length == 0)
+        return;
+    if (s.slices.count >= kMaxSlices)
+    {
+        say("48 slices is the most");
+        return;
+    }
+    const uint32_t from = s.slices.count > 0 ? s.slices.position[s.slice] : 0;
+    const uint32_t at = s.slices.count > 0 ? from + (sliceEnd(s.slice) - from) / 2 : 0;
+    const bool first = s.slices.count == 0;
+    if (s.slices.insert(at, kClosest))
+    {
+        s.slice += first ? 0 : 1;
+        s.slices.flags[s.slice] |= Slices::kLocked;
+        refresh();
+    }
+}
+
+void cBreakLab::removeSlice()
+{
+    if (busy() || s.slices.count == 0)
+        return;
+    s.slices.remove(s.slice);
+    selectSlice(s.slice > 0 ? s.slice - 1 : 0);
+}
+
+void cBreakLab::changeGain(int value)
+{
+    if (s.slices.count == 0)
+        return;
+    s.slices.gain[s.slice] = (int8_t)std::clamp(s.slices.gain[s.slice] + value, -24, 12);
+    refresh();
+}
+
+void cBreakLab::changeTempo(int value)
+{
+    s.beats = (uint8_t)std::clamp(s.beats + value, 0, 128);
+    refresh();
+}
+
+//======================================================================================================== buttons and jog
+void cBreakLab::press(int button)
+{
+    if (busy())
+        return;
+    if (button == 7)
+    {
+        page ^= 1;
+        showPage();
+        return;
+    }
+    if (s.length == 0)
+        return;
+
+    const bool any = s.slices.count > 0;
+    const uint8_t flag = button == 5 ? Slices::kReversed : Slices::kLocked;
+    if (page == 0 && button >= 5)
+    {
+        if (any)
+            s.slices.flags[s.slice] ^= flag;
+        refresh();
+        return;
+    }
+    if (page == 1 && button == 4)
+        return toPattern();
+    if (page == 1 && button == 5)
+    {
+        if (keepSlices())
+            say("Slices kept", s.slices.edited() ? "Save New for gain and reverse" : nullptr);
+        return;
+    }
+    if (page == 1 && button == 6)
+        return saveAsNew();
+    if (page == 1 && button == 3)
+        s.quantise ^= 1;
+
+    selected[page] = (uint8_t)button;
+    display.setControlValue(frame, button);
+    display.refreshControl(frame);
+    refresh();
+}
+
+void cBreakLab::turn(int value)
+{
+    if (busy() || s.length == 0)
+        return;
+    const int what = page * 8 + selected[page];
+    switch (what)
+    {
+        case 0: selectSlice(s.slice + value); break;
+        case 1: moveSlice(value); break;
+        case 2:
+            s.cut = (uint8_t)std::clamp(s.cut + (value > 0 ? 1 : -1), 0, kCutsCount - 1);
+            cut();
+            break;
+        case 3:
+            s.sensitivity = (uint8_t)std::clamp(s.sensitivity + value, 0, 100);
+            s.cut = 0;
+            cut();
+            break;
+        case 4: changeGain(value); break;
+        case 8:
+            GP.spectrumChangeZoom((int16_t)value, s.length, &s.zoom);
+            refresh();
+            break;
+        case 9:
+            s.fade = (uint8_t)std::clamp(s.fade + value, 0, 20);
+            refresh();
+            break;
+        case 10: changeTempo(value); break;
+        case 11:
+            s.quantise = value > 0;
+            refresh();
+            break;
+        default: break;
+    }
+}
+
+//======================================================================================================== sound
+void cBreakLab::playSlice(int slice, int voice)
+{
+    if (busy() || slice >= s.slices.count)
+        return;
+    const uint32_t from = s.slices.position[slice], count = sliceEnd(slice) - from;
+    int16_t *left = source(0), *right = source(1);
+    if (s.slices.edited()) // hear the slice as it will be saved
+    {
+        for (int c = 0; c < 2; c++)
+        {
+            renderer[c].start(source(c), s.length, s.slices, fadeSamples());
+            renderer[c].process(rendered(c) + from, from, count);
+        }
+        left = rendered(0);
+        right = rendered(1);
+    }
+    mtPadBoard.stopInstrument(voice);
+    mtPadBoard.startNoteWithoutInstrument(kC5Note + mtProject.instrument[s.instrument].tuneResample,
+                                          { left + from, right + from },
+                                          count,
+                                          DEFAULT_INSTRUMENT_VOLUME,
+                                          voice);
+    if (slice != s.slice)
+        selectSlice(slice);
+}
+
+void cBreakLab::stopSound(int voice) { mtPadBoard.stopInstrument(voice); }
+
+void cBreakLab::playAll()
+{
+    if (busy() || s.length == 0)
+        return;
+    const int voice = mtPadBoard.getVoiceTakenByPad(kAllSource);
+    if (voice >= 0 && instrumentPlayer[voice].getWaveStartAddressIfPlaying(0) != nullptr)
+    {
+        stopSound(kAllSource);
+        return;
+    }
+    mtPadBoard.releaseAllInstruments();
+    for (int c = 0; c < 2; c++)
+        renderer[c].start(source(c), s.length, s.slices, fadeSamples());
+    s.renderedTo = 0;
+    s.saveNext = false;
+    job = Job::rendering;
+    refresh();
+}
+
+//======================================================================================================== results
+bool cBreakLab::keepSlices()
+{
+    if (s.slices.count == 0)
+    {
+        say("There are no slices");
+        return false;
+    }
+    strInstrument& instrument = mtProject.instrument[s.instrument];
+    for (int i = 0; i < s.slices.count; i++)
+        instrument.slices[i] = toInstrument(s.slices.position[i], s.length);
+    instrument.sliceNumber = s.slices.count;
+    instrument.selectedSlice = s.slice;
+    if (instrument.playMode != playModeSlice)
+        instrument.playMode = playModeBeatSlice;
+    if (mtProject.sampleMemory[s.instrument].isStreamed)
+        voiceStreamManager.refreshInstrumentSliceCache(s.instrument);
+    newFileManager.setInstrumentStructChanged(s.instrument);
+    return true;
+}
+
+// TG-028. A step that has anything in its note column already is left alone, and the pattern's own undo takes it back.
+void cBreakLab::toPattern()
+{
+    const float bpm = tempo();
+    const int track = cPatternEditor::trackerPattern.actualTrack;
+    if (s.slices.edited())
+        return say("Save New first", "Gain and reverse are not in this sample");
+    if (bpm <= 0.0f)
+        return say("No steady tempo found", "Set Tempo to the number of beats");
+    if (track < 0 || track >= kSampleTracks)
+        return say("Choose track 1 to 8", "in the Pattern screen first");
+    if (!keepSlices())
+        return;
+    mtProject.instrument[s.instrument].playMode = playModeBeatSlice; // the notes are Beat Slice notes
+
+    auto& column = sequencer.getActualPattern()->track[track];
+    s.plan.make(s.slices, source(0), s.length, bpm, AUDIO_SAMPLE_RATE_EXACT, s.quantise, column.length + 1);
+    newFileManager.storePatternUndoRevision();
+    int written = 0, taken = 0;
+    for (int i = 0; i <= column.length; i++)
+    {
+        if (s.plan.slice[i] < 0)
+            continue;
+        auto& step = column.step[i];
+        if (!step.isNoteEmpty())
+        {
+            taken++;
+            continue;
+        }
+        step.note = (int8_t)(FIRST_BEAT_SLICE_NOTE + s.plan.slice[i]);
+        step.instrument = (uint8_t)s.instrument;
+        step.micromove = (int8_t)microMove(s.plan.micro[i]);
+        written++;
+    }
+    newFileManager.setPatternStructChanged(mtProject.values.actualPattern);
+
+    snprintf(s.message[0], sizeof(s.message[0]), "%d slices on track %d", written, track + 1);
+    s.message[1][0] = 0;
+    if (taken > 0)
+        snprintf(s.message[1], sizeof(s.message[1]), "%d steps had a note: kept", taken);
+    else if (s.plan.beyond > 0)
+        snprintf(s.message[1], sizeof(s.message[1]), "%d are past the pattern's end", s.plan.beyond);
+    else if (s.plan.crowded > 0)
+        snprintf(s.message[1], sizeof(s.message[1]), "%d shared a step: left out", s.plan.crowded);
+    say(s.message[0], s.message[1][0] ? s.message[1] : nullptr);
+}
+
+// The new break goes to the first empty instrument, the original stays as it is.
+void cBreakLab::saveAsNew()
+{
+    if (s.slices.count == 0)
+        return say("There are no slices");
+    if (newFileManager.getStatus() != fmIdle || newFileManager.getCurrentOperation() != fmNoOperation)
+        return say("The card is busy, try again");
+    int slot = 0;
+    while (slot < kSampleInstrumentsCount && mtProject.instrument[slot].isActive)
+        slot++;
+    if (slot == kSampleInstrumentsCount)
+        return say("No empty instrument slot");
+    if (mtProject.used_memory + s.length * 2 * (s.stereo ? 2 : 1) > mtProject.max_memory)
+        return say("Not enough sample memory");
+
+    mtPadBoard.releaseAllInstruments();
+    for (int c = 0; c < 2; c++)
+        renderer[c].start(source(c), s.length, s.slices, fadeSamples());
+    s.renderedTo = 0;
+    s.saveNext = true;
+    job = Job::rendering;
+    ip->blockAllInputs();
+    refresh();
+}
+
+void cBreakLab::beginSave()
+{
+    s.saveNext = false;
+    int slot = 0;
+    while (slot < kSampleInstrumentsCount && mtProject.instrument[slot].isActive)
+        slot++;
+    const strInstrument& old = mtProject.instrument[s.instrument];
+    if (slot < kSampleInstrumentsCount)
+    {
+        strInstrument& dst = mtProject.instrument[slot];
+        newFileManager.setDefaultActiveInstrument(&dst);
+        snprintf(dst.sample.file_name, SAMPLE_NAME_SIZE, "%.24s lab", old.sample.file_name);
+        for (int i = 0; i < s.slices.count; i++)
+            dst.slices[i] = toInstrument(s.slices.position[i], s.length);
+        dst.sliceNumber = s.slices.count;
+        dst.selectedSlice = s.slice;
+        dst.playMode = playModeBeatSlice;
+        dst.tuneResample = old.tuneResample;
+        dst.isActive = 1;
+        if (newFileManager.importSampleFromSampleEditor(
+              rendered(0), rendered(s.stereo ? 1 : 0), s.length, (uint8_t)slot))
+        {
+            s.renderedTo = slot;
+            job = Job::saving;
+            return;
+        }
+        dst.isActive = 0;
+    }
+    ip->unblockAllInputs();
+    say("Saving failed", "The original is unchanged");
+}
+
+void cBreakLab::updateSave()
+{
+    const auto status = newFileManager.getStatus();
+    if (status == fmImportSampleFromSampleEditorEnd)
+    {
+        newFileManager.clearStatus();
+        newFileManager.reloadSamplesFromWorkspace();
+    }
+    else if (status == fmReloadSamplesEnd)
+    {
+        newFileManager.clearStatus();
+        ip->unblockAllInputs();
+        mtProject.values.lastUsedInstrument = (int8_t)s.renderedTo;
+        snprintf(s.message[2], sizeof(s.message[2]), "Saved as instrument %d", (int)s.renderedTo + 1);
+        start(0); // now on the new instrument
+        say(s.message[2]);
+    }
+    else if (status >= fmError)
+    {
+        newFileManager.clearStatus();
+        ip->unblockAllInputs();
+        job = Job::none;
+        refresh();
+        say("Saving failed", "The original is unchanged");
+    }
+}

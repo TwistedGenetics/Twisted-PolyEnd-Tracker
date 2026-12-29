@@ -75,6 +75,17 @@ void SampleMemoryReload::sampleMemoryReloadInit()
     currentInstrument = 0;
     sampleLoadStep = 0;
 
+    // Twisted: the instruments are read back from their files. A change of the last seconds (the autosave runs every
+    // ten) has to be in the file first, or it would be undone.
+    for (int i = 0; i < kSampleInstrumentsCount; i++)
+    {
+        if (mtProject.instrument[i].isActive && newFileManager.isInstrumentStructChanged(i) &&
+            !newFileManager.isInstrumentSampleChanged(i))
+        {
+            newFileManager.saveInstrumentStructToWorkspace(i);
+        }
+    }
+
     mtProject.used_memory = 0;
 }
 

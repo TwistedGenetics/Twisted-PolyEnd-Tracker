@@ -31,6 +31,13 @@ class cSampleImporter : public ModuleBase
     virtual ~cSampleImporter() {}
 
     void showDefaultScreen();
+
+    // Twisted: TG-065, batchNormalise.cpp
+    bool isBatchSelected();
+    void startNormalise();
+    bool updateNormalise();
+    void cancelNormalise();
+
     void showActualInstrument();
     void showFilesTree();
     void showInstrumentsList();

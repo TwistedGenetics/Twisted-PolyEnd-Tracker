@@ -8,7 +8,9 @@
 #include <cr_section_macros.h>
 #include <string.h>
 
-__NOINIT(EXTERNAL_RAM) breaklab::HitFinder twistedHitFinder;
+// Plain memory: a constructor would write to external RAM before main() has switched it on (IR-013). start() sets it up.
+__NOINIT(EXTERNAL_RAM) alignas(breaklab::HitFinder) static uint8_t hitFinderMemory[sizeof(breaklab::HitFinder)];
+breaklab::HitFinder& twistedHitFinder = reinterpret_cast<breaklab::HitFinder&>(hitFinderMemory);
 
 mtEffectAkaizer sampleEditorAkaizer;
 

@@ -614,13 +614,15 @@ void cSampleImporter::importColorControl()
 {
     const uint32_t* colors = display.getTheme().activeButtonLabelsColors;
 
+    // Twisted: TG-065. Import takes one file; with several selected the button normalises them
+    display.setControlText(label[4], isBatchSelected() ? "Normalise" : "Import");
     if (!isFileRow(selectedFile))
     {
         colors = display.getTheme().inactiveButtonLabelsColors;
     }
-    else if (getSelectionEnd(listFiles) - getSelectionStart(listFiles) > 0)
+    else if (isBatchSelected())
     {
-        colors = display.getTheme().inactiveButtonLabelsColors;
+        colors = display.getTheme().activeButtonLabelsColors;
     }
     else if (hasFileExtension(explorerRowName(selectedFile), "pti"))
     {

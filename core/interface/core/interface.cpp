@@ -9,6 +9,7 @@
 #include "core/songTimer.h"
 #include "core/titleBar.h"
 
+#include "breakLab/breakLab.h"
 #include "imageViewer/imageViewer.h"
 #include "instrumentEditor/instrumentEditor.h"
 #include "masterParams/masterParams.h"
@@ -650,6 +651,12 @@ void interfaceEnvents(uint8_t event, void* param1, void* param2, void* param3)
         {
             mtInterface.deactivateModule((hModule)param1);
             mtInterface.activateModule(&imageViewer, param2 == nullptr ? 0 : *((uint8_t*)param2));
+            break;
+        }
+        case eventActivateBreakLab: // Twisted
+        {
+            mtInterface.deactivateModule((hModule)param1);
+            mtInterface.activateModule(&breakLab, 0);
             break;
         }
         case eventToggleActiveModule:

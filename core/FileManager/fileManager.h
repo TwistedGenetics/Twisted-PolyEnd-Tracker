@@ -392,6 +392,9 @@ class cFileManager
 
     bool isFilePtiInstrument(char* file);
     uint32_t getSampleMemorySize(int fromSlot, int toSlot);
+    // Twisted: the Sample Editor's buffers are the last 15 MB of the sample memory. True when loaded samples reach into
+    // them: after use of the buffers the samples have to be read again.
+    bool samplesReachEditBuffers();
     void setDefaultActiveInstrument(struct strInstrument* targetInstrument);
     void removeWavExtensionFromName(char* fileName);
 

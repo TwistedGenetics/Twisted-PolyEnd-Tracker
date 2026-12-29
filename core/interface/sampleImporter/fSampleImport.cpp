@@ -91,6 +91,11 @@ static void functSelectPreviewVolume(uint8_t state);
 
 void cSampleImporter::update()
 {
+    if (updateNormalise()) // Twisted: TG-065
+    {
+        return;
+    }
+
     uint8_t managerStatus = newFileManager.getStatus();
 
     if (managerStatus == fmBrowseSamplesEnd)
@@ -321,6 +326,7 @@ void cSampleImporter::start(uint32_t options)
 
 void cSampleImporter::stop()
 {
+    cancelNormalise();
 
     mtPopups.hideInfoPopup();
 
@@ -531,6 +537,7 @@ static void functInstrumentImport()
     }
     if (SI->getSelectionEnd(listFiles) - SI->getSelectionStart(listFiles) > 0)
     {
+        SI->startNormalise(); // Twisted: TG-065
         return;
     }
 

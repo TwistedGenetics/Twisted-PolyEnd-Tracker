@@ -274,6 +274,7 @@ enum interfaceEvents
     eventSetFileTransferMode,
 
     eventActivateTestingProcedure,
+    eventActivateBreakLab, // Twisted
 
     interfaceEventsCount
 };

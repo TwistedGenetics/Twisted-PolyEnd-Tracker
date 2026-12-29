@@ -54,6 +54,6 @@ class mtEffectAkaizer : public mtEffect
 };
 
 extern mtEffectAkaizer sampleEditorAkaizer;
-extern breaklab::HitFinder twistedHitFinder; // one, shared by all that look for hits
+extern breaklab::HitFinder& twistedHitFinder; // one, shared by all that look for hits
 
 #endif /* EFFECTOR_MTEFFECTAKAIZER_H_ */

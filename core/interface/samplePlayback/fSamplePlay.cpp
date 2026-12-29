@@ -9,6 +9,7 @@
 #include "Platform.h"
 #include "core/graphicProcessing.h"
 #include "core/interface.h"
+#include "breakLab/breakLab.h"
 #include "fileManager.h"
 #include "mtConfig.h"
 #include "mtSliceManager.h"
@@ -1159,6 +1160,8 @@ static void functButton4(uint8_t state)
     {
         if (SP->sliceScreenMode2)
         {
+            if (state == buttonPress && cBreakLab::canOpen()) // Twisted: TG-011
+                SP->eventFunct(eventActivateBreakLab, SP, 0, 0);
             return;
         }
 

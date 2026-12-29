@@ -385,11 +385,82 @@ inline Placed place(uint32_t position, uint32_t firstPosition, float bpm, float 
         p.micro = 0;
         return p;
     }
-    const uint32_t hundredths = (uint32_t)(steps * 100.0f + 0.5f);
-    p.step = (uint16_t)(hundredths / 100);
-    p.micro = (uint8_t)(hundredths % 100);
+    const uint32_t clocks = (uint32_t)(steps * 48.0f + 0.5f); // the sequencer's own resolution
+    p.step = (uint16_t)((clocks + 1) / 48);
+    // One clock (2 ms at 160 BPM) either side of a step is on the step: a marker always sits a little before its hit
+    const uint32_t late = clocks % 48;
+    p.micro = late <= 1 || late == 47 ? 0 : (uint8_t)((late * 100 + 24) / 48);
     return p;
 }
+
+// The micro-move value whose delay (Sequencer: 48 clocks a step, 1 + (value + 1) * 47 / 100) is nearest to this
+// part of a step. -1: none.
+inline int microMove(int hundredths)
+{
+    const int clocks = (hundredths * 48 + 50) / 100;
+    if (clocks <= 0)
+        return -1;
+    const int value = ((clocks > 48 ? 48 : clocks) - 1) * 100;
+    const int v = (value + 46) / 47 - 1;
+    return v < 0 ? 0 : v;
+}
+
+// An instrument holds a slice as a 65535th of the length. Rounded down when stored, so that no attack is cut.
+inline uint16_t toInstrument(uint32_t position, uint32_t length)
+{
+    return length > 0 ? (uint16_t)((uint64_t)position * 65535 / length) : 0;
+}
+inline uint32_t fromInstrument(uint16_t slice, uint32_t length)
+{
+    return (uint32_t)((uint64_t)slice * length / 65535);
+}
+
+// Which slice plays on which step. Of two on one step, the louder one is kept: at the start of a break the first
+// slice is often only the silence in front of the first hit.
+struct Plan
+{
+    int8_t slice[256];
+    uint8_t micro[256];
+    int placed = 0, beyond = 0, crowded = 0;
+
+    void make(const Slices& s, const int16_t* x, uint32_t length, float bpm, float sampleRate, bool quantise, int steps)
+    {
+        placed = beyond = crowded = 0;
+        for (int i = 0; i < 256; i++)
+            slice[i] = -1;
+        for (int i = 0; i < s.count; i++)
+        {
+            const Placed p = place(s.position[i], s.position[0], bpm, sampleRate, quantise);
+            if (p.step >= steps || p.step >= 256)
+            {
+                beyond++;
+                continue;
+            }
+            const int old = slice[p.step];
+            if (old >= 0)
+            {
+                crowded++;
+                if (peak(s, old, x, length) >= peak(s, i, x, length))
+                    continue;
+                placed--;
+            }
+            slice[p.step] = (int8_t)i;
+            micro[p.step] = p.micro;
+            placed++;
+        }
+    }
+    static int peak(const Slices& s, int i, const int16_t* x, uint32_t length)
+    {
+        const uint32_t end = i + 1 < s.count ? s.position[i + 1] : length;
+        int top = 0;
+        for (uint32_t k = s.position[i]; k < end && k < s.position[i] + 4096; k++)
+        {
+            const int a = sampletools::absolute(x[k]);
+            top = a > top ? a : top;
+        }
+        return top;
+    }
+};
 } // namespace breaklab
 
 #endif /* EFFECTOR_BREAKCORE_H_ */

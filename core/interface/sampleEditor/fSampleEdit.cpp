@@ -1758,6 +1758,13 @@ static void functSwitchModule(uint8_t button)
             //			SE->setSaveChangesFunctions();
             //			SE->moduleToChange = button;
         }
+        else if (SE->currentEffect->isDataLoaded() && newFileManager.samplesReachEditBuffers() &&
+                 newFileManager.reloadSamplesFromWorkspace())
+        {
+            // Twisted: nothing to save, but the editor worked in memory that other instruments' samples use
+            SE->moduleToChange = button;
+            SE->ip->blockAllInputs();
+        }
         else
             SE->eventFunct(eventSwitchModule, SE, &button, 0);
     }

@@ -16,6 +16,8 @@
 #include <algorithm>
 #include <string.h>
 
+extern int16_t* externalRamEffectsBuff;
+
 /*
 #define READ_WRITE_BUFOR_SIZE 32640
 extern uint8_t externalRamFileManagerSrcBuff[READ_WRITE_BUFOR_SIZE];
@@ -423,6 +425,23 @@ void cFileManager::completeLoadedInstrumentStruct(int idx, bool success, uint32_
                           0,
                           mtProject.instrument[idx].sample.wavetableWindowNumber - 1);
     }
+}
+
+bool cFileManager::samplesReachEditBuffers()
+{
+    for (int i = 0; i < kSampleInstrumentsCount; i++)
+    {
+        const strSampleMemory& memory = mtProject.sampleMemory[i];
+        if (!mtProject.instrument[i].isActive)
+            continue;
+        const uint32_t frames = memory.isStreamed || memory.ramFrames > 0
+                                  ? memory.ramFrames
+                                  : mtProject.instrument[i].sample.length;
+        for (const int16_t* start : memory.address)
+            if (start != nullptr && start + frames > externalRamEffectsBuff)
+                return true;
+    }
+    return false;
 }
 
 uint32_t cFileManager::getSampleMemorySize(int fromSlot, int toSlot)
