@@ -52,6 +52,11 @@ int32_t plugin_process_block(const int16_t** in, int16_t** out, uint32_t samples
             float freq = s_end_pitch + (s_start_pitch - s_end_pitch) * pitch_env;
             float amp_env = s_host->expf(-t * 3.5f);
 
+            // Twisted: the envelope is still at 3 % when the decay ends, which clicked. The last 5 ms
+            // go smoothly to exactly zero; every sample before them is as it was.
+            float left = (decay_samples - (float)s_current_sample) / (0.005f * sample_rate);
+            if (left < 1.0f) amp_env *= left * left * (3.0f - 2.0f * left);
+
             float click = 0.0f;
             if (s_current_sample < (uint32_t)(0.005f * sample_rate)) {
                 click = ((float)(s_host->rand() % 2000) / 1000.0f - 1.0f) * s_click_lvl;
