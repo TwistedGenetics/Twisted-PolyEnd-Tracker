@@ -34,7 +34,16 @@ Result openPlugin(int part, const char* path);
 void closePlugin(int part);
 bool isOpen(int part);
 const Info& info(int part);
-bool isFrozen(int part); // it never came back from a call and was cut off (PluginGuard.h): silent until closed
+
+// Why a loaded plugin is silent until it is closed
+enum class Stop : uint8_t
+{
+    kNo,
+    kHung,    // it did not come back from a call and was cut off (PluginGuard.h)
+    kTooSlow, // it came back, but used too much of the processor
+};
+Stop stopped(int part);
+int loadPercent(int part); // percent of the processor over the last tenth of a second
 
 void registerTypes(polysynth::InstrumentTypeRegistry& registry);
 

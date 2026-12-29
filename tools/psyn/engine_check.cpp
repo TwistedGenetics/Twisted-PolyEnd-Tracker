@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cmath>
 #include <array>
+#include <functional>
 using namespace twpsyn;
 static constexpr int NOTE = 60;
 extern "C" const uint8_t psyn_file[], psyn_file_end[];
@@ -26,29 +27,7 @@ std::shared_ptr<const InstrumentType> InstrumentTypeRegistry::getInstrumentType(
 static int failed; static void check(bool ok, const char* what) { failed += !ok; printf("%s  %s\n", ok ? "ok  " : "FAIL", what); }
 static uint32_t sampleSum(uint32_t end) { uint32_t s = 0; for (uint32_t i = 0; i < end / 2; i++) s = s * 31 + (uint16_t)externalRamSampleMemory[i]; return s; }
 static void samples(uint32_t end) { for (uint32_t i = 0; i < SAMPLE_MEMORY_SIZE / 2; i++) externalRamSampleMemory[i] = i * 40503u >> 3; mtProject.instrument[1] = { 1, { end / 4 } }; mtProject.sampleMemory[1] = { { externalRamSampleMemory, externalRamSampleMemory + end / 4 }, 0, false }; mtProject.used_memory = end; }
-using polysynth::Patch;
-struct TestPatch final : Patch // values only
-{
-    std::vector<optional_paramvalue_t> v = std::vector<optional_paramvalue_t>(512); Metadata m; Sequencer q;
-    optional_paramvalue_t getParamValue(int i) const override { return v[i]; }
-    tiny_optional<float> getParamValueEditMapped(int) const override { return {}; }
-    void setParamValueEditMapped(int, tiny_optional<float>, ParamChangeSource) override {}
-    optional_paramvalue_t getParamFinalValue(int i) const override { return v[i]; }
-    void setParamValue(int i, optional_paramvalue_t x, ParamChangeSource) override { v[i] = x; }
-    void subscribeParamUpdates(std::weak_ptr<ParamChangeListener>) override {}
-    void unsubscribeParamUpdates(const ParamChangeListener&) override {}
-    void startBatchUpdate() override {} void finishBatchUpdate() override {}
-    optional_paramvalue_t getMacroValue(int) const override { return {}; }
-    void setMacroValue(int, optional_paramvalue_t, tiny_optional<int>) override {}
-    void setMacroModifier(int, int, tiny_optional<int>) override {} void setMacroModifierAmount(int, int, float) override {}
-    tiny_optional<float> getMacroModifierAmount(int, int) override { return {}; }
-    void clearMacroModifiers() override {} void changeMacroModifierAmount(int, int, paramvalue_t) override {}
-    void setMacroBipolar(int, bool) override {} void setMacroDisplayName(int, std::string) override {}
-    const polysynth::Sample* getSample(int) const override { return nullptr; }
-    polysynth::LoadStatus loadSample(int, const std::string&) override { return {}; }
-    const Metadata& getMetadata() const override { return m; } const Sequencer& getSequencer() const override { return q; }
-    void setSequence(const Sequencer::Sequence&, int) override {} void setSequencerConfig(const Sequencer::Config&) override {}
-};
+#include "test_patch.h"
 // the plugin called directly, with nothing of PsynEngine.cpp in between
 static Arena bare; static TestPatch* barePatch;
 static const PsynHostApi bareHost = [] { PsynHostApi h{}; h.api_version = 1; h.sample_rate = 44100; h.block_size = 128;
@@ -59,9 +38,51 @@ static const PsynHostApi bareHost = [] { PsynHostApi h{}; h.api_version = 1; h.s
     h.meta_add_sample_slot = [](void*, const PsynSampleSlotDesc*) {}; h.meta_add_flat_section = [](void*, const char*, const char*, const PsynLayoutElement*, int) {};
     h.meta_add_33_section = [](void*, const char*, const char*, const PsynLayoutElement*, int) { return 0; }; h.meta_add_33_subsection = [](void*, int, const char*, const PsynLayoutElement*, int) {};
     h.meta_set_default_macro = [](void*, int, const PsynMacroDesc*) {}; return h; }();
+// ---- the 1 ms timer as on the Tracker, and an "audio interrupt" below it (PendSV)
+namespace twpsyn { void guardTick(uint32_t*); }
+extern "C" void tw_timer_start(void);
+static volatile uint32_t ticks; 
+extern "C" __attribute__((used)) void tickBody(uint32_t* frame) { ticks = ticks + 1; twpsyn::guardTick(frame); }
+extern "C" __attribute__((naked)) void tickHandler() { __asm volatile("tst lr, #4\nite eq\nmrseq r0, msp\nmrsne r0, psp\nb tickBody\n"); }
+static std::function<void()> audioWork; extern "C" void audioHandler() { audioWork(); }
+extern void (*const vectors[16])(void) asm("vectors");
+alignas(128) static void (*table[16])();
+static void startTimers()
+{
+    for (int i = 0; i < 16; i++) table[i] = vectors[i];
+    table[14] = audioHandler; table[15] = tickHandler;
+    *(volatile uint32_t*)0xE000ED08 = (uint32_t)table; *(volatile uint32_t*)0xE000ED20 = 0x00F00000; // PendSV lowest, SysTick highest
+    *(volatile uint32_t*)0xE000E014 = 25000 - 1; *(volatile uint32_t*)0xE000E018 = 0; *(volatile uint32_t*)0xE000E010 = 7;
+    tw_timer_start();
+}
+// calls f with known values in every register that a function must keep, and stores what is there afterwards
+extern "C" __attribute__((naked)) void withKnown(void (*)(void*), void*, uint32_t*, float*)
+{
+    __asm volatile("push {r4-r11, lr}\nsub sp, #4\nvpush {d8-d15}\npush {r2, r3}\n"
+                   "mov r4, #44\nmov r5, #55\nmov r6, #66\nmov r7, #77\nmov r8, #88\nmov r9, #99\nmov r10, #110\nmov r11, #121\n"
+                   "vldmia r3, {s16-s31}\nmov r3, r0\nmov r0, r1\nblx r3\npop {r2, r3}\n"
+                   "stmia r2, {r4-r11}\nvstmia r3, {s16-s31}\nvpop {d8-d15}\nadd sp, #4\npop {r4-r11, pc}\n");
+}
+static bool keeps(bool interrupt, std::function<void()> f)
+{
+    bool ok = false;
+    auto body = [&]
+    {
+        uint32_t regs[8]; float fp[16], was[16];
+        for (int i = 0; i < 16; i++) fp[i] = was[i] = 1.5f + i;
+        withKnown([](void* g) { (*static_cast<std::function<void()>*>(g))(); }, &f, regs, fp);
+        ok = !memcmp(fp, was, sizeof(fp));
+        for (int i = 0; i < 8; i++) ok &= regs[i] == (uint32_t)(44 + 11 * i);
+    };
+    if (!interrupt) { body(); return ok; }
+    audioWork = body;
+    *(volatile uint32_t*)0xE000ED04 = 1u << 28; __asm volatile("dsb\nisb");
+    return ok;
+}
 int main()
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
+    startTimers();
     polysynth::InstrumentTypeRegistry registry; registerTypes(registry); mtProject.max_memory = SAMPLE_MEMORY_SIZE;
     check(sampleMemoryLimit() == SAMPLE_MEMORY_SIZE, "no plugin: all of the sample memory");
     Info i; check(measure("x", i) == Result::kOk && i.bytes > 50000 && sampleMemoryLimit() == SAMPLE_MEMORY_SIZE && openFiles == 0, "measured without taking sample memory");
@@ -123,6 +144,42 @@ int main()
     samples(1000000); const bool three = openPlugin(0, "x") == Result::kOk && openPlugin(1, "x") == Result::kOk && openPlugin(2, "x") == Result::kOk;
     { auto v = all(2); loudest = 0; play(*v[0]); check(three && loudest > 0.001f, "three parts at once: the third sounds"); }
     { closePlugin(1); auto v = all(0); loudest = 0; play(*v[0]); check(loudest > 0.001f, "one closed: the others play on"); auto quiet = registry.getInstrumentType(kFirstTypeId + 1)->createVoice(0); quiet->onParamChange(3, 1.f); check(!quiet->isActive(), "a part without its plugin is silent"); }
+    // --- freezes. Random settings over the whole range hang some of Polyend's plugins for good
+    uint32_t rng = 1; auto uni = [&] { rng = rng * 1664525u + 1013904223u; return (rng >> 8) / 16777216.f; };
+    closePlugin(0); openPlugin(0, "x");
+    int hung = 0, played = 0, clean = 0; bool regs = true, silent = true, others = true, once = true; uint32_t worst[2] = {};
+    { auto third = all(2); const uint32_t otherSound = play(*third[0]); (void)otherSound;
+      for (int c = 0; c < 60; c++)
+      {
+        const bool interrupt = c & 1;
+        auto v = all(0); for (auto& x : v) x->setPatch(patch);
+        const auto set = [&] { for (int k = 0; k < params; k++) { const auto& q = patch->m.params[k]; float y = q.minValue + ((float)q.maxValue - q.minValue) * uni(); for (auto& x : v) x->onParamChange(k, y); } };
+        regs &= keeps(interrupt, set);
+        for (int b = 0; b < 40 && stopped(0) == Stop::kNo; b++)
+            for (auto& x : v)
+            {
+                polysynth::MidiEvent on{}; on.type = polysynth::MidiEvent::Type::kNoteOn; on.data.note.note = 40 + b; on.data.note.velocity = 110;
+                const uint32_t t0 = ticks;
+                regs &= keeps(interrupt, [&] { if (b % 10 == 0) x->onMidiEvent(ctx, on); l.fill(1); r.fill(1); s1.fill(1); s2.fill(1); x->renderVoiceAudio(ctx, std::nullopt, { polysynth::AudioBufferRef(l), polysynth::AudioBufferRef(r) }, sends); });
+                worst[interrupt] = std::max(worst[interrupt], ticks - t0); played++;
+                if (stopped(0) == Stop::kHung) { float sum = 0; for (int i = 0; i < 128; i++) sum += std::fabs(l[i]) + std::fabs(r[i]) + std::fabs(s1[i]) + std::fabs(s2[i]); clean += sum == 0; }
+                if (stopped(0) != Stop::kNo) break;
+            }
+        if (stopped(0) != Stop::kNo)
+        {
+            hung += stopped(0) == Stop::kHung;
+            const uint32_t t0 = ticks; for (int q = 0; q < 200; q++) for (auto& x : v) { x->renderVoiceAudio(ctx, std::nullopt, { polysynth::AudioBufferRef(l), polysynth::AudioBufferRef(r) }, sends); silent &= l[5] == 0 && !x->isActive() && !x->handlesAnyNote(); }
+            once &= ticks - t0 < 60; loudest = 0; play(*third[0]); others &= loudest > 0.001f && stopped(2) == Stop::kNo;
+            v.clear(); closePlugin(0); once &= openPlugin(0, "x") == Result::kOk && stopped(0) == Stop::kNo;
+        }
+      } }
+    printf("      %d of 60 random settings hung it, %d blocks, longest call %lu ms in the interrupt, %lu ms in the main loop\n", hung, played, (unsigned long)worst[1], (unsigned long)worst[0]);
+    check(worst[1] <= 2, "in the audio interrupt a hang costs at most 2 ms, less than one audio block");
+    check(regs, "every call, cut or not, main loop or interrupt: registers and stack as they must be");
+    check(clean == hung && silent, "cut in the middle of a block: that block and all later ones are silence");
+    check(once, "cut once, never entered again; closed and loaded afresh it plays");
+    check(others, "the other part's plugin plays on");
+    { samples(1000000); check(sampleMemoryLimit() < SAMPLE_MEMORY_SIZE, "still loaded"); }
     closePlugin(0); closePlugin(2); check(sampleMemoryLimit() == SAMPLE_MEMORY_SIZE, "all closed: every byte is back");
     printf("plugin engine: %d failed\n", failed); return failed != 0;
 }

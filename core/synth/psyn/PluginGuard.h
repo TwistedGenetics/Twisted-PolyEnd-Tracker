@@ -15,8 +15,10 @@ struct Guard
     Guard* outer = nullptr;
 };
 
-static constexpr uint32_t kAudioLimitMs = 8;  // a block of all voices lasts 2.9 ms and normally takes well under 1
-static constexpr uint32_t kLoopLimitMs = 100; // from the main loop
+// Found inside the same call twice: it has lasted 1 to 2 ms, where one voice's block takes about 0.1 to 0.3. The audio
+// block lasts 2.9 ms, so the block in which a plugin hangs can still be finished in time.
+static constexpr uint32_t kAudioLimitMs = 2;
+static constexpr uint32_t kLoopLimitMs = 20; // from the main loop, which may hold the audio off meanwhile
 
 // false: the plugin was cut off. Its state is unusable from then on
 bool guardedCall(Guard& guard, void (*f)(void*), void* argument);

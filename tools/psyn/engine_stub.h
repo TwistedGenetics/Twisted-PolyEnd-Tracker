@@ -31,3 +31,5 @@ extern int holds;
 struct AudioHold { AudioHold() { holds++; } ~AudioHold() { holds--; } };
 struct mtEffect { int resets; void clearLoadedData() { resets++; } };
 extern mtEffect* sampleEditorEffect[2];
+extern "C" uint32_t tw_timer_now(void);
+#define TW_PSYN_CYCLES (tw_timer_now() * 29u) // 25 MHz timer to 720 MHz

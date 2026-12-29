@@ -43,7 +43,9 @@ struct Slot
     int piece;
     int voices;
     uint32_t room, roomBytes;  // where its code and data lie
-    volatile bool frozen;      // cut off by the guard: silent until it is closed
+    volatile Stop stopped;     // cut off or switched off: silent until it is closed
+    uint32_t windowStart, busy; // processor cycles, for the load
+    uint8_t load, tooHigh;     // percent of the time, windows in a row over the limit
 };
 __NOINIT(EXTERNAL_RAM) alignas(Slot) static uint8_t slotMemory[sizeof(Slot) * (kParts + 1)]; // the last one is for measure()
 static bool slotsReady = false;
@@ -72,6 +74,17 @@ struct Running
     ~Running() { current = before; }
 };
 
+static uint32_t cycles()
+{
+#if defined(TW_PSYN_CYCLES) // the emulator has no cycle counter
+    return TW_PSYN_CYCLES;
+#elif defined(__arm__)
+    return *reinterpret_cast<volatile uint32_t*>(0xE0001004u); // DWT->CYCCNT
+#else
+    return 0;
+#endif
+}
+
 static bool inInterrupt()
 {
 #if defined(__arm__)
@@ -83,19 +96,45 @@ static bool inInterrupt()
 #endif
 }
 
+// A plugin that comes back each time but is too slow would starve the rest of the Tracker just the same. Over a tenth of
+// a second it may use kMaxLoad of the processor; three such windows in a row and it is switched off.
+static constexpr uint32_t kWindow = 72'000'000; // cycles at 720 MHz: 0.1 s
+static constexpr uint32_t kMaxLoad = 60;        // percent
+static void countLoad(Slot& s, uint32_t from)
+{
+    const uint32_t now = cycles();
+    s.busy += now - from;
+    const uint32_t window = now - s.windowStart;
+    if (window < kWindow)
+        return;
+    const uint32_t percent = window < 2 * kWindow ? s.busy / (window / 100u) : 0; // a longer gap: it was not playing
+    s.load = (uint8_t)(percent > 100 ? 100 : percent);
+    s.tooHigh = percent > kMaxLoad ? s.tooHigh + 1 : 0;
+    if (s.tooHigh >= 3)
+        s.stopped = Stop::kTooSlow;
+    s.busy = 0;
+    s.windowStart = now;
+}
+
 // Every call into a plugin goes through here. false: it was not made, or it did not come back
 template<class F> static bool call(Slot& s, F&& f)
 {
-    if (s.frozen)
+    if (s.stopped != Stop::kNo)
         return false;
     const Running run(s);
+    const bool audio = inInterrupt();
+    const uint32_t from = cycles();
     Guard guard;
     guard.from = s.room;
     guard.bytes = s.roomBytes;
-    guard.left = inInterrupt() ? kAudioLimitMs : kLoopLimitMs;
+    guard.left = audio ? kAudioLimitMs : kLoopLimitMs;
     if (guardedCall(guard, [](void* p) { (*static_cast<std::remove_reference_t<F>*>(p))(); }, &f))
+    {
+        if (audio)
+            countLoad(s, from);
         return true;
-    s.frozen = true;
+    }
+    s.stopped = Stop::kHung; // never called again, so it can't hang twice
     return false;
 }
 
@@ -278,7 +317,9 @@ static Result loadInto(Slot& s, const char* path, void* room, uint32_t roomBytes
     s.arena.init(room, roomBytes);
     s.room = (uint32_t)reinterpret_cast<uintptr_t>(room);
     s.roomBytes = roomBytes;
-    s.frozen = false;
+    s.stopped = Stop::kNo;
+    s.busy = s.load = s.tooHigh = 0;
+    s.windowStart = cycles();
     s.choice.reset();
     s.voices = 0;
     PsynHeader header;
@@ -423,7 +464,8 @@ void closePlugin(int part)
 
 bool isOpen(int part) { return part >= 0 && part < kParts && slot(part).plugin.api != nullptr; }
 const Info& info(int part) { return slot(part).info; }
-bool isFrozen(int part) { return isOpen(part) && slot(part).frozen; }
+Stop stopped(int part) { return isOpen(part) ? slot(part).stopped : Stop::kNo; }
+int loadPercent(int part) { return isOpen(part) ? slot(part).load : 0; }
 
 // ---- a voice ------------------------------------------------------------------------------------------------------
 
@@ -546,7 +588,7 @@ class Voice final : public polysynth::InstrumentVoice
         if (voice == nullptr)
             return false;
         if (question == nullptr)
-            return otherwise && !s.frozen;
+            return otherwise && s.stopped == Stop::kNo;
         bool answer = false;
         return call(s, [&] { answer = question(voice); }) && answer;
     }
