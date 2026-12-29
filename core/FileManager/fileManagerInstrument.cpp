@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <cstring>
 
+extern uint8_t externalRamFileManagerBuffL[];
+
 bool cFileManager::startNewInstrumentSampleLoad(int idx,
                                                 char* samplePath,
                                                 uint32_t& instrumentFileDataOffset)
@@ -804,6 +806,90 @@ void cFileManager::writeInstrumentToFileStruct(strInstrument* instrument,
     instrumentFile->crc =
       crcCalculator->calculate32bitCrc((uint8_t*)&instrumentFile->instrumentDataAndHeader,
                                        sizeof(instrumentFile->instrumentDataAndHeader));
+}
+
+// CE-050, from Polyend's 1c9b5959. Twisted: written under another name and renamed when it is complete, so that a full
+// card or a power cut never costs the file that was there; no 4 KB buffer on the stack.
+bool cFileManager::saveInstrumentToPtiFile(uint8_t idx, const char* destPath)
+{
+    if (fileSystem == nullptr || destPath == nullptr || idx >= kSampleInstrumentsCount)
+        return false;
+    while (*destPath == '/')
+        destPath++;
+    const strInstrument& source = mtProject.instrument[idx];
+    const strSampleMemory& memory = mtProject.sampleMemory[idx];
+    if (*destPath == 0 || !source.isActive || source.sample.length == 0)
+        return false;
+
+    const char* path = nullptr;
+    if (memory.isStreamed)
+    {
+        path = voiceStreamManager.getInstrumentStreamPath(idx);
+        while (path != nullptr && *path == '/')
+            path++;
+        if (path == nullptr || *path == 0 || strcasecmp(path, destPath) == 0) // never over the file it plays from
+            return false;
+    }
+
+    // the instrument is named after the file
+    strInstrument copy = source;
+    const char* name = strrchr(destPath, '/');
+    name = name != nullptr ? name + 1 : destPath;
+    size_t length = strlen(name);
+    if (hasFileExtension(name, "pti"))
+        length -= 4;
+    length = std::min(length, sizeof(copy.sample.file_name) - 1);
+    memcpy(copy.sample.file_name, name, length);
+    copy.sample.file_name[length] = 0;
+    strInstrumentFile header{};
+    writeInstrumentToFileStruct(&copy, &header);
+
+    const std::string part = std::string(destPath) + ".part";
+    fileSystem->remove(part.c_str());
+    auto [isOpen, out] = fileSystem->openFile(part.c_str(), FileSystem::FileOpenMode::kWriteCreateNew);
+    if (!isOpen)
+        return false;
+    bool ok = fileSystem->writeFile(&header, sizeof(header), out) == (int32_t)sizeof(header);
+
+    const uint32_t channelBytes = source.sample.length * sizeof(int16_t);
+    const int channels = isInstrumentStereo(idx) ? 2 : 1;
+    if (memory.isStreamed)
+    {
+        auto [isSourceOpen, in] = fileSystem->openFile(path, FileSystem::FileOpenMode::kRead);
+        ok = ok && isSourceOpen && fileSystem->seekFile(memory.fileDataOffset, in);
+        for (uint32_t left = channelBytes * channels; ok && left > 0;)
+        {
+            const int32_t n = (int32_t)std::min<uint32_t>(left, READ_WRITE_BUFOR_SIZE);
+            ok = fileSystem->readFile(externalRamFileManagerBuffL, n, in) == n &&
+                 fileSystem->writeFile(externalRamFileManagerBuffL, n, out) == n;
+            left -= n;
+        }
+        if (isSourceOpen)
+            fileSystem->closeFile(in);
+    }
+    else
+    {
+        for (int c = 0; ok && c < channels; c++)
+        {
+            const uint8_t* data = reinterpret_cast<const uint8_t*>(memory.address[c]);
+            ok = data != nullptr;
+            for (uint32_t done = 0; ok && done < channelBytes;)
+            {
+                const int32_t n = (int32_t)std::min<uint32_t>(channelBytes - done, READ_WRITE_BUFOR_SIZE);
+                ok = fileSystem->writeFile(const_cast<uint8_t*>(data + done), n, out) == n;
+                done += n;
+            }
+        }
+    }
+    fileSystem->closeFile(out);
+    if (ok)
+    {
+        fileSystem->remove(destPath);
+        ok = fileSystem->rename(part.c_str(), destPath);
+    }
+    else
+        fileSystem->remove(part.c_str());
+    return ok;
 }
 
 //------------------------------------------------------------------------------------------------------------------

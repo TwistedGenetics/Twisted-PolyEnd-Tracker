@@ -46,6 +46,13 @@ class Interface
     void setOperatingMode(uint8_t mode);
 
     void activateModule(hModule module, uint32_t options);
+    hModule getPreviousModule() const { return previousModule; }
+    uint32_t getPreviousModuleOptions() const { return previousModuleOptions; }
+    void setPreviousModule(hModule module, uint32_t options)
+    {
+        previousModule = module;
+        previousModuleOptions = options;
+    }
     void deactivateModule(hModule module);
     void switchModuleByButton(hModule module, uint8_t button, uint32_t options);
     void switchModuleToPrevious(hModule module, uint8_t options);
