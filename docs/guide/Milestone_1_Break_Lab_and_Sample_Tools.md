@@ -27,12 +27,12 @@ Insert adds a slice, Delete removes one, Play plays the whole break. An instrume
 ## Sample Editor
 | Effect | For |
 |---|---|
-| DC Remove (TG-066) | Takes out a constant offset |
-| De-click (TG-067) | Repairs single clicks |
-| Trim Tail (TG-064) | Cuts silence at the end, with a short fade |
-| Loop Crossfade (TG-068) | Makes the loop point smooth |
+| DC Remove (TG-067) | Takes out a constant offset |
+| De-click (TG-066) | Repairs single clicks |
+| Trim Tail (TG-068) | Cuts silence at the end, with a short fade |
+| Loop Crossfade (TG-064) | Makes the loop point smooth |
 | Akaizer: Fit Bars, Loop BPM Auto (TG-034, 044) | Fits a loop to a number of bars; finds its tempo |
-| Amiga Sampler, 12-Bit Sampler, 8-Bit (TG-037, 038, 039) | Copy the three `.ptfx` files to `/Effects` on the card |
+| Amiga Sampler, 8-Bit, 12-Bit Sampler (TG-037, 038, 039) | Copy the three `.ptfx` files to `/Effects` on the card |
 | Analog Kick | Same sound; the click at its very end is gone |
 
 Undo works as with every effect.

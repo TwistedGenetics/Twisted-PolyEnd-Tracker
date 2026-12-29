@@ -139,6 +139,7 @@ seq_clock_test() {
 }
 [[ -f tools/perf/test_seq_clock.cpp ]] && run "sequencer internal clock (OD-010): micro-steps and MIDI clock offsets as before" seq_clock_test
 
+[[ -f tools/perf/test_menu_counts.py ]] && run "Config menus have a place for every item, all three Trackers" python3 tools/perf/test_menu_counts.py
 [[ -f tools/perf/test_ui_text.py ]] && run "CRAFTY and patch editor texts (TWP-070 to 074), SUB2's 128 presets" python3 tools/perf/test_ui_text.py
 [[ -f tools/crafty_library/run_bank_tests.sh ]] && run "CRAFTY banks: versions 1 and 2, wavetable files, power cuts, 9254890's reader (TWP-074)" tools/crafty_library/run_bank_tests.sh
 
