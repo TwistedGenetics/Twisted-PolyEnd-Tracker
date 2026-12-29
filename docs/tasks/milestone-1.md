@@ -17,6 +17,14 @@ How each feature is used: `docs/guide/Milestone_1_Break_Lab_and_Sample_Tools.md`
 | Sample memory | Unchanged |
 | Sound | No change to any engine or the sample player |
 
+## Limitations (recorded after the review of 29 Dec; provisionally accepted for development, not on hardware)
+| Limitation | State |
+|---|---|
+| 48 markers in an instrument, 64 divisions offered (TG-013) | Remains: 64 keeps only the parts with a hit. More markers need a new instrument file version |
+| Slice gain, reverse and lock are not stored (TG-016, 017, 019) | Remains: Save New writes gain and reverse into the sound; lock is lost when another sample is opened |
+| No Undo for Keep Slices | Fixed on `feature/milestone-2` `6054e2e2` |
+| Auto Slice could overwrite other samples (TWP-081) | Fixed on `feature/milestone-2` `6054e2e2`. **No release may be made from `feature/milestone-1` alone** |
+
 ## Checks on `e7cb490b`
 | Check | Result |
 |---|---|

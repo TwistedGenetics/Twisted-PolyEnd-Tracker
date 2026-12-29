@@ -60,7 +60,7 @@ out = ["# Development register", "",
        "| Status | Items |", "|---|---|"] + [f"| {s} | {n} |" for s, n in count.items()]
 out += ["", f"**Finished or closed: {closed} of 208 ({100 * closed / 208:.0f} %).** Partly done items are not counted.", "",
         "Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.",
-        "Decisions D1 to D7: docs/tasks/ce-1.1-assessment.md"]
+        "Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md"]
 last = None
 for i, r in rows.items():
     if r[0] != last:

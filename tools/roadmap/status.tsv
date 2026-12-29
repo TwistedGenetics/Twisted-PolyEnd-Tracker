@@ -5,7 +5,7 @@ CE-004	Built, not tried on a Tracker			feature/milestone-1 (CE a431324b): output
 CE-005	Needs a decision			The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared	
 CE-006	Needs a decision			CE takes 6 MB of sample memory for plugins: against the "keep sample capacity" rule	
 CE-008	Done			docs/tasks/ce-1.1-assessment.md	Overlap, conflicts and risks written down
-CE-009	Approved, not started			D1: prototype on its own branch only, without taking sample memory	
+CE-009	Needs a decision			D8: no engine fits in the free memory; docs/tasks/psyn-host-study.md	
 CE-010	Needs a decision			CRAFTY's project number (10) is the number of Polyend's PHZ	
 CE-015	Needs a decision			PHZ uses number 10, which is CRAFTY in every Twisted project	
 CE-021	Partly done			CRAFTY Library (v1.21.0 source); other engines have their own lists	
@@ -13,26 +13,30 @@ CE-022	Partly done			CRAFTY wavetable file index; related: TG-111
 CE-034	Partly done			Ours: 499 files in one list, instant re-opening (v1.20). CE: 8,192. Folder-name and failed-folder fixes ported to feature/ce-1.1-port	
 CE-036	Done			editor-fx-sdk/effects/transient_shaper.c, in our source since v1.20	
 CE-037	Done			editor-fx-sdk/effects/haas.c, in our source since v1.20	
-CE-038	Approved, not started		CE-043, CE-046	editor-fx-sdk/effects/cross_mod.c in CE; needs CE-043 and CE-046	
-CE-039	Approved, not started		CE-043, CE-046	convolution_reverb.c in CE	
-CE-040	Approved, not started		CE-044, CE-045, CE-046	speech_gen.c in CE	
+CE-038	Built, not tried on a Tracker		CE-043, CE-046	feature/milestone-2: Polyend's effect; 9 checks on the computer pass	
+CE-039	Built, not tried on a Tracker		CE-043, CE-046	feature/milestone-2: Polyend's effect; tested with known rooms on the computer; speed on the unit unknown	
+CE-040	Built, not tried on a Tracker		CE-044, CE-045, CE-046	feature/milestone-2: Polyend's effect; the keyboard has no full stop or comma	
+CE-041	Built, not tried on a Tracker			feature/milestone-2: Polyend's file layout; a preset can keep files only for parameters 1 to 8	
 CE-042	Done			2c3ba3bb, in our source since v1.20; the undo fix 75b633f1 is on feature/ce-1.1-port	
-CE-043	Approved, not started			Next: needs CE GlobalFileBrowser and the newer plugin host calls	
+CE-043	Built, not tried on a Tracker			feature/milestone-2: second file up to 232 KB; other effects keep their full working memory	
+CE-044	Built, not tried on a Tracker			feature/milestone-2: up to 64 characters	
+CE-045	Built, not tried on a Tracker			feature/milestone-2	
+CE-046	Built, not tried on a Tracker			feature/milestone-2: same calls as CE 1.1.1; present .ptfx files work unchanged	
 CE-048	Done			core/source/mtChordDefs.h is identical to CE 1.1.1	
-CE-049	In progress			feature/milestone-2 (CE a10c1e50): ported, off by default; full checks still to run	
-CE-050	Approved, not started			CE 1c9b5959; needs the file browser first (CE GlobalFileBrowser)	
+CE-049	Built, not tried on a Tracker			feature/milestone-2 (CE a10c1e50): off by default	
+CE-050	Built, not tried on a Tracker			feature/milestone-2 (CE 1c9b5959): old file kept until the new one is complete	
 CE-051	Partly done			Listed as merged in the base we use; not yet confirmed on screen	Seen on the unit
-CE-052	Needs a decision			D5: CE cc533037 also changes how loud Volume, Random Volume and Roll steps play in existing songs	
-CE-053	In progress			feature/milestone-2: ported, Original by default; full checks still to run	
+CE-052	Partly done			D5, feature/milestone-2: !OFF in the volume lane only. Polyend's change to V effects, Roll and Random Volume is not taken	
+CE-053	Built, not tried on a Tracker			feature/milestone-2: Original by default	
 CE-054	Built, not tried on a Tracker			feature/milestone-1: 93 Polyend fixes, and D2: the pattern repeats when the next is not ready	
 CE-055	In progress			Fill, cursor and roll limits are in feature/milestone-1; new operations not started	
 CE-056	Built, not tried on a Tracker			feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt	Tests pass; a MIDI clock check by the owner when convenient
 TG-011	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More	
 TG-012	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Hits found once, sensitivity applied at once; tested on made-up breaks only	
-TG-013	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. An instrument holds 48 slices, so 64 parts keeps the parts with a hit	
-TG-016	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. A slice moved by hand locks itself	
-TG-017	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Heard at once, written by Save New	
-TG-019	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. -24 to +12 dB, written by Save New	
+TG-013	Partly done			feature/milestone-1. 4 to 32 divisions complete; at 64 only parts with a hit are kept, as an instrument holds 48 markers	
+TG-016	Partly done			feature/milestone-1. Lock works while the sample is open; it is not stored	
+TG-017	Partly done			feature/milestone-1. Heard at once and written by Save New; the setting itself is not stored	
+TG-019	Partly done			feature/milestone-1. -24 to +12 dB, written by Save New; the setting itself is not stored	
 TG-021	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched	
 TG-028	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo	
 TG-031	Done			Akaizer effect, play mode and K/Y step commands (v1.20)	

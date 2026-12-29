@@ -78,3 +78,12 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **D4:** build all 18: TG-011, 012, 013, 016, 017, 019, 021, 028 · TG-034, 037, 038, 039, 044 · TG-064 to 068.
 - Reuse the sample editor and DSP; audit upstream overlap first. Sample processing reversible, or with explicit non-destructive saving. Protect originals, project data and memory.
 - Continue without stopping between tasks; escalate only architecture, owner decisions, essential hardware checks. Meaningful firmware milestones; no repeat of accepted CRAFTY tests. Keep the roadmap by ID. All release and build restrictions stay.
+
+## Ruling of 29 Dec 2026, 14:54 (ChatGPT, sent by Jamie): Milestone 1 review and continuation
+- `e7cb490b` reviewed. **Milestone 1 is provisionally accepted for continued development, not final hardware acceptance.**
+- **D5 approved:** only the new Volume OFF command. Roll, Random Volume and existing projects play as before.
+- **D6:** measure both stereo retrigger versions, with a level-matched A/B. No change to playback without approval.
+- **D7 deferred:** no USB recording change; keep the memory for the wider roadmap.
+- Limitations to record: Break Lab's 48 markers against 64 divisions; gain, reverse and lock not stored; no Undo for Keep Slices; Auto Slice sample-memory corruption. Do not claim full implementation where limits remain. Resolve corruption risks before the affected function goes into a release.
+- Continue Milestone 2 and later approved workstreams; consolidate builds; owner tests only for new or changed functions.
+- v1.21.0: ChatGPT's final engineering review was completed and accepted for hardware testing on 25 December. Only Jamie's hardware acceptance and separate publication approval remain. Do not reopen it without new evidence.
