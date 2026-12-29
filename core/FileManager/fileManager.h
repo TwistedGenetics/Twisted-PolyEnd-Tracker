@@ -395,6 +395,8 @@ class cFileManager
     // Twisted: the Sample Editor's buffers are the last 15 MB of the sample memory. True when loaded samples reach into
     // them: after use of the buffers the samples have to be read again.
     bool samplesReachEditBuffers();
+    bool updateProjectFileMetadata(const char* projectDirPath);
+    bool updatePtiInstrumentName(const char* ptiFilePath);
     void setDefaultActiveInstrument(struct strInstrument* targetInstrument);
     void removeWavExtensionFromName(char* fileName);
 
