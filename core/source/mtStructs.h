@@ -73,6 +73,17 @@ const uint32_t TOTAL_EXTERNAL_MEMORY = (64 * 1024 * 1024); // 64 MB
 const uint32_t SAMPLE_MEMORY_SIZE = ((60 * 1024 - 64 - 1024 - 320 - 64) * 1024); // - 64 KB: Capture
 #endif
 
+// Twisted (CE-009): what the samples may use now. All of it, unless a synth plugin is loaded (synth/psyn/PsynEngine.h)
+#if defined(FEATURE_SYNTH) && !defined(TWISTED_HOST_TEST)
+namespace twpsyn
+{
+uint32_t sampleMemoryLimit();
+}
+#define SAMPLE_MEMORY_LIMIT twpsyn::sampleMemoryLimit()
+#else
+#define SAMPLE_MEMORY_LIMIT SAMPLE_MEMORY_SIZE
+#endif
+
 const uint32_t DELAY_MEMORY_SIZE = (3 * 512 * 1024);               // 1,5 MB
 const uint32_t REVERB_MEMORY_SIZE = 32768;                         // 32 KB
 const uint32_t SHARED_SCRATCH_MEMORY_SIZE = 768 * 1024; // 768 KB shared external scratch (.scratch_memory)

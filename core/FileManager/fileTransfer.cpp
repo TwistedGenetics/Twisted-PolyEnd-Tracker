@@ -1601,7 +1601,7 @@ static void findFreeSampleRamScratchStereo(uint32_t channels,
     }
 
     uintptr_t alignedStart = (reinterpret_cast<uintptr_t>(scratchStart) + 511u) & ~uintptr_t(511u);
-    uint8_t* ramEnd = reinterpret_cast<uint8_t*>(externalRamSampleMemory) + SAMPLE_MEMORY_SIZE;
+    uint8_t* ramEnd = reinterpret_cast<uint8_t*>(externalRamSampleMemory) + SAMPLE_MEMORY_LIMIT;
 
     if (channels == 2)
     {

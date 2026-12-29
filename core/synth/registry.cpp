@@ -9,6 +9,7 @@
 #include "engines/JunoSynthVoice.h"
 #include "engines/FmSynthVoice.h"
 #include "engines/Sub2SynthVoice.h"
+#include "psyn/PsynEngine.h"
 
 namespace polysynth
 {
@@ -48,6 +49,7 @@ void InstrumentTypeRegistry::registerInstrumentTypes(
     registry.addInstrumentType(static_cast<int>(InstrumentTypeId::kJunoSynth), createJunoSynth());
     registry.addInstrumentType(static_cast<int>(InstrumentTypeId::kFmSynth), createFmSynth());
     registry.addInstrumentType(static_cast<int>(InstrumentTypeId::kSub2Synth), createSub2Synth()); // Twisted (Phase 2)
+    twpsyn::registerTypes(registry); // Twisted (CE-009, prototype)
 }
 
 } // namespace polysynth

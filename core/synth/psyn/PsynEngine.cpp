@@ -1,0 +1,569 @@
+#include "config.h"
+#ifdef FEATURE_SYNTH
+
+#include "PluginMemory.h"
+#include "PolySynth/config.h"
+#include "PolySynth/sdk/InstrumentTypeRegistry.h"
+#include "PolySynth/sdk/InstrumentVoice.h"
+#include "PsynEngine.h"
+#include "fileManager.h"
+#include "interruptsControl.h"
+#include "mtSampleEditorEngine.h"
+#include "mtStructs.h"
+
+#include <algorithm>
+#include <bitset>
+#include <cmath>
+#include <cr_section_macros.h>
+#include <cstdio>
+#include <cstring>
+
+extern int16_t externalRamSampleMemory[];
+extern int16_t* externalRamEffectsBuff;
+extern uint8_t externalRamScratchBuff[];
+
+namespace twpsyn
+{
+using polysynth::MidiEvent;
+using polysynth::Patch;
+using Metadata = Patch::Metadata;
+
+static constexpr int kMaxParams = 256;
+// Seen while playing: up to 832 bytes for a moment (tools/psyn/run_cost.sh)
+static constexpr uint32_t kSpare = 4096;
+
+struct Slot
+{
+    Plugin plugin;
+    Arena arena;
+    Info info;
+    std::bitset<kMaxParams> choice; // parameters that only take whole numbers
+    polysynth::InstrumentType* type;
+    int piece;
+    int voices;
+};
+__NOINIT(EXTERNAL_RAM) alignas(Slot) static uint8_t slotMemory[sizeof(Slot) * (kParts + 1)]; // the last one is for measure()
+static bool slotsReady = false;
+static constexpr int kTrial = kParts;
+static PluginMemory pluginMemory(SAMPLE_MEMORY_SIZE);
+static Slot* current = nullptr; // whose code runs: for the memory it asks for. Saved and restored by every call
+
+static Slot& slot(int i)
+{
+    if (!slotsReady) // no constructor may write to external RAM before main (IR-013)
+    {
+        for (int k = 0; k <= kParts; k++)
+        {
+            Slot* s = new (slotMemory + k * sizeof(Slot)) Slot{};
+            s->piece = -1;
+        }
+        slotsReady = true;
+    }
+    return *reinterpret_cast<Slot*>(slotMemory + i * sizeof(Slot));
+}
+
+struct Running
+{
+    Slot* before;
+    explicit Running(Slot& s) : before(current) { current = &s; }
+    ~Running() { current = before; }
+};
+
+// ---- the services a plugin may call ------------------------------------------------------------------------------
+
+static void* slotAlloc(size_t bytes, size_t)
+{
+    const AudioHold hold; // a plugin asks from the audio interrupt too
+    return current != nullptr ? current->arena.alloc(bytes) : nullptr;
+}
+static void slotFree(void* p)
+{
+    const AudioHold hold;
+    if (current != nullptr)
+        current->arena.free(p);
+}
+
+static bool give(Patch::optional_paramvalue_t v, int id, float* out)
+{
+    if (!v.has_value())
+        return false;
+    *out = current != nullptr && id < kMaxParams && current->choice[id] ? std::round(*v) : *v;
+    return true;
+}
+static bool getValue(const void* patch, int id, float* out)
+{
+    return patch != nullptr && out != nullptr && id >= 0 && give(static_cast<const Patch*>(patch)->getParamValue(id), id, out);
+}
+static bool getFinalValue(const void* patch, int id, float* out)
+{
+    return patch != nullptr && out != nullptr && id >= 0 && give(static_cast<const Patch*>(patch)->getParamFinalValue(id), id, out);
+}
+static void setValue(void* patch, int id, bool has, float value, int source)
+{
+    if (patch != nullptr && id >= 0)
+        static_cast<Patch*>(patch)->setParamValue(id, has ? Patch::optional_paramvalue_t(value) : std::nullopt,
+                                                  static_cast<Patch::ParamChangeSource>(source));
+}
+
+struct Builder
+{
+    Metadata& metadata;
+    int slotIdx;
+    std::array<Metadata::Macro, polysynth::kMacroCount> macros{};
+    bool hasMacros = false;
+};
+// A plugin fills its own parameter tables only when it is given a builder: this one is given when nobody wants the description
+static char tablesOnly;
+static Builder* wanted(void* b) { return b == &tablesOnly ? nullptr : static_cast<Builder*>(b); }
+static const char* text(const char* s) { return s != nullptr ? s : ""; }
+
+static void metaInfo(void* b, int channels, bool macrosAffectCc, bool aux, int maxVoices)
+{
+    if (wanted(b) == nullptr)
+        return;
+    Metadata& m = static_cast<Builder*>(b)->metadata;
+    m.outputChannels = static_cast<Metadata::OutputChannels>(std::clamp(channels, 0, 2));
+    m.macrosAffectParamCC = macrosAffectCc;
+    m.rendersAuxSends = aux;
+    if (maxVoices > 0)
+        m.maxVoices = std::min(m.maxVoices, maxVoices);
+}
+static void metaCount(void* b, int count)
+{
+    if (wanted(b) != nullptr && count >= 0 && count <= kMaxParams)
+        static_cast<Builder*>(b)->metadata.params.resize(count);
+}
+static void metaParam(void* b, int id, const PsynParamDesc* d)
+{
+    if (d == nullptr || id < 0 || id >= kMaxParams)
+        return;
+    if (current != nullptr)
+        current->choice[id] = d->is_enum != 0;
+    if (wanted(b) == nullptr)
+        return;
+    Builder& builder = *static_cast<Builder*>(b);
+    if (id >= std::ssize(builder.metadata.params))
+        builder.metadata.params.resize(id + 1);
+    auto& p = builder.metadata.params[id];
+    p.displayName = text(d->display_name);
+    p.defaultValue = d->has_default ? Patch::optional_paramvalue_t(d->default_value) : std::nullopt;
+    p.minValue = d->min_value;
+    p.maxValue = d->max_value;
+    p.editCurve = static_cast<Metadata::Param::Curve>(std::min<int>(d->curve, 3));
+    p.macroOperation = static_cast<Metadata::Param::MacroOperation>(std::min<int>(d->macro_op, 1));
+    p.isEnum = d->is_enum != 0;
+    if (d->midi_cc != 0xFFu)
+        p.midiCC = d->midi_cc;
+    p.invalidatesOtherMetadata = d->invalidates_metadata != 0;
+    p.valueFormatter = [slotIdx = builder.slotIdx, id](const Patch& patch, Patch::paramvalue_t value) -> std::string
+    {
+        Slot& s = slot(slotIdx);
+        if (s.plugin.api == nullptr || s.plugin.api->format_param == nullptr)
+            return {};
+        const Running r(s);
+        char buffer[32]{};
+        const int n = s.plugin.api->format_param(&patch, id, value, buffer, sizeof(buffer));
+        return n > 0 ? std::string(buffer, strnlen(buffer, sizeof(buffer) - 1)) : std::string{};
+    };
+}
+static void metaSample(void*, const PsynSampleSlotDesc*) {} // plugins that need samples are refused, see count()
+
+static Metadata::EditorLayout::EditorSection section(const char* name, const char* shortName, const PsynLayoutElement* e, int count)
+{
+    using Element = Metadata::EditorLayout::EditorElement;
+    Metadata::EditorLayout::EditorSection s{ .name = text(name), .shortName = text(shortName != nullptr ? shortName : name) };
+    for (int i = 0; e != nullptr && i < count; i++)
+        s.elements.push_back({ .type = static_cast<Element::Type>(std::min<int>(e[i].type, 2)), .id = e[i].id });
+    return s;
+}
+static void metaFlat(void* b, const char* name, const char* shortName, const PsynLayoutElement* e, int count)
+{
+    if (wanted(b) != nullptr)
+        static_cast<Builder*>(b)->metadata.layoutFlat.sections.push_back(section(name, shortName, e, count));
+}
+static int meta33(void*, const char*, const char*, const PsynLayoutElement*, int) { return 0; } // the Tracker shows the flat layout
+static void meta33Sub(void*, int, const char*, const PsynLayoutElement*, int) {}
+static void metaMacro(void* b, int idx, const PsynMacroDesc* d)
+{
+    if (wanted(b) == nullptr || d == nullptr || idx < 0 || idx >= (int)polysynth::kMacroCount)
+        return;
+    Builder& builder = *static_cast<Builder*>(b);
+    builder.hasMacros = true;
+    auto& m = builder.macros[idx];
+    m.displayName = text(d->display_name);
+    m.bipolar = d->bipolar != 0;
+    m.modifiers.clear();
+    for (int i = 0; i < std::min<int>(d->modifier_count, 8); i++)
+        if (d->modifiers[i].param_id >= 0)
+            m.modifiers.push_back({ .paramId = d->modifiers[i].param_id, .amount = d->modifiers[i].amount });
+}
+
+// No card access from a plugin in the prototype: it could come from the audio interrupt
+static const PsynHostApi hostApi = {
+    .api_version = PSYN_API_VERSION,
+    .sample_rate = 44100.0f,
+    .block_size = 128,
+    .slot_alloc = slotAlloc,
+    .slot_free = slotFree,
+    .patch_get_param_value = getValue,
+    .patch_get_param_final_value = getFinalValue,
+    .patch_set_param_value = setValue,
+    .patch_get_sample = [](const void*, int, PsynSampleData*) { return false; },
+    .meta_set_info = metaInfo,
+    .meta_set_param_count = metaCount,
+    .meta_set_param = metaParam,
+    .meta_add_sample_slot = metaSample,
+    .meta_add_flat_section = metaFlat,
+    .meta_add_33_section = meta33,
+    .meta_add_33_subsection = meta33Sub,
+    .meta_set_default_macro = metaMacro,
+    .read_file = [](const char*, void*, uint32_t) -> int32_t { return -1; },
+    .write_file = [](const char*, const void*, uint32_t) -> int32_t { return -1; },
+    .load_wav_file = [](const char*, int16_t**, uint32_t*, uint8_t*, uint32_t*) { return false; },
+    .free_wav_file = [](int16_t*) {},
+};
+static_assert(polysynth::kAudioBufferSize == 128);
+
+// ---- loading ------------------------------------------------------------------------------------------------------
+
+struct OpenFile
+{
+    FileSystem* card;
+    FileSystem::FileHandle handle;
+};
+static Result loadInto(Slot& s, const char* path, void* room, uint32_t roomBytes)
+{
+    FileSystem* card = newFileManager.getFileSystem();
+    if (card == nullptr)
+        return Result::kReadError;
+    auto [isOpen, handle] = card->openFile(path, FileSystem::FileOpenMode::kRead);
+    if (!isOpen)
+        return Result::kReadError;
+    OpenFile file{ card, handle };
+    const Source source{ [](void* f, void* to, uint32_t bytes) -> int32_t
+                         {
+                             auto& o = *static_cast<OpenFile*>(f);
+                             return o.card->readFile(to, bytes, o.handle);
+                         },
+                         &file, (uint32_t)card->getFileSize(handle) };
+    s.arena.init(room, roomBytes);
+    s.choice.reset();
+    s.voices = 0;
+    PsynHeader header;
+    Result r = readHeader(source, header);
+    if (r == Result::kOk && (header.flags & PSYN_FLAG_HAS_SAMPLE_SLOTS) != 0)
+        r = Result::kRefused; // needs its own sample store: not in the prototype
+    if (r == Result::kOk)
+    {
+        const Running run(s);
+        r = load(source, header, s.arena, hostApi, s.plugin);
+        if (r == Result::kOk)
+        {
+            s.plugin.api->create_metadata(nullptr, &tablesOnly); // its voices need them
+            snprintf(s.info.name, sizeof(s.info.name), "%.8s", header.code_name);
+            snprintf(s.info.title, sizeof(s.info.title), "%.24s", header.display_name);
+            s.info.voices = header.max_voices;
+        }
+    }
+    card->closeFile(handle);
+    return r;
+}
+
+// All its voices at once, and away again: a voice must never be missing later
+static Result tryVoices(Slot& s)
+{
+    const Running run(s);
+    void* voices[8]{};
+    Result r = Result::kOk;
+    for (int i = 0; i < s.info.voices && r == Result::kOk; i++)
+        if ((voices[i] = s.plugin.api->create_voice(i)) == nullptr)
+            r = Result::kNoMemory;
+    for (void* v : voices)
+        if (v != nullptr)
+            s.plugin.api->destroy_voice(v);
+    return r;
+}
+
+Result measure(const char* path, Info& info)
+{
+    Slot& s = slot(kTrial);
+    Result r = loadInto(s, path, externalRamScratchBuff, SHARED_SCRATCH_MEMORY_SIZE);
+    if (r == Result::kOk)
+    {
+        r = tryVoices(s);
+        s.info.bytes = s.arena.reach() + kSpare;
+        info = s.info;
+    }
+    s.plugin = {};
+    s.arena.init(nullptr, 0);
+    return r;
+}
+
+// The first byte that no sample uses
+static uint32_t samplesUse()
+{
+    uint32_t end = mtProject.used_memory;
+    for (int i = 0; i < kSampleInstrumentsCount; i++)
+    {
+        const strSampleMemory& m = mtProject.sampleMemory[i];
+        if (!mtProject.instrument[i].isActive)
+            continue;
+        const uint32_t frames = m.isStreamed || m.ramFrames > 0 ? m.ramFrames : mtProject.instrument[i].sample.length;
+        for (const int16_t* start : m.address)
+            if (start != nullptr)
+                end = std::max(end, (uint32_t)(start + frames - externalRamSampleMemory) * 2u);
+    }
+    return end;
+}
+
+uint32_t sampleMemoryLimit() { return pluginMemory.limit(); }
+uint32_t sampleMemoryFree()
+{
+    const uint32_t used = samplesUse();
+    return used < pluginMemory.limit() ? pluginMemory.limit() - used : 0;
+}
+
+static void limitChanged()
+{
+    mtProject.max_memory = pluginMemory.limit();
+    // the Sample Editor's and Break Lab's work area ends where the samples' room ends
+    externalRamEffectsBuff = externalRamSampleMemory + (EDIT_BUFF_OFFSET - pluginMemory.taken()) / 2;
+    for (mtEffect* effect : sampleEditorEffect)
+        if (effect != nullptr)
+            effect->clearLoadedData();
+}
+
+Result openPlugin(int part, const char* path)
+{
+    if (part < 0 || part >= kParts || slot(part).plugin.api != nullptr)
+        return Result::kRefused;
+    Info info;
+    Result r = measure(path, info);
+    if (r != Result::kOk)
+        return r;
+    const int piece = pluginMemory.take(info.bytes, samplesUse());
+    if (piece < 0)
+        return Result::kNoMemory;
+    Slot& s = slot(part);
+    r = loadInto(s, path, reinterpret_cast<uint8_t*>(externalRamSampleMemory) + pluginMemory.from(piece), pluginMemory.bytes(piece));
+    if (r == Result::kOk)
+        r = tryVoices(s);
+    if (r != Result::kOk)
+    {
+        s.plugin = {};
+        s.arena.init(nullptr, 0);
+        pluginMemory.giveBack(piece);
+        return r;
+    }
+    s.info.bytes = pluginMemory.bytes(piece);
+    s.piece = piece;
+    if (s.type != nullptr)
+        s.type->name = s.info.name;
+    limitChanged();
+    return Result::kOk;
+}
+
+void closePlugin(int part)
+{
+    if (part < 0 || part >= kParts || slot(part).plugin.api == nullptr)
+        return;
+    Slot& s = slot(part);
+    assert(s.voices == 0); // its code must not be running
+    if (s.voices != 0)
+        return;
+    s.plugin = {};
+    s.arena.init(nullptr, 0);
+    pluginMemory.giveBack(s.piece);
+    s.piece = -1;
+    if (s.type != nullptr)
+        s.type->name = "PLUG";
+    limitChanged();
+}
+
+bool isOpen(int part) { return part >= 0 && part < kParts && slot(part).plugin.api != nullptr; }
+const Info& info(int part) { return slot(part).info; }
+
+// ---- a voice ------------------------------------------------------------------------------------------------------
+
+class Voice final : public polysynth::InstrumentVoice
+{
+  public:
+    Voice(int slotIdx, int voiceIdx) : s(slot(slotIdx))
+    {
+        if (s.plugin.api == nullptr)
+            return; // stays silent
+        const Running r(s);
+        voice = s.plugin.api->create_voice(voiceIdx);
+        s.voices += voice != nullptr;
+    }
+    ~Voice() override
+    {
+        if (voice == nullptr)
+            return;
+        const Running r(s);
+        s.plugin.api->destroy_voice(voice);
+        s.voices--;
+    }
+    void onMidiEvent(const InstrumentVoiceContext& ctx, const MidiEvent& event) override
+    {
+        if (voice == nullptr || s.plugin.api->voice_on_midi_event == nullptr)
+            return;
+        const Running r(s);
+        followPatch();
+        const PsynVoiceContext c = context(ctx);
+        PsynMidiEvent e{};
+        e.type = static_cast<uint8_t>(event.type);
+        e.channel = event.channel;
+        if (event.type == MidiEvent::Type::kPitchBendChange)
+            e.pitch_bend = event.data.pitchBendChange.value;
+        else
+        {
+            e.data1 = event.data.rawData.value1;
+            e.data2 = event.data.rawData.value2;
+        }
+        s.plugin.api->voice_on_midi_event(voice, &c, &e);
+    }
+    void onParamChange(int id, Patch::optional_paramvalue_t value) override
+    {
+        if (voice == nullptr || s.plugin.api->voice_on_param_change == nullptr || id < 0 || id >= kMaxParams)
+            return;
+        const Running r(s);
+        followPatch();
+        // a value between two choices can stop a plugin for good (seen with PHZ)
+        const float v = value.has_value() ? (s.choice[id] ? std::round(*value) : *value) : 0.0f;
+        s.plugin.api->voice_on_param_change(voice, id, value.has_value(), v);
+    }
+    void renderVoiceAudio(const InstrumentVoiceContext& ctx, std::optional<polysynth::AudioBufferStereoRef>,
+                          polysynth::AudioBufferStereoRef out, std::span<polysynth::AudioBufferRef> aux) override
+    {
+        if (voice == nullptr)
+        {
+            std::ranges::fill(out[0], 0.0f);
+            std::ranges::fill(out[1], 0.0f);
+            for (auto b : aux)
+                std::ranges::fill(b, 0.0f);
+            return;
+        }
+        const Running r(s);
+        followPatch();
+        const PsynVoiceContext c = context(ctx);
+        float* sends[2] = { aux.size() > 0 ? aux[0].data() : nullptr, aux.size() > 1 ? aux[1].data() : nullptr };
+        s.plugin.api->voice_render_audio(voice, &c, out[0].data(), out[1].data(), sends, (int)std::min<size_t>(aux.size(), 2));
+    }
+    void renderPostProcessAudio(const InstrumentVoiceContext& ctx, polysynth::AudioBufferStereoRef out) override
+    {
+        if (voice == nullptr || s.plugin.api->voice_render_post_process == nullptr)
+            return;
+        const Running r(s);
+        const PsynVoiceContext c = context(ctx);
+        s.plugin.api->voice_render_post_process(voice, &c, out[0].data(), out[1].data());
+    }
+    bool isActive() override { return ask(s.plugin.api ? s.plugin.api->voice_is_active : nullptr, true); }
+    bool handlesAnyNote() override { return ask(s.plugin.api ? s.plugin.api->voice_handles_any_note : nullptr, false); }
+    bool handlesNote(polysynth::note_t note) override
+    {
+        if (voice == nullptr || s.plugin.api->voice_handles_note == nullptr)
+            return false;
+        const Running r(s);
+        return s.plugin.api->voice_handles_note(voice, note);
+    }
+    tiny_optional<polysynth::note_t> getLastNote() override
+    {
+        if (voice == nullptr || s.plugin.api->voice_get_last_note == nullptr)
+            return {};
+        const Running r(s);
+        const int n = s.plugin.api->voice_get_last_note(voice);
+        if (n < 0 || n > 127)
+            return {};
+        return static_cast<polysynth::note_t>(n);
+    }
+    tiny_optional<float> getCurrentNoteVelocity() override
+    {
+        float v = 0.0f;
+        if (voice == nullptr || s.plugin.api->voice_get_current_velocity == nullptr)
+            return {};
+        const Running r(s);
+        if (!s.plugin.api->voice_get_current_velocity(voice, &v))
+            return {};
+        return v;
+    }
+    void clearPreviousNotes() override
+    {
+        if (voice == nullptr || s.plugin.api->voice_clear_previous_notes == nullptr)
+            return;
+        const Running r(s);
+        s.plugin.api->voice_clear_previous_notes(voice);
+    }
+
+  private:
+    static PsynVoiceContext context(const InstrumentVoiceContext& c) { return { .tempo = c.tempo, .pitchbend_range_semitones = 2.0f }; }
+    bool ask(bool (*question)(void*), bool otherwise)
+    {
+        if (voice == nullptr)
+            return false;
+        if (question == nullptr)
+            return otherwise;
+        const Running r(s);
+        return question(voice);
+    }
+    void followPatch() // setPatch() is not virtual in our library
+    {
+        Patch* now = getPatch();
+        if (now == patchSeen || s.plugin.api->voice_set_patch == nullptr)
+            return;
+        patchSeen = now;
+        s.plugin.api->voice_set_patch(voice, now);
+    }
+    Slot& s;
+    void* voice = nullptr;
+    Patch* patchSeen = nullptr;
+};
+
+static void describe(int part, Patch& patch, Metadata& metadata)
+{
+    Slot& s = slot(part);
+    metadata.instrumentTypeId = kFirstTypeId + part;
+    metadata.outputChannels = Metadata::OutputChannels::kMono;
+    metadata.maxVoices = 8;
+    metadata.params.clear();
+    metadata.layoutFlat.sections.clear();
+    if (s.plugin.api != nullptr)
+    {
+        metadata.outputChannels = static_cast<Metadata::OutputChannels>(std::min<int>(s.plugin.header.output_channels, 2));
+        metadata.rendersAuxSends = s.plugin.header.renders_aux_sends != 0;
+        metadata.maxVoices = s.info.voices;
+        Builder builder{ metadata, part };
+        const Running r(s);
+        s.plugin.api->create_metadata(&patch, &builder);
+        if (builder.hasMacros)
+            metadata.initDefaultMacros = [macros = std::move(builder.macros)](auto& to)
+            {
+                for (size_t i = 0; i < macros.size() && i < to.size(); i++)
+                    if (!macros[i].displayName.empty())
+                        to[i] = macros[i];
+            };
+    }
+    if (metadata.params.empty()) // no plugin: a silent part still needs one parameter and one page
+    {
+        metadata.params.push_back({ .displayName = "No plugin", .defaultValue = 0.0f, .minValue = 0.0f, .maxValue = 1.0f });
+        metadata.layoutFlat.sections.push_back(
+          { .name = "Plugin", .shortName = "Plugin",
+            .elements = { { .type = Metadata::EditorLayout::EditorElement::Type::kParam, .id = 0 } } });
+    }
+    metadata.layout23 = metadata.layoutFlat;
+}
+
+void registerTypes(polysynth::InstrumentTypeRegistry& registry)
+{
+    for (int part = 0; part < kParts; part++)
+    {
+        auto type = std::make_unique<polysynth::InstrumentType>(polysynth::InstrumentType{
+          .name = "PLUG",
+          .createMetadata = [part](Patch& patch, Metadata& metadata) { describe(part, patch, metadata); },
+          .createVoice = [part](int voice) -> std::unique_ptr<polysynth::InstrumentVoice> { return std::make_unique<Voice>(part, voice); } });
+        slot(part).type = type.get();
+        registry.addInstrumentType(kFirstTypeId + part, std::move(type));
+    }
+}
+} // namespace twpsyn
+#endif

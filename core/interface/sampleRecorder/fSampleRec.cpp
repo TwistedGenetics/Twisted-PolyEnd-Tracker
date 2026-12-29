@@ -1581,7 +1581,7 @@ static void functActionRecord()
 
     Recorder::Config config;
     config.destinationBufferAddress = externalRamSampleMemory;
-    config.destinationBufferSize = SAMPLE_MEMORY_SIZE;
+    config.destinationBufferSize = SAMPLE_MEMORY_LIMIT;
 
 #ifndef PLATFORM_IMX
     config.destinationChannels = 1;
