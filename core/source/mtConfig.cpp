@@ -416,6 +416,9 @@ void checkConfig()
     if (mtConfig.general.numberingMode >= NumberingMode::kNumberingModeCount)
         mtConfig.general.numberingMode = NumberingMode::kNumberingModeDefault;
 
+    if (mtConfig.general.noteDisplayMode >= NoteDisplayMode::kNoteDisplayModeCount)
+        mtConfig.general.noteDisplayMode = NoteDisplayMode::kNoteDisplayModeDefault;
+
     if (mtConfig.general.padPreviewInPatternEdit > padPreviewModePattern)
         mtConfig.general.padPreviewInPatternEdit = padPreviewModePattern;
     if (mtConfig.general.patternArrangement > 2)
@@ -564,6 +567,7 @@ void resetConfig()
     mtConfig.general.recOptions = 0;
     mtConfig.general.performanceSource = 0;
     mtConfig.general.numberingMode = NumberingMode::kNumberingModeDefault;
+    mtConfig.general.noteDisplayMode = NoteDisplayMode::kNoteDisplayModeDefault;
     mtConfig.general.padPreviewInPatternEdit = padPreviewModePattern;
     mtConfig.general.patternArrangement = 0;
     mtConfig.general.patternInfo = 0;

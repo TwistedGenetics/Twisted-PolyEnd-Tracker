@@ -180,6 +180,11 @@ const char* const patternArrangementTexts[3] = {
     "Horizontal",
 };
 
+const char* const noteDisplayModeTexts[2] = {
+    "Original",
+    "Traditional",
+};
+
 const char* const patternInfoTexts[3] = {
     "Additional info",
     "Track names",
@@ -325,6 +330,8 @@ const char hexModeDesc[] = { "Enable the throwback hex goodness: pattern step nu
                              "with music: your music bars will always start with pattern "
                              "steps 00, 10, 20, 30, ... Each bar's quarternote beat steps end with "
                              "the digits ..0, ..4, ..8, and ..C. " };
+
+const char noteDisplayModeDesc[] = { "How notes are shown in the\nPattern screen:\n\nOriginal: C4, C#4\nTraditional: C-4, C#4" };
 
 const char patternArraDesc[] = { "Pattern arrangement type" };
 
