@@ -1,0 +1,41 @@
+# ID	status	workstream	depends on	evidence or outstanding	accepted when (empty = the default of the group)
+CE-002	Needs a decision			CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together	
+CE-003	Approved, not started			Part of the CE 1.1 audio rework; check against our sample player first	
+CE-004	In progress			CE a431324b ported on feature/ce-1.1-port: the output is now taken after the final mix, one block (2.9 ms) sooner; not measured	Latency measured on the unit; no dropouts
+CE-005	Needs a decision			The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared	
+CE-006	Needs a decision			CE takes 6 MB of sample memory for plugins: against the "keep sample capacity" rule	
+CE-008	Done			docs/tasks/ce-1.1-assessment.md	Overlap, conflicts and risks written down
+CE-010	Needs a decision			CRAFTY's project number (10) is the number of Polyend's PHZ	
+CE-015	Needs a decision			PHZ uses number 10, which is CRAFTY in every Twisted project	
+CE-021	Partly done			CRAFTY Library (v1.21.0 source); other engines have their own lists	
+CE-022	Partly done			CRAFTY wavetable file index; related: TG-111	
+CE-034	Partly done			Ours: 499 files in one list, instant re-opening (v1.20). CE: 8,192. Folder-name and failed-folder fixes ported to feature/ce-1.1-port	
+CE-036	Done			editor-fx-sdk/effects/transient_shaper.c, in our source since v1.20	
+CE-037	Done			editor-fx-sdk/effects/haas.c, in our source since v1.20	
+CE-038	Approved, not started		CE-043, CE-046	editor-fx-sdk/effects/cross_mod.c in CE; needs CE-043 and CE-046	
+CE-039	Approved, not started		CE-043, CE-046	convolution_reverb.c in CE	
+CE-040	Approved, not started		CE-044, CE-045, CE-046	speech_gen.c in CE	
+CE-042	Done			2c3ba3bb, in our source since v1.20; the undo fix 75b633f1 is on feature/ce-1.1-port	
+CE-048	Done			core/source/mtChordDefs.h is identical to CE 1.1.1	
+CE-051	Partly done			Listed as merged in the base we use; not yet confirmed on screen	Seen on the unit
+CE-052	Approved, not started			CE cc533037; conflicts in mtAudioEngine.h	
+CE-054	In progress		D2	feature/ce-1.1-port: 90 Polyend fixes ported (all kinds); late-pattern behaviour waits for D2	
+CE-055	In progress			Fill, cursor and roll limits ported in feature/ce-1.1-port	
+CE-056	In progress			MIDI Start no longer writes to the card from the audio interrupt: feature/ce-1.1-port	Tests pass; a MIDI clock check by the owner when convenient
+TG-012	Proposed			The Tracker already has an auto-slice with sensitivity: extend it, not a new one	
+TG-013	Proposed			The Tracker already has a beat-slice play mode: check what is missing	
+TG-031	Done			Akaizer effect, play mode and K/Y step commands (v1.20)	
+TG-032	Done			Akaizer cycle length and frequency (v1.20)	
+TG-033	Partly done			Akaizer play mode follows the loop BPM; the Sample Editor effect to be checked	
+TG-035	Done			Akaizer stretch 25 to 2000 % (v1.20)	
+TG-036	Done			Akaizer cycle length 20 to 2000 samples (v1.20)	
+TG-088	Partly done			20 pattern undo steps exist (fileManagerUndo.cpp)	
+TG-089	Done			Song sections with names (v1.20)	
+TG-090	Done			Loop Selection (v1.20)	
+TG-091	Done			Loop Section (v1.20)	
+TG-093	Partly done			Song blocks can be copied; not a whole named section in one step	
+TG-095	Done			Block colours (v1.20)	
+TG-098	Done			Jump to another section at the end of the pattern (v1.20)	
+TG-103	Partly done			CRAFTY only (accepted on fc60c05); other engines have Random Patch	
+TG-105	Partly done			CRAFTY banks and SUB2 groups; not shared by all engines	
+TG-111	Proposed			Design approved by ChatGPT, build not authorised: docs/tasks/tg-111-development-plan.md; fixes TWP-078 and TWP-079 with it	

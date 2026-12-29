@@ -9,6 +9,8 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
    approved specification, stop and ask Jamie.
 
 ## Continuity (set by ChatGPT, the engineering authority)
+- **The roadmap is docs/MASTER_DEVELOPMENT_ROADMAP.md (208 IDs, never edited or renumbered). Its state is docs/DEVELOPMENT_REGISTER.md: change tools/roadmap/status.tsv in the same commit as the work, then run `python3 tools/roadmap/make_register.py`. A new idea gets a new ID from Jamie or ChatGPT.**
+- After a task, continue with the next approved item without waiting (Jamie, 29 Dec). Stop only for approvals, architecture, compatibility or hardware limits; batch other questions.
 - The engineering docs on GitHub are the authoritative project record. STATUS.md only indexes them; where they disagree, the docs win.
 - A new chat resumes from the latest documented checkpoint. It never restarts development.
 - A new chat never permits dropping outstanding instructions or tasks, repeating completed experiments, changing approved

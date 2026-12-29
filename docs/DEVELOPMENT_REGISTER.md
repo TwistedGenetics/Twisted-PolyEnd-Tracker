@@ -1,0 +1,310 @@
+# Development register
+
+All 208 roadmap IDs. Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)
+and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read this file whole.**
+
+"Done" means in the firmware source with the evidence named. "Proposed" is not approved to build.
+
+| Status | Items |
+|---|---|
+| Done | 14 |
+| Partly done | 9 |
+| In progress | 4 |
+| Approved, not started | 28 |
+| Needs a decision | 15 |
+| Proposed | 138 |
+| Deferred | 0 |
+| Rejected | 0 |
+
+**Finished or closed: 14 of 208 (7 %).** Partly done items are not counted.
+
+Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
+Decisions D1 to D4: docs/tasks/ce-1.1-assessment.md
+
+## CE — Performance
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| CE-001 | Faster display rendering | Approved, not started | A | D1 |  | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-002 | Audio engine CPU improvements | Needs a decision | A | D1 | CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-003 | Single-voice mono sample playback | Approved, not started | A | D1 | Part of the CE 1.1 audio rework; check against our sample player first | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-004 | Reduced audio output latency | In progress | A | D1 | CE a431324b ported on feature/ce-1.1-port: the output is now taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
+| CE-005 | New synthesiser processing optimisations | Needs a decision | A | D1 | The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-006 | Memory allocation improvements | Needs a decision | A | D1 | CE takes 6 MB of sample memory for plugins: against the "keep sample capacity" rule | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-007 | Faster sample and project loading | Approved, not started | A | D1 |  | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-008 | Compare upstream changes against existing optimisations | Done | A | D1 | docs/tasks/ce-1.1-assessment.md | Overlap, conflicts and risks written down |
+
+## CE — Synth plugin ecosystem
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| CE-009 | Integrate .psyn plugin host | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-010 | Investigate CRAFTY .psyn port | Needs a decision | B | D1 | CRAFTY's project number (10) is the number of Polyend's PHZ | Old projects open with the right synth and sound; sample memory kept |
+| CE-011 | Port SUB2 | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-012 | Port REESE | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-013 | Port JUNO | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-014 | Port existing FM and digital engines | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-015 | Support PHZ phase-distortion synthesis | Needs a decision | B | D1 | PHZ uses number 10, which is CRAFTY in every Twisted project | Old projects open with the right synth and sound; sample memory kept |
+| CE-016 | Support OXIDE sample-based synthesis | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-017 | Synth plugin version management | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-018 | Detect missing synth plugins on project open | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-019 | Plugin compatibility and CPU profiling tools | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-020 | Independent plugin updates and recovery | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-021 | Shared preset browser across engines | Partly done | B | D1 | CRAFTY Library (v1.21.0 source); other engines have their own lists | Old projects open with the right synth and sound; sample memory kept |
+| CE-022 | Shared sample and wavetable management | Partly done | B | D1 | CRAFTY wavetable file index; related: TG-111 | Old projects open with the right synth and sound; sample memory kept |
+
+## CE — File management
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| CE-023 | Unified System folder | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-024 | Non-destructive SD-card migration utility | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-025 | Dual-pane file manager | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-026 | Copy and move complete folders | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-027 | Rename and delete files safely | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-028 | Progress indicators and cancellation | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-029 | Subfolder browsing throughout firmware | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-030 | Project and instrument metadata-aware renaming | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-031 | JPEG and text-file viewer | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-032 | SD asset version checks | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-033 | Move help texts and fonts to SD | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-034 | Improved large-folder sample browsing | Partly done | B | D1 (card layout) | Ours: 499 files in one list, instant re-opening (v1.20). CE: 8,192. Folder-name and failed-folder fixes ported to feature/ce-1.1-port | No file lost on the owner's card; old paths still read |
+| CE-035 | On-demand effects discovery | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+
+## CE — Sample processing
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| CE-036 | Transient Shaper | Done | D |  | editor-fx-sdk/effects/transient_shaper.c, in our source since v1.20 | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-037 | Haas stereo widening | Done | D |  | editor-fx-sdk/effects/haas.c, in our source since v1.20 | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-038 | Sample Cross-Mod | Approved, not started | D | CE-043, CE-046 | editor-fx-sdk/effects/cross_mod.c in CE; needs CE-043 and CE-046 | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-039 | Convolution Reverb | Approved, not started | D | CE-043, CE-046 | convolution_reverb.c in CE | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-040 | Speech Gen | Approved, not started | D | CE-044, CE-045, CE-046 | speech_gen.c in CE | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-041 | Save and recall effect presets | Approved, not started | D |  |  | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-042 | Automatic mono-to-stereo conversion | Done | D |  | 2c3ba3bb, in our source since v1.20; the undo fix 75b633f1 is on feature/ce-1.1-port | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-043 | Effect plugins supporting secondary audio files | Approved, not started | D |  |  | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-044 | Text entry for generator plugins | Approved, not started | D |  |  | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-045 | Dynamic sample generation length | Approved, not started | D |  |  | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-046 | Updated sample effect SDK | Approved, not started | D |  |  | Effect runs on the unit; output matches Polyend's own build of it |
+
+## CE — Sequencer
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| CE-047 | Project track count 4, 8, 12 or 16 | Approved, not started | E |  |  | Old projects unchanged; tests pass |
+| CE-048 | Expanded chord inversions | Done | E |  | core/source/mtChordDefs.h is identical to CE 1.1.1 | Old projects unchanged; tests pass |
+| CE-049 | MIDI Program Change pattern switching | Approved, not started | E |  |  | Old projects unchanged; tests pass |
+| CE-050 | Standalone instrument saving | Approved, not started | E |  |  | Old projects unchanged; tests pass |
+| CE-051 | Clearer volume and microtiming lanes | Partly done | E |  | Listed as merged in the base we use; not yet confirmed on screen | Seen on the unit |
+| CE-052 | Volume lane OFF/reset commands | Approved, not started | E |  | CE cc533037; conflicts in mtAudioEngine.h | Old projects unchanged; tests pass |
+| CE-053 | Alternative note display formatting | Approved, not started | E |  |  | Old projects unchanged; tests pass |
+| CE-054 | Sequencer and Song Mode reliability fixes | In progress | E | D2 | feature/ce-1.1-port: 90 Polyend fixes ported (all kinds); late-pattern behaviour waits for D2 | Old projects unchanged; tests pass |
+| CE-055 | Improved pattern and Fill operations | In progress | E |  | Fill, cursor and roll limits ported in feature/ce-1.1-port | Old projects unchanged; tests pass |
+| CE-056 | Improved external MIDI start handling | In progress | E |  | MIDI Start no longer writes to the card from the audio interrupt: feature/ce-1.1-port | Tests pass; a MIDI clock check by the owner when convenient |
+
+## TG — Library and project management
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| TG-001 | Favourite sample folders | Proposed | B |  |  | Agreed when approved |
+| TG-002 | Recently used samples | Proposed | B |  |  | Agreed when approved |
+| TG-003 | Sample tags | Proposed | B |  |  | Agreed when approved |
+| TG-004 | Automatic project backups | Proposed | B |  |  | Agreed when approved |
+| TG-005 | Project snapshots | Proposed | B |  |  | Agreed when approved |
+| TG-006 | Project Collect All & Save | Proposed | B |  |  | Agreed when approved |
+| TG-007 | Missing sample recovery | Proposed | B |  |  | Agreed when approved |
+| TG-008 | Sample library duplicate detection | Proposed | B |  |  | Agreed when approved |
+| TG-009 | Project notes | Proposed | B |  |  | Agreed when approved |
+| TG-010 | SD-card health diagnostics | Proposed | B |  |  | Agreed when approved |
+
+## TG — Break Lab
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| TG-011 | Break Lab | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-012 | Intelligent transient slicing | Proposed | C | TG-011 | The Tracker already has an auto-slice with sensitivity: extend it, not a new one | Agreed when approved |
+| TG-013 | Beat-grid slicing | Proposed | C | TG-011 | The Tracker already has a beat-slice play mode: check what is missing | Agreed when approved |
+| TG-014 | Drum classification | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-015 | Slice colours | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-016 | Slice lock | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-017 | Slice reverse | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-018 | Individual slice pitch | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-019 | Individual slice gain | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-020 | Individual slice envelopes | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-021 | Slice crossfades | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-022 | Breakbeat rearranger | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-023 | Ghost-note generator | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-024 | Drum roll generator | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-025 | Breakbeat layering | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-026 | Groove extraction | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-027 | Groove application | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-028 | Break-to-pattern | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-029 | Pattern-to-break | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-030 | Breakbeat templates | Proposed | C | TG-011 |  | Agreed when approved |
+
+## TG — Vintage sampling
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| TG-031 | Akai-inspired timestretch | Done | D |  | Akaizer effect, play mode and K/Y step commands (v1.20) | Agreed when approved |
+| TG-032 | Vintage cycle stretch | Done | D |  | Akaizer cycle length and frequency (v1.20) | Agreed when approved |
+| TG-033 | Stretch by BPM | Partly done | D |  | Akaizer play mode follows the loop BPM; the Sample Editor effect to be checked | Agreed when approved |
+| TG-034 | Stretch by bars | Proposed | D |  |  | Agreed when approved |
+| TG-035 | Stretch amount | Done | D |  | Akaizer stretch 25 to 2000 % (v1.20) | Agreed when approved |
+| TG-036 | Grain-size control | Done | D |  | Akaizer cycle length 20 to 2000 samples (v1.20) | Agreed when approved |
+| TG-037 | Amiga-style resampling | Proposed | D |  |  | Agreed when approved |
+| TG-038 | 8-bit processing | Proposed | D |  |  | Agreed when approved |
+| TG-039 | 12-bit sampler processing | Proposed | D |  |  | Agreed when approved |
+| TG-040 | Variable-rate resampling | Proposed | D |  |  | Agreed when approved |
+| TG-041 | Vintage input saturation | Proposed | D |  |  | Agreed when approved |
+| TG-042 | Sample pitch correction | Proposed | D |  |  | Agreed when approved |
+| TG-043 | Automatic root-note detection | Proposed | D |  |  | Agreed when approved |
+| TG-044 | Sample tempo detection | Proposed | D |  |  | Agreed when approved |
+| TG-045 | Offline tape processor | Proposed | D |  |  | Agreed when approved |
+
+## TG — Offline DSP plugins
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| TG-046 | Drum Bus | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-047 | Break Enhancer | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-048 | Parallel Compressor | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-049 | Multiband Saturator | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-050 | Reese Builder | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-051 | Sub Generator | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-052 | 808 Generator | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-053 | FM Percussion Generator | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-054 | Rave Chord Generator | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-055 | Wavetable Generator | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-056 | Wavetable Morph | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-057 | Spectral Freeze | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-058 | Granular Cloud | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-059 | Frequency Shifter | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-060 | Resonator Bank | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-061 | Stereo Mid/Side | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-062 | Tape Stop | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-063 | Reverse Reverb | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-064 | Loop Crossfade | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-065 | Batch Normalisation | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-066 | De-click | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-067 | DC Offset Removal | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-068 | Sample Tail Trimmer | Proposed | D | CE-046 |  | Agreed when approved |
+
+## TG — Sequencer
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| TG-069 | Per-track pattern length | Proposed | E |  |  | Agreed when approved |
+| TG-070 | Polymetric sequencing | Proposed | E |  |  | Agreed when approved |
+| TG-071 | Rotate selected notes or tracks | Proposed | E |  |  | Agreed when approved |
+| TG-072 | Shift selected notes in time | Proposed | E |  |  | Agreed when approved |
+| TG-073 | Per-track groove | Proposed | E |  |  | Agreed when approved |
+| TG-074 | Custom groove templates | Proposed | E |  |  | Agreed when approved |
+| TG-075 | Humanise with percentage control | Proposed | E |  |  | Agreed when approved |
+| TG-076 | Pattern variation generator | Proposed | E |  |  | Agreed when approved |
+| TG-077 | Pattern mutation with parameter locks | Proposed | E |  |  | Agreed when approved |
+| TG-078 | Conditional note triggering expansion | Proposed | E |  |  | Agreed when approved |
+| TG-079 | Advanced ratchets and retriggers | Proposed | E |  |  | Agreed when approved |
+| TG-080 | Accelerating and decelerating rolls | Proposed | E |  |  | Agreed when approved |
+| TG-081 | Random slice selection | Proposed | E |  |  | Agreed when approved |
+| TG-082 | Weighted slice probabilities | Proposed | E |  |  | Agreed when approved |
+| TG-083 | Per-step synth preset selection | Proposed | E |  |  | Agreed when approved |
+| TG-084 | Per-track MIDI input filtering | Proposed | E |  |  | Agreed when approved |
+| TG-085 | Pattern morphing | Proposed | E |  |  | Agreed when approved |
+| TG-086 | Pattern snapshots | Proposed | E |  |  | Agreed when approved |
+| TG-087 | Multiple clipboard slots | Proposed | E |  |  | Agreed when approved |
+| TG-088 | Extended pattern undo history | Partly done | E |  | 20 pattern undo steps exist (fileManagerUndo.cpp) | Agreed when approved |
+
+## TG — Song Mode
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| TG-089 | Song section names — Intro, Drop, Breakdown, Outro | Done | E |  | Song sections with names (v1.20) | Agreed when approved |
+| TG-090 | Loop selected Song Mode range | Done | E |  | Loop Selection (v1.20) | Agreed when approved |
+| TG-091 | Loop individual song sections | Done | E |  | Loop Section (v1.20) | Agreed when approved |
+| TG-092 | Pattern repeat counts | Proposed | E |  |  | Agreed when approved |
+| TG-093 | Section copy and duplicate | Partly done | E |  | Song blocks can be copied; not a whole named section in one step | Agreed when approved |
+| TG-094 | Move complete song sections | Proposed | E |  |  | Agreed when approved |
+| TG-095 | Colour-coded arrangements | Done | E |  | Block colours (v1.20) | Agreed when approved |
+| TG-096 | Arrangement markers | Proposed | E |  |  | Agreed when approved |
+| TG-097 | Multiple arrangements within one project | Proposed | E |  |  | Agreed when approved |
+| TG-098 | Queue next song section | Done | E |  | Jump to another section at the end of the pattern (v1.20) | Agreed when approved |
+| TG-099 | Performance scene snapshots | Proposed | E |  |  | Agreed when approved |
+| TG-100 | Record live performance into arrangement | Proposed | E |  |  | Agreed when approved |
+| TG-101 | Export individual arrangement sections | Proposed | E |  |  | Agreed when approved |
+| TG-102 | Export stems by song section | Proposed | E |  |  | Agreed when approved |
+
+## TG — Synth workflow
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| TG-103 | Universal synth Mutate | Partly done | B |  | CRAFTY only (accepted on fc60c05); other engines have Random Patch | Agreed when approved |
+| TG-104 | Synth preset favourites | Proposed | B |  |  | Agreed when approved |
+| TG-105 | Preset categories | Partly done | B |  | CRAFTY banks and SUB2 groups; not shared by all engines | Agreed when approved |
+| TG-106 | Preset search | Proposed | B |  |  | Agreed when approved |
+| TG-107 | Previous/next preset shortcuts | Proposed | B |  |  | Agreed when approved |
+| TG-108 | Preset A/B comparison | Proposed | B |  |  | Agreed when approved |
+| TG-109 | Preset morphing | Proposed | B |  |  | Agreed when approved |
+| TG-110 | Synth macro performance snapshots | Proposed | B |  |  | Agreed when approved |
+| TG-111 | Shared wavetable browser | Proposed | B |  | Design approved by ChatGPT, build not authorised: docs/tasks/tg-111-development-plan.md; fixes TWP-078 and TWP-079 with it | Agreed when approved |
+| TG-112 | Wavetable waveform preview | Proposed | B |  |  | Agreed when approved |
+| TG-113 | Wavetable position visualisation | Proposed | B |  |  | Agreed when approved |
+| TG-114 | Modulation matrix overview | Proposed | B |  |  | Agreed when approved |
+| TG-115 | Graphical envelope editing | Proposed | B |  |  | Agreed when approved |
+| TG-116 | Graphical filter response | Proposed | B |  |  | Agreed when approved |
+| TG-117 | Filter spectrum analyser | Proposed | B |  |  | Agreed when approved |
+| TG-118 | Oscillator waveform display | Proposed | B |  |  | Agreed when approved |
+| TG-119 | Synth voice freeze and resample | Proposed | B |  |  | Agreed when approved |
+| TG-120 | Automatic multisample generation | Proposed | B |  |  | Agreed when approved |
+
+## TG — Mixer and mastering
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| TG-121 | Master parametric EQ | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-122 | Per-track EQ | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-123 | Master tape saturation | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-124 | Master soft clipper | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-125 | Improved master compressor | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-126 | Sidechain ducking | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-127 | Kick-triggered bass ducking | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-128 | Mixer peak hold | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-129 | RMS metering | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-130 | Spectrum analyser | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-131 | Stereo correlation meter | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-132 | Mixer gain reset | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-133 | Mixer snapshots | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-134 | Track freeze | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-135 | Bounce tracks to sample | Proposed | D | CPU measured first |  | Agreed when approved |
+
+## TG — POLAR interface
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| TG-136 | Consistent POLAR theme | Proposed | B |  |  | Agreed when approved |
+| TG-137 | Clearer selected-step highlighting | Proposed | B |  |  | Agreed when approved |
+| TG-138 | Colour-coded instrument types | Proposed | B |  |  | Agreed when approved |
+| TG-139 | Improved waveform visualisation | Proposed | B |  |  | Agreed when approved |
+| TG-140 | Consistent filter and EQ spectrum design | Proposed | B |  |  | Agreed when approved |
+| TG-141 | Context-sensitive help | Proposed | B |  |  | Agreed when approved |
+| TG-142 | Built-in tips and shortcuts | Proposed | B |  |  | Agreed when approved |
+| TG-143 | Searchable help files | Proposed | B |  |  | Agreed when approved |
+| TG-144 | Customisable status bar | Proposed | B |  |  | Agreed when approved |
+| TG-145 | Optional CPU and memory display | Proposed | B |  |  | Agreed when approved |
+| TG-146 | High-contrast accessibility mode | Proposed | B |  |  | Agreed when approved |
+| TG-147 | User-configurable shortcut assignments | Proposed | B |  |  | Agreed when approved |
+
+## TG — Audio timing and visual synchronisation
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| TG-148 | Plugin Delay Compensation (PDC) | Proposed | A, F | CE-004 |  | Roadmap notes on TG-148 to TG-151 |
+| TG-149 | Visual Delay Compensation (VDC) | Proposed | A, F | CE-004 |  | Roadmap notes on TG-148 to TG-151 |
+| TG-150 | Low-latency performance mode | Proposed | A, F | CE-004 |  | Roadmap notes on TG-148 to TG-151 |
+| TG-151 | Timing diagnostics and DSP-Lab validation | Proposed | A, F | CE-004 |  | Roadmap notes on TG-148 to TG-151 |
+
+## Synth audition workflow
+
+| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
+|---|---|---|---|---|---|---|
+| TG-152 | NOTE octave and root-key shortcuts in Synth Editor | Proposed | B |  |  | Agreed when approved |
