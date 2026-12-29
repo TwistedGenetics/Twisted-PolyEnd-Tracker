@@ -62,7 +62,8 @@ Session& s = reinterpret_cast<Session&>(sessionMemory);
 Renderer renderer[strSampleMemory::Channel::kCount];
 bool sessionValid = false;
 
-int16_t* source(int channel) { return externalRamEffectsBuff + channel * EDIT_BUFF_SIZE; }
+// A mono sample, and any sample on the Original Tracker, has one buffer for both channels
+int16_t* source(int channel) { return externalRamEffectsBuff + (s.stereo ? channel : 0) * EDIT_BUFF_SIZE; }
 int16_t* rendered(int channel) { return source(channel) + EDIT_BUFF_SIZE / 2; }
 
 uint32_t fadeSamples() { return s.fade * 44; }
@@ -224,7 +225,7 @@ void cBreakLab::start(uint32_t)
     s.renderedTo = 0;
     s.foundBpm = 0.0f;
     s.saveNext = false;
-    s.stereo = newFileManager.isInstrumentStereo(i);
+    s.stereo = SAMPLE_CHANNELS == 2 && newFileManager.isInstrumentStereo(i);
     sessionValid = false; // until the sample is here
 
     bool loaded = there && instrument.isActive && instrument.sample.length <= kMaxLength && !reachesBuffers(i) &&
@@ -239,8 +240,6 @@ void cBreakLab::start(uint32_t)
     }
     else
     {
-        if (!s.stereo)
-            memcpy(source(1), source(0), length * sizeof(int16_t));
         sessionValid = true;
         twistedHitFinder.start(source(0), length);
         job = Job::listening;
@@ -457,8 +456,6 @@ void cBreakLab::update()
         const uint32_t n = std::min<uint32_t>(8192, s.length - s.renderedTo);
         for (int c = 0; c < (s.stereo ? 2 : 1); c++)
             renderer[c].process(rendered(c) + s.renderedTo, s.renderedTo, n);
-        if (!s.stereo)
-            memcpy(rendered(1) + s.renderedTo, rendered(0) + s.renderedTo, n * sizeof(int16_t));
         s.renderedTo += n;
         if (s.renderedTo >= s.length)
         {
@@ -665,7 +662,7 @@ void cBreakLab::playSlice(int slice, int voice)
     int16_t *left = source(0), *right = source(1);
     if (s.slices.edited()) // hear the slice as it will be saved
     {
-        for (int c = 0; c < 2; c++)
+        for (int c = 0; c < (s.stereo ? 2 : 1); c++)
         {
             renderer[c].start(source(c), s.length, s.slices, fadeSamples());
             renderer[c].process(rendered(c) + from, from, count);
@@ -817,7 +814,7 @@ void cBreakLab::beginSave()
         dst.tuneResample = old.tuneResample;
         dst.isActive = 1;
         if (newFileManager.importSampleFromSampleEditor(
-              rendered(0), rendered(s.stereo ? 1 : 0), s.length, (uint8_t)slot))
+              rendered(0), rendered(1), s.length, (uint8_t)slot))
         {
             s.renderedTo = slot;
             job = Job::saving;

@@ -133,6 +133,7 @@ void Interface::update()
 {
     processOperatingMode();
 
+#ifdef PLATFORM_IMX
     if (platform != nullptr)
     {
         Usb* usb = platform->getUsb();
@@ -148,6 +149,7 @@ void Interface::update()
             }
         }
     }
+#endif
 
     if (onScreenModule != nullptr && onScreenModule->moduleRefresh)
         onScreenModule->update();
