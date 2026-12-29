@@ -1,10 +1,11 @@
 # ID	status	workstream	depends on	evidence or outstanding	accepted when (empty = the default of the group)
 CE-002	Needs a decision			CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together	
 CE-003	Approved, not started			Part of the CE 1.1 audio rework; check against our sample player first	
-CE-004	In progress			CE a431324b ported on feature/ce-1.1-port: the output is now taken after the final mix, one block (2.9 ms) sooner; not measured	Latency measured on the unit; no dropouts
+CE-004	Built, not tried on a Tracker			feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured	Latency measured on the unit; no dropouts
 CE-005	Needs a decision			The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared	
 CE-006	Needs a decision			CE takes 6 MB of sample memory for plugins: against the "keep sample capacity" rule	
 CE-008	Done			docs/tasks/ce-1.1-assessment.md	Overlap, conflicts and risks written down
+CE-009	Approved, not started			D1: prototype on its own branch only, without taking sample memory	
 CE-010	Needs a decision			CRAFTY's project number (10) is the number of Polyend's PHZ	
 CE-015	Needs a decision			PHZ uses number 10, which is CRAFTY in every Twisted project	
 CE-021	Partly done			CRAFTY Library (v1.21.0 source); other engines have their own lists	
@@ -16,19 +17,39 @@ CE-038	Approved, not started		CE-043, CE-046	editor-fx-sdk/effects/cross_mod.c i
 CE-039	Approved, not started		CE-043, CE-046	convolution_reverb.c in CE	
 CE-040	Approved, not started		CE-044, CE-045, CE-046	speech_gen.c in CE	
 CE-042	Done			2c3ba3bb, in our source since v1.20; the undo fix 75b633f1 is on feature/ce-1.1-port	
+CE-043	Approved, not started			Next: needs CE GlobalFileBrowser and the newer plugin host calls	
 CE-048	Done			core/source/mtChordDefs.h is identical to CE 1.1.1	
+CE-049	In progress			feature/milestone-2 (CE a10c1e50): ported, off by default; full checks still to run	
+CE-050	Approved, not started			CE 1c9b5959; needs the file browser first (CE GlobalFileBrowser)	
 CE-051	Partly done			Listed as merged in the base we use; not yet confirmed on screen	Seen on the unit
-CE-052	Approved, not started			CE cc533037; conflicts in mtAudioEngine.h	
-CE-054	In progress		D2	feature/ce-1.1-port: 90 Polyend fixes ported (all kinds); late-pattern behaviour waits for D2	
-CE-055	In progress			Fill, cursor and roll limits ported in feature/ce-1.1-port	
-CE-056	In progress			MIDI Start no longer writes to the card from the audio interrupt: feature/ce-1.1-port	Tests pass; a MIDI clock check by the owner when convenient
-TG-012	Proposed			The Tracker already has an auto-slice with sensitivity: extend it, not a new one	
-TG-013	Proposed			The Tracker already has a beat-slice play mode: check what is missing	
+CE-052	Needs a decision			D5: CE cc533037 also changes how loud Volume, Random Volume and Roll steps play in existing songs	
+CE-053	In progress			feature/milestone-2: ported, Original by default; full checks still to run	
+CE-054	Built, not tried on a Tracker			feature/milestone-1: 92 Polyend fixes, and D2: the pattern repeats when the next is not ready	
+CE-055	In progress			Fill, cursor and roll limits are in feature/milestone-1; new operations not started	
+CE-056	Built, not tried on a Tracker			feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt	Tests pass; a MIDI clock check by the owner when convenient
+TG-011	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More	
+TG-012	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Hits found once, sensitivity applied at once; tested on made-up breaks only	
+TG-013	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. An instrument holds 48 slices, so 64 parts keeps the parts with a hit	
+TG-016	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. A slice moved by hand locks itself	
+TG-017	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Heard at once, written by Save New	
+TG-019	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. -24 to +12 dB, written by Save New	
+TG-021	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched	
+TG-028	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo	
 TG-031	Done			Akaizer effect, play mode and K/Y step commands (v1.20)	
 TG-032	Done			Akaizer cycle length and frequency (v1.20)	
 TG-033	Partly done			Akaizer play mode follows the loop BPM; the Sample Editor effect to be checked	
+TG-034	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Akaizer: Fit Bars	
 TG-035	Done			Akaizer stretch 25 to 2000 % (v1.20)	
 TG-036	Done			Akaizer cycle length 20 to 2000 samples (v1.20)	
+TG-037	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. amiga_sampler.ptfx	
+TG-038	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. eight_bit.ptfx	
+TG-039	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. sampler_12bit.ptfx	
+TG-044	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Akaizer Loop BPM Auto, and Break Lab	
+TG-064	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Loop Crossfade in the Sample Editor	
+TG-065	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Sample Loader: several WAV files selected, Import becomes Normalise; copies only	
+TG-066	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. De-click in the Sample Editor	
+TG-067	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. DC Remove in the Sample Editor	
+TG-068	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Trim Tail in the Sample Editor	
 TG-088	Partly done			20 pattern undo steps exist (fileManagerUndo.cpp)	
 TG-089	Done			Song sections with names (v1.20)	
 TG-090	Done			Loop Selection (v1.20)	

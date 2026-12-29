@@ -7,7 +7,7 @@ their group's default need a line. Every ID of the roadmap appears once; an unkn
 import re
 import sys
 
-STATUS = ["Done", "Partly done", "In progress", "Approved, not started", "Needs a decision", "Proposed", "Deferred", "Rejected"]
+STATUS = ["Done", "Built, not tried on a Tracker", "Partly done", "In progress", "Approved, not started", "Needs a decision", "Proposed", "Deferred", "Rejected"]
 # first ID, last ID, status, workstream, depends on, acceptance
 GROUPS = [
     ("CE", 1, 8, "Approved, not started", "A", "D1", "Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory"),
@@ -49,18 +49,18 @@ for line in open("tools/roadmap/status.tsv", encoding="utf-8"):
         r[3], r[4], r[5], r[6] = ws or r[3], dep or r[4], ev, acc or r[6]
 for i, r in rows.items():
     assert r[2] in STATUS, (i, r[2])
-    if r[2] in ("Done", "Partly done", "In progress"):
+    if r[2] in ("Done", "Built, not tried on a Tracker", "Partly done", "In progress"):
         assert r[5], f"{i}: no evidence"
 count = {s: sum(r[2] == s for r in rows.values()) for s in STATUS}
 closed = count["Done"] + count["Deferred"] + count["Rejected"]
 out = ["# Development register", "",
        "All 208 roadmap IDs. Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)",
        "and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read this file whole.**", "",
-       "\"Done\" means in the firmware source with the evidence named. \"Proposed\" is not approved to build.", "",
+       "\"Done\" means in the firmware source with the evidence named. \"Built\" means on a feature branch, tested on a computer only. \"Proposed\" is not approved to build.", "",
        "| Status | Items |", "|---|---|"] + [f"| {s} | {n} |" for s, n in count.items()]
 out += ["", f"**Finished or closed: {closed} of 208 ({100 * closed / 208:.0f} %).** Partly done items are not counted.", "",
         "Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.",
-        "Decisions D1 to D4: docs/tasks/ce-1.1-assessment.md"]
+        "Decisions D1 to D7: docs/tasks/ce-1.1-assessment.md"]
 last = None
 for i, r in rows.items():
     if r[0] != last:

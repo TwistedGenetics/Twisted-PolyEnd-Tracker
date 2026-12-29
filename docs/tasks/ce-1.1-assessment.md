@@ -40,14 +40,19 @@ The local compiler gave the same ITC size for v1.21.0's source as GitHub's did.
 ## Not ported yet
 | Commits | Why |
 |---|---|
-| `c476ce18`, `1e9a9e55` late pattern | Decision D2 |
-| `cc533037`, `8b935540`, `d8b68fee`, `db397a4f`, `53a878ed` volume OFF, stereo start, radio, USB audio | Next batch: conflicts to work through |
-| `02387867` audio review and voice sleep | Overlaps our own optimisations: with CE-002 |
-| `1da03cfa` Analog Kick | Decision D3 |
+| `cc533037` volume OFF | Decision D5 |
+| `8b935540` stereo start | Decision D6. Builds on `02387867`, which we don't have |
+| `53a878ed` steadier USB recording | Decision D7 |
+| `02387867` audio review and voice sleep | Overlaps our own optimisations: with CE-002. Its USB part is in |
+| `1da03cfa` Analog Kick, `c476ce18`, `1e9a9e55` late pattern | Replaced by our own versions, D3 and D2 |
 | The other eight | Not needed: 2 Original Tracker only, 4 for features we don't have, 1 removes unused code, 1 already covered (`09013dbd`) |
 
+Added on `feature/milestone-1`: `07265ce2` and `d8b68fee` (radio), `db397a4f` (line out comes back after USB audio is unplugged).
+
 ## Decisions
-- **D1 (ChatGPT, then Jamie): the plugin host.** Recommended: Route 1 now, Route 2 as a prototype. Jamie has to say whether any sample memory may be given up for plugins; without that, only a version that takes none.
-- **D2 (Jamie): the next song pattern isn't loaded in time.** Today the old notes play under the new pattern's number and can be saved over it. Polyend stops playback. **Recommended: repeat the current pattern until the next is ready**, and load earlier (about 200 ms).
-- **D3 (Jamie): Analog Kick effect.** Polyend removes a click at the end, but the whole decay gets shorter. Left out; recommended: fade only the last few milliseconds.
-- **D4 (Jamie): which TG items are approved.** The programme names the areas, the roadmap says entries are not automatically approved. Recommended first set, all offline or display only: Break Lab core TG-011 to 013, 016, 017, 019, 021, 028; sampling TG-034, 037 to 039, 044; clean-up tools TG-064 to 068.
+**D1 to D4 were approved by Jamie on 29 Dec**: plugin host as a separate prototype that takes no sample memory; repeat the pattern when the next isn't ready; fade only the end of Analog Kick; build the 18 TG items.
+
+Open. None of them holds up other work:
+- **D5 (Jamie): Volume, Random Volume and Roll steps.** Polyend fixes `!OFF` after a volume step and adds `!OFF` to the volume lane. The same change alters how loud Roll and Random Volume steps play in existing songs, and older firmware does not know the new lane value. Recommended: only the new `!OFF`, with the old behaviour kept for songs that exist.
+- **D6 (Jamie): stereo samples, left and right started together.** Polyend's fix makes the right side follow the left exactly when a note is retriggered. It changes the sound of some stereo samples on fast retriggers. Recommended: listen to both, then decide.
+- **D7 (ChatGPT): USB multitrack recording with a larger buffer.** Less risk of clicks when recording over USB, but it needs 21.5 KB and 21.9 KB of external RAM is left. Recommended: wait until memory is planned for the next phases.

@@ -47,6 +47,7 @@ Roles (docs/engineering/PERFORMANCE_MASTER_PLAN.md): Jamie approves · ChatGPT w
 - Owner checks cover only what the changes touch, plus the CPU run, and ask for the raw /TwistedPerf.txt and /TwistedCrash.txt files, not summaries.
 - Before a CI run, check ITC with a local build on the firmware's compiler (it matched CI to the byte for Build H).
 - After any change of code placement (ITC or flash), run `tools/perf/itc_hot_scan.py` and `itc_cold_scan.py` on the new image: no new call from ITC code into flash.
+- After a local build also run `python3 tools/perf/startup_audit.py <toolchain prefix> <axf> --strict`: a global object with a constructor in external RAM stops the Tracker at start-up (IR-013).
 - Read the results, not the green tick: confirm ITC, stack and image results from the CI log. One failed check must not stop later checks from running.
 - A changed file format gets a new version number, older firmware must refuse it instead of misreading it, and existing files must still load.
 - Text given to a label or pop-up must stay in memory until it is drawn. Run `tools/perf/test_ui_text.py` after any change to these screens.
