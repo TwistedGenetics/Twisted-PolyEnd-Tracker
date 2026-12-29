@@ -123,6 +123,7 @@ void cFileManager::update()
 #ifdef TWISTED_PERF
         Profiler::getInstance()->serviceReport(); // Twisted: developer builds' /TwistedPerf.txt
 #endif
+        saveRetiredPattern();
         autoSaveProjectToWorkspace();
         serviceLinkedVariations();
         twistedCraftyService(); // Twisted: CRAFTY's wavetable folder
@@ -387,26 +388,19 @@ bool cFileManager::deleteInstruments(uint8_t instrumentSlotFrom, uint8_t instrum
     return instrumentDelete.deleteInstruments(instrumentSlotFrom, instrumentSlotTo);
 }
 
-// Called from the sequencer tick, which runs in the audio callback and must not use the SD
-// card, so the load is only asked for here; update() starts it.
-void cFileManager::loadWorkspacePattern(uint8_t index)
-{
-    assert(index > 0);
-
-    requestedPattern = index;
-}
-
+// The sequencer asks for the next pattern from the audio interrupt, which must not use the SD card. The load is
+// started here, in the main loop.
 void cFileManager::startRequestedPatternLoad()
 {
-    if (requestedPattern == 0)
+    if (sequencer.getSeqState() == Sequencer::SEQ_STATE_STOP && !sequencer.isRenderMode())
+    {
+        handover.stopped();
+        return;
+    }
+    if (!handover.pending())
     {
         return;
     }
-
-    DISABLE_GLOBAL_INTERRUPTS();
-    uint8_t index = requestedPattern;
-    requestedPattern = 0;
-    ENABLE_GLOBAL_INTERRUPTS();
 
     stopAutosave(); // TODO: sprawdzic czy nie opoznia ladowania patternu
 
@@ -416,7 +410,17 @@ void cFileManager::startRequestedPatternLoad()
         return;
     if (currentOperation != fmNoOperation && currentOperation != fmExportSound &&
         currentOperation != fmSaveWorkspaceProject)
+        return; // busy: the request stays, and is tried again in the next update()
+
+    saveRetiredPattern(); // it is still in the buffer that is filled now
+
+    DISABLE_GLOBAL_INTERRUPTS();
+    const uint8_t index = handover.take();
+    ENABLE_GLOBAL_INTERRUPTS();
+    if (index == 0)
+    {
         return;
+    }
 
     currentPattern = index;
 
@@ -513,6 +517,10 @@ void cFileManager::stopOperationWithError(uint8_t error)
     debugLog.forceRefresh();
 #endif
 
+    if (currentOperation == fmLoadWorkspacePattern)
+    {
+        handover.failed();
+    }
     currentInstrument = 0;
     currentPattern = 1;
 
@@ -714,7 +722,7 @@ void cFileManager::startAudioEngine()
 bool cFileManager::isPatternLoading()
 {
     return (status == fmLoadingPatternFromWorkspace) ||
-           (currentOperation == fmLoadWorkspacePattern) || (requestedPattern != 0);
+           (currentOperation == fmLoadWorkspacePattern) || handover.pending();
 }
 
 bool cFileManager::projectExist(char* path, char* name)

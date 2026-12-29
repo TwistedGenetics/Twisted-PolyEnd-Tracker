@@ -75,6 +75,12 @@ AUDIO_CORE_RAM uint8_t cFileManager::getNextSongPattern()
 
     return song->playlist[next] > 0 ? song->playlist[next] : song->playlist[0];
 }
+// The pattern that was asked for last, so the one to look for at the end of this pattern
+AUDIO_CORE_RAM uint8_t cFileManager::getLatchedSongPattern()
+{
+    const int16_t next = songLatchedNext;
+    return isSongPosValid(&mtProject.song, next) ? mtProject.song.playlist[next] : getNextSongPattern();
+}
 uint8_t cFileManager::getSongPattern(uint8_t pos)
 {
     strSong* song = &mtProject.song;

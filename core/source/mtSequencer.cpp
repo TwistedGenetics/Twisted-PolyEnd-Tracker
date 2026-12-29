@@ -359,26 +359,39 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
             sendMidiClock();
     }
 
-    // jeśli ostatni step, zażądaj ładowania kolejnego patternu
-    if (playerRow.uStep == 1 && player.isPlay && row == 0)
+    // Twisted (D2): the last steps before the end: ask for the next pattern, at every step, so that a jump queued in the
+    // meantime counts. Asking again for what is there or on its way does nothing.
+    // The end is counted as switchRowStep() counts it: on the last row, with the performance lengths.
+    if (row == kAllTracks - 1 && playerRow.uStep == 1 && player.isPlay &&
+        (player.songMode || player.sequencialSwitch_isArmed > 0))
     {
-
-        bool isLastStepInPattern = playerRow.actual_pos == patternRow.length;
-        bool isLastStepInSelectionMode =
-          player.selectionModeLooped && playerRow.actual_pos == player.selectionModeLastStep;
-
-        if ((isLastStepInPattern || isLastStepInSelectionMode) &&
-            player.sequencialSwitch_isArmed > 0)
+        int length = currentPattern->track[0].length;
+        if (player.performanceMode && isPerformanceTrack(row))
         {
-            if (player.sequencialSwitch_pattern > 0)
-            {
-                loadNextPattern(player.sequencialSwitch_pattern);
-                player.sequencialSwitch_loaded = true;
-            }
+            length = player.performance.trackLength[row];
         }
-        else if (((playerRow.actual_pos == patternRow.length)) && player.songMode)
+        if (player.performance.patternLength > -1)
         {
-            loadNextPattern(newFileManager.getNextSongPattern());
+            length = player.performance.patternLength;
+        }
+        const int left = player.selectionModeLooped
+                           ? std::min<int>(player.loopSelection.lastStep, length) - playerRow.actual_pos
+                           : length - playerRow.actual_pos_absolute;
+
+        if (left < PatternHandover::leadSteps(getCurrentTempo()))
+        {
+            if (player.sequencialSwitch_isArmed > 0)
+            {
+                if (player.sequencialSwitch_pattern > 0)
+                {
+                    requestNextPattern(player.sequencialSwitch_pattern);
+                    player.sequencialSwitch_loaded = true;
+                }
+            }
+            else if (!player.selectionModeLooped)
+            {
+                requestNextPattern(newFileManager.getNextSongPattern());
+            }
         }
     }
 
@@ -790,7 +803,7 @@ AUDIO_CORE_RAM void Sequencer::play_microStep(int row)
 
         if (setBreakPattern && player.songMode)
         {
-            loadNextPattern(newFileManager.getNextSongPattern());
+            requestNextPattern(newFileManager.getNextSongPattern());
         }
 
         if (!playerRow.cancelStep)
@@ -1929,12 +1942,40 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
         bool patternSwitched = false;
         player.breakPattern = 0;
 
-        if (player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded)
+        const bool isSwitch = player.sequencialSwitch_isArmed && player.sequencialSwitch_loaded;
+        PatternHandover::AtEnd change = PatternHandover::AtEnd::keep;
+
+        if (isSwitch || player.songMode)
+        {
+            const uint8_t next = isSwitch ? (uint8_t)player.sequencialSwitch_pattern
+                                          : newFileManager.getLatchedSongPattern();
+            const bool exporting = player.onPatternOrSelectionEnd == cbkSetCurrentExporterOnLastStep ||
+                                   player.onSongEnd == cbkSetCurrentExporterOnLastStep;
+            change = newFileManager.handover.atEnd(next,
+                                                   (uint8_t)mtProject.values.actualPattern,
+                                                   !player.performanceMode,
+                                                   exporting);
+            if (change == PatternHandover::AtEnd::endExport)
+            {
+                cbkSetCurrentExporterOnLastStep();
+                return;
+            }
+            if (change == PatternHandover::AtEnd::repeat)
+            {
+                // Once more from the top, in time. Neither the song position nor the pattern number moves.
+                reset_actual_pos();
+                requestNextPattern(next);
+                player.onPatternOrSelectionEnd();
+                return;
+            }
+        }
+
+        if (isSwitch)
         {
             player.songMode = 0;
 
             reset_actual_pos();
-            switchRamPatternsNow();
+            changePattern(change);
             patternSwitched = true;
 
             sequencialSwitch_Reset();
@@ -1944,7 +1985,7 @@ void Sequencer::switchRowStep(uint8_t row) // przełączamy stepy w zależności
             isNextPatternAvailable = newFileManager.switchNextPatternInSong();
 
             reset_actual_pos();
-            switchRamPatternsNow();
+            changePattern(change);
             patternSwitched = true;
 
             if (player.performanceMode)
@@ -2560,10 +2601,13 @@ int8_t Sequencer::volumeToVelocity(int8_t vol)
     return (int8_t)std::roundf(mapClamped<float>(vol, 0, 100, 0, 127));
 }
 
-void Sequencer::loadNextPattern(uint8_t patternNumber) // Twisted (OD-012): flash; the out-of-line copy is main-loop only
+AUDIO_CORE_RAM void Sequencer::requestNextPattern(uint8_t patternNumber)
 {
-    assert(patternNumber > 0);
-    newFileManager.loadWorkspacePattern(patternNumber);
+    if (patternNumber == mtProject.values.actualPattern && !player.performanceMode)
+    {
+        return; // it is playing already
+    }
+    newFileManager.handover.request(patternNumber);
 }
 
 uint8_t Sequencer::getDestRecordingStep(uint8_t track, bool quantize, bool noteOff)
@@ -3363,10 +3407,25 @@ uint8_t Sequencer::getInstrumentMidiOffset(uint8_t instrument) // Twisted (OD-01
     return 0;
 }
 
+// Twisted (D2): at the end of a pattern, in the audio interrupt
+void Sequencer::changePattern(PatternHandover::AtEnd change)
+{
+    if (change == PatternHandover::AtEnd::keep)
+    {
+        cancelFxes(); // the same pattern again: nothing to swap, and edits made meanwhile are in it
+        return;
+    }
+    const uint8_t wasPlaying = (uint8_t)mtProject.values.actualPattern;
+    switchRamPatternsNow();
+    // In Performance mode the tracks can come from other patterns: that mixture is never saved.
+    newFileManager.handover.swapped(player.performanceMode ? 0 : wasPlaying);
+}
+
 void Sequencer::switchRamPatternsNow()
 {
     cancelFxes();
     std::swap(currentPattern, bufferPattern);
+    newFileManager.handover.swapped(0);
 
     int bufferPatternIdx = newFileManager.getLoadedPatternIndex();
     assert(bufferPatternIdx >= 0);

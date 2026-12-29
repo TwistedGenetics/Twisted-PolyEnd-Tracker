@@ -1,6 +1,7 @@
 #ifndef _MTSEQUENCER_H_
 #define _MTSEQUENCER_H_
 
+#include "patternHandover.h"
 #include "Platform.h"
 #include "TwistedSeqClock.h"
 #include "mtChordDefs.h"
@@ -995,7 +996,8 @@ class Sequencer
     void inc_uStep(uint8_t row);
     void inc_uStepGlobal();
 
-    void loadNextPattern(uint8_t patternNumber);
+    void requestNextPattern(uint8_t patternNumber);
+    void changePattern(PatternHandover::AtEnd change);
 
     uint8_t isTrackEngineMuted(uint8_t track);
 

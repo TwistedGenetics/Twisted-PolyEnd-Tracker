@@ -25,12 +25,19 @@ static_assert(PatternFileValidation::k16TracksPatternSize == sizeof(Sequencer::s
 
 void cFileManager::updateLoadWorkspacePattern()
 {
-    switch (currentOperationStep)
+    // All in one go: the song is waiting for it (as Polyend's 1e9a9e55).
+    for (int step = 0; step <= 2; step++)
     {
-        case 0: savePatternToWorkspace(); break;
-        case 1: loadPatternFromWorkspace(currentPattern); break;
-        case 2: loadPatternFromWorkspaceFinish(); break;
-        default: stopOperationWithError(fmLoadPatternError); break;
+        if (currentOperation != fmLoadWorkspacePattern || currentOperationStep != step)
+        {
+            return;
+        }
+        switch (step)
+        {
+            case 0: savePatternToWorkspace(); break;
+            case 1: loadPatternFromWorkspace(currentPattern); break;
+            default: loadPatternFromWorkspaceFinish(); break;
+        }
     }
 }
 
@@ -59,7 +66,6 @@ void cFileManager::loadPatternFromWorkspace(uint8_t index)
 
     char patternFilename[PATCH_SIZE]{ 0 };
     snprintf(patternFilename, PATCH_SIZE, cWorkspacePatternFileFormat, index);
-    loadedPattern = index;
 
     uint8_t loadStatus = fileTransfer.loadFileToMemory(patternFilename,
                                                        (uint8_t*)&fileManagerPatternBuffer,
@@ -80,6 +86,9 @@ void cFileManager::loadPatternFromWorkspace(uint8_t index)
         if (validatePatternFileData(patternFilename, &fileManagerPatternBuffer, fileSize) &&
             sequencer.copyBufferToBufferPattern((uint8_t*)&fileManagerPatternBuffer))
         {
+            // From here on the buffer is this pattern, whole. Until here it may have been another one.
+            loadedPattern = index;
+            handover.loaded(index);
             report(" no blocking pattern load - success ", loadedPattern);
             moveToNextOperationStep();
             return;
@@ -90,14 +99,57 @@ void cFileManager::loadPatternFromWorkspace(uint8_t index)
         sequencer.clearPattern(&fileManagerPatternBuffer);
         sequencer.copyBufferToBufferPattern((uint8_t*)&fileManagerPatternBuffer);
 
+        loadedPattern = index;
+        handover.loaded(index);
+
         report(" no blocking pattern load - file no exist ", patternFilename);
         sequencer.clearPattern(&fileManagerPatternBuffer);
         moveToNextOperationStep();
         return;
     }
 
-    stopOperationWithError(fmLoadPatternError);
-    return;
+    if (status == fmExportingSoundSong || status == fmExportingSoundSongStems)
+    {
+        stopOperationWithError(fmLoadPatternError);
+        return;
+    }
+
+    // Twisted (D2): the song repeats the pattern that is playing and asks again each time round.
+    if (handover.failed())
+    {
+        static char message[40]; // the popup keeps the pointer
+        snprintf(message, sizeof(message), "Can't read pattern %d", index);
+        mtPopups.show(0, message, "Repeating this one. Check the card");
+    }
+    status = fmIdle;
+    currentOperationStep = 0;
+    currentOperation = fmNoOperation;
+}
+
+// Twisted (D2): steps that were edited after the pattern was saved for the change to the next one, and before the change
+// itself. The pattern has stopped playing, but it is still in the buffer.
+void cFileManager::saveRetiredPattern()
+{
+    const uint8_t index = handover.retiredPattern();
+    if (index == 0)
+    {
+        return;
+    }
+    if (changesFlags.pattern[index] != 0 && index != mtProject.values.actualPattern)
+    {
+        char path[PATCH_SIZE]{ 0 };
+        snprintf(path, PATCH_SIZE, cWorkspacePatternFileFormat, index);
+        if (writePatternFile(path, sequencer.getPatternToLoadFromFile()))
+        {
+            if (updatePatternBitmask(index, sequencer.getPatternToLoadFromFile()))
+            {
+                setProjectStructChanged();
+            }
+            changesFlags.pattern[index] = 0;
+            onPatternFileWritten(index);
+        }
+    }
+    handover.retiredSaved();
 }
 
 const Sequencer::strPattern* cFileManager::loadWorkspacePatternToTempBuffer(uint8_t index)
@@ -199,6 +251,11 @@ bool cFileManager::loadWorkspacePatternNow(uint8_t index)
     char patternToLoad[PATCH_SIZE]{ 0 };
 
     snprintf(patternToLoad, PATCH_SIZE, cWorkspacePatternFileFormat, index);
+    saveRetiredPattern();
+    DISABLE_GLOBAL_INTERRUPTS();
+    handover.bufferTaken();
+    handover.cancel(); // the song asks again for what it needs after this change
+    ENABLE_GLOBAL_INTERRUPTS();
     loadedPattern = index;
     Sequencer::strPattern* destPattern = sequencer.getPatternToLoadFromFile();
 
@@ -633,6 +690,12 @@ bool cFileManager::loadPerformanceTrackToBuffer(uint8_t pattIndex, uint8_t track
     Sequencer::strPattern* patternFrom =
       (Sequencer::strPattern*)sequencer.getPatternToLoadFromFile();
     Sequencer::strPattern* patternTo = &fileManagerPerformancePatternBuffer;
+
+    // The file is read through the buffer in which the next pattern may be waiting: that one is asked for again.
+    saveRetiredPattern();
+    DISABLE_GLOBAL_INTERRUPTS();
+    handover.bufferTaken();
+    ENABLE_GLOBAL_INTERRUPTS();
 
     // A read that fails leaves zeroed or partly read steps behind, and a zeroed step is a
     // note of the first instrument, not an empty step.

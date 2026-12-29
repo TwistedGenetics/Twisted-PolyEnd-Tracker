@@ -144,6 +144,10 @@ void cFileManager::onPatternFileWritten(uint8_t patternIdx)
         return;
     }
 
+    DISABLE_GLOBAL_INTERRUPTS();
+    handover.fileWritten(patternIdx);
+    ENABLE_GLOBAL_INTERRUPTS();
+
     variationDirty[patternIdx] |= variationSyncWriting ? kDirtySynced : kDirtyEdited;
 }
 

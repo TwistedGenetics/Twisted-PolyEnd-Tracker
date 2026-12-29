@@ -2,6 +2,7 @@
 #ifndef FILEMANAGER_FILEMANAGER_H_
 #define FILEMANAGER_FILEMANAGER_H_
 
+#include "patternHandover.h"
 #include "Platform.h"
 #include "mtSequencer.h"
 #include "mtStructs.h"
@@ -269,7 +270,6 @@ class cFileManager
 
     bool deleteInstruments(uint8_t instrumentSlotFrom, uint8_t instrumentSlotTo);
 
-    void loadWorkspacePattern(uint8_t index);
     const Sequencer::strPattern* loadWorkspacePatternToTempBuffer(uint8_t index);
 
     bool deleteProjectOrFolder(char* projectPath);
@@ -305,6 +305,8 @@ class cFileManager
     bool saveWorkspacePatternNow(uint8_t index);
     bool loadPerformanceTrackToBuffer(uint8_t pattIndex, uint8_t trackIndex);
     bool isPatternLoading();
+    PatternHandover handover; // the next pattern, from the card to the sequencer
+    uint8_t getLatchedSongPattern();
     bool isPatternEmpty(uint8_t index);
 
     uint8_t getNextSongPattern();
@@ -494,8 +496,7 @@ class cFileManager
     // wewnetrzne stany maszynki itp
     uint8_t currentOperation;
     uint8_t currentOperationStep;
-    // Pattern that loadWorkspacePattern() was asked for and update() has not started yet.
-    volatile uint8_t requestedPattern = 0;
+    void saveRetiredPattern();
     char currentCopyDestPath[PATCH_SIZE];
     bool forceOperation;
 
