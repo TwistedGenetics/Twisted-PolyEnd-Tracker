@@ -1,6 +1,6 @@
 #ifndef INTERFACE_FILEMANAGER_FILEMANAGERMODULE_H_
 #define INTERFACE_FILEMANAGER_FILEMANAGERMODULE_H_
-// From Polyend's 4c96fecf to 5cce87b6 (CE-025), on the safe copy engine. Without the viewer (CE-035); asks before every action
+// From Polyend's 4c96fecf to 5cce87b6 (CE-025), on the safe copy engine. Without the viewer (CE-031); asks before every action
 
 #include "FileBrowser.h"
 #include "FileOpsWorker.h"
