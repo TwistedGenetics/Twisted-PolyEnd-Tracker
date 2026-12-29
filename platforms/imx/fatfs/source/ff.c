@@ -2302,7 +2302,11 @@ static FRESULT dir_read (
 					if (res == FR_OK) {
 						dp->obj.attr = fs->dirbuf[XDIR_Attr] & AM_MASK;	/* Get attribute */
 					}
-					break;
+					/* Twisted: a power cut can leave one block half written. That made its whole folder unreadable;
+					/  now the block is passed over, as computers do */
+					if (res != FR_INT_ERR) break;
+					res = dir_sdi(dp, dp->blk_ofs);
+					if (res != FR_OK) break;
 				}
 			}
 		} else

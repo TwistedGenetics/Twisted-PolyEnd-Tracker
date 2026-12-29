@@ -145,6 +145,7 @@ arm_test() { bash tools/perf/arm/compare_arm.sh 0129fc188a3bb5d425eff8beb6840b94
 
 echo "===== mandatory_tests.txt"; cat "$LOG"
 [[ -f "$OUT/dsp_equivalence.txt" ]] && { echo "===== dsp_equivalence.txt"; cat "$OUT/dsp_equivalence.txt"; }
+[[ -f tools/perf/test_card_folder.py ]] && run "SD card: a power cut while a file is written leaves its folder readable (TWP-083)" python3 tools/perf/test_card_folder.py
 echo "===== mandatory_tests_summary.txt"; cat "$SUMMARY"
 if [[ $FAILED -ne 0 ]]; then
   echo "::error::mandatory host tests failed ($FAILED of $TOTAL)"
