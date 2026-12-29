@@ -9,10 +9,10 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 |---|---|
 | Done | 14 |
 | Built, not tried on a Tracker | 28 |
-| Partly done | 14 |
-| In progress | 1 |
-| Approved, not started | 16 |
-| Needs a decision | 15 |
+| Partly done | 15 |
+| In progress | 7 |
+| Approved, not started | 11 |
+| Needs a decision | 13 |
 | Proposed | 120 |
 | Deferred | 0 |
 | Rejected | 0 |
@@ -31,7 +31,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | CE-003 | Single-voice mono sample playback | Approved, not started | A | D1 | Part of the CE 1.1 audio rework; check against our sample player first | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-004 | Reduced audio output latency | Built, not tried on a Tracker | A | D1 | feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
 | CE-005 | New synthesiser processing optimisations | Needs a decision | A | D1 | The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
-| CE-006 | Memory allocation improvements | Needs a decision | A | D1 | CE takes 6 MB of sample memory for plugins: against the "keep sample capacity" rule | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-006 | Memory allocation improvements | Partly done | A | D1 | D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-007 | Faster sample and project loading | Approved, not started | A | D1 |  | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-008 | Compare upstream changes against existing optimisations | Done | A | D1 | docs/tasks/ce-1.1-assessment.md | Overlap, conflicts and risks written down |
 
@@ -39,7 +39,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-009 | Integrate .psyn plugin host | Needs a decision | B | D1 | D8: no engine fits in the free memory; docs/tasks/psyn-host-study.md | Old projects open with the right synth and sound; sample memory kept |
+| CE-009 | Integrate .psyn plugin host | In progress | B | D1 | feature/psyn-prototype: engine and memory work with Polyend's seven plugins on the emulator; no screen, no project storage, freeze guard needed; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
 | CE-010 | Investigate CRAFTY .psyn port | Needs a decision | B | D1 | CRAFTY's project number (10) is the number of Polyend's PHZ | Old projects open with the right synth and sound; sample memory kept |
 | CE-011 | Port SUB2 | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
 | CE-012 | Port REESE | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
@@ -60,12 +60,12 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | CE-023 | Unified System folder | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
 | CE-024 | Non-destructive SD-card migration utility | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
-| CE-025 | Dual-pane file manager | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
-| CE-026 | Copy and move complete folders | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
-| CE-027 | Rename and delete files safely | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
-| CE-028 | Progress indicators and cancellation | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-025 | Dual-pane file manager | In progress | B | D1 (card layout) | feature/milestone-3: the engine is there, the screen is next | No file lost on the owner's card; old paths still read |
+| CE-026 | Copy and move complete folders | In progress | B | D1 (card layout) | feature/milestone-3: engine built and tested, no screen | No file lost on the owner's card; old paths still read |
+| CE-027 | Rename and delete files safely | In progress | B | D1 (card layout) | feature/milestone-3: engine built and tested, no screen | No file lost on the owner's card; old paths still read |
+| CE-028 | Progress indicators and cancellation | In progress | B | D1 (card layout) | feature/milestone-3: engine built and tested, no screen | No file lost on the owner's card; old paths still read |
 | CE-029 | Subfolder browsing throughout firmware | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
-| CE-030 | Project and instrument metadata-aware renaming | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-030 | Project and instrument metadata-aware renaming | In progress | B | D1 (card layout) | feature/milestone-3: ported, no screen | No file lost on the owner's card; old paths still read |
 | CE-031 | JPEG and text-file viewer | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
 | CE-032 | SD asset version checks | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
 | CE-033 | Move help texts and fonts to SD | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |

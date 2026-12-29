@@ -56,8 +56,9 @@ Added on `feature/milestone-1`: `07265ce2` and `d8b68fee` (radio), `db397a4f` (l
 - **D5 approved, built** on `feature/milestone-2`: only `!OFF` in the volume lane. Volume, Random Volume and Roll are unchanged. Not taken from Polyend: `!OFF` also ending a V effect.
 - **D7 deferred:** USB recording buffer.
 
-**Open:**
-- **D6 (Jamie): stereo samples, left and right started together. Measured** (`tools/perf/stereo`, the real player code on an emulated processor; how often it happens on a Tracker was not measured):
+**Ruled on 29 Dec, 15:45:**
+- **D8 approved**, with conditions (TASK.md). Result so far: docs/tasks/psyn-prototype.md.
+- **D6 approved, built on `feature/milestone-2`: stereo samples, left and right started together. Measured** (`tools/perf/stereo`, the real player code on an emulated processor; how often it happens on a Tracker was not measured):
 
 | | Present | Polyend's fix |
 |---|---|---|
@@ -65,5 +66,6 @@ Added on `feature/milestone-1`: `07265ce2` and `d8b68fee` (radio), `db397a4f` (l
 | Pad or MIDI note, audio interrupt during the start (8 places tried) | right side 128 samples (2.9 ms) late in 2 of 8 first notes, 1 of 8 retriggers | never late |
 | Level when summed to mono, worst case | 3.9 dB lower | not lowered |
 
-Recommended: approve. Songs do not change at all; only pad and MIDI notes gain.
-- **D8 (Jamie): where a synth plugin's memory comes from** (CE-009). docs/tasks/psyn-host-study.md.
+Songs do not change at all; only pad and MIDI notes gain. Both facts are now mandatory tests (`tools/perf/stereo/run_stereo.sh`).
+
+Built differently from Polyend's: they made every audio-interrupt switch in the firmware count, so that one missing "on" anywhere would silence the Tracker. Ours holds the interrupt off only round the start and stop of the two sides.

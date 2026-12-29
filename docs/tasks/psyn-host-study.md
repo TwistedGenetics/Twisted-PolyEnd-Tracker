@@ -1,5 +1,7 @@
 # `.psyn` synth plugins: what a prototype needs (CE-009, 29 Dec 2026)
 
+**Overtaken the same day: D8 approved, see psyn-prototype.md. Two statements below were too pessimistic: Polyend's new synth library is not needed (plugins run behind our present one), and an engine takes 0.1 to 0.2 MB, not a share of 6 MB.**
+
 Read from CE 1.1.1's source. Nothing built.
 
 | Fact | Size |

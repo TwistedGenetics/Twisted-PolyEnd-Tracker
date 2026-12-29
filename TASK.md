@@ -87,3 +87,13 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Limitations to record: Break Lab's 48 markers against 64 divisions; gain, reverse and lock not stored; no Undo for Keep Slices; Auto Slice sample-memory corruption. Do not claim full implementation where limits remain. Resolve corruption risks before the affected function goes into a release.
 - Continue Milestone 2 and later approved workstreams; consolidate builds; owner tests only for new or changed functions.
 - v1.21.0: ChatGPT's final engineering review was completed and accepted for hardware testing on 25 December. Only Jamie's hardware acceptance and separate publication approval remain. Do not reopen it without new evidence.
+
+## Ruling of 29 Dec 2026, 15:45 (sent by Jamie): D6 and D8
+- **D6 approved:** Polyend's stereo start correction. The 70 sample-identical song comparisons stay as regression evidence.
+- **D8 approved:** the optional `.psyn` prototype with project-specific memory. Conditions:
+  - no less sample memory for existing projects or projects with built-in synths; plugin memory only when required
+  - measure the complete run-time memory of each plugin; show the remaining sample memory clearly
+  - never delete, shorten or unload a sample for a plugin; refuse safely when memory is short
+  - synth numbers, project compatibility and sound stay
+  - on its own branch until independently reviewed
+- Continue all other approved work in parallel.
