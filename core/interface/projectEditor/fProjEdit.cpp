@@ -15,6 +15,8 @@
 #include "performanceMode/performanceMode.h"
 
 #include "FileBrowser.h"
+#include "core/interface.h"
+#include "fileManager/FileManagerModule.h"
 #include "fileManager.h"
 
 #include "Platform.h"
@@ -49,6 +51,7 @@ static void functImportMod();
 static void functSaveProject();
 static void functSaveAsProject();
 static void functExport();
+static void functOpenFileManager();
 //****************************************************
 // New project
 static void functSaveChangesCancelNewProject();
@@ -272,6 +275,7 @@ void cProjectEditor::setDefaultScreenFunct()
     ip->setButtonObj(interfaceButton3, buttonPress, functSaveProject);
     ip->setButtonObj(interfaceButton4, buttonPress, functSaveAsProject);
     ip->setButtonObj(interfaceButton5, buttonPress, functExport);
+    ip->setButtonObj(interfaceButton7, buttonPress, functOpenFileManager);
 
     ip->setButtonObj(interfaceButtonPlay, buttonPress, functPlayAction);
 
@@ -876,6 +880,13 @@ static void functNewFolderConfirm()
     PE->refreshProjectBrowser();
 
     PE->setProjectBrowserFunct();
+}
+
+// From Polyend's 4c96fecf (CE-025)
+static void functOpenFileManager()
+{
+    mtInterface.deactivateModule(&projectEditor);
+    mtInterface.activateModule(&fileManagerModule, 0);
 }
 
 static void functExport()

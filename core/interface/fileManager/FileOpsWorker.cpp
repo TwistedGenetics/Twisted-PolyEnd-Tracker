@@ -4,6 +4,7 @@
 #include "fileManager.h"
 #include "util_string.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <strings.h>
@@ -262,7 +263,17 @@ bool FileOpsWorker::makeAutoRenamePath(FileSystem* fs,
         polystrncpy(base, origName, sizeof(base));
     }
 
-    char candidateName[kMaxFileNameLen + 1]{};
+    // A project's folder can't have a longer name than a project; and the end of a name is never cut off
+    char orig[kMaxFilePathLen + 1];
+    const bool project = isFolder && joinPath(dstDir, origName, orig, sizeof(orig)) && isProject(fs, orig);
+    const size_t longest = project ? kMaxProjectNameLen : static_cast<size_t>(kMaxFileNameLen);
+    if (strlen(ext) + 5 > longest)
+    {
+        return false;
+    }
+    base[std::min(sizeof(base) - 1, longest - 4 - strlen(ext))] = '\0';
+
+    char candidateName[kMaxFileNameLen + 16]{};
     for (int idx = 1; idx <= 999; ++idx)
     {
         snprintf(candidateName, sizeof(candidateName), "%s_%d%s", base, idx, ext);

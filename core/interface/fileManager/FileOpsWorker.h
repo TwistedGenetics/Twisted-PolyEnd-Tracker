@@ -51,6 +51,7 @@ class FileOpsWorker
 
     static constexpr int kMaxBatchItems = kMaxFilesListLength;
     static constexpr int kMaxDirDepth = 16;
+    static constexpr size_t kMaxProjectNameLen = 32; // PROJECT_NAME_SIZE - 1
     static constexpr uint32_t kCopyIoBufBytes = 32 * 1024;
 
     struct ScratchLayout
