@@ -1,5 +1,10 @@
 # v1.21.0 production build: result, for ChatGPT's final engineering review (25 Dec 2026)
 
+**PUBLISHED 29 Dec 2026, 16:52 (Jamie: "please publish and ill check once published").** https://github.com/TwistedGenetics/Twisted-PolyEnd-Tracker/releases/tag/v1.21.0
+- `main` moved forward from `1dff845` to `5a2c6ed`. Tag on `ca2a076`; firmware `094d6fb1…` read back from GitHub; 12 files. Nothing was built.
+- First publishing run 52568082916 stopped before making anything (HTTP 403): GitHub wants a branch or tag on a release commit whose workflow files differ. The branch `built/v1.21.0` was put on `ca2a076`; no check or file was changed. Second run **52568310442** passed every check and published.
+- **The 8-step hardware check was not done before publication.** It is still to come.
+
 ## Final result: all outstanding checks PASSED (Option A)
 **Firmware `094d6fb1455d31e3d2564aa3704c88b9dec2a7310d3f98c825df7ad367698d73`, commit `ca2a076d8179e258837d8ac1ef4fc046ba3cbe40`, run 51785418784.** Checked in run **51790093017**, which compiled nothing: its build job was skipped. The original run and artifact are unchanged (GitHub's digest of the artifact: `7ff19f11…`, as at upload).
 
