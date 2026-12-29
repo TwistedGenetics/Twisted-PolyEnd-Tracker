@@ -131,6 +131,9 @@ class MockFs : public FileSystem
     bool remount() override { return {}; }
     bool removeDirWithFiles(const char*) override { return {}; }
     bool removeOnlyDirFiles(const char*) override { return {}; }
+    bool isSameData(const char*, const char*) override { return false; }
+    bool dropName(const char*) override { return false; }
+    bool getFreeSpace(uint64_t&, uint32_t&) override { return false; }
     size_t getFileAvailable(FileHandle) override { return {}; }
     bool seekFileCur(int, FileHandle) override { return {}; }
     void endFile(FileHandle) override {}

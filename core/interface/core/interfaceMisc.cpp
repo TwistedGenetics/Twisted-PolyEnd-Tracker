@@ -3,6 +3,7 @@
 #include "projectEditor/projectEditor.h"
 
 #include "fileManager.h"
+#include "fileManager/FileRecovery.h"
 #include "songTimer.h"
 
 #include "Platform.h"
@@ -28,6 +29,7 @@ static const char* usbStorageModeDisclaimer = {
 //==================================================================================================
 void Interface::openStartupProject()
 {
+    FileRecovery::recover(fileSystem); // Twisted: a file operation that was cut off by a power loss
     if (!newFileManager.openProjectFromWorkspace())
     {
         openNewProject();

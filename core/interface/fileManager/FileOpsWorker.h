@@ -72,6 +72,8 @@ class FileOpsWorker
     void resolveCollision(CollisionAction action, bool applyToAll);
     void cancel();
     void reset();
+    // A new name in the same folder. nullptr: done. Else the reason, for the screen
+    const char* renameItem(const char* path, const char* newName, const char* activeProjectPath);
 
     State getState() const { return state; }
     OpType getOpType() const { return opType; }
@@ -85,8 +87,11 @@ class FileOpsWorker
     const char* getCurrentItemName() const { return currentItemLabel; }
     const char* getCollisionTargetName() const { return collisionTargetName; }
     const char* getErrorMessage() const { return errorMsg; }
+    // A project is there, or a whole folder would go: then only another name, or skip
+    bool isOverwriteOffered() const { return !collisionKeepsTarget; }
 
     static bool isProtectedPath(const char* relPath, const char* activeProjectPath);
+    static bool isProject(FileSystem* fs, const char* path); // is never replaced by a copy or a move
     static bool isInWorkspace(const char* dir); // the open project: nothing is put there
     static bool isSelfOrDescendant(const char* srcPath, const char* dstDir);
     static void normalizePath(const char* inPath, char* outPath, int outSize);
@@ -105,12 +110,13 @@ class FileOpsWorker
     void stepActiveFileCopy();
     void stepDirCopy();
     bool startFileCopy(const char* srcPath, const char* dstPath);
-    // Twisted: a copy is written under another name (kPartName, beside its target) and takes the target's place only when
-    // every byte is there. Until then nothing that was on the card is touched.
-    static constexpr const char* kPartName = "~copying.part";
-    static constexpr const char* kOldName = "~replaced.old";
-    bool besideTarget(const char* path, const char* name, char* out);
+    // Twisted: a new file or folder is written under another name beside its target (FileRecovery::kPartName) and takes
+    // the target's place only when every byte is there. Until then nothing that was on the card is touched.
     bool finishFileCopy();
+    bool startFolderCopy(const char* srcPath, const char* dstPath);
+    bool finishFolderCopy();
+    bool enoughSpace();
+    bool keepsTarget() const;
     void removePart();
     void closeOpenFiles();
     void failWith(const char* msg);
@@ -145,6 +151,9 @@ class FileOpsWorker
     uint64_t totalBytes = 0;
     uint64_t bytesCompleted = 0;
     int totalFiles = 0;
+    int totalFolders = 0;
+    uint64_t spaceNeeded = 0;
+    uint32_t clusterBytes = 0;
     int filesCompleted = 0;
 
     bool fileCopyActive = false;
@@ -153,8 +162,11 @@ class FileOpsWorker
     uint64_t currentFileSize = 0;
     uint64_t currentFileCopied = 0;
     char copyTarget[kMaxFilePathLen + 1]{}; // empty: no part file on the card
+    char folderTarget[kMaxFilePathLen + 1]{}; // empty: no part folder; else the name it will get
+    int folderDepth = 0;                      // of the part folder in dirStack
 
     char currentItemLabel[64]{};
+    bool collisionKeepsTarget = false;
     char collisionTargetName[kMaxFileNameLen + 1]{};
     char errorMsg[64]{};
 };

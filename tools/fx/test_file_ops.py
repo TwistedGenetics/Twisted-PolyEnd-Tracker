@@ -7,5 +7,5 @@ with tempfile.TemporaryDirectory() as d:
         open(f"{d}/{h}", "w").write('#include "file_ops_stub.h"\n')
     subprocess.check_call(["g++", "-std=gnu++20", "-O1", "-g", "-Wall", "-Wextra", "-Wno-format-truncation", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
                            "-I" + d, "-I" + ROOT + "/tools/fx", "-I" + ROOT + "/core/interface/fileManager", ROOT + "/tools/fx/test_file_ops.cpp",
-                           ROOT + "/core/interface/fileManager/FileOpsWorker.cpp", "-o", d + "/t"])
+                           ROOT + "/core/interface/fileManager/FileOpsWorker.cpp", ROOT + "/core/interface/fileManager/FileRecovery.cpp", "-o", d + "/t"])
     sys.exit(subprocess.call([d + "/t"]))

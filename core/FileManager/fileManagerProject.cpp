@@ -3,11 +3,13 @@
 
 #include "fileManager.h"
 #include "fileTransfer.h"
+#include "fileManager/FileRecovery.h"
 #include "mtAudioEngine.h"
 #include "mtFileManagerOldVersionRecovery.h"
 #include "mtMasterEnhancer.h"
 
 #include "log.h"
+#include "util_string.h"
 
 #if FILEMANAGER_HANDLE_SYNTH == 1
 #include "Synth.h"
@@ -704,7 +706,7 @@ bool cFileManager::openRecentProject(int indexOnRecentList)
 }
 
 // From Polyend's c5bd6ed5 (CE-030): the name inside the file follows the file's name
-bool cFileManager::updateProjectFileMetadata(const char* projectDirPath)
+bool cFileManager::updateProjectFileMetadata(const char* projectDirPath, const char* finalPath)
 {
     if (fileSystem == nullptr || projectDirPath == nullptr)
     {
@@ -750,7 +752,7 @@ bool cFileManager::updateProjectFileMetadata(const char* projectDirPath)
     }
 
     auto [isOpen, fileHandle] =
-      fileSystem->openFile(projectFilePath, FileSystem::FileOpenMode::kWriteOpen);
+      fileSystem->openFile(projectFilePath, FileSystem::FileOpenMode::kRead);
     if (!isOpen)
     {
         return false;
@@ -772,6 +774,16 @@ bool cFileManager::updateProjectFileMetadata(const char* projectDirPath)
         return false;
     }
 
+    fileSystem->closeFile(fileHandle);
+
+    if (finalPath != nullptr)
+    {
+        while (*finalPath == '/')
+        {
+            ++finalPath;
+        }
+        polystrncpy(normDir, finalPath, sizeof(normDir));
+    }
     const char* lastSlash = strrchr(normDir, '/');
     const char* projName = (lastSlash != nullptr) ? (lastSlash + 1) : normDir;
     char parentPath[PATCH_SIZE - PROJECT_NAME_SIZE];
@@ -798,7 +810,6 @@ bool cFileManager::updateProjectFileMetadata(const char* projectDirPath)
                 parentPath,
                 sizeof(projectFile.projectDataAndHeader.project.projectPath)) == 0)
     {
-        fileSystem->closeFile(fileHandle);
         return true;
     }
 
@@ -823,9 +834,6 @@ bool cFileManager::updateProjectFileMetadata(const char* projectDirPath)
           sizeof(projectFile.projectDataAndHeader));
     }
 
-    const bool ok = fileSystem->seekFile(0, fileHandle) &&
-                    (fileSystem->writeFile(&projectFile, sizeof(strProjectFile), fileHandle) ==
-                     static_cast<int32_t>(sizeof(strProjectFile)));
-    fileSystem->closeFile(fileHandle);
-    return ok;
+    // Twisted: written beside the project file, then exchanged. Rewriting it in place could leave it unreadable
+    return FileRecovery::replaceFile(fileSystem, projectFilePath, &projectFile, sizeof(strProjectFile));
 }

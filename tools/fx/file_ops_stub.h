@@ -26,6 +26,10 @@ struct FileSystem
     bool mkdir(uint8_t, const char* p, bool = true) { if (!works() || exists(p)) return false; dirs[c(p)]; return true; }
     bool remove(const char* p) { return works() && files.erase(c(p)); }
     bool removeDirWithFiles(const char* p);
+    bool isSameData(const char*, const char*) { return false; }
+    bool dropName(const char*) { return false; }
+    bool asks = true;
+    bool getFreeSpace(uint64_t& b, uint32_t& c) { b = room > used() ? room - used() : 0; c = 1; return asks; }
     size_t getFileSize(const char* p) { return files.count(c(p)) ? files[c(p)].size() : 0; }
     size_t getFileSize(FileHandle h) { return files[h->name].size(); }
     std::tuple<bool, FileHandle> openFile(const char* p, FileOpenMode m = kRead);
@@ -37,5 +41,5 @@ struct FileSystem
     bool nesDir_readItem(char* name, uint8_t* isDir, uint8_t* hidden, uint32_t* size);
     void nesDir_close() {}
 };
-struct Manager { int projects = 0, instruments = 0; void updateProjectFileMetadata(const char*) { projects++; } void updatePtiInstrumentName(const char*) { instruments++; } };
+struct Manager { int projects = 0, instruments = 0; void updateProjectFileMetadata(const char*, const char* = nullptr) { projects++; } void updatePtiInstrumentName(const char*, const char* = nullptr) { instruments++; } };
 extern Manager newFileManager;

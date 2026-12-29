@@ -1,4 +1,5 @@
 #include "FileOpsWorker.h"
+#include "FileRecovery.h"
 
 #include "fileManager.h"
 #include "util_string.h"
@@ -6,6 +7,13 @@
 #include <cstdio>
 #include <cstring>
 #include <strings.h>
+
+static bool targetIsFolder(FileSystem* fs, const char* path)
+{
+    const bool folder = fs->nesDir_open(path);
+    fs->nesDir_close();
+    return folder;
+}
 
 void FileOpsWorker::init(FileSystem* fileSystem,
                          uint8_t* scratchMem,
@@ -48,6 +56,9 @@ void FileOpsWorker::reset()
     totalBytes = 0;
     bytesCompleted = 0;
     totalFiles = 0;
+    totalFolders = 0;
+    spaceNeeded = 0;
+    collisionKeepsTarget = false;
     filesCompleted = 0;
     currentItemLabel[0] = '\0';
     collisionTargetName[0] = '\0';
@@ -282,6 +293,8 @@ bool FileOpsWorker::startBatch(OpType op,
         return false;
     }
 
+    FileRecovery::recover(fs); // what a failing card left last time
+
     opType = op;
     normalizePath(srcDir, srcRootDir, sizeof(srcRootDir));
     if (dstDir != nullptr)
@@ -308,7 +321,15 @@ bool FileOpsWorker::startBatch(OpType op,
     totalBytes = 0;
     bytesCompleted = 0;
     totalFiles = 0;
+    totalFolders = 0;
+    spaceNeeded = 0;
+    collisionKeepsTarget = false;
     filesCompleted = 0;
+    uint64_t freeBytes = 0;
+    if (!scanActive || !fs->getFreeSpace(freeBytes, clusterBytes))
+    {
+        clusterBytes = 0;
+    }
     return true;
 }
 
@@ -376,6 +397,7 @@ void FileOpsWorker::cancel()
     {
         closeOpenFiles();
         dirDepth = 0;
+        FileRecovery::finish(fs);
         state = State::kCancelled;
     }
 }
@@ -401,46 +423,174 @@ void FileOpsWorker::closeOpenFiles()
     currentFileCopied = 0;
 }
 
-bool FileOpsWorker::besideTarget(const char* path, const char* name, char* out)
-{
-    const char* slash = strrchr(path, '/');
-    const int dir = slash != nullptr ? static_cast<int>(slash - path) + 1 : 0;
-    const int n = snprintf(out, kMaxFilePathLen + 1, "%.*s%s", dir, path, name);
-    return n > 0 && n <= kMaxFilePathLen;
-}
-
 void FileOpsWorker::removePart()
 {
-    if (copyTarget[0] == '\0')
+    const char* target = folderTarget[0] != '\0' ? folderTarget : copyTarget;
+    if (target[0] == '\0')
     {
         return;
     }
     char part[kMaxFilePathLen + 1];
-    if (besideTarget(copyTarget, kPartName, part))
+    if (FileRecovery::besideTarget(target, FileRecovery::kPartName, part))
     {
-        fs->remove(part);
+        folderTarget[0] != '\0' ? fs->removeDirWithFiles(part) : fs->remove(part);
     }
     copyTarget[0] = '\0';
+    folderTarget[0] = '\0';
+    folderDepth = 0;
+    FileRecovery::end(fs);
 }
 
-// The part file is complete and closed: it takes the target's place
+// The part file is complete and closed: it takes the target's place. In a part folder it has its own name already
 bool FileOpsWorker::finishFileCopy()
 {
-    char part[kMaxFilePathLen + 1];
-    if (!besideTarget(copyTarget, kPartName, part))
+    if (folderTarget[0] != '\0')
     {
-        return false;
+        newFileManager.updatePtiInstrumentName(copyTarget);
     }
-    if (fs->exists(copyTarget) && !fs->remove(copyTarget))
+    else
     {
-        return false;
-    }
-    if (!fs->rename(part, copyTarget))
-    {
-        return false;
+        char part[kMaxFilePathLen + 1];
+        FileRecovery::besideTarget(copyTarget, FileRecovery::kPartName, part);
+        newFileManager.updatePtiInstrumentName(part, copyTarget);
+        if (!FileRecovery::takePlace(fs, part, copyTarget))
+        {
+            return false;
+        }
+        FileRecovery::end(fs);
     }
     copyTarget[0] = '\0';
     return true;
+}
+
+bool FileOpsWorker::startFolderCopy(const char* srcPath, const char* dstPath)
+{
+    if (dirDepth >= kMaxDirDepth)
+    {
+        failWith("Folder nesting too deep");
+        return false;
+    }
+    DirFrame& frame = scratch->dirStack[dirDepth];
+    polystrncpy(frame.srcDir, srcPath, sizeof(frame.srcDir));
+    frame.entryIndex = 0;
+    if (folderTarget[0] == '\0' && !fs->exists(dstPath))
+    {
+        if (!FileRecovery::begin(fs, FileRecovery::Step::kCopy, dstPath) ||
+            !FileRecovery::besideTarget(dstPath, FileRecovery::kPartName, frame.dstDir) ||
+            !fs->mkdir(0, frame.dstDir, true))
+        {
+            FileRecovery::end(fs);
+            failWith("Create folder failed");
+            return false;
+        }
+        polystrncpy(folderTarget, dstPath, sizeof(folderTarget));
+        folderDepth = dirDepth + 1;
+    }
+    else
+    {
+        polystrncpy(frame.dstDir, dstPath, sizeof(frame.dstDir));
+        if (!fs->exists(dstPath) && !fs->mkdir(0, dstPath, true))
+        {
+            failWith("Create folder failed");
+            return false;
+        }
+    }
+    ++dirDepth;
+    return true;
+}
+
+// Everything in the folder on top of the stack is there
+bool FileOpsWorker::finishFolderCopy()
+{
+    const DirFrame& frame = scratch->dirStack[dirDepth - 1];
+    if (folderTarget[0] != '\0')
+    {
+        // A project in it gets the name and path that it will have
+        const size_t partLength = strlen(scratch->dirStack[folderDepth - 1].dstDir);
+        char finalDir[kMaxFilePathLen + 1];
+        const int n = snprintf(finalDir, sizeof(finalDir), "%s%s", folderTarget, frame.dstDir + partLength);
+        if (n < 0 || n >= static_cast<int>(sizeof(finalDir)))
+        {
+            return false;
+        }
+        newFileManager.updateProjectFileMetadata(frame.dstDir, finalDir);
+        if (isProject(fs, frame.srcDir) && !isProject(fs, frame.dstDir))
+        {
+            return false;
+        }
+        if (dirDepth == folderDepth)
+        {
+            if (!FileRecovery::takePlace(fs, frame.dstDir, folderTarget))
+            {
+                return false;
+            }
+            folderTarget[0] = '\0';
+            folderDepth = 0;
+            FileRecovery::end(fs);
+        }
+    }
+    --dirDepth;
+    return true;
+}
+
+bool FileOpsWorker::keepsTarget() const
+{
+    const bool folder = targetIsFolder(fs, pendingDstPath);
+    return folder != pendingIsFolder || isProject(fs, pendingDstPath) || (folder && opType == OpType::kMove);
+}
+
+bool FileOpsWorker::isProject(FileSystem* fs, const char* path)
+{
+    char file[kMaxFilePathLen + 1];
+    return joinPath(path, "project.mt", file, sizeof(file)) && fs->exists(file);
+}
+
+const char* FileOpsWorker::renameItem(const char* path, const char* newName, const char* activeProjectPath)
+{
+    char from[kMaxFilePathLen + 1], to[kMaxFilePathLen + 1];
+    normalizePath(path, from, sizeof(from));
+    const size_t length = strlen(newName);
+    if (length == 0 || length > kMaxFileNameLen || strpbrk(newName, "/\\:*?\"<>|") != nullptr || newName[0] == ' ' ||
+        newName[length - 1] == ' ' || newName[length - 1] == '.')
+    {
+        return "This name is not possible";
+    }
+    if (isProtectedPath(from, activeProjectPath))
+    {
+        return "This item is in use or protected";
+    }
+    if (!FileRecovery::besideTarget(from, newName, to))
+    {
+        return "Name too long";
+    }
+    if (strcmp(from, to) == 0)
+    {
+        return nullptr;
+    }
+    const bool sameEntry = strcasecmp(from, to) == 0; // only capitals change: one entry, nothing to put back
+    if (!sameEntry && fs->exists(to))
+    {
+        return "This name is taken";
+    }
+    FileRecovery::recover(fs);
+    if (!sameEntry && !FileRecovery::begin(fs, FileRecovery::Step::kMove, to, from))
+    {
+        return "Can't write on the card";
+    }
+    const bool ok = fs->rename(from, to);
+    if (!sameEntry)
+    {
+        FileRecovery::end(fs);
+        FileRecovery::finish(fs);
+    }
+    if (!ok)
+    {
+        return "Rename failed";
+    }
+    newFileManager.updateProjectFileMetadata(to); // each does nothing if it isn't one
+    newFileManager.updatePtiInstrumentName(to);
+    FileRecovery::finish(fs);
+    return nullptr;
 }
 
 void FileOpsWorker::failWith(const char* msg)
@@ -448,6 +598,10 @@ void FileOpsWorker::failWith(const char* msg)
     closeOpenFiles();
     dirDepth = 0;
     polystrncpy(errorMsg, (msg != nullptr) ? msg : "Operation failed", sizeof(errorMsg));
+    if (fs != nullptr)
+    {
+        FileRecovery::finish(fs);
+    }
     state = State::kError;
 }
 
@@ -478,11 +632,25 @@ void FileOpsWorker::step()
 
     if (currentItemIdx >= totalItems)
     {
+        FileRecovery::finish(fs);
         state = State::kDone;
         return;
     }
 
     beginNextTopItem();
+}
+
+static uint64_t onCard(uint32_t bytes, uint32_t clusterBytes)
+{
+    return clusterBytes == 0 ? bytes : (static_cast<uint64_t>(bytes) + clusterBytes - 1) / clusterBytes * clusterBytes;
+}
+
+// Asked before anything is written. What a copy replaces is deleted only after it, so it doesn't count as free
+bool FileOpsWorker::enoughSpace()
+{
+    uint64_t freeBytes = 0;
+    uint32_t cluster = 0;
+    return !fs->getFreeSpace(freeBytes, cluster) || spaceNeeded + 4ull * cluster <= freeBytes;
 }
 
 void FileOpsWorker::stepScan()
@@ -495,8 +663,8 @@ void FileOpsWorker::stepScan()
             DirFrame& frame = scratch->dirStack[dirDepth - 1];
             if (!fs->nesDir_open(frame.srcDir))
             {
-                --dirDepth;
-                continue;
+                failWith("Can't read a folder");
+                return;
             }
 
             char entryName[kMaxFilePathLen + 1]{};
@@ -540,12 +708,14 @@ void FileOpsWorker::stepScan()
                         polystrncpy(nextFrame.srcDir, childSrc, sizeof(nextFrame.srcDir));
                         nextFrame.dstDir[0] = '\0';
                         nextFrame.entryIndex = 0;
+                        spaceNeeded += clusterBytes;
                     }
                 }
             }
             else
             {
                 totalBytes += static_cast<uint64_t>(entrySize);
+                spaceNeeded += onCard(entrySize, clusterBytes);
                 ++totalFiles;
             }
             continue;
@@ -554,6 +724,10 @@ void FileOpsWorker::stepScan()
         if (scanItemIdx >= totalItems)
         {
             scanActive = false;
+            if (!enoughSpace())
+            {
+                failWith("Not enough space on the card");
+            }
             return;
         }
 
@@ -572,11 +746,14 @@ void FileOpsWorker::stepScan()
                 polystrncpy(scratch->dirStack[0].srcDir, itemPath, sizeof(scratch->dirStack[0].srcDir));
                 scratch->dirStack[0].dstDir[0] = '\0';
                 scratch->dirStack[0].entryIndex = 0;
+                spaceNeeded += clusterBytes;
             }
         }
         else
         {
-            totalBytes += static_cast<uint64_t>(fs->getFileSize(itemPath));
+            const uint32_t size = fs->getFileSize(itemPath);
+            totalBytes += static_cast<uint64_t>(size);
+            spaceNeeded += onCard(size, clusterBytes);
             ++totalFiles;
         }
     }
@@ -605,7 +782,23 @@ void FileOpsWorker::beginNextTopItem()
             return;
         }
 
-        bool ok = item.isFolder ? fs->removeDirWithFiles(pendingSrcPath) : fs->remove(pendingSrcPath);
+        bool ok;
+        if (item.isFolder)
+        {
+            // Under another name first: a power cut never leaves a project or folder with half of its files
+            char old[kMaxFilePathLen + 1];
+            ok = FileRecovery::besideTarget(pendingSrcPath, FileRecovery::kOldName, old) &&
+                 FileRecovery::begin(fs, FileRecovery::Step::kDelete, pendingSrcPath) &&
+                 fs->rename(pendingSrcPath, old) && fs->removeDirWithFiles(old);
+            if (ok)
+            {
+                FileRecovery::end(fs);
+            } // else the next start finishes it
+        }
+        else
+        {
+            ok = fs->remove(pendingSrcPath);
+        }
         if (!ok)
         {
             failWith("Delete failed");
@@ -673,13 +866,16 @@ void FileOpsWorker::beginNextTopItem()
             return;
         }
 
-        if (stickyCollisionAction != CollisionAction::kNone)
+        // "Replace all" doesn't mean a project, or a whole folder by a move: those are asked about one by one
+        if (stickyCollisionAction != CollisionAction::kNone &&
+            !(stickyCollisionAction == CollisionAction::kOverwrite && keepsTarget()))
         {
             resolveCollision(stickyCollisionAction, true);
             return;
         }
 
         polystrncpy(collisionTargetName, pendingItemName, sizeof(collisionTargetName));
+        collisionKeepsTarget = keepsTarget();
         state = State::kWaitCollision;
         return;
     }
@@ -697,6 +893,12 @@ void FileOpsWorker::resolveCollision(CollisionAction action, bool applyToAll)
     if (action == CollisionAction::kCancel)
     {
         cancel();
+        return;
+    }
+
+    if (action == CollisionAction::kOverwrite && keepsTarget())
+    {
+        state = State::kWaitCollision; // another name, or skip
         return;
     }
 
@@ -745,28 +947,6 @@ void FileOpsWorker::resolveCollision(CollisionAction action, bool applyToAll)
         return;
     }
 
-    if (opType == OpType::kMove)
-    {
-        // rename() needs the name to be free: the old one steps aside, and comes back if the move fails
-        char old[kMaxFilePathLen + 1];
-        if (!besideTarget(pendingDstPath, kOldName, old) || fs->exists(old) || !fs->rename(pendingDstPath, old))
-        {
-            failWith("Can't replace the target");
-            return;
-        }
-        executeResolvedTopItem(pendingSrcPath, pendingDstPath, pendingIsFolder);
-        if (state == State::kError)
-        {
-            fs->rename(old, pendingDstPath);
-            return;
-        }
-        if (!(pendingIsFolder ? fs->removeDirWithFiles(old) : fs->remove(old)))
-        {
-            failWith("Moved; ~replaced.old left");
-        }
-        return;
-    }
-
     executeResolvedTopItem(pendingSrcPath, pendingDstPath, pendingIsFolder);
 }
 
@@ -774,7 +954,10 @@ void FileOpsWorker::executeResolvedTopItem(const char* srcPath, const char* dstP
 {
     if (opType == OpType::kMove)
     {
-        if (!fs->rename(srcPath, dstPath))
+        const bool moved = FileRecovery::begin(fs, FileRecovery::Step::kMove, dstPath, srcPath) &&
+                           FileRecovery::takePlace(fs, srcPath, dstPath);
+        FileRecovery::end(fs);
+        if (!moved)
         {
             failWith("Move failed");
             return;
@@ -803,23 +986,15 @@ void FileOpsWorker::executeResolvedTopItem(const char* srcPath, const char* dstP
         return;
     }
 
-    // Folder copy: create target folder and push iterative traversal frame
-    if (!fs->exists(dstPath) && !fs->mkdir(0, dstPath, true))
-    {
-        failWith("Create folder failed");
-        return;
-    }
-
-    dirDepth = 1;
-    polystrncpy(scratch->dirStack[0].srcDir, srcPath, sizeof(scratch->dirStack[0].srcDir));
-    polystrncpy(scratch->dirStack[0].dstDir, dstPath, sizeof(scratch->dirStack[0].dstDir));
-    scratch->dirStack[0].entryIndex = 0;
+    startFolderCopy(srcPath, dstPath);
 }
 
 bool FileOpsWorker::startFileCopy(const char* srcPath, const char* dstPath)
 {
-    closeOpenFiles();
-
+    if (targetIsFolder(fs, dstPath)) // a file never replaces a folder
+    {
+        return false;
+    }
     auto [srcOk, srcH] = fs->openFile(srcPath, FileSystem::kRead);
     if (!srcOk || srcH == nullptr)
     {
@@ -827,12 +1002,18 @@ bool FileOpsWorker::startFileCopy(const char* srcPath, const char* dstPath)
     }
 
     char part[kMaxFilePathLen + 1];
-    if (!besideTarget(dstPath, kPartName, part))
+    const bool inPartFolder = folderTarget[0] != '\0';
+    if (inPartFolder)
+    {
+        polystrncpy(part, dstPath, sizeof(part));
+    }
+    else if (!FileRecovery::besideTarget(dstPath, FileRecovery::kPartName, part) ||
+             !FileRecovery::begin(fs, FileRecovery::Step::kCopy, dstPath))
     {
         fs->closeFile(srcH);
         return false;
     }
-    fs->remove(part); // left by a power cut
+    polystrncpy(copyTarget, dstPath, sizeof(copyTarget));
     auto [dstOk, dstH] = fs->openFile(part, FileSystem::kWriteCreateNew);
     if (!dstOk || dstH == nullptr)
     {
@@ -840,7 +1021,6 @@ bool FileOpsWorker::startFileCopy(const char* srcPath, const char* dstPath)
         return false;
     }
 
-    polystrncpy(copyTarget, dstPath, sizeof(copyTarget));
     srcFileHandle = srcH;
     dstFileHandle = dstH;
     currentFileSize = fs->getFileSize(srcFileHandle);
@@ -882,16 +1062,20 @@ void FileOpsWorker::stepActiveFileCopy()
         srcFileHandle = nullptr;
         dstFileHandle = nullptr;
         char part[kMaxFilePathLen + 1];
-        if (!besideTarget(copyTarget, kPartName, part) || fs->getFileSize(part) != currentFileSize || !finishFileCopy())
+        polystrncpy(part, copyTarget, sizeof(part));
+        if (folderTarget[0] == '\0')
+        {
+            FileRecovery::besideTarget(copyTarget, FileRecovery::kPartName, part);
+        }
+        if (fs->getFileSize(part) != currentFileSize || !finishFileCopy())
         {
             failWith("Write error (SD full?)");
             return;
         }
-        closeOpenFiles();
+        fileCopyActive = false;
         ++filesCompleted;
         if (dirDepth == 0)
         {
-            newFileManager.updatePtiInstrumentName(pendingDstPath);
             ++completedItems;
             ++currentItemIdx;
         }
@@ -932,8 +1116,11 @@ void FileOpsWorker::stepDirCopy()
 
     if (!found)
     {
-        newFileManager.updateProjectFileMetadata(frame.dstDir);
-        --dirDepth;
+        if (!finishFolderCopy())
+        {
+            failWith("Create folder failed");
+            return;
+        }
         if (dirDepth == 0)
         {
             ++completedItems;
@@ -957,20 +1144,18 @@ void FileOpsWorker::stepDirCopy()
 
     if (isDir)
     {
-        if (dirDepth >= kMaxDirDepth)
+        // Folders are merged; a project that is there already stays, and the copy gets a number
+        if (folderTarget[0] == '\0' && isProject(fs, childDst))
         {
-            failWith("Folder nesting too deep");
-            return;
+            char other[kMaxFilePathLen + 1];
+            if (!makeAutoRenamePath(fs, frame.dstDir, entryName, true, other, sizeof(other)))
+            {
+                failWith("Auto-rename failed");
+                return;
+            }
+            polystrncpy(childDst, other, sizeof(childDst));
         }
-        if (!fs->exists(childDst) && !fs->mkdir(0, childDst, true))
-        {
-            failWith("Create subfolder failed");
-            return;
-        }
-        DirFrame& nextFrame = scratch->dirStack[dirDepth++];
-        polystrncpy(nextFrame.srcDir, childSrc, sizeof(nextFrame.srcDir));
-        polystrncpy(nextFrame.dstDir, childDst, sizeof(nextFrame.dstDir));
-        nextFrame.entryIndex = 0;
+        startFolderCopy(childSrc, childDst);
     }
     else
     {

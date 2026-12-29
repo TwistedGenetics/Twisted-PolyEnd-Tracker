@@ -133,6 +133,7 @@ effects_test() { python3 tools/fx/test_effects.py; }
 [[ -f tools/fx/test_break_lab.py ]] && run "Break Lab screen against stand-ins: buttons, saving, pattern, card errors, random use" python3 tools/fx/test_break_lab.py
 [[ -f tools/fx/test_auto_slice.py ]] && run "Auto Slice of a streamed sample: same slices, no use of the edit buffers (TWP-081)" python3 tools/fx/test_auto_slice.py
 [[ -f tools/fx/test_file_ops.py ]] && run "file manager: copy, move, delete on a card that fails, fills up or is cancelled (CE-026 to 028)" python3 tools/fx/test_file_ops.py
+[[ -f tools/fx/test_file_powercut.py ]] && run "file manager: the power goes after every sector written, FAT32 and exFAT, and again during the next start (CE-026 to 030)" python3 tools/fx/test_file_powercut.py
 [[ -f tools/fx/test_card_files.py ]] && run "presets, second samples and .pti files on a card that fails (CE-041, 043, 046, 050)" python3 tools/fx/test_card_files.py
 [[ -f tools/fx/test_wav_normalise.cpp ]] && run "batch normalisation: 8 to 32 bit, loop points kept, damaged files, full card (TG-065)" host_test tools/fx/test_wav_normalise.cpp
 [[ -f tools/fx/test_break_core.cpp ]] && run "Break Lab: hits, grid, locks, rendering, tempo, pattern (TG-011 to 028, 044)" host_test tools/fx/test_break_core.cpp

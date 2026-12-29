@@ -1,5 +1,6 @@
 // Twisted: see test_file_ops.py
 #include "FileOpsWorker.h"
+#include "FileRecovery.h"
 #include "file_ops_stub.h"
 #include <memory>
 Manager newFileManager;
@@ -22,7 +23,7 @@ bool FileSystem::removeDirWithFiles(const char* p)
 }
 std::tuple<bool, FileSystem::FileHandle> FileSystem::openFile(const char* p, FileOpenMode m)
 {
-    if (!works() || (m == kRead ? !files.count(c(p)) : exists(p))) return { false, nullptr };
+    if (!works() || (m == kRead ? !files.count(c(p)) : m == kWriteCreateNew && exists(p))) return { false, nullptr };
     if (m != kRead) files[c(p)];
     open++; return { true, new Open{ c(p), 0 } };
 }
@@ -35,7 +36,9 @@ int32_t FileSystem::writeFile(const void* from, size_t n, FileHandle h)
 {
     if (!works()) n /= 2;
     n = std::min(n, room > used() ? room - used() : 0); auto& f = files[h->name];
-    f.insert(f.end(), (const uint8_t*)from, (const uint8_t*)from + n); return n;
+    f.resize(std::max(f.size(), h->at + n));
+    if (n) memcpy(f.data() + h->at, from, n);
+    h->at += n; return n;
 }
 bool FileSystem::nesDir_open(const char* p)
 {
@@ -74,7 +77,7 @@ static FileSystem make()
     f.files["backup/kick.wav"] = data(5000, 5); f.files["backup/breaks/amen.wav"] = data(400, 6); f.files["backup/breaks/mine.wav"] = data(300, 7);
     f.files["projects/live/project.mt"] = data(10, 8); f.files["workspace/project.mt"] = data(10, 9); return f;
 }
-static bool clean(const FileSystem& f) { for (auto& i : f.files) if (i.first.find(".part") != std::string::npos || i.first.find(".old") != std::string::npos) return false; return f.open == 0; }
+static bool clean(const FileSystem& f) { for (auto& i : f.files) if (i.first.find(".tmp") != std::string::npos) return false; return f.open == 0; }
 int main()
 {
     const std::vector<W::BatchItem> all = { { "kick.wav", false }, { "zero.wav", false }, { "exact.wav", false }, { "breaks", true }, { "empty", true } };
@@ -91,21 +94,20 @@ int main()
         return ok; };
     bool ok = true; int stops = 0;
     for (int k = 0; k < 400; k++) { auto f = make(); f.failAt = k; const auto s = run(f, Op::kCopy, "Samples", "Backup", all, Act::kOverwrite); f.failAt = -1;
-        // a card that stays dead can't delete the unfinished copy or finish the exchange: those two names may be left, nothing else
-        for (const char* d : { "backup/", "backup/breaks/", "backup/breaks/old/", "backup/empty/" }) f.files.erase(std::string(d) + "~copying.part");
-        bool lost = false; for (auto& i : was.files) lost |= !f.files.count(i.first); (void)lost;
-        bool good = f.open == 0; for (auto& i : was.files) if (i.first.rfind("samples/", 0) == 0) good &= f.files.at(i.first) == i.second;
-        for (auto& i : f.files) if (i.first.rfind("backup/", 0) == 0) { const std::string q = "samples" + i.first.substr(6); good &= (was.files.count(i.first) && i.second == was.files.at(i.first)) || (was.files.count(q) && i.second == was.files.at(q)); }
+        FileRecovery::recover(&f); // the next start
+        bool good = f.open == 0 && whole(f);
         if (s == W::State::kDone) { for (auto& i : was.files) if (i.first.rfind("samples/", 0) == 0) good &= f.files.count("backup" + i.first.substr(7)) && f.files.at("backup" + i.first.substr(7)) == i.second; } else stops++;
         ok &= good; }
-    check(ok && stops > 30, "copy, the card dies at any call: sources whole, no half file under a real name, never called done when it isn't");
-    ok = true; for (size_t room = 0; room < 700000; room += 9973) { auto f = make(); f.room = f.used() + room; run(f, Op::kCopy, "Samples", "Backup", all, Act::kOverwrite); ok &= whole(f); }
+    check(ok && stops > 30, "copy, the card dies at any call, next start: every file whole, nothing unfinished left; never called done when it isn't");
+    ok = true; for (size_t room = 0; room < 700000; room += 9973) { auto f = make(); f.room = f.used() + room; f.asks = room / 9973 % 2; run(f, Op::kCopy, "Samples", "Backup", all, Act::kOverwrite); ok &= whole(f); if (f.asks && room < 260000) ok &= f.files == was.files; }
     check(ok, "copy, the card is full at any point: every old file is still there, whole; nothing unfinished is left");
     ok = true; for (int k = 0; k < 120; k++) { auto f = make(); run(f, Op::kCopy, "Samples", "Backup", all, Act::kOverwrite, k); ok &= whole(f); }
     check(ok, "copy, Cancel at any step: the same");
-    { auto f = make(); check(run(f, Op::kMove, "Samples", "Backup", { { "kick.wav", false }, { "breaks", true } }, Act::kOverwrite) == W::State::kDone && !f.files.count("samples/kick.wav") && f.files.at("backup/kick.wav") == was.files.at("samples/kick.wav") && f.files.at("backup/breaks/amen.wav") == was.files.at("samples/breaks/amen.wav") && clean(f), "move over older ones"); }
-    ok = true; for (int k = 0; k < 20; k++) { auto f = make(); f.failAt = k; run(f, Op::kMove, "Samples", "Backup", { { "kick.wav", false }, { "breaks", true } }, Act::kOverwrite); f.failAt = -1;
-        for (const char* n : { "kick.wav", "breaks/amen.wav", "breaks/old/think.wav" }) { const std::string a = std::string("samples/") + n, b = std::string("backup/") + n; ok &= (f.files.count(a) && f.files.at(a) == was.files.at(a)) || (f.files.count(b) && f.files.at(b) == was.files.at(a)); } }
+    { auto f = make(); check(run(f, Op::kMove, "Samples", "Backup", { { "kick.wav", false } }, Act::kOverwrite) == W::State::kDone && !f.files.count("samples/kick.wav") && f.files.at("backup/kick.wav") == was.files.at("samples/kick.wav") && clean(f), "move a file over an older one"); }
+    { auto f = make(); const bool waits = run(f, Op::kMove, "Samples", "Backup", { { "breaks", true } }, Act::kOverwrite) == W::State::kWaitCollision && f.files == was.files; f = make();
+      check(waits && run(f, Op::kMove, "Samples", "Backup", { { "breaks", true } }, Act::kAutoRename) == W::State::kDone && f.files.at("backup/breaks_1/amen.wav") == was.files.at("samples/breaks/amen.wav") && f.files.at("backup/breaks/mine.wav") == was.files.at("backup/breaks/mine.wav") && clean(f), "move a folder onto one with files in it: never replaced, both stay"); }
+    ok = true; for (int k = 0; k < 20; k++) { auto f = make(); f.failAt = k; run(f, Op::kMove, "Samples", "Backup", { { "kick.wav", false }, { "breaks", true } }, Act::kAutoRename); f.failAt = -1; FileRecovery::recover(&f); ok &= clean(f);
+        for (const char* n : { "kick.wav", "breaks/amen.wav", "breaks/old/think.wav" }) { const std::string a = std::string("samples/") + n, m = n, b = m == "kick.wav" ? "backup/kick_1.wav" : "backup/breaks_1" + m.substr(6); ok &= (f.files.count(a) && f.files.at(a) == was.files.at(a)) || (f.files.count(b) && f.files.at(b) == was.files.at(a)); } }
     check(ok, "move, the card dies at any call: every moved file exists, whole, in one of the two places");
     { auto f = make(); const auto a = run(f, Op::kDelete, "", nullptr, { { "Workspace", true }, { "Projects", true } }), b = run(f, Op::kDelete, "Projects", nullptr, { { "Live", true } }), c = run(f, Op::kMove, "Projects", "Backup", { { "Live", true } }), e = run(f, Op::kCopy, "Samples", "Workspace", { { "kick.wav", false } }), g = run(f, Op::kCopy, "Samples", "Samples/Breaks", { { "breaks", true } });
       check(a == W::State::kDone && b == W::State::kDone && c == W::State::kError && e == W::State::kError && g == W::State::kError && f.files == was.files, "the open project, the Workspace, a folder into itself: protected"); }

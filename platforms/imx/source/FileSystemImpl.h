@@ -23,6 +23,9 @@ class FileSystemImpl final : public FileSystem
     virtual bool remove(const char* path) override;
     virtual bool removeDirWithFiles(const char* path) override;
     virtual bool removeOnlyDirFiles(const char* path) override;
+    virtual bool isSameData(const char* path1, const char* path2) override;
+    virtual bool dropName(const char* path) override;
+    virtual bool getFreeSpace(uint64_t& bytes, uint32_t& clusterBytes) override;
 
     virtual size_t getFileSize(const char* path) override;
     virtual size_t getFileSize(FileHandle fileHandle) override; // file needs to be open

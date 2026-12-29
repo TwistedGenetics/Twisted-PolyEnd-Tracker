@@ -1081,7 +1081,7 @@ bool cFileManager::isFilePtiInstrument(char* file)
 }
 
 // From Polyend's c5bd6ed5 (CE-030): the name inside the file follows the file's name
-bool cFileManager::updatePtiInstrumentName(const char* ptiFilePath)
+bool cFileManager::updatePtiInstrumentName(const char* ptiFilePath, const char* finalPath)
 {
     if (fileSystem == nullptr || ptiFilePath == nullptr)
     {
@@ -1098,8 +1098,9 @@ bool cFileManager::updatePtiInstrumentName(const char* ptiFilePath)
         return false;
     }
 
-    const char* baseName = strrchr(relPath, '/');
-    baseName = (baseName != nullptr) ? (baseName + 1) : relPath;
+    const char* named = finalPath != nullptr ? finalPath : relPath;
+    const char* baseName = strrchr(named, '/');
+    baseName = (baseName != nullptr) ? (baseName + 1) : named;
     if (!hasFileExtension(baseName, "pti"))
     {
         return false;
