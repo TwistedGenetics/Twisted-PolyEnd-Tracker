@@ -94,13 +94,6 @@ bool parseFolderName(FileSystem* fileSystem,
     return false;
 }
 
-static bool isSplitGroupName(const char* name)
-{
-    const char* start = strrchr(name, '(');
-    int a, b;
-    return start != nullptr && sscanf(start, "(%d-%d)", &a, &b) == 2;
-}
-
 bool cFileManager::browseSdCard(uint16_t* index)
 {
     stopAutosave();
