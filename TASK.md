@@ -70,3 +70,11 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - No further compilation. Correct the artifact folder path; check-only run on the existing firmware and accepted files: full accepted SHA-256, RAM layout, ITC, stack.
 - Preserve the original results and artifact; link the evidence to the original firmware SHA-256 and commit.
 - A narrow publication exception for this run is acceptable only after all outstanding checks pass; general release rules are not weakened. Return results and download link; **stop before publication or merging**.
+
+## Ruling of 29 Dec 2026, 12:15 (ChatGPT, sent by Jamie): CE integration and continuous development
+- **D1:** continue the safe CE 1.1.1 integration. `.psyn` host on a separate prototype branch. No reduction of sample memory. Preserve synth identities, stock engines, sound, project compatibility.
+- **D2:** repeat the current Song Mode pattern when the next is not ready. Keep the correct pattern identity, prevent accidental overwrites, keep clock sync, switch at a valid pattern boundary, handle persistent read failures safely.
+- **D3:** Analog Kick: a targeted short fade; attack and decay preserved; deterministic audio comparison.
+- **D4:** build all 18: TG-011, 012, 013, 016, 017, 019, 021, 028 · TG-034, 037, 038, 039, 044 · TG-064 to 068.
+- Reuse the sample editor and DSP; audit upstream overlap first. Sample processing reversible, or with explicit non-destructive saving. Protect originals, project data and memory.
+- Continue without stopping between tasks; escalate only architecture, owner decisions, essential hardware checks. Meaningful firmware milestones; no repeat of accepted CRAFTY tests. Keep the roadmap by ID. All release and build restrictions stay.
