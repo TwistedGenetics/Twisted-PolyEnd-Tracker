@@ -920,3 +920,4 @@ Source locations refer to the audit baseline `1dff845` unless a later commit is 
 - MIDI clock in and out: untested, waived by Jamie for this release.
 - TWP-016: still open. The release plan (docs/tasks/phase2-release-plan-v1.21.0.md) needs the protected recovery copy first.
 - TWP-016 (25 Dec): checked copies of v1.20.1 on branch `recovery-files/v1.20.1` `2258276`; `release/1.21.0` `292823a` removes publishing on push. Open until that is on `main`.
+- TWP-080 (29 Dec, new): the sequencer tick starts the next pattern's load, and with it the end of a running autosave, from the audio interrupt (`loadWorkspacePattern`). Possible hang or damaged autosave state. In v1.20.1 and v1.21.0 (`ca2a076`), from Polyend's base; never reported by the owner. Fixed on `feature/ce-1.1-port` (Polyend 15c3d23b); not yet on hardware.
