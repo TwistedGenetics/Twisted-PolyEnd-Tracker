@@ -97,3 +97,12 @@ The priority is completing Phase 2 safely, not adding new functionality.
   - synth numbers, project compatibility and sound stay
   - on its own branch until independently reviewed
 - Continue all other approved work in parallel.
+
+## Ruling of 29 Dec 2026, 16:58 (sent by Jamie): independent review and continuous development
+- v1.21.0 publication: PASS; Jamie's hardware check still outstanding. Milestones 1 and 2 (`1377bca1`) provisionally accepted. Milestone 3 (`5944d255`) and the plugin prototype (`d3c79dca`, isolated branch) continue. Accepted work is not reopened without a genuine regression.
+- **File manager:** complete it. Safe copy, move, rename, delete; recovery from interruption and power loss; protection against card corruption and a full card; no accidental overwriting of projects; backward-compatible folder migration; progress and cancel; sample and project references stay valid.
+- **.psyn:** 95 to 174 KB per plugin acceptable in principle. Full sample capacity without plugins; show each plugin's real memory need; never remove or shorten samples; keep synth numbers and projects; detect missing plugins, safe recall; check CPU, polyphony, memory; respect Polyend's licence.
+- **Freeze guard:** the 8 ms limit is longer than the 2.9 ms audio block. Examine recovery, interrupts, registers and stack, half-filled buffers, repeated faults. **No hardware test and no production integration of the plugin host until the guard has been independently reviewed and verified.**
+- Workstreams A to F in parallel; go on to the next approved item without waiting. Regression tests locally, evidence kept; hardware packages consolidated; accepted CRAFTY and SUB2 tests not repeated without a specific risk.
+- **No paid GitHub build, merge to main or publication without Jamie's approval.**
+- Register: tell apart implemented, locally tested, hardware verified, partly implemented, proposed. Decisions go to Jamie in one short report.

@@ -5,16 +5,16 @@ CE-004	Built, not tried on a Tracker			feature/milestone-1 (CE a431324b): output
 CE-005	Needs a decision			The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared	
 CE-006	Partly done			D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded	
 CE-008	Done			docs/tasks/ce-1.1-assessment.md	Overlap, conflicts and risks written down
-CE-009	In progress			feature/psyn-prototype: engine and memory work with Polyend's seven plugins on the emulator; no screen, no project storage, freeze guard needed; docs/tasks/psyn-prototype.md	
+CE-009	In progress			feature/psyn-prototype: engine, memory and freeze guard work with the seven plugins on the emulator; the guard waits for independent review; no screen, no project storage; docs/tasks/psyn-prototype.md	
 CE-010	Needs a decision			CRAFTY's project number (10) is the number of Polyend's PHZ	
 CE-015	Needs a decision			PHZ uses number 10, which is CRAFTY in every Twisted project	
 CE-021	Partly done			CRAFTY Library (v1.21.0 source); other engines have their own lists	
 CE-022	Partly done			CRAFTY wavetable file index; related: TG-111	
-CE-025	In progress			feature/milestone-3: the engine is there, the screen is next	
-CE-026	In progress			feature/milestone-3: engine built and tested, no screen	
-CE-027	In progress			feature/milestone-3: engine built and tested, no screen	
-CE-028	In progress			feature/milestone-3: engine built and tested, no screen	
-CE-030	In progress			feature/milestone-3: ported, no screen	
+CE-025	Built, not tried on a Tracker			feature/milestone-3: two-pane screen, without the viewer (CE-031); docs/tasks/milestone-3.md	
+CE-026	Built, not tried on a Tracker			feature/milestone-3: survives a power cut after any sector (26,727 cuts), full card, failing card	
+CE-027	Built, not tried on a Tracker			feature/milestone-3: rename and new folder on the screen	
+CE-028	Built, not tried on a Tracker			feature/milestone-3: progress and Cancel at any step	
+CE-030	Built, not tried on a Tracker			feature/milestone-3: project and .pti names follow; the project file is exchanged whole	
 CE-034	Partly done			Ours: 499 files in one list, instant re-opening (v1.20). CE: 8,192. Folder-name and failed-folder fixes ported to feature/ce-1.1-port	
 CE-036	Done			editor-fx-sdk/effects/transient_shaper.c, in our source since v1.20	
 CE-037	Done			editor-fx-sdk/effects/haas.c, in our source since v1.20	

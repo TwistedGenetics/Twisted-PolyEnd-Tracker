@@ -1,6 +1,6 @@
-# `.psyn` prototype (CE-009, D8): first stage, 29 Dec 2026
+# `.psyn` prototype (CE-009, D8): engine and freeze guard, 29 Dec 2026
 
-For ChatGPT's review. Branch `feature/psyn-prototype` `ac3aee06` only, on `feature/milestone-2`. **It builds for the Tracker+, but a plugin cannot be chosen on the screen yet, and nothing has run on a Tracker.**
+For ChatGPT's review. Branch `feature/psyn-prototype` `ec439cb5` only, on `feature/milestone-2`. **It builds for the Tracker+, but a plugin cannot be chosen on the screen yet, and nothing has run on a Tracker.**
 
 ## Memory of each plugin
 Measured with Polyend's own files, the firmware's compiler and an emulated processor. "Needed" covers code, tables, all voices, holes between blocks and 4 KB to spare.
@@ -30,12 +30,28 @@ Fixed cost of the host, with or without a plugin: 1 KB external RAM, 8 B DTC, 6.
 | Kept in the project | **Not done.** A project cannot name its plugin yet | no |
 
 ## Findings
-1. **A plugin can freeze the Tracker.** With random extreme settings VAP, PHZ and WTFM stopped for good on the emulator: an LFO speed becomes infinite and a loop inside Polyend's closed code never ends. It would happen inside the audio interrupt. Whether normal use reaches it is not known, nor whether the built-in VAP and WTFM share it. **A guard that switches such a plugin off is needed before any hardware test.**
+1. **A plugin can freeze the Tracker.** With random extreme settings VAP, PHZ and WTFM stopped for good on the emulator: an LFO speed becomes infinite and a loop inside Polyend's closed code never ends. It would happen inside the audio interrupt. Whether normal use reaches it is not known, nor whether the built-in VAP and WTFM share it. The guard below switches such a plugin off. The six built-in engines did not hang on the same 60 random settings each (`run_stock_check.sh`).
 2. PHZ also stopped on a value between two choices. The host now rounds choices.
 3. Holes: PERC first failed to get its voice although enough bytes were free. The measurement now includes holes, and all voices are tried before loading counts as done.
 
+## Freeze guard: for independent review
+**Not reviewed yet: no hardware test and no production use before that** (ruling of 29 Dec, 16:58). Source: `core/synth/psyn/PluginGuard.{h,cpp}`, `PsynEngine.cpp` (`call()`), one line in `TimeControl.cpp`.
+
+| Question | Design | Test on the emulator, Polyend's seven files |
+|---|---|---|
+| Time limit | The 1 ms timer finds the processor inside the same call twice: cut after **1 to 2 ms**. A voice's block takes 0.1 to 0.3 ms, the audio block lasts 2.9 ms. The earlier 8 ms was wrong. From the main loop 20 ms | 69 real hangs (PHZ 22, VAP 24, WTFM 23 of 60 random settings each); longest call in the interrupt 2 ms |
+| Is one block really kept? | Only if the rest of the block needs less than the time left. A Tracker near full load can lose one block, once | **Not measured; needs hardware** |
+| Interrupts | The timer has priority 0 and can stop the audio interrupt (3). It changes only its own saved return address, and only when that lies inside the plugin's memory. The card, MIDI and our own code are never cut. Not covered: a plugin that hangs with interrupts switched off, or inside a function of ours that it called | Main loop and interrupt, and both hanging at the same time |
+| Registers and stack | `twGuardEnter` keeps r4 to r11, d8 to d15 and the stack pointer; the cut returns through the same place | All compared after each of the 420 trials, cut or not |
+| Half-filled buffer | The voice's output of that block is set to zero | That block and all later ones are silence |
+| Repeated faults | The plugin is marked and never entered again, not even to delete its voices; its memory is given back only by closing it | Cut once; loaded afresh it plays; the other part's plugin plays on |
+| Too slow without hanging | Over 60 % of the processor for 0.3 s: switched off | 20 to 27 % plays on, 66 to 85 % is switched off, with a clock turned up for the test. The 60 % is a first guess |
+
+Sound with the guard: still bit for bit as the plugin called directly. ITC unchanged, DTC +8 B, start-up audit passes.
+A cut can leave a click, and the part is silent until its plugin is loaded again. A plugin that writes over other memory is not stopped by this.
+
 ## Next
-1. The guard. 2. A PLUGIN entry in the synth list, with size and remaining memory. 3. The plugin's name in the project, loaded after the samples; a missing plugin leaves the part silent and says so. 4. Plugins with their own samples stay refused.
+1. The review of the guard. 2. A PLUGIN entry in the synth list, with size and remaining memory. 3. The plugin's name in the project, loaded after the samples; a missing plugin leaves the part silent and says so. 4. Plugins with their own samples stay refused.
 
 Polyend's files are not in our repository: their licence allows use on Polyend hardware, and they come from Polyend's release.
 Checks: `tools/psyn/run_cost.sh`, `run_engine_check.sh` (need Polyend's files), `test_psyn_memory.cpp` (mandatory suite).

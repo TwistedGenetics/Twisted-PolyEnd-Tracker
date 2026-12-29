@@ -51,14 +51,15 @@ for i, r in rows.items():
     assert r[2] in STATUS, (i, r[2])
     if r[2] in ("Done", "Built, not tried on a Tracker", "Partly done", "In progress"):
         assert r[5], f"{i}: no evidence"
+LABEL = {"Done": "Released", "Built, not tried on a Tracker": "Implemented, locally tested", "Partly done": "Partly implemented"}
 count = {s: sum(r[2] == s for r in rows.values()) for s in STATUS}
 closed = count["Done"] + count["Deferred"] + count["Rejected"]
 out = ["# Development register", "",
        "All 208 roadmap IDs. Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)",
        "and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read this file whole.**", "",
-       "\"Done\" means in the firmware source with the evidence named. \"Built\" means on a feature branch, tested on a computer only. \"Proposed\" is not approved to build.", "",
-       "| Status | Items |", "|---|---|"] + [f"| {s} | {n} |" for s, n in count.items()]
-out += ["", f"**Finished or closed: {closed} of 208 ({100 * closed / 208:.0f} %).** Partly done items are not counted.", "",
+       "**Released** = in the published firmware, or a finished document. **Implemented, locally tested** = on a feature branch, tested on a computer only. **Partly implemented** = something named is missing. **Proposed** = not approved to build. Hardware verified items say so in the evidence; none of the feature-branch work is.", "",
+       "| Status | Items |", "|---|---|"] + [f"| {LABEL.get(s, s)} | {n} |" for s, n in count.items()]
+out += ["", f"**Released or closed: {closed} of 208 ({100 * closed / 208:.0f} %). Implemented and locally tested: {count['Built, not tried on a Tracker']} more ({100 * count['Built, not tried on a Tracker'] / 208:.0f} %).** Partly implemented items are not counted.", "",
         "Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.",
         "Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md"]
 last = None
@@ -66,6 +67,6 @@ for i, r in rows.items():
     if r[0] != last:
         last = r[0]
         out += ["", f"## {last}", "", "| ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |", "|---|---|---|---|---|---|---|"]
-    out.append(f"| {i} | {r[1]} | {r[2]} | {r[3]} | {r[4]} | {r[5]} | {r[6]} |")
+    out.append(f"| {i} | {r[1]} | {LABEL.get(r[2], r[2])} | {r[3]} | {r[4]} | {r[5]} | {r[6]} |")
 open("docs/DEVELOPMENT_REGISTER.md", "w", encoding="utf-8").write("\n".join(out) + "\n")
 print(count, closed)

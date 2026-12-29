@@ -3,21 +3,21 @@
 All 208 roadmap IDs. Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)
 and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read this file whole.**
 
-"Done" means in the firmware source with the evidence named. "Built" means on a feature branch, tested on a computer only. "Proposed" is not approved to build.
+**Released** = in the published firmware, or a finished document. **Implemented, locally tested** = on a feature branch, tested on a computer only. **Partly implemented** = something named is missing. **Proposed** = not approved to build. Hardware verified items say so in the evidence; none of the feature-branch work is.
 
 | Status | Items |
 |---|---|
-| Done | 14 |
-| Built, not tried on a Tracker | 28 |
-| Partly done | 15 |
-| In progress | 7 |
+| Released | 14 |
+| Implemented, locally tested | 33 |
+| Partly implemented | 15 |
+| In progress | 2 |
 | Approved, not started | 11 |
 | Needs a decision | 13 |
 | Proposed | 120 |
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Finished or closed: 14 of 208 (7 %).** Partly done items are not counted.
+**Released or closed: 14 of 208 (7 %). Implemented and locally tested: 33 more (16 %).** Partly implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -29,17 +29,17 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | CE-001 | Faster display rendering | Approved, not started | A | D1 |  | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-002 | Audio engine CPU improvements | Needs a decision | A | D1 | CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-003 | Single-voice mono sample playback | Approved, not started | A | D1 | Part of the CE 1.1 audio rework; check against our sample player first | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
-| CE-004 | Reduced audio output latency | Built, not tried on a Tracker | A | D1 | feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
+| CE-004 | Reduced audio output latency | Implemented, locally tested | A | D1 | feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
 | CE-005 | New synthesiser processing optimisations | Needs a decision | A | D1 | The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
-| CE-006 | Memory allocation improvements | Partly done | A | D1 | D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-006 | Memory allocation improvements | Partly implemented | A | D1 | D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-007 | Faster sample and project loading | Approved, not started | A | D1 |  | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
-| CE-008 | Compare upstream changes against existing optimisations | Done | A | D1 | docs/tasks/ce-1.1-assessment.md | Overlap, conflicts and risks written down |
+| CE-008 | Compare upstream changes against existing optimisations | Released | A | D1 | docs/tasks/ce-1.1-assessment.md | Overlap, conflicts and risks written down |
 
 ## CE — Synth plugin ecosystem
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-009 | Integrate .psyn plugin host | In progress | B | D1 | feature/psyn-prototype: engine and memory work with Polyend's seven plugins on the emulator; no screen, no project storage, freeze guard needed; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
+| CE-009 | Integrate .psyn plugin host | In progress | B | D1 | feature/psyn-prototype: engine, memory and freeze guard work with the seven plugins on the emulator; the guard waits for independent review; no screen, no project storage; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
 | CE-010 | Investigate CRAFTY .psyn port | Needs a decision | B | D1 | CRAFTY's project number (10) is the number of Polyend's PHZ | Old projects open with the right synth and sound; sample memory kept |
 | CE-011 | Port SUB2 | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
 | CE-012 | Port REESE | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
@@ -51,8 +51,8 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | CE-018 | Detect missing synth plugins on project open | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
 | CE-019 | Plugin compatibility and CPU profiling tools | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
 | CE-020 | Independent plugin updates and recovery | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
-| CE-021 | Shared preset browser across engines | Partly done | B | D1 | CRAFTY Library (v1.21.0 source); other engines have their own lists | Old projects open with the right synth and sound; sample memory kept |
-| CE-022 | Shared sample and wavetable management | Partly done | B | D1 | CRAFTY wavetable file index; related: TG-111 | Old projects open with the right synth and sound; sample memory kept |
+| CE-021 | Shared preset browser across engines | Partly implemented | B | D1 | CRAFTY Library (v1.21.0 source); other engines have their own lists | Old projects open with the right synth and sound; sample memory kept |
+| CE-022 | Shared sample and wavetable management | Partly implemented | B | D1 | CRAFTY wavetable file index; related: TG-111 | Old projects open with the right synth and sound; sample memory kept |
 
 ## CE — File management
 
@@ -60,48 +60,48 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | CE-023 | Unified System folder | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
 | CE-024 | Non-destructive SD-card migration utility | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
-| CE-025 | Dual-pane file manager | In progress | B | D1 (card layout) | feature/milestone-3: the engine is there, the screen is next | No file lost on the owner's card; old paths still read |
-| CE-026 | Copy and move complete folders | In progress | B | D1 (card layout) | feature/milestone-3: engine built and tested, no screen | No file lost on the owner's card; old paths still read |
-| CE-027 | Rename and delete files safely | In progress | B | D1 (card layout) | feature/milestone-3: engine built and tested, no screen | No file lost on the owner's card; old paths still read |
-| CE-028 | Progress indicators and cancellation | In progress | B | D1 (card layout) | feature/milestone-3: engine built and tested, no screen | No file lost on the owner's card; old paths still read |
+| CE-025 | Dual-pane file manager | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: two-pane screen, without the viewer (CE-031); docs/tasks/milestone-3.md | No file lost on the owner's card; old paths still read |
+| CE-026 | Copy and move complete folders | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: survives a power cut after any sector (26,727 cuts), full card, failing card | No file lost on the owner's card; old paths still read |
+| CE-027 | Rename and delete files safely | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: rename and new folder on the screen | No file lost on the owner's card; old paths still read |
+| CE-028 | Progress indicators and cancellation | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: progress and Cancel at any step | No file lost on the owner's card; old paths still read |
 | CE-029 | Subfolder browsing throughout firmware | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
-| CE-030 | Project and instrument metadata-aware renaming | In progress | B | D1 (card layout) | feature/milestone-3: ported, no screen | No file lost on the owner's card; old paths still read |
+| CE-030 | Project and instrument metadata-aware renaming | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: project and .pti names follow; the project file is exchanged whole | No file lost on the owner's card; old paths still read |
 | CE-031 | JPEG and text-file viewer | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
 | CE-032 | SD asset version checks | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
 | CE-033 | Move help texts and fonts to SD | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
-| CE-034 | Improved large-folder sample browsing | Partly done | B | D1 (card layout) | Ours: 499 files in one list, instant re-opening (v1.20). CE: 8,192. Folder-name and failed-folder fixes ported to feature/ce-1.1-port | No file lost on the owner's card; old paths still read |
+| CE-034 | Improved large-folder sample browsing | Partly implemented | B | D1 (card layout) | Ours: 499 files in one list, instant re-opening (v1.20). CE: 8,192. Folder-name and failed-folder fixes ported to feature/ce-1.1-port | No file lost on the owner's card; old paths still read |
 | CE-035 | On-demand effects discovery | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
 
 ## CE — Sample processing
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-036 | Transient Shaper | Done | D |  | editor-fx-sdk/effects/transient_shaper.c, in our source since v1.20 | Effect runs on the unit; output matches Polyend's own build of it |
-| CE-037 | Haas stereo widening | Done | D |  | editor-fx-sdk/effects/haas.c, in our source since v1.20 | Effect runs on the unit; output matches Polyend's own build of it |
-| CE-038 | Sample Cross-Mod | Built, not tried on a Tracker | D | CE-043, CE-046 | feature/milestone-2: Polyend's effect; 9 checks on the computer pass | Effect runs on the unit; output matches Polyend's own build of it |
-| CE-039 | Convolution Reverb | Built, not tried on a Tracker | D | CE-043, CE-046 | feature/milestone-2: Polyend's effect; tested with known rooms on the computer; speed on the unit unknown | Effect runs on the unit; output matches Polyend's own build of it |
-| CE-040 | Speech Gen | Built, not tried on a Tracker | D | CE-044, CE-045, CE-046 | feature/milestone-2: Polyend's effect; the keyboard has no full stop or comma | Effect runs on the unit; output matches Polyend's own build of it |
-| CE-041 | Save and recall effect presets | Built, not tried on a Tracker | D |  | feature/milestone-2: Polyend's file layout; a preset can keep files only for parameters 1 to 8 | Effect runs on the unit; output matches Polyend's own build of it |
-| CE-042 | Automatic mono-to-stereo conversion | Done | D |  | 2c3ba3bb, in our source since v1.20; the undo fix 75b633f1 is on feature/ce-1.1-port | Effect runs on the unit; output matches Polyend's own build of it |
-| CE-043 | Effect plugins supporting secondary audio files | Built, not tried on a Tracker | D |  | feature/milestone-2: second file up to 232 KB; other effects keep their full working memory | Effect runs on the unit; output matches Polyend's own build of it |
-| CE-044 | Text entry for generator plugins | Built, not tried on a Tracker | D |  | feature/milestone-2: up to 64 characters | Effect runs on the unit; output matches Polyend's own build of it |
-| CE-045 | Dynamic sample generation length | Built, not tried on a Tracker | D |  | feature/milestone-2 | Effect runs on the unit; output matches Polyend's own build of it |
-| CE-046 | Updated sample effect SDK | Built, not tried on a Tracker | D |  | feature/milestone-2: same calls as CE 1.1.1; present .ptfx files work unchanged | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-036 | Transient Shaper | Released | D |  | editor-fx-sdk/effects/transient_shaper.c, in our source since v1.20 | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-037 | Haas stereo widening | Released | D |  | editor-fx-sdk/effects/haas.c, in our source since v1.20 | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-038 | Sample Cross-Mod | Implemented, locally tested | D | CE-043, CE-046 | feature/milestone-2: Polyend's effect; 9 checks on the computer pass | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-039 | Convolution Reverb | Implemented, locally tested | D | CE-043, CE-046 | feature/milestone-2: Polyend's effect; tested with known rooms on the computer; speed on the unit unknown | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-040 | Speech Gen | Implemented, locally tested | D | CE-044, CE-045, CE-046 | feature/milestone-2: Polyend's effect; the keyboard has no full stop or comma | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-041 | Save and recall effect presets | Implemented, locally tested | D |  | feature/milestone-2: Polyend's file layout; a preset can keep files only for parameters 1 to 8 | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-042 | Automatic mono-to-stereo conversion | Released | D |  | 2c3ba3bb, in our source since v1.20; the undo fix 75b633f1 is on feature/ce-1.1-port | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-043 | Effect plugins supporting secondary audio files | Implemented, locally tested | D |  | feature/milestone-2: second file up to 232 KB; other effects keep their full working memory | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-044 | Text entry for generator plugins | Implemented, locally tested | D |  | feature/milestone-2: up to 64 characters | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-045 | Dynamic sample generation length | Implemented, locally tested | D |  | feature/milestone-2 | Effect runs on the unit; output matches Polyend's own build of it |
+| CE-046 | Updated sample effect SDK | Implemented, locally tested | D |  | feature/milestone-2: same calls as CE 1.1.1; present .ptfx files work unchanged | Effect runs on the unit; output matches Polyend's own build of it |
 
 ## CE — Sequencer
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
 | CE-047 | Project track count 4, 8, 12 or 16 | Approved, not started | E |  |  | Old projects unchanged; tests pass |
-| CE-048 | Expanded chord inversions | Done | E |  | core/source/mtChordDefs.h is identical to CE 1.1.1 | Old projects unchanged; tests pass |
-| CE-049 | MIDI Program Change pattern switching | Built, not tried on a Tracker | E |  | feature/milestone-2 (CE a10c1e50): off by default | Old projects unchanged; tests pass |
-| CE-050 | Standalone instrument saving | Built, not tried on a Tracker | E |  | feature/milestone-2 (CE 1c9b5959): old file kept until the new one is complete | Old projects unchanged; tests pass |
-| CE-051 | Clearer volume and microtiming lanes | Partly done | E |  | Listed as merged in the base we use; not yet confirmed on screen | Seen on the unit |
-| CE-052 | Volume lane OFF/reset commands | Partly done | E |  | D5, feature/milestone-2: !OFF in the volume lane only. Polyend's change to V effects, Roll and Random Volume is not taken | Old projects unchanged; tests pass |
-| CE-053 | Alternative note display formatting | Built, not tried on a Tracker | E |  | feature/milestone-2: Original by default | Old projects unchanged; tests pass |
-| CE-054 | Sequencer and Song Mode reliability fixes | Built, not tried on a Tracker | E |  | feature/milestone-1: 93 Polyend fixes, and D2: the pattern repeats when the next is not ready | Old projects unchanged; tests pass |
+| CE-048 | Expanded chord inversions | Released | E |  | core/source/mtChordDefs.h is identical to CE 1.1.1 | Old projects unchanged; tests pass |
+| CE-049 | MIDI Program Change pattern switching | Implemented, locally tested | E |  | feature/milestone-2 (CE a10c1e50): off by default | Old projects unchanged; tests pass |
+| CE-050 | Standalone instrument saving | Implemented, locally tested | E |  | feature/milestone-2 (CE 1c9b5959): old file kept until the new one is complete | Old projects unchanged; tests pass |
+| CE-051 | Clearer volume and microtiming lanes | Partly implemented | E |  | Listed as merged in the base we use; not yet confirmed on screen | Seen on the unit |
+| CE-052 | Volume lane OFF/reset commands | Partly implemented | E |  | D5, feature/milestone-2: !OFF in the volume lane only. Polyend's change to V effects, Roll and Random Volume is not taken | Old projects unchanged; tests pass |
+| CE-053 | Alternative note display formatting | Implemented, locally tested | E |  | feature/milestone-2: Original by default | Old projects unchanged; tests pass |
+| CE-054 | Sequencer and Song Mode reliability fixes | Implemented, locally tested | E |  | feature/milestone-1: 93 Polyend fixes, and D2: the pattern repeats when the next is not ready | Old projects unchanged; tests pass |
 | CE-055 | Improved pattern and Fill operations | In progress | E |  | Fill, cursor and roll limits are in feature/milestone-1; new operations not started | Old projects unchanged; tests pass |
-| CE-056 | Improved external MIDI start handling | Built, not tried on a Tracker | E |  | feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt | Tests pass; a MIDI clock check by the owner when convenient |
+| CE-056 | Improved external MIDI start handling | Implemented, locally tested | E |  | feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt | Tests pass; a MIDI clock check by the owner when convenient |
 
 ## TG — Library and project management
 
@@ -122,24 +122,24 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| TG-011 | Break Lab | Built, not tried on a Tracker | C | TG-011 | feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More | Agreed when approved |
-| TG-012 | Intelligent transient slicing | Built, not tried on a Tracker | C | TG-011 | feature/milestone-1; tests on the computer pass. Hits found once, sensitivity applied at once; tested on made-up breaks only | Agreed when approved |
-| TG-013 | Beat-grid slicing | Partly done | C | TG-011 | feature/milestone-1. 4 to 32 divisions complete; at 64 only parts with a hit are kept, as an instrument holds 48 markers | Agreed when approved |
+| TG-011 | Break Lab | Implemented, locally tested | C | TG-011 | feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More | Agreed when approved |
+| TG-012 | Intelligent transient slicing | Implemented, locally tested | C | TG-011 | feature/milestone-1; tests on the computer pass. Hits found once, sensitivity applied at once; tested on made-up breaks only | Agreed when approved |
+| TG-013 | Beat-grid slicing | Partly implemented | C | TG-011 | feature/milestone-1. 4 to 32 divisions complete; at 64 only parts with a hit are kept, as an instrument holds 48 markers | Agreed when approved |
 | TG-014 | Drum classification | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-015 | Slice colours | Proposed | C | TG-011 |  | Agreed when approved |
-| TG-016 | Slice lock | Partly done | C | TG-011 | feature/milestone-1. Lock works while the sample is open; it is not stored | Agreed when approved |
-| TG-017 | Slice reverse | Partly done | C | TG-011 | feature/milestone-1. Heard at once and written by Save New; the setting itself is not stored | Agreed when approved |
+| TG-016 | Slice lock | Partly implemented | C | TG-011 | feature/milestone-1. Lock works while the sample is open; it is not stored | Agreed when approved |
+| TG-017 | Slice reverse | Partly implemented | C | TG-011 | feature/milestone-1. Heard at once and written by Save New; the setting itself is not stored | Agreed when approved |
 | TG-018 | Individual slice pitch | Proposed | C | TG-011 |  | Agreed when approved |
-| TG-019 | Individual slice gain | Partly done | C | TG-011 | feature/milestone-1. -24 to +12 dB, written by Save New; the setting itself is not stored | Agreed when approved |
+| TG-019 | Individual slice gain | Partly implemented | C | TG-011 | feature/milestone-1. -24 to +12 dB, written by Save New; the setting itself is not stored | Agreed when approved |
 | TG-020 | Individual slice envelopes | Proposed | C | TG-011 |  | Agreed when approved |
-| TG-021 | Slice crossfades | Built, not tried on a Tracker | C | TG-011 | feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched | Agreed when approved |
+| TG-021 | Slice crossfades | Implemented, locally tested | C | TG-011 | feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched | Agreed when approved |
 | TG-022 | Breakbeat rearranger | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-023 | Ghost-note generator | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-024 | Drum roll generator | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-025 | Breakbeat layering | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-026 | Groove extraction | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-027 | Groove application | Proposed | C | TG-011 |  | Agreed when approved |
-| TG-028 | Break-to-pattern | Built, not tried on a Tracker | C | TG-011 | feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo | Agreed when approved |
+| TG-028 | Break-to-pattern | Implemented, locally tested | C | TG-011 | feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo | Agreed when approved |
 | TG-029 | Pattern-to-break | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-030 | Breakbeat templates | Proposed | C | TG-011 |  | Agreed when approved |
 
@@ -147,20 +147,20 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| TG-031 | Akai-inspired timestretch | Done | D |  | Akaizer effect, play mode and K/Y step commands (v1.20) | Agreed when approved |
-| TG-032 | Vintage cycle stretch | Done | D |  | Akaizer cycle length and frequency (v1.20) | Agreed when approved |
-| TG-033 | Stretch by BPM | Partly done | D |  | Akaizer play mode follows the loop BPM; the Sample Editor effect to be checked | Agreed when approved |
-| TG-034 | Stretch by bars | Built, not tried on a Tracker | D |  | feature/milestone-1; tests on the computer pass. Akaizer: Fit Bars | Agreed when approved |
-| TG-035 | Stretch amount | Done | D |  | Akaizer stretch 25 to 2000 % (v1.20) | Agreed when approved |
-| TG-036 | Grain-size control | Done | D |  | Akaizer cycle length 20 to 2000 samples (v1.20) | Agreed when approved |
-| TG-037 | Amiga-style resampling | Built, not tried on a Tracker | D |  | feature/milestone-1; tests on the computer pass. amiga_sampler.ptfx | Agreed when approved |
-| TG-038 | 8-bit processing | Built, not tried on a Tracker | D |  | feature/milestone-1; tests on the computer pass. eight_bit.ptfx | Agreed when approved |
-| TG-039 | 12-bit sampler processing | Built, not tried on a Tracker | D |  | feature/milestone-1; tests on the computer pass. sampler_12bit.ptfx | Agreed when approved |
+| TG-031 | Akai-inspired timestretch | Released | D |  | Akaizer effect, play mode and K/Y step commands (v1.20) | Agreed when approved |
+| TG-032 | Vintage cycle stretch | Released | D |  | Akaizer cycle length and frequency (v1.20) | Agreed when approved |
+| TG-033 | Stretch by BPM | Partly implemented | D |  | Akaizer play mode follows the loop BPM; the Sample Editor effect to be checked | Agreed when approved |
+| TG-034 | Stretch by bars | Implemented, locally tested | D |  | feature/milestone-1; tests on the computer pass. Akaizer: Fit Bars | Agreed when approved |
+| TG-035 | Stretch amount | Released | D |  | Akaizer stretch 25 to 2000 % (v1.20) | Agreed when approved |
+| TG-036 | Grain-size control | Released | D |  | Akaizer cycle length 20 to 2000 samples (v1.20) | Agreed when approved |
+| TG-037 | Amiga-style resampling | Implemented, locally tested | D |  | feature/milestone-1; tests on the computer pass. amiga_sampler.ptfx | Agreed when approved |
+| TG-038 | 8-bit processing | Implemented, locally tested | D |  | feature/milestone-1; tests on the computer pass. eight_bit.ptfx | Agreed when approved |
+| TG-039 | 12-bit sampler processing | Implemented, locally tested | D |  | feature/milestone-1; tests on the computer pass. sampler_12bit.ptfx | Agreed when approved |
 | TG-040 | Variable-rate resampling | Proposed | D |  |  | Agreed when approved |
 | TG-041 | Vintage input saturation | Proposed | D |  |  | Agreed when approved |
 | TG-042 | Sample pitch correction | Proposed | D |  |  | Agreed when approved |
 | TG-043 | Automatic root-note detection | Proposed | D |  |  | Agreed when approved |
-| TG-044 | Sample tempo detection | Built, not tried on a Tracker | D |  | feature/milestone-1; tests on the computer pass. Akaizer Loop BPM Auto, and Break Lab | Agreed when approved |
+| TG-044 | Sample tempo detection | Implemented, locally tested | D |  | feature/milestone-1; tests on the computer pass. Akaizer Loop BPM Auto, and Break Lab | Agreed when approved |
 | TG-045 | Offline tape processor | Proposed | D |  |  | Agreed when approved |
 
 ## TG — Offline DSP plugins
@@ -185,11 +185,11 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-061 | Stereo Mid/Side | Proposed | D | CE-046 |  | Agreed when approved |
 | TG-062 | Tape Stop | Proposed | D | CE-046 |  | Agreed when approved |
 | TG-063 | Reverse Reverb | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-064 | Loop Crossfade | Built, not tried on a Tracker | D | CE-046 | feature/milestone-1; tests on the computer pass. Loop Crossfade in the Sample Editor | Agreed when approved |
-| TG-065 | Batch Normalisation | Built, not tried on a Tracker | D | CE-046 | feature/milestone-1; tests on the computer pass. Sample Loader: several WAV files selected, Import becomes Normalise; copies only | Agreed when approved |
-| TG-066 | De-click | Built, not tried on a Tracker | D | CE-046 | feature/milestone-1; tests on the computer pass. De-click in the Sample Editor | Agreed when approved |
-| TG-067 | DC Offset Removal | Built, not tried on a Tracker | D | CE-046 | feature/milestone-1; tests on the computer pass. DC Remove in the Sample Editor | Agreed when approved |
-| TG-068 | Sample Tail Trimmer | Built, not tried on a Tracker | D | CE-046 | feature/milestone-1; tests on the computer pass. Trim Tail in the Sample Editor | Agreed when approved |
+| TG-064 | Loop Crossfade | Implemented, locally tested | D | CE-046 | feature/milestone-1; tests on the computer pass. Loop Crossfade in the Sample Editor | Agreed when approved |
+| TG-065 | Batch Normalisation | Implemented, locally tested | D | CE-046 | feature/milestone-1; tests on the computer pass. Sample Loader: several WAV files selected, Import becomes Normalise; copies only | Agreed when approved |
+| TG-066 | De-click | Implemented, locally tested | D | CE-046 | feature/milestone-1; tests on the computer pass. De-click in the Sample Editor | Agreed when approved |
+| TG-067 | DC Offset Removal | Implemented, locally tested | D | CE-046 | feature/milestone-1; tests on the computer pass. DC Remove in the Sample Editor | Agreed when approved |
+| TG-068 | Sample Tail Trimmer | Implemented, locally tested | D | CE-046 | feature/milestone-1; tests on the computer pass. Trim Tail in the Sample Editor | Agreed when approved |
 
 ## TG — Sequencer
 
@@ -214,22 +214,22 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-085 | Pattern morphing | Proposed | E |  |  | Agreed when approved |
 | TG-086 | Pattern snapshots | Proposed | E |  |  | Agreed when approved |
 | TG-087 | Multiple clipboard slots | Proposed | E |  |  | Agreed when approved |
-| TG-088 | Extended pattern undo history | Partly done | E |  | 20 pattern undo steps exist (fileManagerUndo.cpp) | Agreed when approved |
+| TG-088 | Extended pattern undo history | Partly implemented | E |  | 20 pattern undo steps exist (fileManagerUndo.cpp) | Agreed when approved |
 
 ## TG — Song Mode
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| TG-089 | Song section names — Intro, Drop, Breakdown, Outro | Done | E |  | Song sections with names (v1.20) | Agreed when approved |
-| TG-090 | Loop selected Song Mode range | Done | E |  | Loop Selection (v1.20) | Agreed when approved |
-| TG-091 | Loop individual song sections | Done | E |  | Loop Section (v1.20) | Agreed when approved |
+| TG-089 | Song section names — Intro, Drop, Breakdown, Outro | Released | E |  | Song sections with names (v1.20) | Agreed when approved |
+| TG-090 | Loop selected Song Mode range | Released | E |  | Loop Selection (v1.20) | Agreed when approved |
+| TG-091 | Loop individual song sections | Released | E |  | Loop Section (v1.20) | Agreed when approved |
 | TG-092 | Pattern repeat counts | Proposed | E |  |  | Agreed when approved |
-| TG-093 | Section copy and duplicate | Partly done | E |  | Song blocks can be copied; not a whole named section in one step | Agreed when approved |
+| TG-093 | Section copy and duplicate | Partly implemented | E |  | Song blocks can be copied; not a whole named section in one step | Agreed when approved |
 | TG-094 | Move complete song sections | Proposed | E |  |  | Agreed when approved |
-| TG-095 | Colour-coded arrangements | Done | E |  | Block colours (v1.20) | Agreed when approved |
+| TG-095 | Colour-coded arrangements | Released | E |  | Block colours (v1.20) | Agreed when approved |
 | TG-096 | Arrangement markers | Proposed | E |  |  | Agreed when approved |
 | TG-097 | Multiple arrangements within one project | Proposed | E |  |  | Agreed when approved |
-| TG-098 | Queue next song section | Done | E |  | Jump to another section at the end of the pattern (v1.20) | Agreed when approved |
+| TG-098 | Queue next song section | Released | E |  | Jump to another section at the end of the pattern (v1.20) | Agreed when approved |
 | TG-099 | Performance scene snapshots | Proposed | E |  |  | Agreed when approved |
 | TG-100 | Record live performance into arrangement | Proposed | E |  |  | Agreed when approved |
 | TG-101 | Export individual arrangement sections | Proposed | E |  |  | Agreed when approved |
@@ -239,9 +239,9 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| TG-103 | Universal synth Mutate | Partly done | B |  | CRAFTY only (accepted on fc60c05); other engines have Random Patch | Agreed when approved |
+| TG-103 | Universal synth Mutate | Partly implemented | B |  | CRAFTY only (accepted on fc60c05); other engines have Random Patch | Agreed when approved |
 | TG-104 | Synth preset favourites | Proposed | B |  |  | Agreed when approved |
-| TG-105 | Preset categories | Partly done | B |  | CRAFTY banks and SUB2 groups; not shared by all engines | Agreed when approved |
+| TG-105 | Preset categories | Partly implemented | B |  | CRAFTY banks and SUB2 groups; not shared by all engines | Agreed when approved |
 | TG-106 | Preset search | Proposed | B |  |  | Agreed when approved |
 | TG-107 | Previous/next preset shortcuts | Proposed | B |  |  | Agreed when approved |
 | TG-108 | Preset A/B comparison | Proposed | B |  |  | Agreed when approved |
