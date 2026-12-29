@@ -18,6 +18,8 @@ char* const effectNamesLabels[editorEffectMax] = {
     (char*)"WT Smoother",      (char*)"Timestretch Beat",
     (char*)"Timestretch Note", (char*)"Fade In",
     (char*)"Fade Out",         (char*)"Akaizer",
+    (char*)"DC Remove",        (char*)"De-click",
+    (char*)"Trim Tail",        (char*)"Loop Crossfade",
     (char*)"Modular"
 };
 
@@ -152,7 +154,7 @@ const strEffectDisplayConstantParams effectDisplayConstantParams[editorEffectMax
       timestretchNoteParams::displayType },
     {}, // fade in  -  brak drugiego ekranu
     {}, // fade out - brak drugiego ekranu
-    { 5,
+    { 6,
       akaizerParams::labelText,
       akaizerParams::upConstrain,
       akaizerParams::downConstrain,
@@ -160,6 +162,38 @@ const strEffectDisplayConstantParams effectDisplayConstantParams[editorEffectMax
       akaizerParams::displayMult,
       akaizerParams::afterValueText,
       akaizerParams::displayType },
+    { 1,
+      dcRemoveParams::labelText,
+      dcRemoveParams::upConstrain,
+      dcRemoveParams::downConstrain,
+      dcRemoveParams::changeStep,
+      dcRemoveParams::displayMult,
+      dcRemoveParams::afterValueText,
+      dcRemoveParams::displayType },
+    { 2,
+      declickParams::labelText,
+      declickParams::upConstrain,
+      declickParams::downConstrain,
+      declickParams::changeStep,
+      declickParams::displayMult,
+      declickParams::afterValueText,
+      declickParams::displayType },
+    { 3,
+      trimTailParams::labelText,
+      trimTailParams::upConstrain,
+      trimTailParams::downConstrain,
+      trimTailParams::changeStep,
+      trimTailParams::displayMult,
+      trimTailParams::afterValueText,
+      trimTailParams::displayType },
+    { 2,
+      loopCrossfadeParams::labelText,
+      loopCrossfadeParams::upConstrain,
+      loopCrossfadeParams::downConstrain,
+      loopCrossfadeParams::changeStep,
+      loopCrossfadeParams::displayMult,
+      loopCrossfadeParams::afterValueText,
+      loopCrossfadeParams::displayType },
     {}  // modular - dynamiczne parametry
 };
 
@@ -182,6 +216,10 @@ const strEffectDefaultParams effectDefaultParamsTable[editorEffectMax] = {
     {}, // fade in - brak drugiego ekranu
     {}, // fade out - brak drugiego ekranu
     { { 100.0f, 800.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f } }, // akaizer
+    { { 0.0f } },                // dc remove
+    { { 60.0f, 12.0f } },        // de-click
+    { { -60.0f, 20.0f, 5.0f } }, // trim tail
+    { { 50.0f, 0.0f } },         // loop crossfade
     {}  // modular
 };
 
