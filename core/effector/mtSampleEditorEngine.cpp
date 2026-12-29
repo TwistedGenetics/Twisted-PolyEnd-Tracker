@@ -15,6 +15,7 @@
 #include "mtEffectNormalizer.h"
 #include "mtEffectOverdrive.h"
 #include "mtEffectReverse.h"
+#include "mtEffectSampleTool.h"
 #include "mtEffectTimestretch.h"
 #include "mtEffectWavetableSmoother.h"
 #include "mtEffectModular.h"
@@ -37,6 +38,10 @@ mtEffect* sampleEditorEffect[editorEffectMax] = { &sampleEditorNormalizer,
                                                   &sampleEditorFadeIn,
                                                   &sampleEditorFadeOut,
                                                   &sampleEditorAkaizer,
+                                                  &sampleEditorDcRemove,
+                                                  &sampleEditorDeclick,
+                                                  &sampleEditorTrimTail,
+                                                  &sampleEditorLoopCrossfade,
                                                   &sampleEditorModular };
 
 //******************************DELAY
@@ -101,18 +106,66 @@ const char displayType[4] = { 'd', 'd', 'f', 'f' };
 
 namespace akaizerParams
 {
-// Cycle Freq 0 = linked to the cycle length (41000 / length), Loop BPM 0 = off
-const char* const labelText[5] = { (const char* const)"Stretch",
+// Cycle Freq 0 = linked to the cycle length (41000 / length), Loop BPM 0 = off, 1 = found from the hits
+// Fit Bars counts quarter bars, 0 = off
+const char* const labelText[6] = { (const char* const)"Stretch",
                                    (const char* const)"Cycle Len",
                                    (const char* const)"Cycle Freq",
                                    (const char* const)"Pitch",
-                                   (const char* const)"Loop BPM" };
-float upConstrain[5] = { 2000.0f, 2000.0f, 2050.0f, 24.0f, 300.0f };
-float downConstrain[5] = { 25.0f, 20.0f, 0.0f, -24.0f, 0.0f };
-float changeStep[5] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
-float displayMult[5] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
-const char* const afterValueText[5] = { " %", " smp", " cps", " st", " BPM" };
-const char displayType[5] = { 'd', 'd', 'd', 'd', 'd' };
+                                   (const char* const)"Loop BPM",
+                                   (const char* const)"Fit Bars" };
+float upConstrain[6] = { 2000.0f, 2000.0f, 2050.0f, 24.0f, 300.0f, 128.0f };
+float downConstrain[6] = { 25.0f, 20.0f, 0.0f, -24.0f, 0.0f, 0.0f };
+float changeStep[6] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
+float displayMult[6] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.25f };
+const char* const afterValueText[6] = { " %", " smp", " cps", " st", " BPM", " bar" };
+const char displayType[6] = { 'd', 'd', 'd', 'd', 'd', 'f' };
+}
+
+// Low Cut 0: only the constant offset goes
+namespace dcRemoveParams
+{
+const char* const labelText[1] = { "Low Cut" };
+float upConstrain[1] = { 40.0f };
+float downConstrain[1] = { 0.0f };
+float changeStep[1] = { 1.0f };
+float displayMult[1] = { 1.0f };
+const char* const afterValueText[1] = { " Hz" };
+const char displayType[1] = { 'd' };
+}
+
+namespace declickParams
+{
+const char* const labelText[2] = { "Sensitivity", "Width" };
+float upConstrain[2] = { 100.0f, 24.0f };
+float downConstrain[2] = { 0.0f, 1.0f };
+float changeStep[2] = { 1.0f, 1.0f };
+float displayMult[2] = { 1.0f, 1.0f };
+const char* const afterValueText[2] = { nullptr, " smp" };
+const char displayType[2] = { 'd', 'd' };
+}
+
+namespace trimTailParams
+{
+const char* const labelText[3] = { "Threshold", "Keep", "Fade" };
+float upConstrain[3] = { -20.0f, 500.0f, 100.0f };
+float downConstrain[3] = { -90.0f, 0.0f, 0.0f };
+float changeStep[3] = { 1.0f, 1.0f, 1.0f };
+float displayMult[3] = { 1.0f, 1.0f, 1.0f };
+const char* const afterValueText[3] = { " dB", " ms", " ms" };
+const char displayType[3] = { 'd', 'd', 'd' };
+}
+
+// Curve 0: linear, for the same sound on both sides. 1: equal power, for different ones
+namespace loopCrossfadeParams
+{
+const char* const labelText[2] = { "Length", "Curve" };
+float upConstrain[2] = { 2000.0f, 1.0f };
+float downConstrain[2] = { 1.0f, 0.0f };
+float changeStep[2] = { 1.0f, 1.0f };
+float displayMult[2] = { 1.0f, 1.0f };
+const char* const afterValueText[2] = { " ms", nullptr };
+const char displayType[2] = { 'd', 'd' };
 }
 
 namespace timestretchNoteParams

@@ -5,7 +5,10 @@
 #include "fileManager.h"
 #include "mtStructs.h"
 
+#include <cr_section_macros.h>
 #include <string.h>
+
+__NOINIT(EXTERNAL_RAM) breaklab::HitFinder twistedHitFinder;
 
 mtEffectAkaizer sampleEditorAkaizer;
 
@@ -25,13 +28,14 @@ void mtEffectAkaizer::setParameter(float& value, int idx)
             break;
         case PITCH: pitch = value; break;
         case LOOP_BPM:
-            // 0 is "off"; tempos start at 40
+            // 0 is "off", 1 is "auto"; tempos start at 40
             if (value > 0.0f && value < 40.0f)
             {
-                value = (loopBpm == 0.0f) ? 40.0f : 0.0f;
+                value = (loopBpm == kLoopBpmAuto && value > kLoopBpmAuto) ? 40.0f : kLoopBpmAuto;
             }
             loopBpm = value;
             break;
+        case FIT_BARS: fitBars = value; break;
         default: break;
     }
 }
@@ -41,16 +45,56 @@ akaizer::Settings mtEffectAkaizer::makeSettings()
     akaizer::Settings s;
 
     s.stretchPercent = stretch;
-    if (loopBpm > 0.0f && mtProject.values.globalTempo > 0.0f)
+    const float loopTempo = loopBpm == kLoopBpmAuto ? detectedBpm() : loopBpm;
+    if (fitBars > 0.0f && mtProject.values.globalTempo > 0.0f && confirmed[0].selection.length > 0)
     {
-        // a loop at loopBpm, made to fit the project tempo
-        s.stretchPercent = 100.0 * (double)loopBpm / (double)mtProject.values.globalTempo;
+        // TG-034: fitBars quarter bars, that is so many beats, at the project tempo
+        const double wanted = fitBars * 60.0 * AUDIO_SAMPLE_RATE_EXACT / (double)mtProject.values.globalTempo;
+        s.stretchPercent = 100.0 * wanted / confirmed[0].selection.length;
+    }
+    else if (loopTempo > 0.0f && mtProject.values.globalTempo > 0.0f)
+    {
+        // a loop at loopTempo, made to fit the project tempo
+        s.stretchPercent = 100.0 * (double)loopTempo / (double)mtProject.values.globalTempo;
     }
 
     s.cycleLength = (int)cycleLength;
     s.cycleFrequency = (int)cycleFrequency; // 0 = linked
     s.semitones = pitch;
     return s;
+}
+
+float mtEffectAkaizer::detectedBpm()
+{
+    const int16_t* x = confirmed[0].selection.addr;
+    const uint32_t length = confirmed[0].selection.length;
+    if (!isDataLoaded())
+    {
+        // nothing in the editor's buffer yet: listen to the instrument itself
+        x = mtProject.instrument[mtProject.values.lastUsedInstrument].sample.address;
+        if (mtProject.values.lastUsedInstrument >= kSampleInstrumentsCount ||
+            mtProject.sampleMemory[mtProject.values.lastUsedInstrument].isStreamed ||
+            length > mtProject.instrument[mtProject.values.lastUsedInstrument].sample.length)
+            return 0.0f;
+    }
+    if (x == nullptr || length == 0)
+        return 0.0f;
+
+    // searched once for each sound: a few points of it tell whether it is still the same one
+    uint32_t sum = length;
+    for (uint32_t i = 0; i < 64; i++)
+        sum = sum * 31 + (uint16_t)x[(uint64_t)length * i / 64];
+    if (x != searchedAddr || length != searchedLength || sum != searchedSum)
+    {
+        searchedAddr = x;
+        searchedLength = length;
+        searchedSum = sum;
+        twistedHitFinder.start(x, length);
+        while (!twistedHitFinder.done())
+            twistedHitFinder.step(1024);
+        foundBpm = breaklab::findTempo(twistedHitFinder, length, AUDIO_SAMPLE_RATE_EXACT).bpm;
+    }
+    return foundBpm;
 }
 
 int mtEffectAkaizer::channelsToProcess()

@@ -22,6 +22,11 @@ enum enSampleEditorEffect
     editorEffectFadeIn,
     editorEffectFadeOut,
     editorEffectAkaizer,
+    // Twisted: clean-up tools
+    editorEffectDcRemove,
+    editorEffectDeclick,
+    editorEffectTrimTail,
+    editorEffectLoopCrossfade,
     editorEffectModular,
 
     //**********************//
@@ -86,13 +91,57 @@ extern const char displayType[4];
 
 namespace akaizerParams
 {
-extern const char* const labelText[5];
-extern float upConstrain[5];
-extern float downConstrain[5];
-extern float changeStep[5];
-extern float displayMult[5];
-extern const char* const afterValueText[5];
-extern const char displayType[5];
+extern const char* const labelText[6];
+extern float upConstrain[6];
+extern float downConstrain[6];
+extern float changeStep[6];
+extern float displayMult[6];
+extern const char* const afterValueText[6];
+extern const char displayType[6];
+}
+
+namespace dcRemoveParams
+{
+extern const char* const labelText[1];
+extern float upConstrain[1];
+extern float downConstrain[1];
+extern float changeStep[1];
+extern float displayMult[1];
+extern const char* const afterValueText[1];
+extern const char displayType[1];
+}
+
+namespace declickParams
+{
+extern const char* const labelText[2];
+extern float upConstrain[2];
+extern float downConstrain[2];
+extern float changeStep[2];
+extern float displayMult[2];
+extern const char* const afterValueText[2];
+extern const char displayType[2];
+}
+
+namespace trimTailParams
+{
+extern const char* const labelText[3];
+extern float upConstrain[3];
+extern float downConstrain[3];
+extern float changeStep[3];
+extern float displayMult[3];
+extern const char* const afterValueText[3];
+extern const char displayType[3];
+}
+
+namespace loopCrossfadeParams
+{
+extern const char* const labelText[2];
+extern float upConstrain[2];
+extern float downConstrain[2];
+extern float changeStep[2];
+extern float displayMult[2];
+extern const char* const afterValueText[2];
+extern const char displayType[2];
 }
 
 namespace timestretchNoteParams

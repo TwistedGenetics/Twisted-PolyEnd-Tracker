@@ -1175,9 +1175,31 @@ void cSampleEditor::reloadParameterValueText(uint8_t idx)
     float displayedValue = effectDisplayParamsToAdjust[currentEffectIdx].parameter[idx] *
                            params.displayMult[idx];
 
-    // Akaizer: 0 means "linked" for Cycle Freq and "off" for Loop BPM
+    // Twisted: settings that are a choice and not a number
+    if (currentEffectIdx == editorEffectAkaizer && idx == mtEffectAkaizer::LOOP_BPM &&
+        displayedValue == mtEffectAkaizer::kLoopBpmAuto)
+    {
+        const float found = sampleEditorAkaizer.detectedBpm();
+        if (found > 0.0f)
+            sprintf(parameterValueLabelPtr[idx], "Auto %.1f", found);
+        else
+            strcpy(parameterValueLabelPtr[idx], "Auto: none");
+        return;
+    }
+    if (currentEffectIdx == editorEffectLoopCrossfade && idx == 1)
+    {
+        strcpy(parameterValueLabelPtr[idx], displayedValue >= 0.5f ? "Equal pow." : "Linear");
+        return;
+    }
+    if (currentEffectIdx == editorEffectDcRemove && displayedValue == 0.0f)
+    {
+        strcpy(parameterValueLabelPtr[idx], "Off");
+        return;
+    }
+
+    // Akaizer: 0 means "linked" for Cycle Freq and "off" for Loop BPM and Fit Bars
     if (currentEffectIdx == editorEffectAkaizer && displayedValue == 0.0f &&
-        (idx == mtEffectAkaizer::CYCLE_FREQ || idx == mtEffectAkaizer::LOOP_BPM))
+        (idx == mtEffectAkaizer::CYCLE_FREQ || idx == mtEffectAkaizer::LOOP_BPM || idx == mtEffectAkaizer::FIT_BARS))
     {
         strcpy(parameterValueLabelPtr[idx], idx == mtEffectAkaizer::CYCLE_FREQ ? "Auto" : "Off");
         return;
