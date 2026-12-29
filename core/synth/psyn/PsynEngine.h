@@ -34,6 +34,7 @@ Result openPlugin(int part, const char* path);
 void closePlugin(int part);
 bool isOpen(int part);
 const Info& info(int part);
+bool isFrozen(int part); // it never came back from a call and was cut off (PluginGuard.h): silent until closed
 
 void registerTypes(polysynth::InstrumentTypeRegistry& registry);
 

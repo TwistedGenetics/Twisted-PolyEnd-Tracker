@@ -133,6 +133,11 @@ void delayMicroseconds(uint32_t valueUs)
     timeControl.delayMicroseconds(valueUs);
 }
 
+namespace twpsyn
+{
+void guardTick(uint32_t* frame); // synth/psyn/PluginGuard.cpp
+}
+
 extern "C"
 {
     void twCrashTick(uint32_t* frame); // TwistedCrash.cpp: the freeze watch
@@ -142,6 +147,7 @@ extern "C"
         msTicks++;
         cyclesTicks = DWT->CYCCNT;
         twCrashTick(frame);
+        twpsyn::guardTick(frame);
     }
 
     // Twisted: hands the interrupted code's stacked registers to the freeze watch

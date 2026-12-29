@@ -1,6 +1,7 @@
 #include "config.h"
 #ifdef FEATURE_SYNTH
 
+#include "PluginGuard.h"
 #include "PluginMemory.h"
 #include "PolySynth/config.h"
 #include "PolySynth/sdk/InstrumentTypeRegistry.h"
@@ -41,6 +42,8 @@ struct Slot
     polysynth::InstrumentType* type;
     int piece;
     int voices;
+    uint32_t room, roomBytes;  // where its code and data lie
+    volatile bool frozen;      // cut off by the guard: silent until it is closed
 };
 __NOINIT(EXTERNAL_RAM) alignas(Slot) static uint8_t slotMemory[sizeof(Slot) * (kParts + 1)]; // the last one is for measure()
 static bool slotsReady = false;
@@ -68,6 +71,33 @@ struct Running
     explicit Running(Slot& s) : before(current) { current = &s; }
     ~Running() { current = before; }
 };
+
+static bool inInterrupt()
+{
+#if defined(__arm__)
+    uint32_t n;
+    __asm volatile("mrs %0, ipsr" : "=r"(n));
+    return n != 0;
+#else
+    return false;
+#endif
+}
+
+// Every call into a plugin goes through here. false: it was not made, or it did not come back
+template<class F> static bool call(Slot& s, F&& f)
+{
+    if (s.frozen)
+        return false;
+    const Running run(s);
+    Guard guard;
+    guard.from = s.room;
+    guard.bytes = s.roomBytes;
+    guard.left = inInterrupt() ? kAudioLimitMs : kLoopLimitMs;
+    if (guardedCall(guard, [](void* p) { (*static_cast<std::remove_reference_t<F>*>(p))(); }, &f))
+        return true;
+    s.frozen = true;
+    return false;
+}
 
 // ---- the services a plugin may call ------------------------------------------------------------------------------
 
@@ -160,10 +190,9 @@ static void metaParam(void* b, int id, const PsynParamDesc* d)
         Slot& s = slot(slotIdx);
         if (s.plugin.api == nullptr || s.plugin.api->format_param == nullptr)
             return {};
-        const Running r(s);
         char buffer[32]{};
-        const int n = s.plugin.api->format_param(&patch, id, value, buffer, sizeof(buffer));
-        return n > 0 ? std::string(buffer, strnlen(buffer, sizeof(buffer) - 1)) : std::string{};
+        int n = 0;
+        return call(s, [&] { n = s.plugin.api->format_param(&patch, id, value, buffer, sizeof(buffer)); }) && n > 0 ? std::string(buffer, strnlen(buffer, sizeof(buffer) - 1)) : std::string{};
     };
 }
 static void metaSample(void*, const PsynSampleSlotDesc*) {} // plugins that need samples are refused, see count()
@@ -247,6 +276,9 @@ static Result loadInto(Slot& s, const char* path, void* room, uint32_t roomBytes
                          },
                          &file, (uint32_t)card->getFileSize(handle) };
     s.arena.init(room, roomBytes);
+    s.room = (uint32_t)reinterpret_cast<uintptr_t>(room);
+    s.roomBytes = roomBytes;
+    s.frozen = false;
     s.choice.reset();
     s.voices = 0;
     PsynHeader header;
@@ -255,11 +287,19 @@ static Result loadInto(Slot& s, const char* path, void* room, uint32_t roomBytes
         r = Result::kRefused; // needs its own sample store: not in the prototype
     if (r == Result::kOk)
     {
-        const Running run(s);
-        r = load(source, header, s.arena, hostApi, s.plugin);
+        const bool back = call(s, [&]
+                               {
+                                   r = load(source, header, s.arena, hostApi, s.plugin);
+                                   if (r == Result::kOk)
+                                       s.plugin.api->create_metadata(nullptr, &tablesOnly); // its voices need them
+                               });
+        if (!back)
+        {
+            s.plugin = {};
+            r = Result::kRefused;
+        }
         if (r == Result::kOk)
         {
-            s.plugin.api->create_metadata(nullptr, &tablesOnly); // its voices need them
             snprintf(s.info.name, sizeof(s.info.name), "%.8s", header.code_name);
             snprintf(s.info.title, sizeof(s.info.title), "%.24s", header.display_name);
             s.info.voices = header.max_voices;
@@ -272,16 +312,17 @@ static Result loadInto(Slot& s, const char* path, void* room, uint32_t roomBytes
 // All its voices at once, and away again: a voice must never be missing later
 static Result tryVoices(Slot& s)
 {
-    const Running run(s);
-    void* voices[8]{};
-    Result r = Result::kOk;
-    for (int i = 0; i < s.info.voices && r == Result::kOk; i++)
-        if ((voices[i] = s.plugin.api->create_voice(i)) == nullptr)
-            r = Result::kNoMemory;
-    for (void* v : voices)
-        if (v != nullptr)
-            s.plugin.api->destroy_voice(v);
-    return r;
+    bool all = true;
+    const bool back = call(s, [&]
+                           {
+                               void* voices[8]{};
+                               for (int i = 0; i < s.info.voices && all; i++)
+                                   all = (voices[i] = s.plugin.api->create_voice(i)) != nullptr;
+                               for (void* v : voices)
+                                   if (v != nullptr)
+                                       s.plugin.api->destroy_voice(v);
+                           });
+    return !back ? Result::kRefused : all ? Result::kOk : Result::kNoMemory;
 }
 
 Result measure(const char* path, Info& info)
@@ -382,6 +423,7 @@ void closePlugin(int part)
 
 bool isOpen(int part) { return part >= 0 && part < kParts && slot(part).plugin.api != nullptr; }
 const Info& info(int part) { return slot(part).info; }
+bool isFrozen(int part) { return isOpen(part) && slot(part).frozen; }
 
 // ---- a voice ------------------------------------------------------------------------------------------------------
 
@@ -392,24 +434,20 @@ class Voice final : public polysynth::InstrumentVoice
     {
         if (s.plugin.api == nullptr)
             return; // stays silent
-        const Running r(s);
-        voice = s.plugin.api->create_voice(voiceIdx);
+        call(s, [&] { voice = s.plugin.api->create_voice(voiceIdx); });
         s.voices += voice != nullptr;
     }
     ~Voice() override
     {
         if (voice == nullptr)
             return;
-        const Running r(s);
-        s.plugin.api->destroy_voice(voice);
+        call(s, [&] { s.plugin.api->destroy_voice(voice); });
         s.voices--;
     }
     void onMidiEvent(const InstrumentVoiceContext& ctx, const MidiEvent& event) override
     {
         if (voice == nullptr || s.plugin.api->voice_on_midi_event == nullptr)
             return;
-        const Running r(s);
-        followPatch();
         const PsynVoiceContext c = context(ctx);
         PsynMidiEvent e{};
         e.type = static_cast<uint8_t>(event.type);
@@ -421,42 +459,50 @@ class Voice final : public polysynth::InstrumentVoice
             e.data1 = event.data.rawData.value1;
             e.data2 = event.data.rawData.value2;
         }
-        s.plugin.api->voice_on_midi_event(voice, &c, &e);
+        call(s, [&]
+             {
+                 followPatch();
+                 s.plugin.api->voice_on_midi_event(voice, &c, &e);
+             });
     }
     void onParamChange(int id, Patch::optional_paramvalue_t value) override
     {
         if (voice == nullptr || s.plugin.api->voice_on_param_change == nullptr || id < 0 || id >= kMaxParams)
             return;
-        const Running r(s);
-        followPatch();
         // a value between two choices can stop a plugin for good (seen with PHZ)
         const float v = value.has_value() ? (s.choice[id] ? std::round(*value) : *value) : 0.0f;
-        s.plugin.api->voice_on_param_change(voice, id, value.has_value(), v);
+        call(s, [&]
+             {
+                 followPatch();
+                 s.plugin.api->voice_on_param_change(voice, id, value.has_value(), v);
+             });
     }
     void renderVoiceAudio(const InstrumentVoiceContext& ctx, std::optional<polysynth::AudioBufferStereoRef>,
                           polysynth::AudioBufferStereoRef out, std::span<polysynth::AudioBufferRef> aux) override
     {
-        if (voice == nullptr)
-        {
-            std::ranges::fill(out[0], 0.0f);
-            std::ranges::fill(out[1], 0.0f);
-            for (auto b : aux)
-                std::ranges::fill(b, 0.0f);
-            return;
-        }
-        const Running r(s);
-        followPatch();
         const PsynVoiceContext c = context(ctx);
         float* sends[2] = { aux.size() > 0 ? aux[0].data() : nullptr, aux.size() > 1 ? aux[1].data() : nullptr };
-        s.plugin.api->voice_render_audio(voice, &c, out[0].data(), out[1].data(), sends, (int)std::min<size_t>(aux.size(), 2));
+        if (voice != nullptr && call(s, [&]
+                                     {
+                                         followPatch();
+                                         s.plugin.api->voice_render_audio(voice, &c, out[0].data(), out[1].data(), sends, (int)std::min<size_t>(aux.size(), 2));
+                                     }))
+            return;
+        std::ranges::fill(out[0], 0.0f); // also after half a block
+        std::ranges::fill(out[1], 0.0f);
+        for (auto b : aux)
+            std::ranges::fill(b, 0.0f);
     }
     void renderPostProcessAudio(const InstrumentVoiceContext& ctx, polysynth::AudioBufferStereoRef out) override
     {
         if (voice == nullptr || s.plugin.api->voice_render_post_process == nullptr)
             return;
-        const Running r(s);
         const PsynVoiceContext c = context(ctx);
-        s.plugin.api->voice_render_post_process(voice, &c, out[0].data(), out[1].data());
+        if (!call(s, [&] { s.plugin.api->voice_render_post_process(voice, &c, out[0].data(), out[1].data()); }))
+        {
+            std::ranges::fill(out[0], 0.0f);
+            std::ranges::fill(out[1], 0.0f);
+        }
     }
     bool isActive() override { return ask(s.plugin.api ? s.plugin.api->voice_is_active : nullptr, true); }
     bool handlesAnyNote() override { return ask(s.plugin.api ? s.plugin.api->voice_handles_any_note : nullptr, false); }
@@ -464,16 +510,15 @@ class Voice final : public polysynth::InstrumentVoice
     {
         if (voice == nullptr || s.plugin.api->voice_handles_note == nullptr)
             return false;
-        const Running r(s);
-        return s.plugin.api->voice_handles_note(voice, note);
+        bool answer = false;
+        return call(s, [&] { answer = s.plugin.api->voice_handles_note(voice, note); }) && answer;
     }
     tiny_optional<polysynth::note_t> getLastNote() override
     {
         if (voice == nullptr || s.plugin.api->voice_get_last_note == nullptr)
             return {};
-        const Running r(s);
-        const int n = s.plugin.api->voice_get_last_note(voice);
-        if (n < 0 || n > 127)
+        int n = -1;
+        if (!call(s, [&] { n = s.plugin.api->voice_get_last_note(voice); }) || n < 0 || n > 127)
             return {};
         return static_cast<polysynth::note_t>(n);
     }
@@ -482,8 +527,8 @@ class Voice final : public polysynth::InstrumentVoice
         float v = 0.0f;
         if (voice == nullptr || s.plugin.api->voice_get_current_velocity == nullptr)
             return {};
-        const Running r(s);
-        if (!s.plugin.api->voice_get_current_velocity(voice, &v))
+        bool answer = false;
+        if (!call(s, [&] { answer = s.plugin.api->voice_get_current_velocity(voice, &v); }) || !answer)
             return {};
         return v;
     }
@@ -491,8 +536,7 @@ class Voice final : public polysynth::InstrumentVoice
     {
         if (voice == nullptr || s.plugin.api->voice_clear_previous_notes == nullptr)
             return;
-        const Running r(s);
-        s.plugin.api->voice_clear_previous_notes(voice);
+        call(s, [&] { s.plugin.api->voice_clear_previous_notes(voice); });
     }
 
   private:
@@ -502,9 +546,9 @@ class Voice final : public polysynth::InstrumentVoice
         if (voice == nullptr)
             return false;
         if (question == nullptr)
-            return otherwise;
-        const Running r(s);
-        return question(voice);
+            return otherwise && !s.frozen;
+        bool answer = false;
+        return call(s, [&] { answer = question(voice); }) && answer;
     }
     void followPatch() // setPatch() is not virtual in our library
     {
@@ -533,8 +577,12 @@ static void describe(int part, Patch& patch, Metadata& metadata)
         metadata.rendersAuxSends = s.plugin.header.renders_aux_sends != 0;
         metadata.maxVoices = s.info.voices;
         Builder builder{ metadata, part };
-        const Running r(s);
-        s.plugin.api->create_metadata(&patch, &builder);
+        if (!call(s, [&] { s.plugin.api->create_metadata(&patch, &builder); }))
+        {
+            metadata.params.clear();
+            metadata.layoutFlat.sections.clear();
+            builder.hasMacros = false;
+        }
         if (builder.hasMacros)
             metadata.initDefaultMacros = [macros = std::move(builder.macros)](auto& to)
             {
