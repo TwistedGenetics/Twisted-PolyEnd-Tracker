@@ -19,10 +19,12 @@ It finds the hits and the tempo by itself. Select a slice with **Left / Right** 
 | Tempo | Auto, or the number of beats in the sample |
 | Timing | To Pattern: Exact, or on the 1/16 steps |
 | To Pattern | Writes the slices to the current pattern, on the track the cursor was on. Notes that are there stay. Undo in the Pattern screen takes it back |
-| Keep Slices | Puts the slice markers in the instrument |
+| Keep Slices | Puts the slice markers in the instrument. The button then reads **Undo Keep** and puts the old markers back, until something else changes them |
 | Save New | Writes the new break, with gain, reverse and crossfades, to the first empty instrument. The original stays |
 
-Insert adds a slice, Delete removes one, Play plays the whole break. An instrument holds 48 slices, so 64 parts keeps only the parts with a hit.
+Insert adds a slice, Delete removes one, Play plays the whole break. **Limits**
+- An instrument holds 48 slices. At 64 parts ("64, hits") only the parts with a hit are kept, so 64 even slices are not possible.
+- Gain, reverse and lock are not stored in the project. Save New writes gain and reverse into the new sample; lock lasts until you open another sample.
 
 ## Sample Editor
 | Effect | For |
