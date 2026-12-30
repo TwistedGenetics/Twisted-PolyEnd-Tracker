@@ -170,6 +170,7 @@ dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840
 # the real ones. Bit-exact means every case's hash is equal. Needs qemu-system-arm (CI installs it).
 arm_test() { bash tools/perf/arm/compare_arm.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/arm_equivalence.txt"; }
 [[ -f tools/perf/arm/compare_arm.sh ]] && command -v qemu-system-arm >/dev/null && run "engines on the firmware's compiler (emulated Cortex-M7): baseline against candidate" arm_test
+[[ -f tools/fx/test_subfolders.py ]] && run "effects, themes and fonts in subfolders (CE-029)" python3 tools/fx/test_subfolders.py
 [[ -f tools/perf/display/test_display.sh ]] && command -v qemu-system-arm >/dev/null && run "display lists: 400 random screen actions, failing transfers, little memory (CE-001)" bash tools/perf/display/test_display.sh
 
 {

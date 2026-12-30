@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "OneCallBuffer.h"
+#include "SubfolderList.h"
 #include <string.h>
 
 #include "ThemeManager.h"
@@ -15,20 +16,16 @@ Platform* ThemeManager::platform = nullptr;
 uint8_t ThemeManager::themeCount = 3;
 __NOINIT(EXTERNAL_RAM) char ThemeManager::themeNames[ThemeManager::kMaxCustomThemes][ThemeManager::kMaxNameLength];
 __NOINIT(EXTERNAL_RAM) const char* ThemeManager::themeNamePointers[ThemeManager::kMaxCustomThemes];
-__NOINIT(EXTERNAL_RAM) char ThemeManager::themeFilePaths[ThemeManager::kMaxCustomThemes][64];
+__NOINIT(EXTERNAL_RAM) char ThemeManager::themeFilePaths[ThemeManager::kMaxCustomThemes][ThemeManager::kMaxPath];
 uint8_t ThemeManager::currentThemeIndex = 0;
 
 uint8_t ThemeManager::fontCount = 2;
 __NOINIT(EXTERNAL_RAM) char ThemeManager::fontNames[ThemeManager::kMaxCustomFonts][ThemeManager::kMaxNameLength];
 __NOINIT(EXTERNAL_RAM) const char* ThemeManager::fontNamePointers[ThemeManager::kMaxCustomFonts];
-__NOINIT(EXTERNAL_RAM) char ThemeManager::fontFilePaths[ThemeManager::kMaxCustomFonts][64];
+__NOINIT(EXTERNAL_RAM) char ThemeManager::fontFilePaths[ThemeManager::kMaxCustomFonts][ThemeManager::kMaxPath];
 uint8_t ThemeManager::currentFontIndex = 0;
 
-__NOINIT(EXTERNAL_RAM) static char s_themeNamesBuffer[ThemeManager::kMaxCustomThemes * ThemeManager::kMaxNameLength];
-__NOINIT(EXTERNAL_RAM) static char* s_themeFileList[ThemeManager::kMaxCustomThemes];
 
-__NOINIT(EXTERNAL_RAM) static char s_fontNamesBuffer[ThemeManager::kMaxCustomFonts * ThemeManager::kMaxNameLength];
-__NOINIT(EXTERNAL_RAM) static char* s_fontFileList[ThemeManager::kMaxCustomFonts];
 
 static char (&s_fileReadBuffer)[8192] = *reinterpret_cast<char (*)[8192]>(oneCallBuffer); // inside applyTheme() only
 
@@ -50,17 +47,6 @@ void ThemeManager::ensureDefaultsInitialized()
     strcpy(fontNames[1], "New");
     fontNamePointers[0] = fontNames[0];
     fontNamePointers[1] = fontNames[1];
-}
-
-static bool hasExtension(const char* filename, const char* ext)
-{
-    if (!filename || !ext)
-        return false;
-    size_t flen = strlen(filename);
-    size_t elen = strlen(ext);
-    if (flen < elen)
-        return false;
-    return strcasecmp(filename + flen - elen, ext) == 0;
 }
 
 static inline int hexVal(char c)
@@ -1303,17 +1289,13 @@ void ThemeManager::scanThemesAndFonts()
 static void scanAssetDirectory(
   Platform* platform,
   const char* dirName,
-  bool (*filterFn)(const char*),
   const char* ext,
   size_t extLen,
   uint8_t& count,
   int maxCount,
   char names[][ThemeManager::kMaxNameLength],
   const char* namePointers[],
-  char filePaths[][64],
-  char* namesBuffer,
-  size_t namesBufferSize,
-  char* fileList[])
+  char filePaths[][ThemeManager::kMaxPath])
 {
     if (!platform)
         return;
@@ -1326,36 +1308,24 @@ static void scanAssetDirectory(
     if (!fs->exists(dirName))
         return;
 
-    int outCount = maxCount - count;
-    fs->listDirContents(
-      dirToScan,
-      FileSystem::DirContentType::kFiles,
-      filterFn,
-      namesBuffer,
-      namesBufferSize,
-      ThemeManager::kMaxNameLength,
-      outCount,
-      fileList);
-
-    for (int i = 0; i < outCount && count < maxCount; i++)
-    {
-        const char* fileName = fileList[i];
-        if (!fileName || strlen(fileName) == 0)
-            continue;
-
-        snprintf(filePaths[count], 64, "%s/%s", dirToScan, fileName);
-
+    // Twisted (CE-029): the folder and its subfolders
+    SubfolderList::forEach(fs, dirToScan, ext, ThemeManager::kMaxNameLength, [&](const char* path, const char* fileName) {
+        if (count >= maxCount)
+            return false;
+        if (strlen(path) >= sizeof(filePaths[0]))
+            return true;
+        strcpy(filePaths[count], path);
         strncpy(names[count], fileName, ThemeManager::kMaxNameLength - 1);
         names[count][ThemeManager::kMaxNameLength - 1] = '\0';
-        size_t nlen = strlen(names[count]);
+        const size_t nlen = strlen(names[count]);
         if (nlen > extLen && strcasecmp(names[count] + nlen - extLen, ext) == 0)
         {
             names[count][nlen - extLen] = '\0';
         }
-
         namePointers[count] = names[count];
         count++;
-    }
+        return true;
+    });
 }
 
 void ThemeManager::scanThemes()
@@ -1369,17 +1339,13 @@ void ThemeManager::scanThemes()
     scanAssetDirectory(
       platform,
       SdPaths::dir(platform != nullptr ? platform->getFileSystem() : nullptr, SdPaths::kThemes),
-      [](const char* name) { return hasExtension(name, ".json"); },
       ".json",
       5,
       themeCount,
       kMaxCustomThemes,
       themeNames,
       themeNamePointers,
-      themeFilePaths,
-      s_themeNamesBuffer,
-      sizeof(s_themeNamesBuffer),
-      s_themeFileList);
+      themeFilePaths);
 }
 
 void ThemeManager::scanFonts()
@@ -1392,17 +1358,13 @@ void ThemeManager::scanFonts()
     scanAssetDirectory(
       platform,
       SdPaths::dir(platform != nullptr ? platform->getFileSystem() : nullptr, SdPaths::kFonts),
-      [](const char* name) { return hasExtension(name, ".ptfont"); },
       ".ptfont",
       7,
       fontCount,
       kMaxCustomFonts,
       fontNames,
       fontNamePointers,
-      fontFilePaths,
-      s_fontNamesBuffer,
-      sizeof(s_fontNamesBuffer),
-      s_fontFileList);
+      fontFilePaths);
 }
 
 uint8_t ThemeManager::getThemeCount()
