@@ -3,6 +3,7 @@
 #include "util_string.h"
 
 #include <cstdio>
+#include <cstddef>
 #include <cstring>
 #include <strings.h>
 
