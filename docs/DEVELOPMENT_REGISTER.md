@@ -8,16 +8,16 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Status | Items |
 |---|---|
 | Released | 14 |
-| Implemented, locally tested | 37 |
-| Partly implemented | 15 |
+| Implemented, locally tested | 51 |
+| Partly implemented | 11 |
 | In progress | 2 |
-| Approved, not started | 9 |
+| Approved, not started | 8 |
 | Needs a decision | 13 |
-| Proposed | 118 |
+| Proposed | 109 |
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 14 of 208 (7 %). Implemented and locally tested: 37 more (18 %).** Partly implemented items are not counted.
+**Released or closed: 14 of 208 (7 %). Implemented and locally tested: 51 more (25 %).** Partly implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -28,7 +28,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | CE-001 | Faster display rendering | Approved, not started | A | D1 |  | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-002 | Audio engine CPU improvements | Needs a decision | A | D1 | CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
-| CE-003 | Single-voice mono sample playback | Approved, not started | A | D1 | Part of the CE 1.1 audio rework; check against our sample player first | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-003 | Single-voice mono sample playback | In progress | A | D1 | Assessed 30 Dec, docs/tasks/milestone-4.md: Polyend's version can click and changes the last bit of the sends; a version with the same sound is next | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-004 | Reduced audio output latency | Implemented, locally tested | A | D1 | feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
 | CE-005 | New synthesiser processing optimisations | Needs a decision | A | D1 | The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-006 | Memory allocation improvements | Partly implemented | A | D1 | D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
@@ -100,7 +100,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | CE-052 | Volume lane OFF/reset commands | Partly implemented | E |  | D5, feature/milestone-2: !OFF in the volume lane only. Polyend's change to V effects, Roll and Random Volume is not taken | Old projects unchanged; tests pass |
 | CE-053 | Alternative note display formatting | Implemented, locally tested | E |  | feature/milestone-2: Original by default | Old projects unchanged; tests pass |
 | CE-054 | Sequencer and Song Mode reliability fixes | Implemented, locally tested | E |  | feature/milestone-1: 93 Polyend fixes, and D2: the pattern repeats when the next is not ready | Old projects unchanged; tests pass |
-| CE-055 | Improved pattern and Fill operations | In progress | E |  | Fill, cursor and roll limits are in feature/milestone-1; new operations not started | Old projects unchanged; tests pass |
+| CE-055 | Improved pattern and Fill operations | Implemented, locally tested | E |  | feature/milestone-1: all of Polyend's fixes to fill, cursor and lists. Polyend added no further pattern operations | Old projects unchanged; tests pass |
 | CE-056 | Improved external MIDI start handling | Implemented, locally tested | E |  | feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt | Tests pass; a MIDI clock check by the owner when convenient |
 
 ## TG — Library and project management
@@ -123,14 +123,14 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
 | TG-011 | Break Lab | Implemented, locally tested | C | TG-011 | feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More | Agreed when approved |
-| TG-012 | Intelligent transient slicing | Implemented, locally tested | C | TG-011 | feature/milestone-1; tests on the computer pass. Hits found once, sensitivity applied at once; tested on made-up breaks only | Agreed when approved |
+| TG-012 | Intelligent transient slicing | Implemented, locally tested | C | TG-011 | feature/milestone-1; feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only | Agreed when approved |
 | TG-013 | Beat-grid slicing | Partly implemented | C | TG-011 | feature/milestone-1. 4 to 32 divisions complete; at 64 only parts with a hit are kept, as an instrument holds 48 markers | Agreed when approved |
 | TG-014 | Drum classification | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-015 | Slice colours | Proposed | C | TG-011 |  | Agreed when approved |
-| TG-016 | Slice lock | Partly implemented | C | TG-011 | feature/milestone-1. Lock works while the sample is open; it is not stored | Agreed when approved |
-| TG-017 | Slice reverse | Partly implemented | C | TG-011 | feature/milestone-1. Heard at once and written by Save New; the setting itself is not stored | Agreed when approved |
+| TG-016 | Slice lock | Implemented, locally tested | C | TG-011 | feature/milestone-1; feature/milestone-4: lock is kept with the project | Agreed when approved |
+| TG-017 | Slice reverse | Implemented, locally tested | C | TG-011 | feature/milestone-1; feature/milestone-4: kept with the project. Written into the sound by Save New | Agreed when approved |
 | TG-018 | Individual slice pitch | Proposed | C | TG-011 |  | Agreed when approved |
-| TG-019 | Individual slice gain | Partly implemented | C | TG-011 | feature/milestone-1. -24 to +12 dB, written by Save New; the setting itself is not stored | Agreed when approved |
+| TG-019 | Individual slice gain | Implemented, locally tested | C | TG-011 | feature/milestone-1; feature/milestone-4: kept with the project. -24 to +12 dB, written into the sound by Save New | Agreed when approved |
 | TG-020 | Individual slice envelopes | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-021 | Slice crossfades | Implemented, locally tested | C | TG-011 | feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched | Agreed when approved |
 | TG-022 | Breakbeat rearranger | Proposed | C | TG-011 |  | Agreed when approved |
@@ -195,18 +195,18 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| TG-069 | Per-track pattern length | Proposed | E |  |  | Agreed when approved |
-| TG-070 | Polymetric sequencing | Proposed | E |  |  | Agreed when approved |
-| TG-071 | Rotate selected notes or tracks | Proposed | E |  |  | Agreed when approved |
-| TG-072 | Shift selected notes in time | Proposed | E |  |  | Agreed when approved |
+| TG-069 | Per-track pattern length | Implemented, locally tested | E |  | feature/milestone-4: 1 step up to the pattern's length; older firmware plays track 1's length and can lose it when it saves | Agreed when approved |
+| TG-070 | Polymetric sequencing | Implemented, locally tested | E |  | feature/milestone-4: tracks go round on their own; the pattern ends with track 1 | Agreed when approved |
+| TG-071 | Rotate selected notes or tracks | Implemented, locally tested | E |  | feature/milestone-4: Pattern Tools, Rotate | Agreed when approved |
+| TG-072 | Shift selected notes in time | Implemented, locally tested | E |  | feature/milestone-4: Pattern Tools, Shift Time, 1/48 of a step, no note lost | Agreed when approved |
 | TG-073 | Per-track groove | Proposed | E |  |  | Agreed when approved |
 | TG-074 | Custom groove templates | Proposed | E |  |  | Agreed when approved |
-| TG-075 | Humanise with percentage control | Proposed | E |  |  | Agreed when approved |
-| TG-076 | Pattern variation generator | Proposed | E |  |  | Agreed when approved |
-| TG-077 | Pattern mutation with parameter locks | Proposed | E |  |  | Agreed when approved |
+| TG-075 | Humanise with percentage control | Implemented, locally tested | E |  | feature/milestone-4: Pattern Tools, Humanise. Notes can only be played later than their step | Agreed when approved |
+| TG-076 | Pattern variation generator | Implemented, locally tested | E |  | feature/milestone-4: Mutate, Take gives another variation | Agreed when approved |
+| TG-077 | Pattern mutation with parameter locks | Implemented, locally tested | E |  | feature/milestone-4: Mutate, Notes, Rhythm, Volume and Effects can be locked | Agreed when approved |
 | TG-078 | Conditional note triggering expansion | Proposed | E |  |  | Agreed when approved |
 | TG-079 | Advanced ratchets and retriggers | Proposed | E |  |  | Agreed when approved |
-| TG-080 | Accelerating and decelerating rolls | Proposed | E |  |  | Agreed when approved |
+| TG-080 | Accelerating and decelerating rolls | Implemented, locally tested | E |  | feature/milestone-4: Pattern Tools, Roll, from 1 hit in 4 steps to 16 in a step | Agreed when approved |
 | TG-081 | Random slice selection | Proposed | E |  |  | Agreed when approved |
 | TG-082 | Weighted slice probabilities | Proposed | E |  |  | Agreed when approved |
 | TG-083 | Per-step synth preset selection | Proposed | E |  |  | Agreed when approved |
@@ -224,8 +224,8 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-090 | Loop selected Song Mode range | Released | E |  | Loop Selection (v1.20) | Agreed when approved |
 | TG-091 | Loop individual song sections | Released | E |  | Loop Section (v1.20) | Agreed when approved |
 | TG-092 | Pattern repeat counts | Proposed | E |  |  | Agreed when approved |
-| TG-093 | Section copy and duplicate | Partly implemented | E |  | Song blocks can be copied; not a whole named section in one step | Agreed when approved |
-| TG-094 | Move complete song sections | Proposed | E |  |  | Agreed when approved |
+| TG-093 | Section copy and duplicate | Implemented, locally tested | E |  | feature/milestone-4: copies a whole section; single blocks since v1.20 | Agreed when approved |
+| TG-094 | Move complete song sections | Implemented, locally tested | E |  | feature/milestone-4: a section changes places with its neighbour, also while the song plays | Agreed when approved |
 | TG-095 | Colour-coded arrangements | Released | E |  | Block colours (v1.20) | Agreed when approved |
 | TG-096 | Arrangement markers | Proposed | E |  |  | Agreed when approved |
 | TG-097 | Multiple arrangements within one project | Proposed | E |  |  | Agreed when approved |

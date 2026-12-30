@@ -114,3 +114,10 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Hardware tests: consolidated milestone packages; owner checks only for new or changed functions and essential stability. No repeat of CRAFTY, SUB2 or accepted functions.
 - Paid builds, flashing production firmware, merges to main and releases keep their explicit approval.
 - Every milestone report: branch and commit, IDs, tests, memory and CPU, defects and limits, decisions, next work, percentage; implemented, host-verified, hardware-verified and released kept apart.
+
+## Ruling of 30 Dec 2026, 11:57 (sent by Jamie): next milestone
+- **Sequencer set approved:** rotate, shift, humanise, Pattern Mutate (intensity, locks, Undo, Revert, Keep), speeding and slowing rolls, length per track, polymeter, song loops and named sections. Existing patterns play as before; new behaviour is opt-in; a warning where older firmware can't follow track lengths; no silent loss of project data. Verify swing, micro-timing, MIDI timing, pattern ends, song changes, CPU.
+- **v1.22.0 scope approved:** Milestone 2 plus TWP-083. Prepare it for ChatGPT's review. **Ask Jamie before the GitHub build and before publishing.** The 8 checks of v1.21.0 stay outstanding.
+- Go on with all approved workstreams in parallel. Mind the Twisted adaptations (CRAFTY, Mutate, SUB2, libraries, wavetables, NOTE shortcuts, reverb tails, optimisations): protect the function, not the code; refactoring is allowed. Flag a harmful upstream change with its effect and a solution; escalate only significant loss, risk or slowdown.
+- No unnecessary intermediate builds; one consolidated owner checklist per package. No new approval gates.
+- Reports: complete and partial IDs, branches and commits, tests, memory and speed, conflicts with existing adaptations, decisions, next work, progress.

@@ -1,6 +1,8 @@
 # Sequencer and Song Mode: assessment and proposal (30 Dec 2026)
 
-For ChatGPT's review and Jamie's approval. **Nothing here is built.** Read from the source of `feature/milestone-3`; no speed was measured.
+**Approved by Jamie on 30 Dec 2026, 11:57, and built: docs/tasks/milestone-4.md.** Two corrections found while building: song sections, their names and both loops (TG-089, 090, 091) were already in v1.20; and earlier editors left the length bytes of tracks 9 to 16 out of date, so per-track lengths needed a mark in the pattern after all (four bytes that every firmware writes as 0).
+
+_As proposed:_ Read from the source of `feature/milestone-3`; no speed was measured.
 
 ## What the code already allows
 - **Each track has its own length in the pattern file.** The firmware always reads track 1's and writes it to all 16. Per-track length (TG-069) and polymeter (TG-070) therefore need no new file format, and every pattern made until now has equal lengths and plays as before.
