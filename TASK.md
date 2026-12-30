@@ -121,3 +121,9 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Go on with all approved workstreams in parallel. Mind the Twisted adaptations (CRAFTY, Mutate, SUB2, libraries, wavetables, NOTE shortcuts, reverb tails, optimisations): protect the function, not the code; refactoring is allowed. Flag a harmful upstream change with its effect and a solution; escalate only significant loss, risk or slowdown.
 - No unnecessary intermediate builds; one consolidated owner checklist per package. No new approval gates.
 - Reports: complete and partial IDs, branches and commits, tests, memory and speed, conflicts with existing adaptations, decisions, next work, progress.
+
+## Ruling of 30 Dec 2026, 14:10 (sent by Jamie): one build of v1.22.0
+- ChatGPT provisionally approved the preparation. **One GitHub build** from `release/1.22.0`, `6b2435d5`: build and package only, no publication, no merge. **Used: run 52766923991, failed in a test program** (docs/tasks/release-1.22.0.md). A second build needs Jamie's approval.
+- Keep all release checks, report every failure. Explain the 8 bytes of ITC (done, same document). Give the package and the ten-step list. ChatGPT reviews the build before Jamie flashes it.
+- **The Tracker+ comes first.** Limits of the original Tracker's flash are recorded as warnings and do not hold back the Tracker+.
+- Go on with CE-003 (same sound) and CE-031 (text viewer), and with all other approved workstreams while build and hardware test are pending. No new approval gates.

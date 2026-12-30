@@ -1,6 +1,6 @@
 # ID	status	workstream	depends on	evidence or outstanding	accepted when (empty = the default of the group)
 CE-002	Needs a decision			CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together	
-CE-003	In progress			Assessed 30 Dec, docs/tasks/milestone-4.md: Polyend's version can click and changes the last bit of the sends; a version with the same sound is next	
+CE-003	Built, not tried on a Tracker			feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md	
 CE-004	Built, not tried on a Tracker			feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured	Latency measured on the unit; no dropouts
 CE-005	Needs a decision			The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared	
 CE-006	Partly done			D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded	
@@ -82,3 +82,5 @@ TG-076	Built, not tried on a Tracker			feature/milestone-4: Mutate, Take gives a
 TG-077	Built, not tried on a Tracker			feature/milestone-4: Mutate, Notes, Rhythm, Volume and Effects can be locked	
 TG-080	Built, not tried on a Tracker			feature/milestone-4: Pattern Tools, Roll, from 1 hit in 4 steps to 16 in a step	
 TG-094	Built, not tried on a Tracker			feature/milestone-4: a section changes places with its neighbour, also while the song plays	
+
+CE-031	Built, not tried on a Tracker			feature/mono-voices: View in the File Manager; without the one-time project.nfo display; not on the original Tracker; docs/tasks/milestone-5.md	

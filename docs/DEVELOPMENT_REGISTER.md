@@ -8,16 +8,16 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Status | Items |
 |---|---|
 | Released | 14 |
-| Implemented, locally tested | 51 |
+| Implemented, locally tested | 53 |
 | Partly implemented | 11 |
-| In progress | 2 |
-| Approved, not started | 8 |
+| In progress | 1 |
+| Approved, not started | 7 |
 | Needs a decision | 13 |
 | Proposed | 109 |
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 14 of 208 (7 %). Implemented and locally tested: 51 more (25 %).** Partly implemented items are not counted.
+**Released or closed: 14 of 208 (7 %). Implemented and locally tested: 53 more (25 %).** Partly implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -28,7 +28,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | CE-001 | Faster display rendering | Approved, not started | A | D1 |  | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-002 | Audio engine CPU improvements | Needs a decision | A | D1 | CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
-| CE-003 | Single-voice mono sample playback | In progress | A | D1 | Assessed 30 Dec, docs/tasks/milestone-4.md: Polyend's version can click and changes the last bit of the sends; a version with the same sound is next | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-003 | Single-voice mono sample playback | Implemented, locally tested | A | D1 | feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-004 | Reduced audio output latency | Implemented, locally tested | A | D1 | feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
 | CE-005 | New synthesiser processing optimisations | Needs a decision | A | D1 | The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-006 | Memory allocation improvements | Partly implemented | A | D1 | D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
@@ -66,7 +66,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | CE-028 | Progress indicators and cancellation | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: progress and Cancel at any step | No file lost on the owner's card; old paths still read |
 | CE-029 | Subfolder browsing throughout firmware | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
 | CE-030 | Project and instrument metadata-aware renaming | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: project and .pti names follow; the project file is exchanged whole | No file lost on the owner's card; old paths still read |
-| CE-031 | JPEG and text-file viewer | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-031 | JPEG and text-file viewer | Implemented, locally tested | B | D1 (card layout) | feature/mono-voices: View in the File Manager; without the one-time project.nfo display; not on the original Tracker; docs/tasks/milestone-5.md | No file lost on the owner's card; old paths still read |
 | CE-032 | SD asset version checks | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
 | CE-033 | Move help texts and fonts to SD | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
 | CE-034 | Improved large-folder sample browsing | Partly implemented | B | D1 (card layout) | Ours: 499 files in one list, instant re-opening (v1.20). CE: 8,192. Folder-name and failed-folder fixes ported to feature/ce-1.1-port | No file lost on the owner's card; old paths still read |
