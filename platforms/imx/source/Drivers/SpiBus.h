@@ -23,7 +23,13 @@ class SpiBus
     // if the transfer cannot be done this way.
     bool startWriteWords(const uint32_t* data, uint32_t count);
     bool isWriteDone();
-    uint32_t writeFailures = 0;
+    // True once after a background write that failed.
+    bool takeWriteFailure()
+    {
+        const bool failed = writeFailed;
+        writeFailed = false;
+        return failed;
+    }
 
   private:
     static constexpr uint32_t kDefaultBaudRate = 1000000;
@@ -37,6 +43,7 @@ class SpiBus
     void waitUntilIdle();
 
     bool writeInBackground = false;
+    bool writeFailed = false;
     uint32_t writeSavedTcr = 0;
     uint32_t writeSavedFcr = 0;
 };

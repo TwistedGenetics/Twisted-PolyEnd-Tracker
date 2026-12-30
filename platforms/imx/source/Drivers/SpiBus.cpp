@@ -245,10 +245,12 @@ bool SpiBus::isWriteDone()
     if (failed)
     {
         // Give the bus back in working order. What reached the chip is
-        // unknown; it is drawn over by the next frame.
+        // unknown; the display code sends the whole frame again.
         EDMA_ClearChannelStatusFlags(DMA0, kEdmaTxChannel, kEDMA_ErrorFlag);
+        // An error stops every DMA channel, the audio ones as well (DMA0_config). Let them go on.
+        DMA0->CR &= ~DMA_CR_HALT_MASK;
         LPSPI_FlushFifo(spiBase, true, true);
-        writeFailures++;
+        writeFailed = true;
     }
     spiBase->FCR = writeSavedFcr;
     spiBase->TCR = writeSavedTcr;

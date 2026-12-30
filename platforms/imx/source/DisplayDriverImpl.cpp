@@ -160,6 +160,11 @@ bool DisplayDriverImpl::isDisplayListWriteDone()
     return MCU_BackgroundWritePoll();
 }
 
+bool DisplayDriverImpl::takeDisplayListWriteFailure()
+{
+    return spi->takeWriteFailure();
+}
+
 void DisplayDriverImpl::swapDisplayList()
 {
     EVE_MemWrite8(REG_DLSWAP, DLSWAP_FRAME);

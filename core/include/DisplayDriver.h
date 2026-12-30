@@ -45,6 +45,8 @@ class DisplayDriver
         writeDisplayList(offset, words, count);
     }
     virtual bool isDisplayListWriteDone() { return true; }
+    // Twisted: true once after a background write that failed. What the chip's list holds is not known then.
+    virtual bool takeDisplayListWriteFailure() { return false; }
     virtual void swapDisplayList() = 0;
     virtual bool isDisplayListSwapPending() = 0;
 

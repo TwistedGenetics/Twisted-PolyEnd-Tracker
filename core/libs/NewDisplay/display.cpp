@@ -4,6 +4,7 @@
 #include "FT812.h"
 
 #include "DisplayDriver.h"
+#include "DisplayTelemetry.h"
 #include "Platform.h"
 #include "Themes.h"
 #include "TrackerImpl.h"
@@ -243,6 +244,8 @@ const strBitmap bitmaps[displayBitmapsCount] = {
 
 uint32_t ImageViewerJpegAddress = 350000;
 
+DisplayTelemetry displayTelemetry;
+
 namespace
 {
 constexpr uint32_t kFragmentWords = 2048;
@@ -265,7 +268,10 @@ constexpr uint32_t kRomFontTablePointer = 0x2FFFFC;
 constexpr uint32_t kRomFontBlockSize = 148;
 // Room for the display lists of all controls that exist at one time, shown or not. A full frame is at most 2043 words; the
 // rest is for hidden controls, for the holes that lists leave behind when they grow, and for the list being built.
-constexpr uint32_t kArenaWords = 11264;
+#ifndef TW_ARENA_WORDS // smaller in a test
+#define TW_ARENA_WORDS 11264
+#endif
+constexpr uint32_t kArenaWords = TW_ARENA_WORDS;
 
 // External RAM because DTC RAM is full; all of this is only touched from the main loop.
 __NOINIT(EXTERNAL_RAM) uint32_t arenaWords[kArenaWords];
@@ -605,9 +611,7 @@ void cDisplay::begin(DisplayDriver* displayDriver, Timer* timer)
     uploadRun = 0;
     uploadRunCount = 0;
     uploadSwaps = false;
-    swapInFlight = false;
-    swapPolledAt = 0;
-    backList = 0;
+    // The logo is not on screen yet: the next frame waits for that (swapInFlight is set), and goes to the other list.
     forgetChipLists();
     displayList::setFontMetrics(fontMetrics);
     setTheme(0);
@@ -1032,6 +1036,15 @@ void cDisplay::continueUpload(uint32_t maxWords)
     {
         return;
     }
+    if (displayDriver->takeDisplayListWriteFailure())
+    {
+        displayTelemetry.sendFailures++;
+        uploadRun = uploadRunCount;
+        uploadSwaps = false;
+        forgetChipLists();
+        composePending = true;
+        return;
+    }
 
     bool background = displayDriver->writesDisplayListInBackground();
     while (uploadRun < uploadRunCount && maxWords > 0)
@@ -1062,6 +1075,18 @@ void cDisplay::continueUpload(uint32_t maxWords)
     }
     if (uploadRun == uploadRunCount && uploadSwaps && displayDriver->isDisplayListWriteDone())
     {
+        if (displayDriver->takeDisplayListWriteFailure())
+        {
+            displayTelemetry.sendFailures++;
+            uploadSwaps = false;
+            forgetChipLists();
+            composePending = true;
+            return;
+        }
+        displayTelemetry.frames++;
+        displayTelemetry.listBytes = displayListMemory();
+        displayTelemetry.listsLeftOut = displayList::overflows;
+        displayTelemetry.commandsDropped = displayList::droppedCommands;
         uploadSwaps = false;
         displayDriver->swapDisplayList();
         swapInFlight = true;

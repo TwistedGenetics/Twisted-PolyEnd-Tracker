@@ -44,6 +44,7 @@ class DisplayDriverImpl : public DisplayDriver
                                        const uint32_t* words,
                                        uint32_t count) override;
     virtual bool isDisplayListWriteDone() override;
+    virtual bool takeDisplayListWriteFailure() override;
     virtual void swapDisplayList() override;
     virtual bool isDisplayListSwapPending() override;
 

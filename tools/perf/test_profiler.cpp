@@ -27,6 +27,8 @@ struct FakeTimer : Timer
     }
     uint32_t clockCyclesPerUs() override { return 600; }
 };
+#include "DisplayTelemetry.h"
+DisplayTelemetry displayTelemetry;
 Tracker* Tracker::getInstance() { return nullptr; }
 uint16_t AudioStream::memory_used_max = 0;
 static bool fakeAudioIrqEnabled = true;
