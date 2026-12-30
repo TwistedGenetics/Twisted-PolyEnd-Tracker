@@ -62,6 +62,7 @@ struct ModuleBase { virtual void update() = 0; virtual void start(uint32_t) = 0;
     static inline InputProcessor* ip = &inputs; static inline TitleBar* titleBar = &title; static void eventFunct(uint8_t, void*, void* b, void*) { switchedTo = *(uint8_t*)b; } uint8_t moduleRefresh = 0; };
 struct cSamplePlayback { static inline strTrackerSpectrum spectrum[2]; };
 struct cPatternEditor { struct T { int actualTrack; }; static inline T trackerPattern = { 0 }; };
+namespace PatternTools { constexpr int kTicks = 48; struct Groove { static constexpr int kPlaces = 16; static constexpr uint8_t kNothing = 255; uint8_t late[16], accent[16]; }; }
 struct Voice { const int16_t* playing = nullptr; uint32_t n = 0; const int16_t* getWaveStartAddressIfPlaying(int) { return playing; } } instrumentPlayer[8];
 struct Engine { bool delayBlocked = false; void blockDelayRefresh() { delayBlocked = true; } void unblockDelayRefresh() { delayBlocked = false; } void disableLineInImpact() {} void enableLineInImpact() {} void resetLimiter() {} } engine;
 struct PadBoard { int v[8] = { -1, -1, -1, -1, -1, -1, -1, -1 }; void startNoteWithoutInstrument(int, std::vector<int16_t*> a, uint32_t n, int, int s) { for (int i = 0; i < 8; i++) if (v[i] < 0) { v[i] = s; instrumentPlayer[i] = { a[0], n }; volatile int sum = a[0][0] + a[1][n - 1]; (void)sum; return; } }
