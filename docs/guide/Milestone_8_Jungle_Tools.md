@@ -17,7 +17,7 @@ Not released and not yet tried on a Tracker. Existing patterns, projects and eff
 - A ghost note on the same track cuts off the slice before it, as in any tracker. Use another track if you want both to ring.
 - **Morph** reads the other pattern from the card. Your changes to it are included once you have left it.
 
-## Eight new effects for the Sample Editor
+## Eleven new effects for the Sample Editor
 Copy the `.ptfx` files to the `Effects` folder. They use no memory unless you open them.
 
 | Effect | For |
@@ -29,6 +29,9 @@ Copy the `.ptfx` files to the `Effects` folder. They use no memory unless you op
 | **Tape Machine** | Wow, flutter, saturation, lost treble, a bass bump and hiss; **Copies** sends it round up to four times. The sound starts up to 5 ms later, depending on Wow |
 | **Tape Stop** | Stops or starts the turntable anywhere in the sample |
 | **Frequency Shifter** | Moves everything by the same Hz: metal, bells, wide Reeses with **Sides** on Opposite |
+| **FM Percussion** | Toms, zaps, bells, rims and hats from two sines and noise |
+| **Multiband Drive** | Drives low, mid and high by themselves: grit on a Reese while the sub stays clean. Soft, hard or folded |
+| **Resonator Bank** | Tuned strings that ring when the sound hits them: chords out of breaks and voices. Add silence first to hear them die away |
 | **Mid Side** | Level of middle and sides, and a mono bass below **MonoLo** |
 
 ## Subfolders

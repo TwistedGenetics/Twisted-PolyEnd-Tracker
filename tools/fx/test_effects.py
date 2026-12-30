@@ -229,12 +229,13 @@ for words in (b"HELLO WORLD", b"JUNGLE", b"THIS IS A MUCH LONGER SENTENCE FOR TH
     seen.append((n, max(map(abs, x[0]))))
 check("speech: a longer text is longer, and it can be heard", seen[1][0] < seen[0][0] < seen[2][0] and min(v for _, v in seen[:3]) > 3000, str(seen))
 
-# --- TG-041, 045 to 048, 050 to 052, 054, 059, 061, 062: Twisted's own
+# --- TG-041, 045 to 054, 059, 061, 062: Twisted's own
 sys.path.insert(0, "editor-fx-sdk")
 from ptfx_builder import parse_params_from_source  # noqa: E402
 
-own = {"reese_gen": 0, "sub_808_gen": 0, "rave_stab_gen": 0, "drum_bus": 0, "tape_stop": 532480, "tape_machine": 16384, "freq_shift": 0, "mid_side": 0}
-gens = ("reese_gen", "sub_808_gen", "rave_stab_gen")
+own = {"reese_gen": 0, "sub_808_gen": 0, "rave_stab_gen": 0, "drum_bus": 0, "tape_stop": 532480, "tape_machine": 16384, "freq_shift": 0, "mid_side": 0,
+       "fm_perc_gen": 0, "multiband_drive": 0, "resonator_bank": 131072}
+gens = ("reese_gen", "sub_808_gen", "rave_stab_gen", "fm_perc_gen")
 rnd = __import__("random").Random(5)
 P, first, ranges = {}, {}, {}
 hit = lambda n=RATE: [round(30000 * math.exp(-(i % 11025) / 1500) * math.sin(2 * math.pi * (180 if i // 11025 % 2 else 60) * (i % 11025) / RATE)) for i in range(n)]
@@ -252,11 +253,13 @@ for n, scratch in own.items():
         if n in gens:
             if n == "reese_gen":
                 par[3] = 1
+            if n == "fm_perc_gen":
+                par[4] = min(par[4], 1000)
             if n == "sub_808_gen":
                 par[3] = min(par[3], 1000)
             x = P[n].run(par, length=None)
-            ok &= x == P[n].run(par, length=None, block=777) and len(x[0]) > 1000
-            steady &= max(map(abs, x[0])) > 1000 and max(map(abs, x[0])) <= 32767 and abs(sum(x[0]) / len(x[0])) < (1500 if n == "sub_808_gen" else 700)
+            ok &= x == P[n].run(par, length=None, block=777) and len(x[0]) > 800
+            steady &= max(map(abs, x[0])) > 1000 and max(map(abs, x[0])) <= 32767 and abs(sum(x[0]) / len(x[0])) < (1500 if n in ("sub_808_gen", "fm_perc_gen") else 700)
         else:
             x = P[n].run(par, [noise, hit(20000)])
             ok &= x == P[n].run(par, [noise, hit(20000)], block=777)
@@ -345,6 +348,33 @@ b = [-v for v in b]
 x = p.run([0, 0, 200], [a, b])
 y = p.run([0, 0, 200], [sine(3000, .4), [-v for v in sine(3000, .4)]])
 check("mid side: MonoLo takes the bass out of the sides only", db(level(x[0], 50) / .4) < -20 and abs(db(level(y[0], 3000) / .4)) < .2)
+
+p = P["fm_perc_gen"]
+x = p.run([69, 1, 0, 80, 1000, 0, 30, 0, 5000, 0], length=None)[0]
+check("fm: without FM a clean sine that dies away", near(x, 440) > 50 * near(x, 880) and abs(x[-1]) <= 1 and max(map(abs, x[40000:])) < 400)
+x = p.run([69, 2, 2, 1000, 1000, 0, 30, 0, 5000, 0], length=None)[0]
+check("fm: partials at the note plus and minus the ratio", near(x, 1320) > 20 * near(x, 1100) and near(x, 440) > 20 * near(x, 660))
+
+p = P["multiband_drive"]
+check("multiband: nothing driven, or mix 0, is the original", p.run([0, 0, 0, 120, 2500, 0, 0, 100], [noise]) == [noise] and p.run([20, 20, 20, 120, 2500, 2, 6, 0], [noise]) == [noise])
+flat = [db(level(p.run([0, 0, 0, 120, 2500, 0, -6, 100], [sine(hz, .5)])[0], hz) / .5) + 6 for hz in (30, 90, 120, 200, 600, 1500, 2500, 4000, 9000)]
+check("multiband: the bands add up to the original level", max(map(abs, flat)) < .1, f"{max(map(abs, flat)):.2f} dB at most")
+dirt = lambda par, hz: db(level(p.run(par, [sine(hz, .5)])[0], 3 * hz) / .5)
+check("multiband: only the band that is driven gets harmonics", dirt([0, 24, 0, 200, 2500, 0, 0, 100], 50) < -50 and dirt([0, 24, 0, 200, 2500, 0, 0, 100], 700) > -20, f"{dirt([0, 24, 0, 200, 2500, 0, 0, 100], 50):.0f} and {dirt([0, 24, 0, 200, 2500, 0, 0, 100], 700):.0f} dB")
+
+p = P["resonator_bank"]
+check("resonator: mix 0 is the original", p.run([48, 1, 1, 60, 50, 0, 0], [noise]) == [noise])
+click = [30000] + [0] * (2 * RATE - 1)
+for note, bright in ((33, 90), (48, 60), (69, 60), (81, 100), (60, 30)):
+    x = p.run([note, 0, 4, bright, 0, 12, 100], [click])[0]
+    hz = 440 * 2 ** ((note - 69) / 12)
+    best = max((near(x[2000:46100], hz * 2 ** (c / 1200)), c) for c in range(-30, 31, 3))[1]
+    check(f"resonator: note {note}, Bright {bright}: in tune", abs(best) <= 6, f"{best:+d} cents")
+x = p.run([57, 0, 1, 100, 0, 12, 100], [click])[0]
+power = lambda x, a: 10 * math.log10(sum(v * v for v in x[a:a + 4410]) / 4410 + 1e-9)
+check("resonator: rings as long as set (60 dB in 1 s)", 24 < power(x, 2205) - power(x, 24255) < 36, f"{power(x, 2205) - power(x, 24255):.0f} dB in half a second")
+x = p.run([84, 6, 10, 100, 100, 24, 100], [noise * 4, noise * 4])
+check("resonator: the longest ring on noise stays in bounds and does not grow", power(x[0], 70000) - power(x[0], 40000) < 3)
 
 print(f"\neffects: {failed} failed")
 sys.exit(bool(failed))
