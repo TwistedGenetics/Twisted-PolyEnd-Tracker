@@ -90,3 +90,24 @@ CE-035	Done			Effects are looked for when the Sample Editor opens, up to 128, by
 CE-001	Built, not tried on a Tracker			feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md	
 CE-033	Needs a decision			Saves program memory that only the original Tracker lacked; suggested: leave out; docs/tasks/milestone-6.md	
 CE-029	Partly done			feature/subfolders: effects, themes, fonts; left: patch lists of the stock synths, DX7 banks, CRAFTY folder; docs/tasks/milestone-7.md	
+TG-022	Built, not tried on a Tracker			feature/milestone-8: Cut Up; docs/tasks/milestone-8.md	
+TG-023	Built, not tried on a Tracker			feature/milestone-8: Ghost Notes; docs/tasks/milestone-8.md	
+TG-024	Built, not tried on a Tracker			The Roll tool of feature/milestone-4 (TG-080); docs/tasks/milestone-8.md	
+TG-041	Built, not tried on a Tracker			feature/milestone-8: Tape Machine, Drive; docs/tasks/milestone-8.md	
+TG-045	Built, not tried on a Tracker			feature/milestone-8: Tape Machine; docs/tasks/milestone-8.md	
+TG-046	Built, not tried on a Tracker			feature/milestone-8: Drum Bus; docs/tasks/milestone-8.md	
+TG-047	Partly done			Punch, Low and High in Drum Bus; no effect of its own; docs/tasks/milestone-8.md	
+TG-048	Partly done			Glue and Mix in Drum Bus; no effect of its own; docs/tasks/milestone-8.md	
+TG-049	Built, not tried on a Tracker			feature/milestone-8: Multiband Drive; docs/tasks/milestone-8.md	
+TG-050	Built, not tried on a Tracker			feature/milestone-8: Reese Builder; docs/tasks/milestone-8.md	
+TG-051	Built, not tried on a Tracker			feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md	
+TG-052	Built, not tried on a Tracker			feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md	
+TG-053	Built, not tried on a Tracker			feature/milestone-8: FM Percussion; docs/tasks/milestone-8.md	
+TG-054	Built, not tried on a Tracker			feature/milestone-8: Rave Stab; docs/tasks/milestone-8.md	
+TG-059	Built, not tried on a Tracker			feature/milestone-8: Frequency Shifter; docs/tasks/milestone-8.md	
+TG-060	Built, not tried on a Tracker			feature/milestone-8: Resonator Bank; docs/tasks/milestone-8.md	
+TG-061	Built, not tried on a Tracker			feature/milestone-8: Mid Side; docs/tasks/milestone-8.md	
+TG-062	Built, not tried on a Tracker			feature/milestone-8: Tape Stop; docs/tasks/milestone-8.md	
+TG-073	Built, not tried on a Tracker			feature/milestone-8: Groove on the selected tracks; docs/tasks/milestone-8.md	
+TG-074	Built, not tried on a Tracker			feature/milestone-8: four grooves of your own on the card; docs/tasks/milestone-8.md	
+TG-085	Built, not tried on a Tracker			feature/milestone-8: Morph; docs/tasks/milestone-8.md	

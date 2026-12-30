@@ -8,16 +8,16 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Status | Items |
 |---|---|
 | Released | 16 |
-| Implemented, locally tested | 55 |
-| Partly implemented | 12 |
+| Implemented, locally tested | 74 |
+| Partly implemented | 14 |
 | In progress | 1 |
 | Approved, not started | 1 |
 | Needs a decision | 14 |
-| Proposed | 109 |
+| Proposed | 88 |
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 16 of 208 (8 %). Implemented and locally tested: 55 more (26 %).** Partly implemented items are not counted.
+**Released or closed: 16 of 208 (8 %). Implemented and locally tested: 74 more (36 %).** Partly implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -133,9 +133,9 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-019 | Individual slice gain | Implemented, locally tested | C | TG-011 | feature/milestone-1; feature/milestone-4: kept with the project. -24 to +12 dB, written into the sound by Save New | Agreed when approved |
 | TG-020 | Individual slice envelopes | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-021 | Slice crossfades | Implemented, locally tested | C | TG-011 | feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched | Agreed when approved |
-| TG-022 | Breakbeat rearranger | Proposed | C | TG-011 |  | Agreed when approved |
-| TG-023 | Ghost-note generator | Proposed | C | TG-011 |  | Agreed when approved |
-| TG-024 | Drum roll generator | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-022 | Breakbeat rearranger | Implemented, locally tested | C | TG-011 | feature/milestone-8: Cut Up; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-023 | Ghost-note generator | Implemented, locally tested | C | TG-011 | feature/milestone-8: Ghost Notes; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-024 | Drum roll generator | Implemented, locally tested | C | TG-011 | The Roll tool of feature/milestone-4 (TG-080); docs/tasks/milestone-8.md | Agreed when approved |
 | TG-025 | Breakbeat layering | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-026 | Groove extraction | Implemented, locally tested | C | TG-011 | feature/milestone-3: timing of each 1/16, mean over all bars; Break Lab page 3 | Agreed when approved |
 | TG-027 | Groove application | Implemented, locally tested | C | TG-011 | feature/milestone-3: one track or all, 0 to 100 %, undo; not saved to the card (TG-074) | Agreed when approved |
@@ -157,33 +157,33 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-038 | 8-bit processing | Implemented, locally tested | D |  | feature/milestone-1; tests on the computer pass. eight_bit.ptfx | Agreed when approved |
 | TG-039 | 12-bit sampler processing | Implemented, locally tested | D |  | feature/milestone-1; tests on the computer pass. sampler_12bit.ptfx | Agreed when approved |
 | TG-040 | Variable-rate resampling | Proposed | D |  |  | Agreed when approved |
-| TG-041 | Vintage input saturation | Proposed | D |  |  | Agreed when approved |
+| TG-041 | Vintage input saturation | Implemented, locally tested | D |  | feature/milestone-8: Tape Machine, Drive; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-042 | Sample pitch correction | Proposed | D |  |  | Agreed when approved |
 | TG-043 | Automatic root-note detection | Proposed | D |  |  | Agreed when approved |
 | TG-044 | Sample tempo detection | Implemented, locally tested | D |  | feature/milestone-1; tests on the computer pass. Akaizer Loop BPM Auto, and Break Lab | Agreed when approved |
-| TG-045 | Offline tape processor | Proposed | D |  |  | Agreed when approved |
+| TG-045 | Offline tape processor | Implemented, locally tested | D |  | feature/milestone-8: Tape Machine; docs/tasks/milestone-8.md | Agreed when approved |
 
 ## TG — Offline DSP plugins
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| TG-046 | Drum Bus | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-047 | Break Enhancer | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-048 | Parallel Compressor | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-049 | Multiband Saturator | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-050 | Reese Builder | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-051 | Sub Generator | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-052 | 808 Generator | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-053 | FM Percussion Generator | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-054 | Rave Chord Generator | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-046 | Drum Bus | Implemented, locally tested | D | CE-046 | feature/milestone-8: Drum Bus; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-047 | Break Enhancer | Partly implemented | D | CE-046 | Punch, Low and High in Drum Bus; no effect of its own; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-048 | Parallel Compressor | Partly implemented | D | CE-046 | Glue and Mix in Drum Bus; no effect of its own; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-049 | Multiband Saturator | Implemented, locally tested | D | CE-046 | feature/milestone-8: Multiband Drive; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-050 | Reese Builder | Implemented, locally tested | D | CE-046 | feature/milestone-8: Reese Builder; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-051 | Sub Generator | Implemented, locally tested | D | CE-046 | feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-052 | 808 Generator | Implemented, locally tested | D | CE-046 | feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-053 | FM Percussion Generator | Implemented, locally tested | D | CE-046 | feature/milestone-8: FM Percussion; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-054 | Rave Chord Generator | Implemented, locally tested | D | CE-046 | feature/milestone-8: Rave Stab; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-055 | Wavetable Generator | Proposed | D | CE-046 |  | Agreed when approved |
 | TG-056 | Wavetable Morph | Proposed | D | CE-046 |  | Agreed when approved |
 | TG-057 | Spectral Freeze | Proposed | D | CE-046 |  | Agreed when approved |
 | TG-058 | Granular Cloud | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-059 | Frequency Shifter | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-060 | Resonator Bank | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-061 | Stereo Mid/Side | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-062 | Tape Stop | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-059 | Frequency Shifter | Implemented, locally tested | D | CE-046 | feature/milestone-8: Frequency Shifter; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-060 | Resonator Bank | Implemented, locally tested | D | CE-046 | feature/milestone-8: Resonator Bank; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-061 | Stereo Mid/Side | Implemented, locally tested | D | CE-046 | feature/milestone-8: Mid Side; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-062 | Tape Stop | Implemented, locally tested | D | CE-046 | feature/milestone-8: Tape Stop; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-063 | Reverse Reverb | Proposed | D | CE-046 |  | Agreed when approved |
 | TG-064 | Loop Crossfade | Implemented, locally tested | D | CE-046 | feature/milestone-1; tests on the computer pass. Loop Crossfade in the Sample Editor | Agreed when approved |
 | TG-065 | Batch Normalisation | Implemented, locally tested | D | CE-046 | feature/milestone-1; tests on the computer pass. Sample Loader: several WAV files selected, Import becomes Normalise; copies only | Agreed when approved |
@@ -199,8 +199,8 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-070 | Polymetric sequencing | Implemented, locally tested | E |  | feature/milestone-4: tracks go round on their own; the pattern ends with track 1 | Agreed when approved |
 | TG-071 | Rotate selected notes or tracks | Implemented, locally tested | E |  | feature/milestone-4: Pattern Tools, Rotate | Agreed when approved |
 | TG-072 | Shift selected notes in time | Implemented, locally tested | E |  | feature/milestone-4: Pattern Tools, Shift Time, 1/48 of a step, no note lost | Agreed when approved |
-| TG-073 | Per-track groove | Proposed | E |  |  | Agreed when approved |
-| TG-074 | Custom groove templates | Proposed | E |  |  | Agreed when approved |
+| TG-073 | Per-track groove | Implemented, locally tested | E |  | feature/milestone-8: Groove on the selected tracks; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-074 | Custom groove templates | Implemented, locally tested | E |  | feature/milestone-8: four grooves of your own on the card; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-075 | Humanise with percentage control | Implemented, locally tested | E |  | feature/milestone-4: Pattern Tools, Humanise. Notes can only be played later than their step | Agreed when approved |
 | TG-076 | Pattern variation generator | Implemented, locally tested | E |  | feature/milestone-4: Mutate, Take gives another variation | Agreed when approved |
 | TG-077 | Pattern mutation with parameter locks | Implemented, locally tested | E |  | feature/milestone-4: Mutate, Notes, Rhythm, Volume and Effects can be locked | Agreed when approved |
@@ -211,7 +211,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-082 | Weighted slice probabilities | Proposed | E |  |  | Agreed when approved |
 | TG-083 | Per-step synth preset selection | Proposed | E |  |  | Agreed when approved |
 | TG-084 | Per-track MIDI input filtering | Proposed | E |  |  | Agreed when approved |
-| TG-085 | Pattern morphing | Proposed | E |  |  | Agreed when approved |
+| TG-085 | Pattern morphing | Implemented, locally tested | E |  | feature/milestone-8: Morph; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-086 | Pattern snapshots | Proposed | E |  |  | Agreed when approved |
 | TG-087 | Multiple clipboard slots | Proposed | E |  |  | Agreed when approved |
 | TG-088 | Extended pattern undo history | Partly implemented | E |  | 20 pattern undo steps exist (fileManagerUndo.cpp) | Agreed when approved |

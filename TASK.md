@@ -145,3 +145,9 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Watch the free external RAM and look for more without losing functions: an engineering matter, not a restriction.
 - Display comparison and mono sample measurement go into a future consolidated hardware test, no build only for them: docs/tasks/hardware-test-next.md.
 - All approved workstreams go on in parallel: plugin synths, System folder migration, Break Lab, vintage sampling, sequencer, remaining CE integration. Give the v1.22.0 package and the ten steps when ready. No new approval gates.
+
+## Ruling of 30 Dec 2026, 21:06 (sent by Jamie): v1.22.0 to hardware test, Milestone 7
+- Run 52828914988 (`33a6eb68`) **approved for Jamie's hardware test**, only that package; no further build. Publishing and merging wait for his ten-step results.
+- Milestone 7 provisionally accepted. Go on: safe memory work, subfolders for the other libraries, file management, System folder, plugin synths. **Shared temporary buffers must not be able to conflict in use.**
+- Whole roadmap in parallel, without waiting for the hardware results: rest of CE 1.1.1, `.psyn` host, Break Lab, vintage sampling and timestretch, sequencer and Pattern Mutate, **groove extraction and manipulation**, Song Mode, offline processing, synth workflow, library and project management. First what helps making Jungle, Drum & Bass and Garage.
+- Tracker+ first; risks to Twisted adaptations as warnings; routine conflicts by own judgement; packages only as meaningful milestones; register and STATUS.md kept current.
