@@ -8,16 +8,16 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Status | Items |
 |---|---|
 | Released | 14 |
-| Implemented, locally tested | 33 |
+| Implemented, locally tested | 37 |
 | Partly implemented | 15 |
 | In progress | 2 |
-| Approved, not started | 11 |
+| Approved, not started | 9 |
 | Needs a decision | 13 |
-| Proposed | 120 |
+| Proposed | 118 |
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 14 of 208 (7 %). Implemented and locally tested: 33 more (16 %).** Partly implemented items are not counted.
+**Released or closed: 14 of 208 (7 %). Implemented and locally tested: 37 more (18 %).** Partly implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -39,7 +39,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-009 | Integrate .psyn plugin host | In progress | B | D1 | feature/psyn-prototype: engine, memory and freeze guard work with the seven plugins on the emulator; the guard waits for independent review; no screen, no project storage; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
+| CE-009 | Integrate .psyn plugin host | In progress | B | D1 | feature/psyn-prototype: chosen on the screen, edited, saved with the project, presets, missing plugins; the freeze guard waits for independent review; no hardware; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
 | CE-010 | Investigate CRAFTY .psyn port | Needs a decision | B | D1 | CRAFTY's project number (10) is the number of Polyend's PHZ | Old projects open with the right synth and sound; sample memory kept |
 | CE-011 | Port SUB2 | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
 | CE-012 | Port REESE | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
@@ -58,8 +58,8 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-023 | Unified System folder | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
-| CE-024 | Non-destructive SD-card migration utility | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-023 | Unified System folder | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: old and new folders are both understood; docs/tasks/milestone-3.md | No file lost on the owner's card; old paths still read |
+| CE-024 | Non-destructive SD-card migration utility | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: preview, conflicts, copies only, way back; 739 power cuts | No file lost on the owner's card; old paths still read |
 | CE-025 | Dual-pane file manager | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: two-pane screen, without the viewer (CE-031); docs/tasks/milestone-3.md | No file lost on the owner's card; old paths still read |
 | CE-026 | Copy and move complete folders | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: survives a power cut after any sector (26,727 cuts), full card, failing card | No file lost on the owner's card; old paths still read |
 | CE-027 | Rename and delete files safely | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: rename and new folder on the screen | No file lost on the owner's card; old paths still read |
@@ -137,8 +137,8 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-023 | Ghost-note generator | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-024 | Drum roll generator | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-025 | Breakbeat layering | Proposed | C | TG-011 |  | Agreed when approved |
-| TG-026 | Groove extraction | Proposed | C | TG-011 |  | Agreed when approved |
-| TG-027 | Groove application | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-026 | Groove extraction | Implemented, locally tested | C | TG-011 | feature/milestone-3: timing of each 1/16, mean over all bars; Break Lab page 3 | Agreed when approved |
+| TG-027 | Groove application | Implemented, locally tested | C | TG-011 | feature/milestone-3: one track or all, 0 to 100 %, undo; not saved to the card (TG-074) | Agreed when approved |
 | TG-028 | Break-to-pattern | Implemented, locally tested | C | TG-011 | feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo | Agreed when approved |
 | TG-029 | Pattern-to-break | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-030 | Breakbeat templates | Proposed | C | TG-011 |  | Agreed when approved |

@@ -106,3 +106,11 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Workstreams A to F in parallel; go on to the next approved item without waiting. Regression tests locally, evidence kept; hardware packages consolidated; accepted CRAFTY and SUB2 tests not repeated without a specific risk.
 - **No paid GitHub build, merge to main or publication without Jamie's approval.**
 - Register: tell apart implemented, locally tested, hardware verified, partly implemented, proposed. Decisions go to Jamie in one short report.
+
+## Ruling of 30 Dec 2026, 09:45 (sent by Jamie): continuous roadmap development
+- Milestone 3 and the `.psyn` prototype provisionally accepted for continued development. Development authorised in parallel; an open decision or review in one workstream does not stop the others.
+- A: finish the upstream assessment, bring over the remaining approved CE improvements, **TWP-083 first**. B: plugin browsing, choice, parameter editing, presets, project storage, missing plugins, recovery; full sample memory without plugins; measure peak CPU, memory, callback deadlines; **stays isolated until independently reviewed**. C: finish the file manager; CE-023, 024 with preview, conflict handling, rollback and recovery; assess copying during streamed playback. D: Break Lab, vintage stretch, transients, slicing, groove extraction, sample clean-up. E: assess, and develop items already approved; proposals for the rest.
+- Measure internal RAM, sample RAM, flash, stack and peak CPU separately. No change of clock or FlexRAM. Tell apart simulation, host tests and hardware.
+- Hardware tests: consolidated milestone packages; owner checks only for new or changed functions and essential stability. No repeat of CRAFTY, SUB2 or accepted functions.
+- Paid builds, flashing production firmware, merges to main and releases keep their explicit approval.
+- Every milestone report: branch and commit, IDs, tests, memory and CPU, defects and limits, decisions, next work, percentage; implemented, host-verified, hardware-verified and released kept apart.

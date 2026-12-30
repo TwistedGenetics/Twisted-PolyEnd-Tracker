@@ -1,6 +1,9 @@
-# `.psyn` prototype (CE-009, D8): engine and freeze guard, 29 Dec 2026
+# `.psyn` prototype (CE-009, D8): 30 Dec 2026
 
-For ChatGPT's review. Branch `feature/psyn-prototype` `ec439cb5` only, on `feature/milestone-2`. **It builds for the Tracker+, but a plugin cannot be chosen on the screen yet, and nothing has run on a Tracker.**
+For ChatGPT's review. Branch `feature/psyn-prototype` `466c1dd0` only, on `feature/milestone-3`. **A plugin can now be chosen on the screen, edited, and saved with the project. Tested on the emulated processor; nothing has run on a Tracker.**
+
+## Use
+Synth screen: the model list ends with **PLUG**. Press Model there to choose a `.psyn` file from `System/Synths` (or `Synths`). The message gives its memory and what is left for samples. Editing, macros, voices and presets work as for the other synths; presets are in `Patches/PLUG-<name>`. Playback must be stopped to choose.
 
 ## Memory of each plugin
 Measured with Polyend's own files, the firmware's compiler and an emulated processor. "Needed" covers code, tables, all voices, holes between blocks and 4 KB to spare.
@@ -15,7 +18,7 @@ Measured with Polyend's own files, the firmware's compiler and an emulated proce
 | WTFM | 8 | 132.3 KB | 154 KB | 0.26 % |
 | PHZ | 8 | 151.4 KB | 174 KB | 0.29 % |
 
-Fixed cost of the host, with or without a plugin: 1 KB external RAM, 8 B DTC, 6.4 KB flash. Not yet measured: the small internal heap used for parameter names, as every synth uses it.
+Fixed cost of the host, with or without a plugin: 1.2 KB external RAM, 256 B DTC, 22 KB flash. Not yet measured: the small internal heap used for parameter names, as every synth uses it.
 
 ## How the conditions are met
 | Condition | How | Tested |
@@ -26,13 +29,18 @@ Fixed cost of the host, with or without a plugin: 1 KB external RAM, 8 B DTC, 6.
 | Safe refusal | Full memory, failing card, cut or damaged file: all is as before | yes: 21,000 damaged files |
 | Synth numbers | Plugins use 200 to 202 inside the firmware; CRAFTY keeps 10 | yes |
 | Sound | Bit for bit as the plugin called directly, all seven | yes |
-| Remaining memory shown | The figure exists (`sampleMemoryFree()`); **no screen yet** | no |
-| Kept in the project | **Not done.** A project cannot name its plugin yet | no |
+| Remaining memory shown | With the plugin's own, when it is chosen or refused | the figures: yes. The text on the screen: no |
+| Kept in the project | File name in `synthplugins.bin` beside the project file; the project file keeps its format. Samples are loaded first, then plugins | yes: the real synth class and the library's own patch files |
+| Missing plugin | The part is silent and says so. Its patch and its name are kept, byte for byte, also when the project is saved again; when the plugin is back it sounds as before | yes |
+| Other version or other plugin under the same name | Values outside the limits become the plugin's defaults | yes |
+| Older firmware | See the finding below | our side: yes. On v1.21.0: read in its source only |
 
 ## Findings
 1. **A plugin can freeze the Tracker.** With random extreme settings VAP, PHZ and WTFM stopped for good on the emulator: an LFO speed becomes infinite and a loop inside Polyend's closed code never ends. It would happen inside the audio interrupt. Whether normal use reaches it is not known, nor whether the built-in VAP and WTFM share it. The guard below switches such a plugin off. The six built-in engines did not hang on the same 60 random settings each (`run_stock_check.sh`).
 2. PHZ also stopped on a value between two choices. The host now rounds choices.
 3. Holes: PERC first failed to get its voice although enough bytes were free. The measurement now includes holes, and all voices are tried before loading counts as done.
+
+4. **An unknown synth number stops v1.21.0 and Polyend's firmware dead, at every start**, because the open project is loaded again. The project file therefore says ACD for a plugin part. Older firmware opens it with an ACD there. If it saves the project over the old one, that part stays an ACD and its plugin patch is gone.
 
 ## Freeze guard: for independent review
 **Not reviewed yet: no hardware test and no production use before that** (ruling of 29 Dec, 16:58). Source: `core/synth/psyn/PluginGuard.{h,cpp}`, `PsynEngine.cpp` (`call()`), one line in `TimeControl.cpp`.
@@ -50,10 +58,14 @@ Fixed cost of the host, with or without a plugin: 1 KB external RAM, 8 B DTC, 6.
 Sound with the guard: still bit for bit as the plugin called directly. ITC unchanged, DTC +8 B, start-up audit passes.
 A cut can leave a click, and the part is silent until its plugin is loaded again. A plugin that writes over other memory is not stopped by this.
 
-## Next
-1. The review of the guard. 2. A PLUGIN entry in the synth list, with size and remaining memory. 3. The plugin's name in the project, loaded after the samples; a missing plugin leaves the part silent and says so. 4. Plugins with their own samples stay refused.
+## Still open
+- Review of the freeze guard, before any hardware test.
+- **Processor load on a Tracker.** Emulator: 36,000 to 54,000 instructions for one voice and block, up to 181,000 (PERC). A block has 2.09 million clock cycles. Instructions are not cycles, so this is an estimate only.
+- A plugin that was cut off is named "stopped" beside the instrument; there is no pop-up yet.
+- Plugins with their own samples are refused. Polyend's own plugin presets cannot be read, as they carry other synth numbers.
+- The Original and the Mini have no built-in synths and no plugins.
 
 Polyend's files are not in our repository: their licence allows use on Polyend hardware, and they come from Polyend's release.
-Checks: `tools/psyn/run_cost.sh`, `run_engine_check.sh` (need Polyend's files), `test_psyn_memory.cpp` (mandatory suite).
+Checks: `tools/psyn/run_cost.sh`, `run_engine_check.sh`, `run_synth_check.sh` (need Polyend's files), `test_psyn_memory.cpp` (mandatory suite).
 
-Full mandatory suite on `ec439cb5`: 33 of 33, start-up audit passes, stack unchanged, no new call from fast memory into flash.
+Full mandatory suite: 38 of 38, on the commit before the last (after it only the instrument name's text moved into a function of its own; synth check, audit and stack repeated). Stack unchanged, ITC unchanged, no new call from fast memory into flash. Cost beside Milestone 3: DTC +256 B, external RAM +1.2 KB, flash +22 KB.

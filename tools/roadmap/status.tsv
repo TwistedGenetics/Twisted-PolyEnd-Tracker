@@ -5,7 +5,7 @@ CE-004	Built, not tried on a Tracker			feature/milestone-1 (CE a431324b): output
 CE-005	Needs a decision			The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared	
 CE-006	Partly done			D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded	
 CE-008	Done			docs/tasks/ce-1.1-assessment.md	Overlap, conflicts and risks written down
-CE-009	In progress			feature/psyn-prototype: engine, memory and freeze guard work with the seven plugins on the emulator; the guard waits for independent review; no screen, no project storage; docs/tasks/psyn-prototype.md	
+CE-009	In progress			feature/psyn-prototype: chosen on the screen, edited, saved with the project, presets, missing plugins; the freeze guard waits for independent review; no hardware; docs/tasks/psyn-prototype.md	
 CE-010	Needs a decision			CRAFTY's project number (10) is the number of Polyend's PHZ	
 CE-015	Needs a decision			PHZ uses number 10, which is CRAFTY in every Twisted project	
 CE-021	Partly done			CRAFTY Library (v1.21.0 source); other engines have their own lists	
@@ -69,3 +69,7 @@ TG-098	Done			Jump to another section at the end of the pattern (v1.20)
 TG-103	Partly done			CRAFTY only (accepted on fc60c05); other engines have Random Patch	
 TG-105	Partly done			CRAFTY banks and SUB2 groups; not shared by all engines	
 TG-111	Proposed			Design approved by ChatGPT, build not authorised: docs/tasks/tg-111-development-plan.md; fixes TWP-078 and TWP-079 with it	
+CE-023	Built, not tried on a Tracker			feature/milestone-3: old and new folders are both understood; docs/tasks/milestone-3.md	
+CE-024	Built, not tried on a Tracker			feature/milestone-3: preview, conflicts, copies only, way back; 739 power cuts	
+TG-026	Built, not tried on a Tracker			feature/milestone-3: timing of each 1/16, mean over all bars; Break Lab page 3	
+TG-027	Built, not tried on a Tracker			feature/milestone-3: one track or all, 0 to 100 %, undo; not saved to the card (TG-074)	
