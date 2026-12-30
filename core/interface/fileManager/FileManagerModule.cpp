@@ -406,7 +406,7 @@ void cFileManagerModule::stop()
 {
     if (scratchState != nullptr)
     {
-        scratchState->systemFolder.cancel();
+        cancelSystemFolder();
     }
     stopFilePreview();
     if (scratchState != nullptr)
@@ -1072,8 +1072,12 @@ void cFileManagerModule::refreshActionButtonLabels()
 
         display.setControlText(label[6], "Swap Panes");
 
+#if TW_SYSTEM_FOLDER
         display.setControlText(label[7], SdPaths::isSystemInUse(newFileManager.getFileSystem()) ? "Old" : "System");
         display.setControlText2(label[7], SdPaths::isSystemInUse(newFileManager.getFileSystem()) ? "Folders" : "Folder");
+#else
+        display.setControlText(label[7], "Back");
+#endif
     }
 
     for (uint8_t i = 0; i < 8; ++i)
@@ -1541,7 +1545,7 @@ void cFileManagerModule::handleActionButtonPress(uint8_t button)
             }
 
             case 7:
-                triggerSystemFolder();
+                TW_SYSTEM_FOLDER ? triggerSystemFolder() : exitToProjectEditor();
                 break;
         }
     }
@@ -1910,6 +1914,7 @@ void cFileManagerModule::triggerDelete()
     showConfirmDeletePopup(scratchState->popupLine1, scratchState->popupLine2);
 }
 
+#if TW_SYSTEM_FOLDER
 // Copies the Tracker's own folders into System (CE-024), or back. First it only looks, then it asks
 void cFileManagerModule::triggerSystemFolder()
 {
@@ -1979,6 +1984,16 @@ void cFileManagerModule::updateSystemFolder()
     dismissPopupToBrowse(true);
 }
 
+void cFileManagerModule::cancelSystemFolder()
+{
+    scratchState->systemFolder.cancel();
+}
+#else
+void cFileManagerModule::triggerSystemFolder() {}
+void cFileManagerModule::updateSystemFolder() {}
+void cFileManagerModule::cancelSystemFolder() {}
+#endif
+
 void cFileManagerModule::startWorkerBatch(FileOpsWorker::OpType op,
                                           const char* srcDir,
                                           const char* dstDir,
@@ -2044,13 +2059,15 @@ void cFileManagerModule::handleConfirmDeleteButton(uint8_t button)
 {
     if (button == 6) // Cancel
     {
-        scratchState->systemFolder.cancel();
+        cancelSystemFolder();
         dismissPopupToBrowse(false);
     }
     else if (button == 7 && isSystemFolderBusy())
     {
         mtPopups.hideInfoPopup();
+#if TW_SYSTEM_FOLDER
         scratchState->systemFolder.go();
+#endif
         showProgressUI();
     }
     else if (button == 7) // Yes
@@ -2167,8 +2184,10 @@ void cFileManagerModule::formatProgressTitle()
 {
     if (isSystemFolderBusy())
     {
+#if TW_SYSTEM_FOLDER
         const bool looks = scratchState->systemFolder.getState() == SystemFolder::State::kLooking;
         polystrncpy(scratchState->progressTitleText, looks ? "Looking at the folders..." : "Copying...", sizeof(scratchState->progressTitleText));
+#endif
         return;
     }
     if (scratchState->worker.isScanning())
@@ -2237,7 +2256,7 @@ void cFileManagerModule::handleProgressButton(uint8_t button)
 {
     if (button == 6 && isSystemFolderBusy())
     {
-        scratchState->systemFolder.cancel();
+        cancelSystemFolder();
         mtPopups.hideProgressPopup();
         mtPopups.show(0, "Cancelled, nothing changed over");
         dismissPopupToBrowse(true);
@@ -2316,7 +2335,7 @@ void cFileManagerModule::handleInfoPopupButton(uint8_t button)
 
 void cFileManagerModule::dismissPopupToBrowse(bool refreshBothPanes)
 {
-    scratchState->systemFolder.cancel(); // if it was asking
+    cancelSystemFolder(); // if it was asking
     mtPopups.hideInfoPopup();
     mtPopups.hideProgressPopup();
     if (refreshBothPanes)

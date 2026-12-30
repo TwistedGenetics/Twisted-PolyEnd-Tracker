@@ -5,6 +5,13 @@
 #include "SdPaths.h"
 #include "config.h"
 
+// The Original Tracker has no room for it in its flash (1 MB). It understands both layouts, but does not migrate
+#if defined(PLATFORM_IMX) || defined(TW_HOST_TEST)
+#define TW_SYSTEM_FOLDER 1
+#else
+#define TW_SYSTEM_FOLDER 0
+#endif
+
 class SystemFolder
 {
   public:
