@@ -1,0 +1,5 @@
+# Ideas added after the roadmap was written (docs/MASTER_DEVELOPMENT_ROADMAP.md is never edited). ID, idea, workstream, accepted when, asked for
+TG-153	CRAFTY library of 2,048 original presets	B	The first 512 keep their IDs and sound; every new one passes the same quality checks	Jamie, 30 Dec 2026, 23:21
+TG-154	Impulse response library for Convolution Reverb	D	Original or suitably licensed WAV files in folders; each loads and sounds as named	Jamie, 30 Dec 2026, 23:21
+TG-155	Break Lab: vintage timestretch and processing of single slices	C	Percent and musical length, audition, reset; the original sample is never changed	Jamie, 30 Dec 2026, 23:21
+TG-156	One browser for presets and wavetables of all synths	B	One click one item, SHIFT ten, favourites, categories, loading waits while you turn	Jamie, 30 Dec 2026, 23:21

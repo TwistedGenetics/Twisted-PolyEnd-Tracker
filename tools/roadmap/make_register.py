@@ -37,9 +37,14 @@ for line in road.splitlines():
         assert m[1] not in rows, m[1]
         rows[m[1]] = [section, m[2]]
 assert len(rows) == 208, len(rows)
+ADDED = [line.rstrip("\n").split("\t") for line in open("tools/roadmap/additions.tsv", encoding="utf-8") if line.strip() and not line.startswith("#")]
 for pre, a, b, *rest in GROUPS:
     for n in range(a, b + 1):
         rows[f"{pre}-{n:03d}"] += [rest[0], rest[1], rest[2], "", rest[3]]
+for i, idea, ws, acc, asked in ADDED:
+    assert i not in rows, i
+    rows[i] = ["Added after the roadmap", f"{idea} ({asked})", "Proposed", ws, "", "", acc]
+TOTAL = len(rows)
 assert all(len(r) == 7 for r in rows.values())
 for line in open("tools/roadmap/status.tsv", encoding="utf-8"):
     if line.strip() and not line.startswith("#"):
@@ -55,11 +60,11 @@ LABEL = {"Done": "Released", "Built, not tried on a Tracker": "Implemented, loca
 count = {s: sum(r[2] == s for r in rows.values()) for s in STATUS}
 closed = count["Done"] + count["Deferred"] + count["Rejected"]
 out = ["# Development register", "",
-       "All 208 roadmap IDs. Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)",
+       f"All 208 roadmap IDs and {len(ADDED)} added later (`tools/roadmap/additions.tsv`). Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)",
        "and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read this file whole.**", "",
        "**Released** = in the published firmware, or a finished document. **Implemented, locally tested** = on a feature branch, tested on a computer only. **Partly implemented** = something named is missing. **Proposed** = not approved to build. Hardware verified items say so in the evidence; none of the feature-branch work is.", "",
        "| Status | Items |", "|---|---|"] + [f"| {LABEL.get(s, s)} | {n} |" for s, n in count.items()]
-out += ["", f"**Released or closed: {closed} of 208 ({100 * closed / 208:.0f} %). Implemented and locally tested: {count['Built, not tried on a Tracker']} more ({100 * count['Built, not tried on a Tracker'] / 208:.0f} %).** Partly implemented items are not counted.", "",
+out += ["", f"**Released or closed: {closed} of {TOTAL} ({100 * closed / TOTAL:.0f} %). Implemented and locally tested: {count['Built, not tried on a Tracker']} more ({100 * count['Built, not tried on a Tracker'] / TOTAL:.0f} %).** Partly implemented items are not counted.", "",
         "Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.",
         "Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md"]
 last = None

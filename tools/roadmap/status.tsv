@@ -1,7 +1,7 @@
 # ID	status	workstream	depends on	evidence or outstanding	accepted when (empty = the default of the group)
 CE-002	Needs a decision			CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together	
 CE-003	Built, not tried on a Tracker			feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md	
-CE-004	Built, not tried on a Tracker			feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured	Latency measured on the unit; no dropouts
+CE-004	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured	Latency measured on the unit; no dropouts
 CE-005	Needs a decision			The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared	
 CE-006	Partly done			D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded	
 CE-008	Done			docs/tasks/ce-1.1-assessment.md	Overlap, conflicts and risks written down
@@ -18,47 +18,47 @@ CE-030	Built, not tried on a Tracker			feature/milestone-3: project and .pti nam
 CE-034	Partly done			Ours: 499 files in one list, instant re-opening (v1.20). CE: 8,192. Folder-name and failed-folder fixes ported to feature/ce-1.1-port	
 CE-036	Done			editor-fx-sdk/effects/transient_shaper.c, in our source since v1.20	
 CE-037	Done			editor-fx-sdk/effects/haas.c, in our source since v1.20	
-CE-038	Built, not tried on a Tracker		CE-043, CE-046	feature/milestone-2: Polyend's effect; 9 checks on the computer pass	
-CE-039	Built, not tried on a Tracker		CE-043, CE-046	feature/milestone-2: Polyend's effect; tested with known rooms on the computer; speed on the unit unknown	
-CE-040	Built, not tried on a Tracker		CE-044, CE-045, CE-046	feature/milestone-2: Polyend's effect; the keyboard has no full stop or comma	
-CE-041	Built, not tried on a Tracker			feature/milestone-2: Polyend's file layout; a preset can keep files only for parameters 1 to 8	
+CE-038	Done		CE-043, CE-046	v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-2: Polyend's effect; 9 checks on the computer pass	
+CE-039	Done		CE-043, CE-046	v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-2: Polyend's effect; tested with known rooms on the computer; speed on the unit unknown	
+CE-040	Done		CE-044, CE-045, CE-046	v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-2: Polyend's effect; the keyboard has no full stop or comma	
+CE-041	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-2: Polyend's file layout; a preset can keep files only for parameters 1 to 8	
 CE-042	Done			2c3ba3bb, in our source since v1.20; the undo fix 75b633f1 is on feature/ce-1.1-port	
-CE-043	Built, not tried on a Tracker			feature/milestone-2: second file up to 232 KB; other effects keep their full working memory	
-CE-044	Built, not tried on a Tracker			feature/milestone-2: up to 64 characters	
-CE-045	Built, not tried on a Tracker			feature/milestone-2	
-CE-046	Built, not tried on a Tracker			feature/milestone-2: same calls as CE 1.1.1; present .ptfx files work unchanged	
+CE-043	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-2: second file up to 232 KB; other effects keep their full working memory	
+CE-044	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-2: up to 64 characters	
+CE-045	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-2	
+CE-046	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-2: same calls as CE 1.1.1; present .ptfx files work unchanged	
 CE-048	Done			core/source/mtChordDefs.h is identical to CE 1.1.1	
-CE-049	Built, not tried on a Tracker			feature/milestone-2 (CE a10c1e50): off by default	
-CE-050	Built, not tried on a Tracker			feature/milestone-2 (CE 1c9b5959): old file kept until the new one is complete	
+CE-049	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-2 (CE a10c1e50): off by default	
+CE-050	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-2 (CE 1c9b5959): old file kept until the new one is complete	
 CE-051	Partly done			Listed as merged in the base we use; not yet confirmed on screen	Seen on the unit
 CE-052	Partly done			D5, feature/milestone-2: !OFF in the volume lane only. Polyend's change to V effects, Roll and Random Volume is not taken	
-CE-053	Built, not tried on a Tracker			feature/milestone-2: Original by default	
-CE-054	Built, not tried on a Tracker			feature/milestone-1: 93 Polyend fixes, and D2: the pattern repeats when the next is not ready	
-CE-055	Built, not tried on a Tracker			feature/milestone-1: all of Polyend's fixes to fill, cursor and lists. Polyend added no further pattern operations	
-CE-056	Built, not tried on a Tracker			feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt	Tests pass; a MIDI clock check by the owner when convenient
-TG-011	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More	
-TG-012	Built, not tried on a Tracker			feature/milestone-1; feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only	
+CE-053	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-2: Original by default	
+CE-054	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1: 93 Polyend fixes, and D2: the pattern repeats when the next is not ready	
+CE-055	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1: all of Polyend's fixes to fill, cursor and lists. Polyend added no further pattern operations	
+CE-056	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt	Tests pass; a MIDI clock check by the owner when convenient
+TG-011	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More	
+TG-012	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only	
 TG-013	Partly done			feature/milestone-1. 4 to 32 divisions complete; at 64 only parts with a hit are kept, as an instrument holds 48 markers	
-TG-016	Built, not tried on a Tracker			feature/milestone-1; feature/milestone-4: lock is kept with the project	
-TG-017	Built, not tried on a Tracker			feature/milestone-1; feature/milestone-4: kept with the project. Written into the sound by Save New	
-TG-019	Built, not tried on a Tracker			feature/milestone-1; feature/milestone-4: kept with the project. -24 to +12 dB, written into the sound by Save New	
-TG-021	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched	
-TG-028	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo	
+TG-016	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project	
+TG-017	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. Written into the sound by Save New	
+TG-019	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. -24 to +12 dB, written into the sound by Save New	
+TG-021	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched	
+TG-028	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo	
 TG-031	Done			Akaizer effect, play mode and K/Y step commands (v1.20)	
 TG-032	Done			Akaizer cycle length and frequency (v1.20)	
 TG-033	Partly done			Akaizer play mode follows the loop BPM; the Sample Editor effect to be checked	
-TG-034	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Akaizer: Fit Bars	
+TG-034	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Akaizer: Fit Bars	
 TG-035	Done			Akaizer stretch 25 to 2000 % (v1.20)	
 TG-036	Done			Akaizer cycle length 20 to 2000 samples (v1.20)	
-TG-037	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. amiga_sampler.ptfx	
-TG-038	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. eight_bit.ptfx	
-TG-039	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. sampler_12bit.ptfx	
-TG-044	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Akaizer Loop BPM Auto, and Break Lab	
-TG-064	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Loop Crossfade in the Sample Editor	
-TG-065	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Sample Loader: several WAV files selected, Import becomes Normalise; copies only	
-TG-066	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. De-click in the Sample Editor	
-TG-067	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. DC Remove in the Sample Editor	
-TG-068	Built, not tried on a Tracker			feature/milestone-1; tests on the computer pass. Trim Tail in the Sample Editor	
+TG-037	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. amiga_sampler.ptfx	
+TG-038	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. eight_bit.ptfx	
+TG-039	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. sampler_12bit.ptfx	
+TG-044	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Akaizer Loop BPM Auto, and Break Lab	
+TG-064	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Loop Crossfade in the Sample Editor	
+TG-065	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Sample Loader: several WAV files selected, Import becomes Normalise; copies only	
+TG-066	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. De-click in the Sample Editor	
+TG-067	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. DC Remove in the Sample Editor	
+TG-068	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Trim Tail in the Sample Editor	
 TG-088	Partly done			20 pattern undo steps exist (fileManagerUndo.cpp)	
 TG-089	Done			Song sections with names (v1.20)	
 TG-090	Done			Loop Selection (v1.20)	
@@ -68,7 +68,7 @@ TG-095	Done			Block colours (v1.20)
 TG-098	Done			Jump to another section at the end of the pattern (v1.20)	
 TG-103	Partly done			CRAFTY only (accepted on fc60c05); other engines have Random Patch	
 TG-105	Partly done			CRAFTY banks and SUB2 groups; not shared by all engines	
-TG-111	Proposed			Design approved by ChatGPT, build not authorised: docs/tasks/tg-111-development-plan.md; fixes TWP-078 and TWP-079 with it	
+TG-111	In progress			Build authorised by Jamie, 30 Dec 23:21, as the first screen of TG-156; plan: docs/tasks/tg-111-development-plan.md; fixes TWP-078 and TWP-079 with it	
 CE-023	Built, not tried on a Tracker			feature/milestone-3: old and new folders are both understood; docs/tasks/milestone-3.md	
 CE-024	Built, not tried on a Tracker			feature/milestone-3: preview, conflicts, copies only, way back; 739 power cuts	
 TG-026	Built, not tried on a Tracker			feature/milestone-3: timing of each 1/16, mean over all bars; Break Lab page 3	
@@ -111,3 +111,7 @@ TG-062	Built, not tried on a Tracker			feature/milestone-8: Tape Stop; docs/task
 TG-073	Built, not tried on a Tracker			feature/milestone-8: Groove on the selected tracks; docs/tasks/milestone-8.md	
 TG-074	Built, not tried on a Tracker			feature/milestone-8: four grooves of your own on the card; docs/tasks/milestone-8.md	
 TG-085	Built, not tried on a Tracker			feature/milestone-8: Morph; docs/tasks/milestone-8.md	
+TG-153	In progress			Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md	
+TG-154	In progress			Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md	
+TG-155	In progress			Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md	
+TG-156	In progress			Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md	

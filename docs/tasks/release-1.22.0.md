@@ -1,6 +1,9 @@
 # Release 1.22.0: package for independent review (30 Dec 2026)
 
-**Third build PASSED: run 52828914988, `33a6eb68`. Not merged, not published.** Scope approved by Jamie on 30 Dec: Milestone 2 plus the card fix TWP-083. Next: ChatGPT looks at this build, then Jamie flashes exactly this file and works through the ten steps at the end. Publishing and merging need his separate approval.
+**PUBLISHED 30 Dec 2026: https://github.com/TwistedGenetics/Twisted-PolyEnd-Tracker/releases/tag/v1.22.0** (`main` and tag at `33a6eb68`; run 52861236382 published the files of build run 52828914988 without another build; firmware SHA-256 on the release page `bcb699c519eddc132ac7caab7580414b4e29ebbf9425883f42c7010bcdfcd810`, the file Jamie tested).
+
+## Hardware acceptance, Jamie, Tracker+, 30 Dec 2026
+**10 PASS, 0 FAIL, 0 outstanding** (all ten steps below, build `33a6eb68`). ChatGPT recommended publication, Jamie authorised it (23:21). This also closes the checks left open from v1.21.0. **External MIDI clock: untested.** No log file was sent, so there are no new CPU figures.
 
 ## Third build, 30 Dec: run 52828914988, `33a6eb68`
 | Step | Result |
