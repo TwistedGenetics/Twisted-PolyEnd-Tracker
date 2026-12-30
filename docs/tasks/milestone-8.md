@@ -22,7 +22,7 @@ The 11 effects are `.ptfx` files: no firmware memory, no change to any existing 
 ## Checks
 | Check | Result |
 |---|---|
-| Mandatory tests, GitHub's compiler version | **47 of 47**, 3 of them new |
+| Mandatory tests, GitHub's compiler version | **47 of 47**, 2 of them new |
 | Pattern tools through the real sequencer | 3,000 random patterns each: nothing outside the selection, 0 % changes nothing, Groove at 100 % exact to 1/48 of a step |
 | Pattern Tools screen | 78,000 random presses with the real Undo, while playing |
 | Your own grooves | 26 power cuts, full card, every byte damaged: the last saved ones survive or it starts empty |
