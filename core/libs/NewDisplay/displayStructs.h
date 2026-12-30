@@ -90,6 +90,8 @@ enum enDisplayBitmaps
     kBitmapJUNO,
     kBitmapMiniDX7,
     kBitmapDX7,
+    kBitmapMiniPLUG,
+    kBitmapPLUG,
 
 #endif
 

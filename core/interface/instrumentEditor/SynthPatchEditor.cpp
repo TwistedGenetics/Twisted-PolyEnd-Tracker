@@ -22,12 +22,13 @@
 #include <cmath>
 
 const char* const OffOnNames[] = { "Off", "On" };
-static const int synthModelListImages[Synth::kSynthTypes.size()] = {
+static const int synthModelListImages[Synth::kModelRows] = {
     enDisplayBitmaps::kBitmapACD,  enDisplayBitmaps::kBitmapFAT,  enDisplayBitmaps::kBitmapVAP,
     enDisplayBitmaps::kBitmapWTFM, enDisplayBitmaps::kBitmapPERC, enDisplayBitmaps::kBitmapDIRT, enDisplayBitmaps::kBitmapCHIP,
     enDisplayBitmaps::kBitmapREESE, enDisplayBitmaps::kBitmapCRAFTY,
     enDisplayBitmaps::kBitmapSUB, enDisplayBitmaps::kBitmapJUNO, enDisplayBitmaps::kBitmapDX7,
-    enDisplayBitmaps::kBitmapSUB // Twisted (Phase 2): SUB2 shows SUB's picture
+    enDisplayBitmaps::kBitmapSUB, // Twisted (Phase 2): SUB2 shows SUB's picture
+    enDisplayBitmaps::kBitmapPLUG // Twisted (CE-009)
 };
 
 static cInstrumentEditor* IE = &instrumentEditor;
@@ -1130,9 +1131,8 @@ void cInstrumentEditor::showSynthPatchEditorScreen()
     display.setControlSize(modelListControl, 800 / 8 - 3, -1);
 
     uint8_t syntPartIdx = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
-    assert(mtProject.values.synthPart[syntPartIdx].synthType < sizeof(synthModelListImages));
     labelImage.bitmaps[0].bitmapIndex =
-      synthModelListImages[mtProject.values.synthPart[syntPartIdx].synthType];
+      synthModelListImages[Synth::rowOf(mtProject.values.synthPart[syntPartIdx].synthType)];
     labelImage.bitmaps[0].xValue = 116;
     labelImage.bitmaps[0].yValue = 49;
     labelImage.bitmaps[1].bitmapIndex = 0;

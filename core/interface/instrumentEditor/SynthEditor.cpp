@@ -8,6 +8,7 @@
 #include "PolySynth/Patch.h"
 #include "cr_section_macros.h"
 #include "fileManager.h"
+#include "fileBrowser/GlobalFileBrowser.h"
 #include "mtAudioEngine.h"
 #include "util_math.h"
 #include "util_string.h"
@@ -34,18 +35,19 @@ static const uint16_t framesPlacesSynth[1][4] = {
     { (800 / 8) * 6 + 1, 31, 800 / 4 - 3, 391 },
 };
 
-const char* const synthModelNames[Synth::kSynthTypes.size()] = {
-    "ACD", "FAT", "VAP", "WTFM", "PERC", "DIRT", "CHIP", "REESE", "CRAFTY", "SUB", "JUNO", "DX7", "SUB2",
+const char* const synthModelNames[Synth::kModelRows] = {
+    "ACD", "FAT", "VAP", "WTFM", "PERC", "DIRT", "CHIP", "REESE", "CRAFTY", "SUB", "JUNO", "DX7", "SUB2", "PLUG",
 };
 
-static const int synthModelListImages[Synth::kSynthTypes.size()] = {
+static const int synthModelListImages[Synth::kModelRows] = {
     enDisplayBitmaps::kBitmapMiniACD,  enDisplayBitmaps::kBitmapMiniFAT,
     enDisplayBitmaps::kBitmapMiniVAP,  enDisplayBitmaps::kBitmapMiniWTFM,
     enDisplayBitmaps::kBitmapMiniPERC, enDisplayBitmaps::kBitmapMiniDIRT,
     enDisplayBitmaps::kBitmapMiniCHIP, enDisplayBitmaps::kBitmapMiniREESE,
     enDisplayBitmaps::kBitmapMiniCRAFTY, enDisplayBitmaps::kBitmapMiniSUB,
     enDisplayBitmaps::kBitmapMiniJUNO, enDisplayBitmaps::kBitmapMiniDX7,
-    enDisplayBitmaps::kBitmapMiniSUB // Twisted (Phase 2): SUB2 shows SUB's picture
+    enDisplayBitmaps::kBitmapMiniSUB, // Twisted (Phase 2): SUB2 shows SUB's picture
+    enDisplayBitmaps::kBitmapMiniPLUG // Twisted (CE-009)
 };
 
 static cInstrumentEditor* IE = &instrumentEditor;
@@ -244,6 +246,57 @@ static void functSynthShift(uint8_t state)
     }
 }
 
+// Twisted (CE-009): the plugin files of a CE 1.1.1 card, or any other folder
+__NOINIT(EXTERNAL_RAM) static char pluginText[64]; // stays while the message is shown
+
+static void choosePluginFromCard(int part)
+{
+    if (sequencer.getSeqState() != Sequencer::SEQ_STATE_STOP)
+    {
+        mtPopups.show(1, "Stop playback first");
+        return;
+    }
+    sequencer.stopManualNotes();
+    FileSystem* fs = newFileManager.getFileSystem();
+    GlobalFileBrowserConfig cfg;
+    cfg.mode = GlobalFileBrowserConfig::Mode::kLoadGenericFile;
+    cfg.title = "Choose Plugin (.psyn)";
+    cfg.initialDirectory = std::string("/") + (fs->exists(twpsyn::kFolder) ? twpsyn::kFolder : fs->exists(twpsyn::kOldFolder) ? twpsyn::kOldFolder : "");
+    cfg.extensionFilter = ".psyn";
+    cfg.contextKey = "load_psyn";
+    cfg.returnModule = IE;
+    cfg.onConfirm = [part](const std::string& fullPath)
+    {
+        // It is found again by its name only, in these two folders
+        const std::string folder = fullPath.substr(0, fullPath.find_last_of('/'));
+        char again[kMaxFilePathLen + 1];
+        const char* name = fullPath.c_str() + fullPath.find_last_of('/') + 1;
+        if (!twpsyn::PluginParts::find(newFileManager.getFileSystem(), name, again, sizeof(again)) || strcasecmp(again, fullPath.c_str() + (fullPath[0] == '/')) != 0)
+        {
+            mtPopups.show(1, "Plugins must be in System/Synths");
+            return;
+        }
+        const twpsyn::Result r = IE->getSynth()->choosePlugin(part, fullPath.c_str());
+        const unsigned freeKb = twpsyn::sampleMemoryFree() / 1024;
+        if (r == twpsyn::Result::kOk)
+        {
+            const twpsyn::Info& info = twpsyn::info(part);
+            snprintf(pluginText, sizeof(pluginText), "%s: %u KB. %u.%u MB left for samples", info.name, (unsigned)(info.bytes + 1023) / 1024, freeKb / 1024, freeKb % 1024 * 10 / 1024);
+        }
+        else if (r == twpsyn::Result::kNoMemory)
+        {
+            snprintf(pluginText, sizeof(pluginText), "Not enough memory: %u KB left", freeKb);
+        }
+        else
+        {
+            snprintf(pluginText, sizeof(pluginText), "%s", twpsyn::message(r));
+        }
+        mtPopups.show(r != twpsyn::Result::kOk, pluginText);
+        newFileManager.setProjectStructChanged();
+    };
+    openGlobalFileBrowser(cfg);
+}
+
 static void functSynthActionButtons(uint8_t button)
 {
     if (IE->mode != mtInstEditModeSynth)
@@ -251,6 +304,13 @@ static void functSynthActionButtons(uint8_t button)
         return;
     }
 
+    const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
+    if (button == 0 && IE->selectedPlace[IE->mode] == 0 && part >= 0 && part < twpsyn::kParts &&
+        mtProject.values.synthPart[part].synthType == twpsyn::kSynthType)
+    {
+        choosePluginFromCard(part);
+        return;
+    }
     if (button == 0 && IE->selectedPlace[IE->mode] == 0)
     {
         IE->rollListOver = true;
@@ -418,19 +478,20 @@ void cInstrumentEditor::changeSynthModel(int16_t value)
     int syntPartIdx = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
     assert(syntPartIdx >= 0 && syntPartIdx < kSynthInstrumentsCount);
 
-    int modelMaxValue = (Synth::kSynthTypes.size() - 1);
+    const int modelMaxValue = Synth::kModelRows - 1;
 
-    int32_t previousSynthType = mtProject.values.synthPart[syntPartIdx].synthType;
+    const int32_t previousSynthType = mtProject.values.synthPart[syntPartIdx].synthType;
+    const int row = Synth::rowOf(previousSynthType);
 
     if (IE->rollListOver &&
-        mtProject.values.synthPart[syntPartIdx].synthType + value > modelMaxValue)
+        row + value > modelMaxValue)
     {
         mtProject.values.synthPart[syntPartIdx].synthType = 0;
     }
     else
     {
         mtProject.values.synthPart[syntPartIdx].synthType =
-          clamp<int>(mtProject.values.synthPart[syntPartIdx].synthType + value, 0, modelMaxValue);
+          Synth::synthTypeOfRow(clamp<int>(row + value, 0, modelMaxValue));
     }
 
     if (previousSynthType == mtProject.values.synthPart[syntPartIdx].synthType)
@@ -439,7 +500,15 @@ void cInstrumentEditor::changeSynthModel(int16_t value)
     }
 
     synth->setInstrumentType(
-      syntPartIdx, Synth::kSynthTypes.at(mtProject.values.synthPart[syntPartIdx].synthType));
+      syntPartIdx, Synth::typeIdOf(syntPartIdx, mtProject.values.synthPart[syntPartIdx].synthType));
+    if (mtProject.values.synthPart[syntPartIdx].synthType == twpsyn::kSynthType)
+    {
+        mtPopups.show(0, "PLUG: press Model to choose a plugin");
+    }
+    else if (previousSynthType == twpsyn::kSynthType)
+    {
+        synth->leavePlugin(syntPartIdx);
+    }
 
     changeSynthPolyphony(0);
 
@@ -595,8 +664,7 @@ void cInstrumentEditor::setDefaultSynthDelay()
 
 [[maybe_unused]] void cInstrumentEditor::setDefaultSynthModel()
 {
-    int modelMaxValue = (Synth::kSynthTypes.size() - 1);
-    changeSynthModel(-modelMaxValue);
+    changeSynthModel(-(Synth::kModelRows - 1));
 }
 
 [[maybe_unused]] void cInstrumentEditor::setDefaultSynthPolyphony()
@@ -1033,9 +1101,9 @@ void cInstrumentEditor::showSynthParamsScreen()
     display.setControlPosition(noteLabel, 625, 45);
     display.setControlSize(noteLabel, 170, 30);
 
-    modelListData.start = mtProject.values.synthPart[syntPartIdx].synthType;
-    modelListData.length = Synth::kSynthTypes.size();
-    modelListData.linesCount = std::min<uint16_t>(Synth::kSynthTypes.size(), 7);
+    modelListData.start = Synth::rowOf(mtProject.values.synthPart[syntPartIdx].synthType);
+    modelListData.length = Synth::kModelRows;
+    modelListData.linesCount = std::min<uint16_t>(Synth::kModelRows, 7);
     modelListData.rowHeight = 50;
     modelListData.params = nullptr;
     modelListData.imageIds = synthModelListImages;
@@ -1122,7 +1190,7 @@ void cInstrumentEditor::showSynthParamsScreen()
 
 void cInstrumentEditor::showSynthModel(uint8_t synthPart)
 {
-    display.setControlValue(modelListControl, mtProject.values.synthPart[synthPart].synthType);
+    display.setControlValue(modelListControl, Synth::rowOf(mtProject.values.synthPart[synthPart].synthType));
     display.refreshControl(modelListControl);
     titleBar->showCurrentInstrumentOnRightLabel();
 }

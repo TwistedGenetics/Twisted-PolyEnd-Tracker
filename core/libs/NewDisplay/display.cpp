@@ -85,6 +85,8 @@
 #include "images/juno_med_108x40_L2.h"
 #include "images/juno_mini_nomark_80x28_L2.h"
 #include "images/dx7_med_108x40_L2.h"
+#include "images/plug_med_108x40_L2.h"
+#include "images/plug_mini_nomark_80x28_L2.h"
 #include "images/dx7_mini_nomark_80x28_L2.h"
 
 #endif
@@ -230,6 +232,8 @@ const strBitmap bitmaps[displayBitmapsCount] = {
     { juno_med_108x40_L2, 134500, 1080, 108, 40, L2, 27 },
     { dx7_mini_nomark_80x28_L2, 135600, 560, 80, 28, L2, 20 },
     { dx7_med_108x40_L2, 136200, 1080, 108, 40, L2, 27 },
+    { plug_mini_nomark_80x28_L2, 137300, 560, 80, 28, L2, 20 },
+    { plug_med_108x40_L2, 137900, 1080, 108, 40, L2, 27 },
 
 #endif
 };

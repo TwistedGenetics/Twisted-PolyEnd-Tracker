@@ -23,6 +23,9 @@ class FileSystemAdapter : public polysynth::FileSystem
     void createFolder(const std::string& path) override;
 
     static void staticInit();
+    // Twisted (CE-009): a plugin preset holds the number of the part it was saved in (200 to 202). While it is read, that
+    // number becomes this part's. -1: off
+    static void setPluginPart(int part);
 
   private:
     ::FileSystem* platformFileSystem;

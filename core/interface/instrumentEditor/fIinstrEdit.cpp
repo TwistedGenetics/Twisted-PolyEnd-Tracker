@@ -2788,7 +2788,7 @@ void cInstrumentEditor::lightUpPadBoard()
         {
             int synthIdx = instrumentIdxToSynthIdx(mtProject.values.lastUsedInstrument);
 
-            if (Synth::kSynthTypes.at(mtProject.values.synthPart[synthIdx].synthType) ==
+            if (Synth::typeIdOf(synthIdx, mtProject.values.synthPart[synthIdx].synthType) ==
                 polysynth::InstrumentTypeId::kDrumSynth)
             {
                 for (int padIdx = 0; padIdx < 48; padIdx++)
@@ -2835,7 +2835,7 @@ void cInstrumentEditor::lightUpPadBoard()
                 {
                     int synthIdx = instrumentIdxToSynthIdx(mtProject.values.lastUsedInstrument);
 
-                    if (Synth::kSynthTypes.at(mtProject.values.synthPart[synthIdx].synthType) ==
+                    if (Synth::typeIdOf(synthIdx, mtProject.values.synthPart[synthIdx].synthType) ==
                         polysynth::InstrumentTypeId::kDrumSynth)
                     {
 

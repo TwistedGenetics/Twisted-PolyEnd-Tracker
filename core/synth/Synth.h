@@ -1,5 +1,6 @@
 #pragma once
 #include "config.h"
+#include "psyn/PluginParts.h"
 #ifdef FEATURE_SYNTH
 #include "AudioStream.h"
 #include "Platform.h"
@@ -47,6 +48,23 @@ class Synth
                                                 polysynth::InstrumentTypeId::kFmSynth,
                                                 polysynth::InstrumentTypeId::kSub2Synth }; // Twisted (Phase 2): appended
     static constexpr auto kInitPatchName = "Init";
+
+    // Twisted (CE-009): a part's synthType is a place in kSynthTypes, or twpsyn::kSynthType: a plugin from the card
+    static polysynth::InstrumentTypeId typeIdOf(int part, int synthType);
+    static constexpr int kModelRows = static_cast<int>(kSynthTypes.size()) + 1; // in the model list; the last is the plugin
+    static int rowOf(int synthType);
+    static int synthTypeOfRow(int row);
+
+    bool isPlugin(int part) const;      // the part is set to a plugin; it may be missing
+    const char* pluginName(int part) const { return pluginParts.code(part); }
+    const char* pluginFile(int part) const { return pluginParts.file(part); }
+    // Main loop, playback stopped. On failure the part keeps the plugin that it had
+    twpsyn::Result choosePlugin(int part, const char* path);
+    void leavePlugin(int part); // the user chose a built-in synth
+    void releasePlugins(); // before a project's samples are loaded: all sample memory is theirs
+    // After them. The number of parts whose plugin is missing or does not fit; those are silent, and their patch is kept
+    int openProjectPlugins(strMtValues& settings);
+    bool isPluginSilent(int part) const { return isPlugin(part) && !twpsyn::isOpen(part); }
 
     Synth();
     ~Synth();
@@ -116,6 +134,9 @@ class Synth
     FileSystem* filesystem;
 
     void setPatch(int part, std::shared_ptr<polysynth::Patch> patch, std::string name);
+    void closePluginOf(int part);
+    void sanitizePluginPatch(int part);
+    twpsyn::PluginParts pluginParts;
 
     friend class PolySynth;
 };

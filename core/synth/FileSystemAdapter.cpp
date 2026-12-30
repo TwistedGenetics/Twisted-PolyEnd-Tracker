@@ -23,6 +23,14 @@ FileSystemAdapter::FileSystemAdapter(std::string (*pathPrefix)(::FileSystem*),
 {
 }
 
+static int pluginPart = -1;
+static int32_t readSoFar;
+
+void FileSystemAdapter::setPluginPart(int part)
+{
+    pluginPart = part;
+}
+
 void FileSystemAdapter::staticInit()
 {
 #ifdef DEBUG
@@ -64,6 +72,7 @@ std::optional<polysynth::FileSystem::FileHandle> FileSystemAdapter::open(
   const std::string& path,
   polysynth::FileSystem::OpenOptions options)
 {
+    readSoFar = 0;
     auto [result, file] = platformFileSystem->openFile(
       (pathPrefix(platformFileSystem) + path).c_str(),
       (static_cast<int>(options) & static_cast<int>(FileSystem::OpenOptions::kWrite)) != 0
@@ -86,7 +95,22 @@ bool FileSystemAdapter::write(FileHandle file, std::span<const uint8_t> data)
 
 int32_t FileSystemAdapter::read(FileHandle file, std::span<uint8_t> buf)
 {
-    return platformFileSystem->readFile(buf.data(), buf.size(), file);
+    const int32_t n = platformFileSystem->readFile(buf.data(), buf.size(), file);
+    if (pluginPart >= 0 && readSoFar < 2 && n > 0)
+    {
+        // The file begins with 0x08 and the number, 200 to 202: 0xC8 to 0xCA, 0x01
+        if (readSoFar == 0 && buf[0] != 0x08)
+        {
+            readSoFar = 2;
+        }
+        const int at = 1 - readSoFar;
+        if (at >= 0 && at < n && buf[at] >= 0xC8 && buf[at] <= 0xCA)
+        {
+            buf[at] = static_cast<uint8_t>(0xC8 + pluginPart);
+        }
+        readSoFar += n;
+    }
+    return n;
 }
 
 bool FileSystemAdapter::seek(FileHandle file, int offset)

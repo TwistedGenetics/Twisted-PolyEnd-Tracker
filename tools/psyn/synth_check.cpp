@@ -1,0 +1,76 @@
+// Twisted (CE-009): the firmware's own synth class with plugins and the library's real patch files, on the emulated
+// Cortex-M7: choosing, saving and opening projects, missing plugins, presets. run_synth_check.sh
+#include "Synth.h"
+#include "synth_stub.h"
+#include "PolySynth/Synth.h"
+#include "PolySynth/sdk/InstrumentTypeRegistry.h"
+#include <cstdio>
+extern "C" const uint8_t psyn_a[], psyn_a_end[], psyn_b[], psyn_b_end[];
+namespace polysynth
+{
+extern std::unique_ptr<InstrumentType> createMidiOut(); extern std::unique_ptr<InstrumentType> createSimpleAnalogSynth(); extern std::unique_ptr<InstrumentType> createFatAnalogSynth(); extern std::unique_ptr<InstrumentType> createVASynth(); extern std::unique_ptr<InstrumentType> createFMSynth(); extern std::unique_ptr<InstrumentType> createDrumSynth(); extern std::unique_ptr<InstrumentType> createShapingSynth();
+void InstrumentTypeRegistry::registerInstrumentTypes(InstrumentTypeRegistry& r, const Synth::Allocator&)
+{
+    r.addInstrumentType((int)InstrumentTypeId::kMidiOut, createMidiOut()); r.addInstrumentType((int)InstrumentTypeId::kSimpleAnalogSynth, createSimpleAnalogSynth()); r.addInstrumentType((int)InstrumentTypeId::kFatAnalogSynth, createFatAnalogSynth()); r.addInstrumentType((int)InstrumentTypeId::kVASynth, createVASynth());
+    r.addInstrumentType((int)InstrumentTypeId::kFMSynth, createFMSynth()); r.addInstrumentType((int)InstrumentTypeId::kDrumSynth, createDrumSynth()); r.addInstrumentType((int)InstrumentTypeId::kShapingSynth, createShapingSynth());
+    twpsyn::registerTypes(r);
+}
+}
+void disableAudioInterrupt() {} void enableAudioInterrupt() {}
+Files newFileManager; Project mtProject; static mtEffect e0; mtEffect* sampleEditorEffect[2] = { &e0, nullptr };
+alignas(32) int16_t externalRamSampleMemory[SAMPLE_MEMORY_SIZE / 2]; int16_t* externalRamEffectsBuff; alignas(32) uint8_t externalRamScratchBuff[SHARED_SCRATCH_MEMORY_SIZE];
+struct Board : Platform { Card card; FileSystem* getFileSystem() override { return &card; }
+#include "platform_rest.h"
+};
+static int failed;
+static void check(bool ok, const char* what) { failed += !ok; printf("%s  %s\n", ok ? "ok  " : "FAIL", what); }
+using twpsyn::kSynthType; using twpsyn::Result;
+int main()
+{
+    setvbuf(stdout, nullptr, _IONBF, 0); static Board board; Card& card = board.card; newFileManager.fs = &card; mtProject.max_memory = SAMPLE_MEMORY_SIZE;
+    card.files["System/Synths/A.psyn"].assign(psyn_a, psyn_a_end); card.files["System/Synths/B.psyn"].assign(psyn_b, psyn_b_end); card.files["System/Synths/bad.psyn"].assign(5000, 7);
+    static Synth synth; synth.init(&board, [] { return tiny_optional<float>(170.f); }); auto& parts = mtProject.values.synthPart;
+    for (int i = 0; i < 3; i++) { synth.initSynthPartSettings(i, parts[i]); parts[i].voiceCount = i == 0 ? 4 : 1; }
+    synth.updateToSettings(mtProject.values, true); for (int i = 0; i < 3; i++) (void)synth.loadPatchFromWorkspace(i);
+    auto saved = [&](const char* to) { synth.saveDirtyWorkspacePatches(); synth.copyWorkspacePatches("Workspace", to); auto v = mtProject.values; for (auto& q : v.synthPart) if (q.synthType == kSynthType) q.synthType = twpsyn::kStandIn; return v; }; // as writeProjectFileToFileStruct()
+    auto open = [&](const char* from, const strMtValues& v) { synth.copyWorkspacePatches(from, "Workspace"); synth.releasePlugins(); check(twpsyn::sampleMemoryLimit() == SAMPLE_MEMORY_SIZE, "while the samples are loaded, all sample memory is theirs"); mtProject.values = v; for (int i = 0; i < 3; i++) synth.validateSynthPartSettings(i, parts[i]);
+        const int missing = synth.openProjectPlugins(mtProject.values); synth.updateToSettings(mtProject.values, true); for (int i = 0; i < 3; i++) (void)synth.loadPatchFromWorkspace(i); return missing; };
+    auto set = [&](int part, int k, float x) { synth.getPatch(part).setParamValue(k, x, polysynth::Patch::ParamChangeSource{}); synth.setPatchDirty(part); };
+    auto get = [&](int part, int k) { return synth.getPatch(part).getParamValue(k).value_or(-99.f); };
+    const auto plain = saved("Projects/plain"); check(!card.files.count("Projects/plain/synthplugins.bin"), "a project without plugins has no new file");
+
+    parts[0].synthType = kSynthType; synth.setInstrumentType(0, Synth::typeIdOf(0, kSynthType)); check(synth.isPlugin(0) && synth.isPluginSilent(0) && synth.getSynthName(0) == "Synth 1 (no plugin)", "PLUG, nothing chosen yet: silent");
+    check(synth.choosePlugin(0, "/System/Synths/bad.psyn") != Result::kOk && twpsyn::sampleMemoryLimit() == SAMPLE_MEMORY_SIZE, "a damaged file: refused, no memory taken");
+    check(synth.choosePlugin(0, "/System/Synths/A.psyn") == Result::kOk && twpsyn::isOpen(0) && !synth.isPluginSilent(0), "chosen: loaded"); printf("      %s, %u KB\n", synth.getSynthName(0).c_str(), (unsigned)twpsyn::info(0).bytes / 1024);
+    const auto& meta = synth.getPatch(0).getMetadata(); int k = 0; while (meta.params[k].isEnum || meta.params[k].maxValue - meta.params[k].minValue < 1) k++; const float lo = meta.params[k].minValue, hi = meta.params[k].maxValue, mine = lo + (hi - lo) * 0.25f, other = lo + (hi - lo) * 0.75f;
+    check(meta.params.size() > 10 && card.files.count("Workspace/synthplugins.bin"), "its parameters are there; the name is kept in the project"); set(0, k, mine);
+    const auto one = saved("Projects/one"); const auto file = card.files["Projects/one/0.patch"];
+    check(synth.savePatch(0, "Mine") && synth.getPatchList(0).size() == 1 && card.files.count(std::string("Patches/PLUG-") + twpsyn::info(0).name + "/Mine.patch"), "a preset of its own, in its own folder");
+
+    parts[1].synthType = kSynthType; check(synth.choosePlugin(1, "System/Synths/A.psyn") == Result::kOk && synth.getPatchList(1).size() == 1 && synth.loadPatch(1, "Mine") && get(1, k) == mine, "the preset loads in another part too");
+    check(synth.choosePlugin(1, "System/Synths/B.psyn") == Result::kOk && synth.getPatchList(1).empty(), "another plugin: other presets");
+    mtProject.instrument[1] = { 1, { 0 } }; const uint32_t end = twpsyn::sampleMemoryLimit() - 2048; mtProject.sampleMemory[1] = { { externalRamSampleMemory, nullptr }, end / 2, false }; mtProject.used_memory = end; memset(externalRamSampleMemory, 0x5A, end); // now the samples fill the rest
+    const uint32_t bytes = twpsyn::info(1).bytes; check(synth.choosePlugin(1, "System/Synths/bad.psyn") != Result::kOk && twpsyn::isOpen(1) && twpsyn::info(1).bytes == bytes, "a refused file: the part keeps its plugin");
+    parts[2].synthType = kSynthType; check(synth.choosePlugin(2, "System/Synths/A.psyn") == Result::kNoMemory, "no room beside the samples: refused");
+    bool same = true; for (uint32_t i = 0; i < end; i++) same &= ((uint8_t*)externalRamSampleMemory)[i] == 0x5A; check(same, "the samples are untouched"); mtProject.instrument[1].isActive = 0; mtProject.used_memory = 0; parts[2].synthType = 0; synth.setInstrumentType(2, Synth::typeIdOf(2, 0));
+
+    check(open("Projects/plain", plain) == 0 && !twpsyn::isOpen(0) && !twpsyn::isOpen(1) && twpsyn::sampleMemoryLimit() == SAMPLE_MEMORY_SIZE && !card.files.count("Workspace/synthplugins.bin"), "a project without plugins: every byte is back, no file left over");
+    check(open("Projects/one", one) == 0 && twpsyn::isOpen(0) && get(0, k) == mine && !twpsyn::isOpen(1), "the project with it: loaded again, the sound is the same");
+
+    // missing
+    const auto a = card.files["System/Synths/A.psyn"]; card.files.erase("System/Synths/A.psyn");
+    check(open("Projects/one", one) == 1 && synth.isPluginSilent(0) && parts[0].synthType == kSynthType && !strcmp(synth.pluginFile(0), "A.psyn"), "the plugin is missing: silent, its name is known");
+    synth.setPatchDirty(0); synth.initSynthPartMacrosValues(0, parts[0]); const auto again = saved("Projects/again"); synth.savePatchToWorkspace(0);
+    check(card.files["Projects/again/0.patch"] == file && card.files["Projects/again/synthplugins.bin"] == card.files["Projects/one/synthplugins.bin"], "saved without the plugin: its patch and name are still there, byte for byte");
+    card.files["Synths/A.psyn"] = a; check(open("Projects/again", again) == 0 && get(0, k) == mine, "the plugin is back (old folder): it sounds as before");
+    // another plugin under the same name, damaged files
+    set(0, k, other); auto v = saved("Projects/two"); card.files["Synths/A.psyn"].assign(psyn_b, psyn_b_end); (void)open("Projects/two", v); bool fine = true; for (size_t i = 0; i < synth.getPatch(0).getMetadata().params.size(); i++) { const auto x = synth.getPatch(0).getParamValue(i); const auto& q = synth.getPatch(0).getMetadata().params[i]; fine &= !x.has_value() || (*x >= q.minValue && *x <= q.maxValue); }
+    check(fine, "another plugin under the same name: every value is within its limits"); card.files["Synths/A.psyn"] = a;
+    card.files["Projects/two/synthplugins.bin"][20] ^= 1; check(open("Projects/two", v) == 1 && synth.isPluginSilent(0), "a damaged name file: silent, nothing else");
+    // older firmware has opened the project, where the part is an ACD, and has saved it
+    { (void)open("Projects/plain", plain); parts[0].synthType = 0; synth.setInstrumentType(0, Synth::typeIdOf(0, 0)); synth.savePatchToWorkspace(0); card.files["Projects/old/0.patch"] = card.files["Workspace/0.patch"]; card.files["Projects/old/synthplugins.bin"] = card.files["Projects/one/synthplugins.bin"]; auto acd = one; check(acd.synthPart[0].synthType == 0 && open("Projects/old", acd) == 0 && !synth.isPlugin(0) && parts[0].synthType == 0 && !card.files.count("Workspace/synthplugins.bin"), "saved by older firmware as an ACD: it stays an ACD"); }
+    // back to a built-in synth
+    check(open("Projects/one", one) == 0 && twpsyn::isOpen(0), "once more"); parts[0].synthType = 2; synth.setInstrumentType(0, Synth::typeIdOf(0, 2)); synth.leavePlugin(0); check(!twpsyn::isOpen(0) && twpsyn::sampleMemoryLimit() == SAMPLE_MEMORY_SIZE && !card.files.count("Workspace/synthplugins.bin") && synth.getInstrumentTypeIdx(0) == 2, "VAP instead: the memory is back, the file is gone");
+    SynthPartSettings s = plain.synthPart[0]; s.synthType = 57; synth.validateSynthPartSettings(0, s); check(s.synthType == 3, "a number that is no synth: the default, as before");
+    printf("\nsynth with plugins: %d failed\n", failed); return failed != 0;
+}

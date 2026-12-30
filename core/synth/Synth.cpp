@@ -148,15 +148,19 @@ std::vector<std::string_view> Synth::getPatchList(int part)
 {
     newFileManager.createPatchesFolder();
 
-    return patchStore->listPatchesByType(*parts[part].instrumentTypeId);
+    return patchStore->listPatchesByType(*parts[part].instrumentTypeId); // a plugin's are in Patches/PLUG-<its name>
 }
 
 bool Synth::loadPatch(int part, const char* name)
 {
     assert(part < kSynthParts);
 
-    if (patchStore->loadPatch(name, *parts[part].patch, true))
+    FileSystemAdapter::setPluginPart(isPlugin(part) ? part : -1); // a preset saved in another part
+    const bool loaded = patchStore->loadPatch(name, *parts[part].patch, true);
+    FileSystemAdapter::setPluginPart(-1);
+    if (loaded)
     {
+        sanitizePluginPatch(part);
         setPatch(part, std::move(parts[part].patch), name);
         return true;
     }
@@ -202,6 +206,11 @@ void Synth::initPatch(int part)
 
 void Synth::savePatchToWorkspace(int part)
 {
+    if (isPluginSilent(part)) // its plugin is missing: the patch on the card is all there is
+    {
+        parts[part].patchDirty = false;
+        return;
+    }
     patchStoreWorkspace->savePatch(fmt::format("{}", part), *parts[part].patch);
     parts[part].patchDirty = false;
 }
@@ -213,6 +222,11 @@ bool Synth::loadPatchFromWorkspace(int part, std::optional<std::string> override
     {
         parts[part].patchName = std::move(*overrideName);
     }
+    if (isPluginSilent(part))
+    {
+        parts[part].patchDirty = false;
+        return true;
+    }
 
     if (!patchStoreWorkspace->loadPatch(fmt::format("{}", part), *parts[part].patch, true))
     {
@@ -223,6 +237,7 @@ bool Synth::loadPatchFromWorkspace(int part, std::optional<std::string> override
         }
     }
 
+    sanitizePluginPatch(part);
     parts[part].patchDirty = false;
     return fileLoaded;
 }
@@ -283,6 +298,10 @@ void Synth::setInstrumentType(int partIdx, polysynth::InstrumentTypeId typeId)
         DISABLE_AUDIO_INTERRUPTS();
         part.instrument->assignPatch(part.patch);
         ENABLE_AUDIO_INTERRUPTS();
+        if (!isPlugin(partIdx) && partIdx < twpsyn::kParts)
+        {
+            twpsyn::closePlugin(partIdx); // Twisted (CE-009): its voices are gone now, its memory is free for samples again
+        }
     }
 }
 
@@ -296,11 +315,19 @@ void Synth::setPatch(int part, std::shared_ptr<polysynth::Patch> patch, std::str
 
 std::string Synth::getInstrumentTypeName(int typeIdx)
 {
+    if (typeIdx == twpsyn::kSynthType)
+    {
+        return "PLUG";
+    }
     return synth->getInstrumentName(*kSynthTypes.at(typeIdx));
 }
 
 int Synth::getInstrumentTypeIdx(int part)
 {
+    if (isPlugin(part))
+    {
+        return twpsyn::kSynthType;
+    }
     auto it = std::ranges::find(kSynthTypes, parts[part].instrumentTypeId);
     assert(it != kSynthTypes.end());
 
@@ -326,6 +353,12 @@ std::string Synth::getPatchName(int part)
 std::string Synth::getSynthName(int part)
 {
     assert(part < kSynthParts);
+    if (isPlugin(part) && parts[part].instrument->getVoiceCount() > 0)
+    {
+        return fmt::format("Synth {} ({})", part + 1, !twpsyn::isOpen(part)                               ? "no plugin"
+                           : twpsyn::stopped(part) != twpsyn::Stop::kNo ? "stopped"
+                                                                        : pluginName(part));
+    }
     std::string synthName = parts[part].instrument->getVoiceCount() > 0
                               ? synth->getInstrumentName(*parts[part].instrumentTypeId)
                               : "Off";
@@ -391,7 +424,7 @@ void Synth::updateToSettings(const strMtValues& settings, bool resetAllVoices)
     for (int part = 0; part < kSynthParts; part++)
     {
         setVoiceCount(part, settings.synthPart[part].voiceCount);
-        setInstrumentType(part, kSynthTypes.at(settings.synthPart[part].synthType));
+        setInstrumentType(part, typeIdOf(part, settings.synthPart[part].synthType));
         parts[part].patchName = settings.synthPart[part].patchName;
     }
 }
@@ -434,7 +467,8 @@ void Synth::validateSynthPartSettings(int part, SynthPartSettings& settings)
         }
     }
 
-    if (isOutOfRange<int>(settings.synthType, 0, std::ssize(kSynthTypes) - 1) ||
+    if ((settings.synthType != twpsyn::kSynthType &&
+         isOutOfRange<int>(settings.synthType, 0, std::ssize(kSynthTypes) - 1)) ||
         isOutOfRange<int>(settings.voiceCount, 0, kSynthMaxVoices) ||
         isOutOfRange<float>(settings.gainDb, kGainSilence, kGainMax) ||
         isOutOfRange<float>(settings.panning, -kPanningMax, kPanningMax) ||
@@ -469,6 +503,136 @@ void Synth::copyWorkspacePatches(const char* sourceProjectPath, const char* dest
         std::string dstFile = fmt::format(
           "{}\\{}{}", destinationProjectPath, part, polysynth::PatchStore::kFileExtension);
         cFileTransfer::copyFile(filesystem, srcFile.c_str(), dstFile.c_str());
+    }
+    twpsyn::PluginParts::copy(filesystem, sourceProjectPath, destinationProjectPath);
+}
+
+// ---- Twisted (CE-009): plugins ----
+
+polysynth::InstrumentTypeId Synth::typeIdOf(int part, int synthType)
+{
+    return synthType == twpsyn::kSynthType ? static_cast<polysynth::InstrumentTypeId>(twpsyn::kFirstTypeId + part)
+                                           : kSynthTypes.at(synthType);
+}
+
+int Synth::rowOf(int synthType) { return synthType == twpsyn::kSynthType ? kModelRows - 1 : synthType; }
+int Synth::synthTypeOfRow(int row) { return row == kModelRows - 1 ? twpsyn::kSynthType : row; }
+
+bool Synth::isPlugin(int part) const
+{
+    return *parts[part].instrumentTypeId >= twpsyn::kFirstTypeId && *parts[part].instrumentTypeId < twpsyn::kFirstTypeId + twpsyn::kParts;
+}
+
+// The part's voices must be gone before its plugin: a built-in synth takes the place
+void Synth::closePluginOf(int part)
+{
+    if (!twpsyn::isOpen(part))
+        return;
+    if (isPlugin(part))
+        setInstrumentType(part, kSynthTypes[0]);
+}
+
+void Synth::leavePlugin(int part)
+{
+    if (pluginParts.file(part)[0] == '\0')
+        return;
+    pluginParts.clear(part);
+    pluginParts.write(filesystem, kWorkspaceFolder);
+}
+
+void Synth::releasePlugins()
+{
+    for (int part = 0; part < twpsyn::kParts; part++)
+        closePluginOf(part);
+}
+
+int Synth::openProjectPlugins(strMtValues& settings)
+{
+    releasePlugins();
+    pluginParts.read(filesystem, kWorkspaceFolder);
+    int missing = 0;
+    for (int part = 0; part < twpsyn::kParts; part++)
+    {
+        // The project file says kStandIn, which all firmware knows. If older firmware has saved the project since, with
+        // that or another synth, the part's patch is no plugin's any more
+        // The patch counts: without the name it is a plugin that is not known, silent and kept
+        const bool named = pluginParts.file(part)[0] != '\0';
+        if (settings.synthPart[part].synthType != twpsyn::kStandIn)
+        {
+            leavePlugin(part);
+            continue;
+        }
+        const auto patchOf = patchStoreWorkspace->loadPatchInstrumentType(fmt::format("{}", part));
+        const bool ofPlugin = patchOf ? **patchOf >= twpsyn::kFirstTypeId && **patchOf < twpsyn::kFirstTypeId + twpsyn::kParts : named;
+        if (!ofPlugin)
+        {
+            leavePlugin(part);
+            continue;
+        }
+        settings.synthPart[part].synthType = twpsyn::kSynthType;
+        if (isPlugin(part)) // a silent one from the project before: made anew with the plugin's parameters
+            setInstrumentType(part, kSynthTypes[0]);
+        char path[kMaxFilePathLen + 1];
+        if (!named || !twpsyn::PluginParts::find(filesystem, pluginParts.file(part), path, sizeof(path)) ||
+            twpsyn::openPlugin(part, path) != twpsyn::Result::kOk)
+            missing++;
+    }
+    return missing;
+}
+
+twpsyn::Result Synth::choosePlugin(int part, const char* path)
+{
+    twpsyn::Info info;
+    twpsyn::Result r = twpsyn::measure(path, info);
+    const uint32_t returned = twpsyn::isOpen(part) ? twpsyn::info(part).bytes : 0;
+    if (r == twpsyn::Result::kOk && info.bytes > twpsyn::sampleMemoryFree() + returned)
+        r = twpsyn::Result::kNoMemory;
+    if (r != twpsyn::Result::kOk)
+        return r;
+
+    const bool had = twpsyn::isOpen(part);
+    if (had)
+        savePatchToWorkspace(part);
+    closePluginOf(part);
+    if (isPlugin(part))
+        setInstrumentType(part, kSynthTypes[0]);
+    r = twpsyn::openPlugin(part, path);
+    if (r == twpsyn::Result::kOk)
+    {
+        const char* slash = strrchr(path, '/');
+        pluginParts.set(part, slash != nullptr ? slash + 1 : path, twpsyn::info(part).name);
+        pluginParts.write(filesystem, kWorkspaceFolder);
+    }
+    else if (had)
+    {
+        char before[kMaxFilePathLen + 1];
+        if (twpsyn::PluginParts::find(filesystem, pluginParts.file(part), before, sizeof(before)))
+            twpsyn::openPlugin(part, before);
+    }
+    setInstrumentType(part, typeIdOf(part, twpsyn::kSynthType));
+    if (r == twpsyn::Result::kOk)
+        initPatch(part);
+    else if (had)
+        loadPatchFromWorkspace(part);
+    return r;
+}
+
+// A patch from another version of the plugin, or a damaged one: values that the plugin doesn't know become its defaults
+void Synth::sanitizePluginPatch(int part)
+{
+    if (!isPlugin(part) || !twpsyn::isOpen(part))
+        return;
+    polysynth::Patch& patch = *parts[part].patch;
+    const auto& params = patch.getMetadata().params;
+    for (int i = 0; i < std::ssize(params); i++)
+    {
+        const auto value = patch.getParamValue(i);
+        if (value.has_value() && !(*value >= params[i].minValue && *value <= params[i].maxValue))
+        {
+            DISABLE_AUDIO_INTERRUPTS();
+            patch.setParamValue(i, params[i].defaultValue, polysynth::Patch::ParamChangeSource{});
+            ENABLE_AUDIO_INTERRUPTS();
+        }
     }
 }
 

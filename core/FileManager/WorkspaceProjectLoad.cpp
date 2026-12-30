@@ -9,8 +9,12 @@
 #endif
 
 #include "log.h"
+#include "core/interfacePopups.h"
+#include "cr_section_macros.h"
 
 #include <cstring>
+
+__NOINIT(EXTERNAL_RAM) static char pluginMessage[64]; // stays while the message is shown
 
 void WorkspaceProjectLoad::update()
 {
@@ -147,6 +151,9 @@ void WorkspaceProjectLoad::loadProjectFromWorkspaceInit()
     memoryToLoadDone = 0;
 
     mtProject.used_memory = 0;
+#if FILEMANAGER_HANDLE_SYNTH == 1
+    newFileManager.getSynth()->releasePlugins(); // Twisted (CE-009): first the samples, then the plugins
+#endif
 }
 
 void WorkspaceProjectLoad::loadProjectFromWorkspaceFinish()
@@ -174,6 +181,17 @@ void WorkspaceProjectLoad::loadProjectFromWorkspaceFinish()
     {
         newFileManager.getSynth()->validateSynthPartSettings(part,
                                                              mtProject.values.synthPart[part]);
+    }
+    if (newFileManager.getSynth()->openProjectPlugins(mtProject.values) > 0) // Twisted (CE-009)
+    {
+        for (int part = 0; part < twpsyn::kParts; part++)
+            if (mtProject.values.synthPart[part].synthType == twpsyn::kSynthType && !twpsyn::isOpen(part))
+            {
+                const char* name = newFileManager.getSynth()->pluginFile(part);
+                snprintf(pluginMessage, sizeof(pluginMessage), "Synth %d: %.40s", part + 1, name[0] != 0 ? name : "no plugin");
+                mtPopups.show(1, pluginMessage, "missing or no memory. Silent, patch kept");
+                break;
+            }
     }
     newFileManager.getSynth()->updateToSettings(mtProject.values, true);
     for (int part = 0; part < kSynthParts; part++)

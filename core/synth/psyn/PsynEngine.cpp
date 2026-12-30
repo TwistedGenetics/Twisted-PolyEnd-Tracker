@@ -440,7 +440,7 @@ Result openPlugin(int part, const char* path)
     s.info.bytes = pluginMemory.bytes(piece);
     s.piece = piece;
     if (s.type != nullptr)
-        s.type->name = s.info.name;
+        s.type->name = std::string("PLUG-") + s.info.name; // also the folder of its presets: never a built-in synth's
     limitChanged();
     return Result::kOk;
 }

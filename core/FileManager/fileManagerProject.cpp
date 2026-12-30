@@ -169,6 +169,15 @@ bool cFileManager::writeProjectFileToFileStruct(strMtProject* project, strProjec
 {
     memcpy(&pFile->projectDataAndHeader.project.song, &project->song, sizeof(strSong));
     memcpy(&pFile->projectDataAndHeader.project.values, &project->values, sizeof(strMtValues));
+#ifdef FEATURE_SYNTH
+    for (auto& part : pFile->projectDataAndHeader.project.values.synthPart) // Twisted (CE-009): see PluginParts.h
+    {
+        if (part.synthType == twpsyn::kSynthType)
+        {
+            part.synthType = twpsyn::kStandIn;
+        }
+    }
+#endif
     strcpy(pFile->projectDataAndHeader.project.projectName, currentProjectName);
     // The path of the open project can be longer than its field in the project file.
     strncpy(pFile->projectDataAndHeader.project.projectPath,
