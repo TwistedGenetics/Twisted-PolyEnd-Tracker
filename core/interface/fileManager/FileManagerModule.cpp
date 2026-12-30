@@ -10,6 +10,9 @@
 #include "display.h"
 #include "fileManager.h"
 #include "fileManagerDefs.h"
+#ifdef PLATFORM_IMX
+#include "infoViewer/infoViewer.h"
+#endif
 #include "mtAudioEngine.h"
 #include "mtConfig.h"
 #include "mtSequencer.h"
@@ -565,6 +568,29 @@ bool cFileManagerModule::isWavFileAt(int paneIdx, int pos) const
     return FileBrowser::checkFilenameExtension(name, "wav");
 }
 
+// Twisted (CE-031)
+bool cFileManagerModule::isViewableFileAt(int paneIdx, int pos) const
+{
+#ifdef PLATFORM_IMX
+    const PaneState& p = panes[paneIdx];
+    return pos >= 0 && pos < p.browserData.browserListLength && !isParentEntry(paneIdx, pos) && !isFolderAt(paneIdx, pos) &&
+           cInfoViewer::isViewableFile(p.browserData.browserList[pos]);
+#else
+    (void)paneIdx;
+    (void)pos;
+    return false; // no program memory left for the viewer
+#endif
+}
+
+void cFileManagerModule::viewSelectedFile()
+{
+#ifdef PLATFORM_IMX
+    const PaneState& p = panes[activePane];
+    stopFilePreview();
+    infoViewer.openFile(p.browserData.currentPath, p.browserData.browserList[p.browserData.browserListPosition], this);
+#endif
+}
+
 bool cFileManagerModule::getItemFullPath(int paneIdx, int pos, char* outPath, int outSize) const
 {
     const PaneState& p = panes[paneIdx];
@@ -988,8 +1014,9 @@ void cFileManagerModule::refreshActionButtonLabels()
         display.setControlText(label[1], "New Folder");
 
         // Btn 3: Preview (WAV) or View (image/text)
-        display.setControlText(label[2], "Preview");
-        if (!wavSelected)
+        const bool viewable = hasItem && isViewableFileAt(activePane, pos);
+        display.setControlText(label[2], viewable ? "View" : "Preview");
+        if (!wavSelected && !viewable)
         {
             display.setControlColors(label[2], display.getTheme().inactiveButtonLabelsColors);
         }
@@ -1454,7 +1481,12 @@ void cFileManagerModule::handleActionButtonPress(uint8_t button)
                 openNewFolderKeyboard();
                 break;
 
-            case 2: // Preview (WAV)
+            case 2: // Preview (WAV) or View (text, picture)
+                if (isViewableFileAt(activePane, panes[activePane].browserData.browserListPosition))
+                {
+                    viewSelectedFile(); // leaves this screen
+                    return;
+                }
                 previewHeld = true;
                 startFilePreview();
                 break;
