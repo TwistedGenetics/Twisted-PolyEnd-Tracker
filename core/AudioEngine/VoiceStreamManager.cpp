@@ -1,4 +1,5 @@
 #include "VoiceStreamManager.h"
+#include "AudioStream.h"
 #include "TwistedPerf.h"
 #include "cr_section_macros.h"
 #include "log.h"
@@ -1087,7 +1088,7 @@ AUDIO_CORE_RAM int16_t VoiceStreamManager::getSample(int voiceIdx,
         if (channel == 0)
         {
             v.fadeInCounter = 0;
-            v.disturbed = true;
+            v.disturbed = kMonoPath;
             TW_PERF_COUNT(streamMissSamples); // Twisted: a streaming underrun, counted for the profiler
         }
         return 0;
@@ -1100,7 +1101,7 @@ AUDIO_CORE_RAM int16_t VoiceStreamManager::getSample(int voiceIdx,
         if (channel == 0)
         {
             v.fadeInCounter = fade + 1;
-            v.disturbed = true;
+            v.disturbed = kMonoPath;
         }
     }
 

@@ -32,12 +32,12 @@
 AUDIO_CORE_RAM void AudioAnalyzeRMS::update(void)
 {
     audio_block_t* block = receiveReadOnly();
-    if (hasRight) // the same block from the same start?
+    if (kMonoPath && hasRight) // the same block from the same start?
     {
         AudioAnalyzeRMS* right = this + 1;
         right->follow = right->inputQueueArray[0] == block && right->accum == accum && right->count == count;
     }
-    if (follow) // Twisted (CE-003): the left side has measured it
+    if (kMonoPath && follow) // Twisted (CE-003): the left side has measured it
     {
         follow = false;
         accum = (this - 1)->accum;

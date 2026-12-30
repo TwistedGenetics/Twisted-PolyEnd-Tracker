@@ -73,7 +73,11 @@ void cImg::setColors(const uint32_t* colors)
 
 void cImg::setData(void* data)
 {
+#ifdef PLATFORM_IMX // the text viewer (CE-031); no program memory for it on the original Tracker
     ringHeadRow = static_cast<const uint8_t*>(data);
+#else
+    (void)data;
+#endif
 }
 
 //--------------------------------------------------------------------------------
@@ -100,6 +104,7 @@ void cImg::update()
 
     API_SAVE_CONTEXT();
 
+#ifdef PLATFORM_IMX
     if (ringHeadRow != nullptr && getProps.Height >= 16)
     {
         const uint32_t visibleRows = getProps.Height / 16u;
@@ -128,6 +133,7 @@ void cImg::update()
         API_RESTORE_CONTEXT();
         return;
     }
+#endif
 
     API_CMD_SETBITMAP(value, RGB565, getProps.Width, getProps.Height);
 

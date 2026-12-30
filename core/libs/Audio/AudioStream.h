@@ -121,6 +121,13 @@ class AudioConnection
 
 class UsbAudio;
 
+// Twisted (CE-003): mono samples worked out once. Not on the original Tracker: no program memory left for it
+#ifdef PLATFORM_IMX
+constexpr bool kMonoPath = true;
+#else
+constexpr bool kMonoPath = false;
+#endif
+
 class AudioStream
 {
   public:

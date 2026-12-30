@@ -203,9 +203,13 @@ int16_t cTextBox::getNextLineLength()
 
     uint16_t maxTextWidth = width - 5;
 
-    constexpr uint16_t MAX_WHITE_CHARTACTERS_IN_LINE = 256;
+#ifdef PLATFORM_IMX
+    constexpr uint16_t MAX_WHITE_CHARTACTERS_IN_LINE = 256; // long lines of the text viewer (CE-031)
+#else
+    constexpr uint8_t MAX_WHITE_CHARTACTERS_IN_LINE = 30;
+#endif
 
-    for (uint16_t whiteCharCounter = 0; whiteCharCounter < MAX_WHITE_CHARTACTERS_IN_LINE;
+    for (int whiteCharCounter = 0; whiteCharCounter < MAX_WHITE_CHARTACTERS_IN_LINE;
          whiteCharCounter++)
     {
 

@@ -29,7 +29,7 @@
 
 AUDIO_CORE_RAM void AudioAmplifier::update(void)
 {
-    if (follow) // Twisted (CE-003): the left side had the same input and the same gain
+    if (kMonoPath && follow) // Twisted (CE-003): the left side had the same input and the same gain
     {
         follow = false;
         const AudioAmplifier* left = this - 1;

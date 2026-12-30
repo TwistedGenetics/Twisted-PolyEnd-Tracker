@@ -161,9 +161,9 @@ AUDIO_CORE_RAM void AudioPlayMemory::update(void)
     if (isBlockedInstrument[currentInstrIdx])
         return;
 
-    if (hasRight)
+    if (kMonoPath && hasRight)
         letRightFollow();
-    if (follow)
+    if (kMonoPath && follow)
     {
         follow = false;
         // A stream that ran dry fades in again, on the left side only: then both are worked out

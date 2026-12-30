@@ -5,7 +5,7 @@ AUDIO_CORE_RAM void AudioBitDepth::update(void)
 {
     audio_block_t* in = NULL;
 
-    if (follow) // Twisted (CE-003): the left side had the same input and the same settings
+    if (kMonoPath && follow) // Twisted (CE-003): the left side had the same input and the same settings
     {
         follow = false;
         in = justSent(this - 1);

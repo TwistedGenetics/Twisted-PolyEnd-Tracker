@@ -196,7 +196,7 @@ AUDIO_CORE_RAM void AudioFilterStateVariable::update(void)
     audio_block_t* out_block = nullptr;
     audio_block_t* filter_block = nullptr;
 
-    if (follow) // Twisted (CE-003): the left side had the same input and was in the same state
+    if (kMonoPath && follow) // Twisted (CE-003): the left side had the same input and was in the same state
     {
         follow = false;
         const AudioFilterStateVariable* left = this - 1;
