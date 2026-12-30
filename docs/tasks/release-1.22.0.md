@@ -1,25 +1,43 @@
 # Release 1.22.0: package for independent review (30 Dec 2026)
 
-**Scope approved by Jamie on 30 Dec: Milestone 2 plus the card fix TWP-083. The one authorised GitHub build (30 Dec, run 52766923991) FAILED in a test program: no package. Not merged, not published.** Another build needs Jamie's approval, as does the publication.
+**Scope approved by Jamie on 30 Dec: Milestone 2 plus the card fix TWP-083. Two GitHub builds so far, both failed on a test or check of ours, not on the firmware. Not merged, not published. Do not flash the files of the second build before a ruling.** A further GitHub run needs Jamie's approval, as does the publication.
+
+## Second build, 30 Dec: run 52790830383, `1adec0fb`
+| Step | Result |
+|---|---|
+| Three models, start-up gate | Passed |
+| Mandatory tests | **33 of 33** |
+| Release checks | **13 of 14 passed. Failed: "memory exactly as reviewed"** |
+| Files | Complete in the run's artifact `twisted-release-1.22.0`; their TEST_RESULTS.txt says FAILED, so the publishing tool refuses them |
+| Firmware | `TrackerPlus_Twisted_1.22.0.ptf`, SHA-256 `2d3611a03ed4635d52d68dc94f0dfa4380fc6b257056499ece5c0b24670bec0e` |
+
+- **What differs:** DTC 356,528 B, expected 356,524 B. ITC, OC and external RAM are as reviewed.
+- **Why:** the expected figure came from Claude's local build. GitHub's compiler package (Arm's own) and the local one (xPack) are the same compiler version with separately built C libraries. All 57 symbols of the build log that lie before the C++ library's data have the same address in both images; the 4 bytes come in among the libraries' variables, after 0x20027320. Which variable was not found: the image can't be downloaded here. The first build had 356,528 B too.
+- **Correction of this document:** the earlier text explained these 4 bytes as rounding. That was wrong; they are real, and harmless: 3,920 B of DTC are free.
+- Passed for the first time on GitHub: comparison with v1.21.0's stored image, no new call into flash, stack 7,272 B, recovery files, contents.
+
+**For decision.** `fix/release-1.22.0-memory-figure` `33a6eb68`, one line on top of `1adec0fb`: the expected DTC is what GitHub builds, 356,528 B. No check is removed or loosened.
+1. *Recommended:* review it, move `release/1.22.0` there, one more GitHub build. Every other check has now passed on GitHub.
+2. Or accept the files of run 52790830383 with this one deviation, as was done for v1.21.0. That needs an exception in the publishing tools.
 
 ## The build of 30 Dec: run 52766923991, `6b2435d5`
 - **Failed: 1 of 33 mandatory tests**, "presets, second samples and .pti files on a card that fails". Its test program did not compile: line 237 of `tools/fx/test_card_files.cpp` is refused by g++ 11 (GitHub) and accepted by g++ 13 (used here). The firmware is not concerned: all three models compiled, the start-up gate passed, 32 tests passed, among them the engines on the emulated processor.
 - The packaging and its checks were skipped, so they have **not** run on GitHub. No release files exist.
-- Memory on GitHub as reviewed: ITC 128,392 B, DTC 356,528 B as the linker counts.
+- Memory on GitHub: ITC 128,392 B as reviewed; DTC 356,528 B, 4 B more than reviewed. This was overlooked here.
 - **Cause: Claude tested the test programs only with the newer compiler.** From now on the whole suite is run with g++ 11 before a build is proposed.
 
 ## Correction, for review: `fix/release-1.22.0-test-compiler` `1adec0fb`
-`release/1.22.0` still is `6b2435d5`. Two commits on top of it; `core`, `synth`, `platforms`, `util`, version and workflows are unchanged:
+`release/1.22.0` was moved to it on 30 Dec, 16:22, with Jamie's approval. Two commits on top of it; `core`, `synth`, `platforms`, `util`, version and workflows are unchanged:
 1. The line in the test program.
 2. `check_source.sh` accepts that one file with exactly this content (it would have refused the correction), with two tests that nothing else gets through.
 
 Checked here with g++ 11: 33 of 33 mandatory tests; the release tools' own tests; the packaging step on a local build. In that step only the three checks that need v1.21.0's stored image could not run (its download is blocked here). The local file is not for flashing: only a GitHub build is released.
 
 ## The 8 bytes in the ITC figures: explained, no difference in memory
-ITC starts at address 8, not 0: the first 8 bytes are left free by the linker script. The linker counts from there, **128,392 B** (this document). `memory_check.py` counts from address 0, **128,400 B**. Both mean the same image, ending at address 128,400. DTC shows 4 B for a like reason: 356,528 B by the linker, which rounds the end up to a multiple of 8, 356,524 B by the checker. The checker is to count as the linker does from the next release on; it is not changed now, to leave the reviewed release tools alone.
+ITC starts at address 8, not 0: the first 8 bytes are left free by the linker script. The linker counts from there, **128,392 B** (this document). `memory_check.py` counts from address 0, **128,400 B**. Both mean the same image, ending at address 128,400. (The 4 B in DTC are something else: see the second build.) The checker is to count as the linker does from the next release on; it is not changed now, to leave the reviewed release tools alone.
 
 ## The release
-- Branch **`release/1.22.0`** `6b2435d5`, firmware source **`b8b385e7`** unchanged (`core`, `synth`, `platforms`, `util`, build files). On top: version number, texts, manual, release checks.
+- Branch **`release/1.22.0`** `1adec0fb`, firmware source **`b8b385e7`** unchanged (`core`, `synth`, `platforms`, `util`, build files). On top: version number, texts, manual, release checks.
 - `b8b385e7` = `1377bca1`, provisionally accepted by ChatGPT, plus two commits for TWP-083: a half-written exFAT folder entry is passed over instead of ending the folder.
 - Contents: docs/tasks/milestone-1.md, docs/tasks/milestone-2.md, ISSUE_REGISTER TWP-083 (`perf/phase0-1`).
 
@@ -65,7 +83,6 @@ v1.22.0 contains v1.21.0's synth code unchanged, so steps 1 to 5 also answer the
 10. Save an instrument as .pti and load it into another slot.
 
 ## After approval
-0. `release/1.22.0` to `1adec0fb`.
 1. One run of "Build Tracker CE Firmware" on `release/1.22.0` with `release_version` = `1.22.0`. It publishes nothing.
 2. Jamie tests exactly that file.
 3. With his separate approval: `main` to the release commit, then "Publish Twisted Release".

@@ -84,3 +84,8 @@ TG-080	Built, not tried on a Tracker			feature/milestone-4: Pattern Tools, Roll,
 TG-094	Built, not tried on a Tracker			feature/milestone-4: a section changes places with its neighbour, also while the song plays	
 
 CE-031	Built, not tried on a Tracker			feature/mono-voices: View in the File Manager; without the one-time project.nfo display; not on the original Tracker; docs/tasks/milestone-5.md	
+CE-047	Built, not tried on a Tracker			feature/track-count: the project file keeps its version; docs/tasks/milestone-6.md	
+CE-007	Done			Opening without copying all samples first: in our source since v1.20 (CHANGELOG)	
+CE-035	Done			Effects are looked for when the Sample Editor opens, up to 128, by name: in our source since v1.20	
+CE-001	Needs a decision			Polyend's rework takes 96 KB of sample memory; docs/tasks/milestone-6.md	
+CE-033	Needs a decision			Saves program memory that only the original Tracker lacked; suggested: leave out; docs/tasks/milestone-6.md	

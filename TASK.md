@@ -127,3 +127,10 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Keep all release checks, report every failure. Explain the 8 bytes of ITC (done, same document). Give the package and the ten-step list. ChatGPT reviews the build before Jamie flashes it.
 - **The Tracker+ comes first.** Limits of the original Tracker's flash are recorded as warnings and do not hold back the Tracker+.
 - Go on with CE-003 (same sound) and CE-031 (text viewer), and with all other approved workstreams while build and hardware test are pending. No new approval gates.
+
+## Ruling of 30 Dec 2026, 16:22 (sent by Jamie): correction branch and Milestone 5
+- **Original Tracker retired** from future Twisted builds; its firmware and source history stay. Tracker+ first, Mini where practical.
+- **TWP-084 approved:** correct the right side of streamed samples (end, fade-in after gaps); verify; document the change in sound.
+- `release/1.22.0` to `1adec0fb` and **one more GitHub build**, firmware scope and workflow unchanged; no publication, no merge. **Used: run 52790830383, failed on one release check** (docs/tasks/release-1.22.0.md).
+- Milestone 5 provisionally accepted. No `project.nfo` pop-up for now. Measure the real CPU saving of mono samples in the next consolidated hardware test; emulator counts are not hardware results.
+- All approved workstreams go on in parallel. Local checks with GitHub-compatible compiler versions. No new approval gates.

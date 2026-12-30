@@ -7,17 +7,17 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 
 | Status | Items |
 |---|---|
-| Released | 14 |
-| Implemented, locally tested | 53 |
+| Released | 16 |
+| Implemented, locally tested | 54 |
 | Partly implemented | 11 |
 | In progress | 1 |
-| Approved, not started | 7 |
-| Needs a decision | 13 |
+| Approved, not started | 2 |
+| Needs a decision | 15 |
 | Proposed | 109 |
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 14 of 208 (7 %). Implemented and locally tested: 53 more (25 %).** Partly implemented items are not counted.
+**Released or closed: 16 of 208 (8 %). Implemented and locally tested: 54 more (26 %).** Partly implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -26,13 +26,13 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-001 | Faster display rendering | Approved, not started | A | D1 |  | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-001 | Faster display rendering | Needs a decision | A | D1 | Polyend's rework takes 96 KB of sample memory; docs/tasks/milestone-6.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-002 | Audio engine CPU improvements | Needs a decision | A | D1 | CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-003 | Single-voice mono sample playback | Implemented, locally tested | A | D1 | feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-004 | Reduced audio output latency | Implemented, locally tested | A | D1 | feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
 | CE-005 | New synthesiser processing optimisations | Needs a decision | A | D1 | The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-006 | Memory allocation improvements | Partly implemented | A | D1 | D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
-| CE-007 | Faster sample and project loading | Approved, not started | A | D1 |  | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-007 | Faster sample and project loading | Released | A | D1 | Opening without copying all samples first: in our source since v1.20 (CHANGELOG) | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-008 | Compare upstream changes against existing optimisations | Released | A | D1 | docs/tasks/ce-1.1-assessment.md | Overlap, conflicts and risks written down |
 
 ## CE — Synth plugin ecosystem
@@ -68,9 +68,9 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | CE-030 | Project and instrument metadata-aware renaming | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: project and .pti names follow; the project file is exchanged whole | No file lost on the owner's card; old paths still read |
 | CE-031 | JPEG and text-file viewer | Implemented, locally tested | B | D1 (card layout) | feature/mono-voices: View in the File Manager; without the one-time project.nfo display; not on the original Tracker; docs/tasks/milestone-5.md | No file lost on the owner's card; old paths still read |
 | CE-032 | SD asset version checks | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
-| CE-033 | Move help texts and fonts to SD | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-033 | Move help texts and fonts to SD | Needs a decision | B | D1 (card layout) | Saves program memory that only the original Tracker lacked; suggested: leave out; docs/tasks/milestone-6.md | No file lost on the owner's card; old paths still read |
 | CE-034 | Improved large-folder sample browsing | Partly implemented | B | D1 (card layout) | Ours: 499 files in one list, instant re-opening (v1.20). CE: 8,192. Folder-name and failed-folder fixes ported to feature/ce-1.1-port | No file lost on the owner's card; old paths still read |
-| CE-035 | On-demand effects discovery | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-035 | On-demand effects discovery | Released | B | D1 (card layout) | Effects are looked for when the Sample Editor opens, up to 128, by name: in our source since v1.20 | No file lost on the owner's card; old paths still read |
 
 ## CE — Sample processing
 
@@ -92,7 +92,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-047 | Project track count 4, 8, 12 or 16 | Approved, not started | E |  |  | Old projects unchanged; tests pass |
+| CE-047 | Project track count 4, 8, 12 or 16 | Implemented, locally tested | E |  | feature/track-count: the project file keeps its version; docs/tasks/milestone-6.md | Old projects unchanged; tests pass |
 | CE-048 | Expanded chord inversions | Released | E |  | core/source/mtChordDefs.h is identical to CE 1.1.1 | Old projects unchanged; tests pass |
 | CE-049 | MIDI Program Change pattern switching | Implemented, locally tested | E |  | feature/milestone-2 (CE a10c1e50): off by default | Old projects unchanged; tests pass |
 | CE-050 | Standalone instrument saving | Implemented, locally tested | E |  | feature/milestone-2 (CE 1c9b5959): old file kept until the new one is complete | Old projects unchanged; tests pass |
