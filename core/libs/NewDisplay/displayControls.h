@@ -59,6 +59,9 @@ class cDisplayControl
     bool highPrioRefresh;
 
     uint8_t refresh;
+    // Index of the buffer in cDisplay that holds this control's display list.
+    int8_t fragment = -1;
+    bool dropped = false; // its list made room for others: build it again before it is shown
 
     uint32_t style;
     const char* text;
