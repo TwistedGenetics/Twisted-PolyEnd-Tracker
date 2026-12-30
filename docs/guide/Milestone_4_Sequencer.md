@@ -38,3 +38,6 @@ Song screen, **Insert** for the tools, **Rec** on, hold **Shift**:
 | Shift + 5 | Section Copy: the same slots again, right after it |
 
 They work on the section the selected slot is in. Only the order in the song changes, not the patterns. While the song plays, it goes on from the slot that is playing. There is no Undo in the song list: move the section back, or delete the copied slots.
+
+## Break Lab remembers
+Slice places, gain, reverse, lock, tempo and the settings of a sample come back when you open it in Break Lab again, also after a restart. They are saved with the project, in a file of their own that other firmware ignores. The sound of the instrument still only changes with **Save New**. If you move the slice markers in Sample Playback meanwhile, those markers win, and the slices that are still there keep their gain and lock.

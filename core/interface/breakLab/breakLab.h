@@ -41,6 +41,8 @@ class cBreakLab : public ModuleBase
         saving,
         leaving,
     };
+    void remember();
+    void recall();
     void cut();
     void moveSlice(int value);
     void changeGain(int value);

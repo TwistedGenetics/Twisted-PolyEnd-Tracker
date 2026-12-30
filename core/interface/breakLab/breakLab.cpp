@@ -1,4 +1,5 @@
 #include "breakLab.h"
+#include "breakLabMemory.h"
 
 #include "core/graphicProcessing.h"
 #include "core/interface.h"
@@ -223,6 +224,7 @@ void cBreakLab::start(uint32_t)
     const bool same = sessionValid && s.instrument == i && s.length == length && s.hash == memory.sampleHash;
     if (!same)
     {
+        remember(); // the sample before, when Save New opened this one
         s.slices = Slices();
         s.zoom = strZoomParams();
         s.cut = 0;
@@ -238,6 +240,7 @@ void cBreakLab::start(uint32_t)
         // the markers the instrument has already
         for (int k = 0; k < instrument.sliceNumber && k < kMaxSlices; k++)
             s.slices.insert(fromInstrument(instrument.slices[k], length), kClosest);
+        recall();
     }
     s.points = strSlicePoints();
     s.renderedTo = 0;
@@ -269,6 +272,7 @@ void cBreakLab::start(uint32_t)
 void cBreakLab::stop()
 {
     moduleRefresh = 0;
+    remember();
     mtPadBoard.releaseAllInstruments();
     padsBacklight.clearGlobalPads(1, 1, 1);
     engine.unblockDelayRefresh();
@@ -525,6 +529,77 @@ void cBreakLab::update()
         display.synchronizeRefresh();
     }
 }
+
+//======================================================================================================== kept with the project
+#if TW_BREAK_MEMORY
+static uint32_t instrumentMarkers()
+{
+    const strInstrument& instrument = mtProject.instrument[s.instrument];
+    const int count = std::min<int>(instrument.sliceNumber, kMaxSlices);
+    return BreakLabMemory::sum(instrument.slices, count * sizeof(instrument.slices[0])) + count;
+}
+
+void cBreakLab::remember()
+{
+    if (!sessionValid || s.length == 0)
+        return;
+    BreakLabMemory now = {}, before = {};
+    now.id = BreakLabMemory::kId;
+    now.hash = s.hash;
+    now.length = s.length;
+    now.markers = instrumentMarkers();
+    now.cut = s.cut;
+    now.sensitivity = s.sensitivity;
+    now.fade = s.fade;
+    now.beats = s.beats;
+    now.quantise = s.quantise;
+    now.slice = s.slice;
+    now.count = s.slices.count;
+    for (int i = 0; i < s.slices.count; i++)
+    {
+        now.position[i] = s.slices.position[i];
+        now.gain[i] = s.slices.gain[i];
+        now.flags[i] = s.slices.flags[i];
+    }
+    now.seal();
+    if (before.read(s.instrument) && memcmp(&before, &now, sizeof(now)) == 0)
+        return;
+    if (now.write(s.instrument))
+        newFileManager.setProjectStructChanged();
+}
+
+// Markers that were changed in Sample Playback meanwhile win: then only the slices that are still there get theirs back
+void cBreakLab::recall()
+{
+    BreakLabMemory was;
+    if (s.length == 0 || !was.read(s.instrument) || was.hash != s.hash || was.length != s.length)
+        return;
+    s.cut = was.cut < kCutsCount ? was.cut : 0;
+    s.sensitivity = was.sensitivity;
+    s.fade = was.fade;
+    s.beats = was.beats;
+    s.quantise = was.quantise != 0;
+    if (was.markers == instrumentMarkers())
+    {
+        s.slices.count = was.count;
+        memcpy(s.slices.position, was.position, sizeof(was.position));
+        memcpy(s.slices.gain, was.gain, sizeof(was.gain));
+        memcpy(s.slices.flags, was.flags, sizeof(was.flags));
+        s.slice = was.slice < was.count ? was.slice : 0;
+        return;
+    }
+    for (int i = 0; i < s.slices.count; i++)
+        for (int k = 0; k < was.count; k++)
+            if (std::max(s.slices.position[i], was.position[k]) - std::min(s.slices.position[i], was.position[k]) < kClosest)
+            {
+                s.slices.gain[i] = was.gain[k];
+                s.slices.flags[i] = was.flags[k];
+            }
+}
+#else
+void cBreakLab::remember() {}
+void cBreakLab::recall() {}
+#endif
 
 //======================================================================================================== slices
 void cBreakLab::cut()

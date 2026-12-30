@@ -1,5 +1,6 @@
 // Twisted: stand-ins for the parts of the firmware that Break Lab's screen uses (test_break_lab.py).
 #pragma once
+#include <tuple>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -72,7 +73,20 @@ inline std::vector<int16_t> card[48][2];
 struct Streams { bool broken = false; bool readInstrumentFramesBlocking(int i, int c, uint32_t from, uint32_t n, int16_t* d) { if (broken) return false; memcpy(d, card[i][c].data() + from, n * 2); return true; } void refreshInstrumentSliceCache(int) {} } voiceStreamManager;
 inline std::vector<int16_t> edit(4 * EDIT_BUFF_SIZE / 2);
 int16_t* externalRamEffectsBuff = edit.data();
-struct FileManager { int status = 0, undo = 0; bool reach = false, fail = false; int16_t *l, *r; uint32_t n; int slot;
+// one card, files by name
+inline std::map<std::string, std::vector<uint8_t>> files;
+inline int cardErrors = 0, filesOpen = 0;
+struct FileSystem {
+    enum FileOpenMode { kRead, kWriteOpen, kWriteAppend, kWriteCreateNew };
+    struct Open { std::string name; size_t at; bool used; } open[4] = {};
+    bool exists(const char* n) { return files.count(n) > 0; } bool remove(const char* n) { return files.erase(n) > 0; }
+    std::tuple<bool, int> openFile(const char* n, FileOpenMode m = kRead) { if (cardErrors > 0 && --cardErrors == 0) return { false, 0 }; if (m == kRead && !exists(n)) return { false, 0 }; if (m == kWriteCreateNew) files[n].clear(); files[n]; for (int i = 0; i < 4; i++) if (!open[i].used) { open[i] = { n, 0, true }; filesOpen++; return { true, i }; } abort(); }
+    size_t getFileSize(int f) { return files[open[f].name].size(); } bool seekFile(uint32_t p, int f) { auto& d = files[open[f].name]; if (p > d.size()) d.resize(p, 0xA5); open[f].at = p; return true; }
+    int32_t readFile(void* to, size_t n, int f) { auto& d = files[open[f].name]; n = std::min(n, d.size() - open[f].at); memcpy(to, d.data() + open[f].at, n); open[f].at += n; return (int32_t)n; }
+    int32_t writeFile(const void* from, size_t n, int f) { if (cardErrors > 0 && --cardErrors == 0) n /= 2; auto& d = files[open[f].name]; if (d.size() < open[f].at + n) d.resize(open[f].at + n); memcpy(d.data() + open[f].at, from, n); open[f].at += n; return (int32_t)n; }
+    void closeFile(int f) { open[f].used = false; filesOpen--; } };
+inline const char* cWorkspaceBreakLabFilePath = "Workspace/patterns/breakLab";
+struct FileManager { FileSystem fs; FileSystem* getFileSystem() { return &fs; } void setProjectStructChanged() {} int status = 0, undo = 0; bool reach = false, fail = false; int16_t *l, *r; uint32_t n; int slot;
     int getStatus() { return status; } int getCurrentOperation() { return 0; } void clearStatus() { status = 0; } bool isInstrumentStereo(int i) { return mtProject.sampleMemory[i].isStereo; } bool samplesReachEditBuffers() { return reach; }
     void setInstrumentStructChanged(int) {} void setPatternStructChanged(int) {} void storePatternUndoRevision() { undo++; } void setDefaultActiveInstrument(strInstrument* i) { *i = strInstrument(); }
     bool importSampleFromSampleEditor(int16_t* a, int16_t* b, uint32_t len, uint8_t s) { if (fail) { status = fmError; return true; } card[s][0].assign(a, a + len); card[s][1].assign(b, b + len); mtProject.instrument[s].sample.length = len; mtProject.sampleMemory[s].isStereo = a != b; mtProject.sampleMemory[s].sampleHash = rand(); status = fmImportSampleFromSampleEditorEnd; return true; }

@@ -1,6 +1,7 @@
 #include "TwistedSong.h"
 
 #include "fileManager.h"
+#include "PatternTools.h"
 #include "fileManagerDefs.h"
 #include "mtStructs.h"
 
@@ -49,7 +50,7 @@ constexpr size_t kFileSizeV1 = offsetof(TwistedSongFile, blockColour);
 __NOINIT(EXTERNAL_RAM) TwistedSongFile songData;
 
 const char kEmptyText[] = "";
-const char kUnnamedSection[] = "SECTION";
+[[maybe_unused]] const char kUnnamedSection[] = "SECTION";
 } // namespace
 
 void TwistedSong::init(FileSystem* fileSystem)
@@ -300,6 +301,7 @@ void TwistedSong::removeSection(uint8_t pos)
     save();
 }
 
+#if TW_PATTERN_TOOLS // the original Tracker's flash is full
 bool TwistedSong::duplicateSection(uint8_t& selected, uint16_t& songLength)
 {
     uint8_t start, end;
@@ -401,6 +403,8 @@ bool TwistedSong::moveSection(bool later, uint8_t& selected, uint16_t songLength
     save();
     return true;
 }
+
+#endif
 
 void TwistedSong::onSlotInserted(uint8_t newPos)
 {

@@ -2055,6 +2055,7 @@ void cSongEditor::toggleLoopSection()
     }
 }
 
+#if TW_PATTERN_TOOLS
 // TG-093, 094: the slots of the selected slot's section. The patterns themselves are not touched.
 void cSongEditor::copySection()
 {
@@ -2094,6 +2095,7 @@ void cSongEditor::sectionsChanged(const char* message)
     showMessage(message, name[0] != 0 ? name : nullptr);
 }
 
+#endif
 void cSongEditor::toggleLoopSelection()
 {
     if (loopMode == SongLoopMode::selection)
@@ -2405,6 +2407,7 @@ static void functToolsPatternName()
     {
         return;
     }
+#if TW_PATTERN_TOOLS
     if (SE->buttons->isButtonPressed(interfaceButtonShift))
     {
         if (!needsEditMode())
@@ -2413,6 +2416,7 @@ static void functToolsPatternName()
         }
         return;
     }
+#endif
     SE->startPatternNaming();
 }
 
@@ -2422,6 +2426,7 @@ static void functToolsLoopSection()
     {
         return;
     }
+#if TW_PATTERN_TOOLS
     if (SE->buttons->isButtonPressed(interfaceButtonShift))
     {
         if (!needsEditMode())
@@ -2430,6 +2435,7 @@ static void functToolsLoopSection()
         }
         return;
     }
+#endif
     SE->toggleLoopSection();
 }
 
@@ -2448,11 +2454,13 @@ static void functToolsClone()
     {
         return;
     }
+#if TW_PATTERN_TOOLS
     if (SE->buttons->isButtonPressed(interfaceButtonShift))
     {
         SE->copySection(); // SHIFT + F5
         return;
     }
+#endif
     SE->cloneSelectedSlot(false);
 }
 

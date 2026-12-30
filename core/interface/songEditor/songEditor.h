@@ -1,6 +1,7 @@
 #ifndef INTERFACE_SONGEDITOR_H_
 #define INTERFACE_SONGEDITOR_H_
 
+#include "PatternTools.h"
 #include "core/modulesBase.h"
 
 #include "mtStructs.h"

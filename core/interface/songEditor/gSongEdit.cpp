@@ -151,6 +151,7 @@ void cSongEditor::refreshAddSlotLabel(bool isButtonPressed)
         display.refreshControl(label[0]);
         display.setControlText(label[5], isButtonPressed ? "Unlink" : "Make");
         display.refreshControl(label[5]);
+#if TW_PATTERN_TOOLS
         static const char* const kShift[3][5] = { { "1", "Pattern", "Name", "Section", "Earlier" },
                                                   { "2", "Loop", "Section", "Section", "Later" },
                                                   { "4", "Clone", "In Place", "Section", "Copy" } }; // TG-093, 094
@@ -165,6 +166,7 @@ void cSongEditor::refreshAddSlotLabel(bool isButtonPressed)
                                                                               : display.getTheme().inactiveButtonLabelsColors);
             display.refreshControl(label[i]);
         }
+#endif
         display.synchronizeRefresh();
         return;
     }
@@ -570,7 +572,7 @@ void cSongEditor::refreshToolsLabels()
         {
             display.setControlText(label[i], "Unlink"); // SHIFT + F6 unlinks a variation
         }
-        if (shift && (i == 1 || i == 2 || i == 4)) // TG-093, 094
+        if (TW_PATTERN_TOOLS && shift && (i == 1 || i == 2 || i == 4)) // TG-093, 094
         {
             display.setControlText(label[i], "Section");
             display.setControlText2(label[i], i == 1 ? "Earlier" : i == 2 ? "Later" : "Copy");
@@ -581,7 +583,7 @@ void cSongEditor::refreshToolsLabels()
         }
         display.setControlValue(label[i], kText2[i][0] != 0 ? 1 : 0);
 
-        bool active = !(kNeedsEdit[i] || (shift && (i == 1 || i == 2))) || editMode;
+        bool active = !(kNeedsEdit[i] || (TW_PATTERN_TOOLS && shift && (i == 1 || i == 2))) || editMode;
 
         display.setControlColors(label[i],
                                  active ? display.getTheme().activeButtonLabelsColors
@@ -591,7 +593,7 @@ void cSongEditor::refreshToolsLabels()
     }
 
     // show which loop is on
-    if (!shift)
+    if (!TW_PATTERN_TOOLS || !shift)
     {
         display.setControlText2(label[2], loopMode == SongLoopMode::section ? "Section ON" : "Section");
     }
