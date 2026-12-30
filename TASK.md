@@ -138,3 +138,10 @@ The priority is completing Phase 2 safely, not adding new functionality.
 ## Ruling of 30 Dec 2026, 18:10 (sent by Jamie): CE-001 display
 - Reopen the decision against Polyend's full display rework: a small loss of sample memory is acceptable **if a useful benefit is shown**. Compare A (now), B (background sending, no sample memory) and C (whole rework); try to recover the 96 KB. Table, measured results where there are any, emulation and hardware kept apart, a recommendation.
 - Local work first; hardware comparison goes into the next consolidated test, **no separate paid build**. All other approved workstreams go on. Result: docs/tasks/display-ce-001.md.
+
+## Ruling of 30 Dec 2026, 19:59 (sent by Jamie): third v1.22.0 build, Milestone 6, CE-001
+- `33a6eb68` approved; **one further GitHub build** from it, no publication, no merge. **Used: run 52828914988** (docs/tasks/release-1.22.0.md).
+- Milestone 6 provisionally accepted. CE-001 **version C provisionally approved**.
+- Watch the free external RAM and look for more without losing functions: an engineering matter, not a restriction.
+- Display comparison and mono sample measurement go into a future consolidated hardware test, no build only for them: docs/tasks/hardware-test-next.md.
+- All approved workstreams go on in parallel: plugin synths, System folder migration, Break Lab, vintage sampling, sequencer, remaining CE integration. Give the v1.22.0 package and the ten steps when ready. No new approval gates.

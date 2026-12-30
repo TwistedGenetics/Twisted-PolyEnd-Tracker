@@ -9,9 +9,9 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 |---|---|
 | Released | 16 |
 | Implemented, locally tested | 55 |
-| Partly implemented | 11 |
+| Partly implemented | 12 |
 | In progress | 1 |
-| Approved, not started | 2 |
+| Approved, not started | 1 |
 | Needs a decision | 14 |
 | Proposed | 109 |
 | Deferred | 0 |
@@ -26,7 +26,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-001 | Faster display rendering | Implemented, locally tested | A | D1 | feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; Jamie decides after the comparison in the next consolidated hardware test; docs/tasks/display-ce-001.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-001 | Faster display rendering | Implemented, locally tested | A | D1 | feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-002 | Audio engine CPU improvements | Needs a decision | A | D1 | CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-003 | Single-voice mono sample playback | Implemented, locally tested | A | D1 | feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-004 | Reduced audio output latency | Implemented, locally tested | A | D1 | feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
@@ -64,7 +64,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | CE-026 | Copy and move complete folders | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: survives a power cut after any sector (26,727 cuts), full card, failing card | No file lost on the owner's card; old paths still read |
 | CE-027 | Rename and delete files safely | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: rename and new folder on the screen | No file lost on the owner's card; old paths still read |
 | CE-028 | Progress indicators and cancellation | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: progress and Cancel at any step | No file lost on the owner's card; old paths still read |
-| CE-029 | Subfolder browsing throughout firmware | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
+| CE-029 | Subfolder browsing throughout firmware | Partly implemented | B | D1 (card layout) | feature/subfolders: effects, themes, fonts; left: patch lists of the stock synths, DX7 banks, CRAFTY folder; docs/tasks/milestone-7.md | No file lost on the owner's card; old paths still read |
 | CE-030 | Project and instrument metadata-aware renaming | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: project and .pti names follow; the project file is exchanged whole | No file lost on the owner's card; old paths still read |
 | CE-031 | JPEG and text-file viewer | Implemented, locally tested | B | D1 (card layout) | feature/mono-voices: View in the File Manager; without the one-time project.nfo display; not on the original Tracker; docs/tasks/milestone-5.md | No file lost on the owner's card; old paths still read |
 | CE-032 | SD asset version checks | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |

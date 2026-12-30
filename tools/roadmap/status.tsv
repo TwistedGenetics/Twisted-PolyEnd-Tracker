@@ -87,5 +87,6 @@ CE-031	Built, not tried on a Tracker			feature/mono-voices: View in the File Man
 CE-047	Built, not tried on a Tracker			feature/track-count: the project file keeps its version; docs/tasks/milestone-6.md	
 CE-007	Done			Opening without copying all samples first: in our source since v1.20 (CHANGELOG)	
 CE-035	Done			Effects are looked for when the Sample Editor opens, up to 128, by name: in our source since v1.20	
-CE-001	Built, not tried on a Tracker			feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; Jamie decides after the comparison in the next consolidated hardware test; docs/tasks/display-ce-001.md	
+CE-001	Built, not tried on a Tracker			feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md	
 CE-033	Needs a decision			Saves program memory that only the original Tracker lacked; suggested: leave out; docs/tasks/milestone-6.md	
+CE-029	Partly done			feature/subfolders: effects, themes, fonts; left: patch lists of the stock synths, DX7 banks, CRAFTY folder; docs/tasks/milestone-7.md	

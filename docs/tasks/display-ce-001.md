@@ -1,5 +1,5 @@
 # CE-001: faster display, three versions compared (30 Dec 2026)
-Asked for by Jamie, 30 Dec 18:10. **Recommendation: version C, in our own form that takes no sample memory.** Not yet run on a Tracker.
+Asked for by Jamie, 30 Dec 18:10. **Version C, in our own form that takes no sample memory: recommended, and provisionally approved (30 Dec 19:59).** Not yet run on a Tracker. Plan for that: docs/tasks/hardware-test-next.md; the free external RAM is 44 KB again: docs/tasks/milestone-7.md.
 
 | | What | Where |
 |---|---|---|

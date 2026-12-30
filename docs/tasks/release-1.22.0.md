@@ -1,6 +1,20 @@
 # Release 1.22.0: package for independent review (30 Dec 2026)
 
-**Scope approved by Jamie on 30 Dec: Milestone 2 plus the card fix TWP-083. Two GitHub builds so far, both failed on a test or check of ours, not on the firmware. Not merged, not published. Do not flash the files of the second build before a ruling.** A further GitHub run needs Jamie's approval, as does the publication.
+**Third build PASSED: run 52828914988, `33a6eb68`. Not merged, not published.** Scope approved by Jamie on 30 Dec: Milestone 2 plus the card fix TWP-083. Next: ChatGPT looks at this build, then Jamie flashes exactly this file and works through the ten steps at the end. Publishing and merging need his separate approval.
+
+## Third build, 30 Dec: run 52828914988, `33a6eb68`
+| Step | Result |
+|---|---|
+| Three models, start-up gate | Passed |
+| Mandatory tests | **33 of 33** |
+| Release checks | **14 of 14** |
+| Firmware | `TrackerPlus_Twisted_1.22.0.ptf`, SHA-256 `bcb699c519eddc132ac7caab7580414b4e29ebbf9425883f42c7010bcdfcd810` |
+| SD card files | `Twisted_1.22.0_SD_Card.zip`, SHA-256 `b858e5a3277f8bc05fde75bacdbe37c4ee9021ceb46d4fa20e8fb6ed5a19357c` |
+| Recovery | `Recovery_Card_v1.20.1.zip`, SHA-256 `c94587845968ff1ad86a8cf04e721a540e0ab6733b4fb3f3d6031dfbd6575332` |
+
+- Package: artifact `twisted-release-1.22.0` of that run, 24.5 MB, kept until 30 March 2027. It can't be downloaded in Claude's session; figures and hashes are from the build's log.
+- Compared with v1.21.0's stored image: ITC +576 B, no new call into flash, stack 7,272 B unchanged.
+- The files of the two earlier runs are not to be used.
 
 ## Second build, 30 Dec: run 52790830383, `1adec0fb`
 | Step | Result |
@@ -16,7 +30,7 @@
 - **Correction of this document:** the earlier text explained these 4 bytes as rounding. That was wrong; they are real, and harmless: 3,920 B of DTC are free.
 - Passed for the first time on GitHub: comparison with v1.21.0's stored image, no new call into flash, stack 7,272 B, recovery files, contents.
 
-**For decision.** `fix/release-1.22.0-memory-figure` `33a6eb68`, one line on top of `1adec0fb`: the expected DTC is what GitHub builds, 356,528 B. No check is removed or loosened.
+**Decided 30 Dec, 19:59: option 1.** `fix/release-1.22.0-memory-figure` `33a6eb68`, one line on top of `1adec0fb`: the expected DTC is what GitHub builds, 356,528 B. No check is removed or loosened.
 1. *Recommended:* review it, move `release/1.22.0` there, one more GitHub build. Every other check has now passed on GitHub.
 2. Or accept the files of run 52790830383 with this one deviation, as was done for v1.21.0. That needs an exception in the publishing tools.
 
@@ -83,6 +97,6 @@ v1.22.0 contains v1.21.0's synth code unchanged, so steps 1 to 5 also answer the
 10. Save an instrument as .pti and load it into another slot.
 
 ## After approval
-1. One run of "Build Tracker CE Firmware" on `release/1.22.0` with `release_version` = `1.22.0`. It publishes nothing.
+1. Done: the build (third run above).
 2. Jamie tests exactly that file.
 3. With his separate approval: `main` to the release commit, then "Publish Twisted Release".
