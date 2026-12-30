@@ -6,12 +6,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 FF = ROOT + "/platforms/imx/fatfs/source"
 with tempfile.TemporaryDirectory() as d:
     names = set()
-    for f in ("core/interface/fileManager/FileManagerModule.cpp", "core/interface/fileManager/FileManagerModule.h", "core/interface/fileManager/FileOpsWorker.cpp", "core/interface/fileManager/FileRecovery.h", "core/source/FileBrowser.cpp"):
+    for f in ("core/interface/fileManager/FileManagerModule.cpp", "core/interface/fileManager/FileManagerModule.h", "core/interface/fileManager/FileOpsWorker.cpp", "core/interface/fileManager/FileRecovery.h", "core/source/FileBrowser.cpp", "core/interface/fileManager/SystemFolder.cpp"):
         names |= set(re.findall(r'#include "([^"]+)"', open(f"{ROOT}/{f}").read()))
-    for h in names - {"FileManagerModule.h", "FileOpsWorker.h", "FileRecovery.h", "FileBrowser.h"}:
+    for h in names - {"SdPaths.h", "SystemFolder.h", "FileManagerModule.h", "FileOpsWorker.h", "FileRecovery.h", "FileBrowser.h"}:
         os.makedirs(os.path.dirname(f"{d}/{h}"), exist_ok=True)
         open(f"{d}/{h}", "w").write('#include "file_screen_stub.h"\n')
     open(d + "/cr_section_macros.h", "w").write("")
+    open(d + "/SdPaths.h", "w").write(open(ROOT + "/core/include/SdPaths.h").read())
     open(d + "/FileBrowser.h", "w").write(open(ROOT + "/core/source/FileBrowser.h").read())
     conf = open(ROOT + "/platforms/imx/config/ffconf.h").read()  # the Tracker's settings
     conf = re.sub(r'#include\s+"(?!ffconf)[^"]*"', "", conf)
@@ -23,5 +24,5 @@ with tempfile.TemporaryDirectory() as d:
         subprocess.check_call(["gcc", "-O2", "-g", "-w", "-I" + d, "-c", f"{d}/{f}", "-o", f"{d}/{f}.o"] + san[:1])
     subprocess.check_call(["g++", "-std=gnu++20", "-O2", "-g", "-Wall", "-Wextra", "-Wno-missing-field-initializers", "-Wno-unused-variable", "-Wno-class-memaccess", "-Wno-unused-parameter", "-Wno-format-truncation", "-Wno-format-truncation", "-Wno-misleading-indentation"] + san + ["-I" + d, "-I" + ROOT + "/tools/fx",
                            "-I" + ROOT + "/core/interface/fileManager", ROOT + "/tools/fx/test_file_screen.cpp", ROOT + "/core/interface/fileManager/FileOpsWorker.cpp",
-                           ROOT + "/core/interface/fileManager/FileRecovery.cpp", ROOT + "/core/interface/fileManager/FileManagerModule.cpp", ROOT + "/core/source/FileBrowser.cpp", d + "/ff.c.o", d + "/ffunicode.c.o", "-o", d + "/t"])
+                           ROOT + "/core/interface/fileManager/FileRecovery.cpp", ROOT + "/core/interface/fileManager/FileManagerModule.cpp", ROOT + "/core/source/FileBrowser.cpp", ROOT + "/core/interface/fileManager/SystemFolder.cpp", ROOT + "/core/source/SdPaths.cpp", d + "/ff.c.o", d + "/ffunicode.c.o", "-o", d + "/t"])
     sys.exit(subprocess.call([d + "/t"] + [a for a in sys.argv[1:] if a != "--slow"]))

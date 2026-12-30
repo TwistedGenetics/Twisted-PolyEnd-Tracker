@@ -15,6 +15,7 @@ struct FileSystem
 {
     enum FileOpenMode { kRead, kWriteOpen, kWriteAppend, kWriteCreateNew };
     using FileHandle = FIL*;
+    bool isSdCardInserted() { return true; }
     bool exists(const char* p) { FILINFO i; return f_stat(p, &i) == FR_OK; }
     bool rename(const char* a, const char* b) { return f_rename(a, b) == FR_OK; }
     bool mkdir(uint8_t, const char* p, bool = true) { return f_mkdir(p) == FR_OK; }

@@ -1,4 +1,5 @@
 #include "core/graphicProcessing.h"
+#include "SdPaths.h"
 #include "core/interfaceMenuPopup.h"
 #include "core/interfacePopups.h"
 #include "core/songTimer.h"
@@ -2269,7 +2270,7 @@ static std::string buildModularPresetDir()
     {
         sanitized = "Plugin";
     }
-    return "/Effects/Presets/" + sanitized;
+    return "/" + std::string(SdPaths::dir(newFileManager.getFileSystem(), SdPaths::kEffects)) + "/Presets/" + sanitized;
 }
 
 static bool isWavParameter(uint8_t idx)

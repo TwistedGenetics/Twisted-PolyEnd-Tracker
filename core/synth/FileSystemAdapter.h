@@ -6,7 +6,7 @@
 class FileSystemAdapter : public polysynth::FileSystem
 {
   public:
-    FileSystemAdapter(const std::string& pathPrefix, ::FileSystem* platformFileSystem);
+    FileSystemAdapter(std::string (*pathPrefix)(::FileSystem*), ::FileSystem* platformFileSystem);
 
     std::vector<std::string_view> listFiles(const std::string& path,
                                             std::function<bool(const ::std::string& name)> matcher,
@@ -26,7 +26,7 @@ class FileSystemAdapter : public polysynth::FileSystem
 
   private:
     ::FileSystem* platformFileSystem;
-    std::string pathPrefix;
+    std::string (*pathPrefix)(::FileSystem*); // Twisted: asked every time, the folder can change (CE-023)
 
     // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables)
     static char* fileNamesBuffer;

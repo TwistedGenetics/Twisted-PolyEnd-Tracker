@@ -1,4 +1,5 @@
 #include "FileSystemImpl.h"
+#include "SdPaths.h"
 #include "SD.h"
 #include "cr_section_macros.h"
 #include "fsl_sd.h"
@@ -91,6 +92,7 @@ void FileSystemImpl::update(bool forcedUpdate)
         LOG("\nSD card ejected.");
 
         SD.stop();
+        SdPaths::reset();
 
         if (cardStateChangeCallback != nullptr)
         {
@@ -114,6 +116,7 @@ void FileSystemImpl::setMountEventCallback(CardStateChangeCallback funct)
 
 bool FileSystemImpl::remount()
 {
+    SdPaths::reset();
     // Nothing else writes to the card here: this platform has no USB storage
     // mode.
     return false;

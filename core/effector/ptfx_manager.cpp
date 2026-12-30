@@ -1,4 +1,5 @@
 #include "ptfx_manager.h"
+#include "SdPaths.h"
 #include "Platform.h"
 #include "TrackerImpl.h"
 #include "mtAudioEngine.h"
@@ -55,9 +56,10 @@ void PtfxManager::scanEffects(bool force)
     if (!fs || !fs->isSdCardInserted())
         return;
 
-    if (!fs->exists("/Effects"))
+    const char* folder = SdPaths::dir(fs, SdPaths::kEffects);
+    if (!fs->exists(folder))
     {
-        fs->mkdir(0, "/Effects");
+        SdPaths::ensureDir(fs, folder);
         s_scanned = true;
         return;
     }
@@ -71,7 +73,7 @@ void PtfxManager::scanEffects(bool force)
     int    filesCount = kMaxModularPlugins;
 
     fs->listDirContents(
-      "/Effects",
+      folder,
       FileSystem::DirContentType::kFiles,
       [](const char* name) {
           size_t len = strlen(name);
@@ -86,7 +88,7 @@ void PtfxManager::scanEffects(bool force)
     for (int i = 0; i < filesCount && s_pluginCount < kMaxModularPlugins; i++)
     {
         char filepath[64];
-        snprintf(filepath, sizeof(filepath), "/Effects/%s", scanFileList[i]);
+        snprintf(filepath, sizeof(filepath), "%s/%s", folder, scanFileList[i]);
 
         PtfxHeader tempHeader;
         if (PtfxLoader::readHeader(filepath, tempHeader))
@@ -164,7 +166,7 @@ bool PtfxManager::loadPlugin(uint16_t index, mtEffectModular& modularEffect)
     s_activeIndex = index;
 
     char filepath[64];
-    snprintf(filepath, sizeof(filepath), "/Effects/%s", entry->filename);
+    snprintf(filepath, sizeof(filepath), "%s/%s", SdPaths::dir(TrackerImpl::getInstance()->getPlatform()->getFileSystem(), SdPaths::kEffects), entry->filename);
 
     PtfxInitFunc         initFunc         = nullptr;
     PtfxSetParamFunc     setParamFunc     = nullptr;

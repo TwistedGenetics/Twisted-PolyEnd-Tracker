@@ -1,4 +1,5 @@
 #include "FileSystemImpl.h"
+#include "SdPaths.h"
 #include "TimeControl.h"
 #include "config.h"
 #include "log.h"
@@ -133,6 +134,7 @@ void FileSystemImpl::init()
 
 bool FileSystemImpl::initSdDriver()
 {
+    SdPaths::reset();
     BOARD_SD_Config(&g_sd, NULL, kSDHCInterruptLevel, NULL);
 
     if (SD_HostInit(&g_sd) == kStatus_Success)
@@ -186,12 +188,14 @@ bool FileSystemImpl::remount()
     // Mounting initializes the card again, which must not cut off a read that
     // sample streaming still has in flight.
     waitAsyncRead();
+    SdPaths::reset(); // a computer may have changed the folders
 
     return f_mount(&g_fileSystem, driverNumberBuffer, 1U) == FR_OK;
 }
 
 void FileSystemImpl::deinitSdDriver()
 {
+    SdPaths::reset();
     f_mount(0, driverNumberBuffer, 1);
     memset(&g_fileSystem, 0, sizeof(g_fileSystem));
     SD_HostDeinit(&g_sd);

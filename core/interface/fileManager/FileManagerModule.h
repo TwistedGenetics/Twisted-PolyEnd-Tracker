@@ -4,6 +4,7 @@
 
 #include "FileBrowser.h"
 #include "FileOpsWorker.h"
+#include "SystemFolder.h"
 #include "core/modulesBase.h"
 #include "mtKeyboardManager.h"
 
@@ -56,6 +57,8 @@ class cFileManagerModule : public ModuleBase
     struct ActiveScratchState
     {
         FileOpsWorker worker;
+        SystemFolder systemFolder; // Twisted (CE-024)
+        uint8_t* copyIo = nullptr;
         char clipboardSrcDir[kMaxFilePathLen + 1];
         char renameOrigPath[kMaxFilePathLen + 1];
         char renameOrigName[kMaxFileNameLen + 1];
@@ -115,6 +118,9 @@ class cFileManagerModule : public ModuleBase
     void triggerTransfer(FileOpsWorker::OpType op);
     void triggerPaste();
     void triggerDelete();
+    void triggerSystemFolder();
+    void updateSystemFolder();
+    bool isSystemFolderBusy() const { return scratchState->systemFolder.getState() != SystemFolder::State::kIdle; }
     void startWorkerBatch(FileOpsWorker::OpType op,
                           const char* srcDir,
                           const char* dstDir,

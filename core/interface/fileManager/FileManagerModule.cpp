@@ -35,7 +35,7 @@ __NOINIT(EXTERNAL_RAM) static char s_toastText[64];
 
 namespace
 {
-// Scratch layout inside top 440 KB of externalRamScratchBuff ([328 KB .. 768 KB]),
+// Scratch layout inside top 444 KB of externalRamScratchBuff ([324 KB .. 768 KB]),
 // strictly above sdStream's [0 .. 320 KB] audio preview window.
 static constexpr uint32_t kSdStreamReservedBytes = 320 * 1024;
 
@@ -55,12 +55,12 @@ static_assert(kMaxFilesListLength * sizeof(FileOpsWorker::BatchItem) <= kBatchLi
               "Batch item list exceeds 24 KB");
 
 static constexpr uint32_t kCopyIoBytes = FileOpsWorker::kCopyIoBufBytes; // 32 KB
-static constexpr uint32_t kActiveStateBytes = 4 * 1024;
+static constexpr uint32_t kActiveStateBytes = 8 * 1024;
 static_assert(sizeof(cFileManagerModule::ActiveScratchState) <= kActiveStateBytes,
-              "ActiveScratchState exceeds 4 KB");
+              "ActiveScratchState exceeds 8 KB");
 
-// Total: 2*160 + 36 + 24 (clipboard) + 24 (pending) + 32 (io) + 4 (state) = 440 KB
-static constexpr uint32_t kTotalFmScratchBytes = 440 * 1024;
+// Total: 2*160 + 36 + 24 (clipboard) + 24 (pending) + 32 (io) + 8 (state) = 444 KB
+static constexpr uint32_t kTotalFmScratchBytes = 444 * 1024;
 static constexpr uint32_t kFmScratchBaseOffset = SHARED_SCRATCH_MEMORY_SIZE - kTotalFmScratchBytes;
 
 static_assert(kFmScratchBaseOffset >= kSdStreamReservedBytes,
@@ -68,7 +68,7 @@ static_assert(kFmScratchBaseOffset >= kSdStreamReservedBytes,
 static_assert(2 * kPaneBrowserScratchBytes + kWorkerScratchBytes + 2 * kBatchListBytes +
                   kCopyIoBytes + kActiveStateBytes <=
                 kTotalFmScratchBytes,
-              "FileManager scratch sub-allocations exceed 440 KB");
+              "FileManager scratch sub-allocations exceed 444 KB");
 
 static constexpr bool kAskBeforeEveryAction = true;
 
@@ -320,7 +320,7 @@ void cFileManagerModule::start(uint32_t options)
     pendingOpCount = 0;
     pendingOpHasDst = false;
 
-    // Partition top 440 KB of externalRamScratchBuff
+    // Partition top 444 KB of externalRamScratchBuff
     uint8_t* cursor = externalRamScratchBuff + kFmScratchBaseOffset;
     uint8_t* leftBrowserBuf = cursor;
     cursor += kPaneBrowserScratchBytes;
@@ -341,6 +341,8 @@ void cFileManagerModule::start(uint32_t options)
 
     FileSystem* fs = newFileManager.getFileSystem();
     scratchState->worker.init(fs, workerBuf, kWorkerScratchBytes, copyIoBuf);
+    scratchState->copyIo = copyIoBuf;
+    static_assert(SystemFolder::kIoBytes <= kCopyIoBytes);
 
     if (!hasSavedPaths)
     {
@@ -401,6 +403,10 @@ void cFileManagerModule::start(uint32_t options)
 
 void cFileManagerModule::stop()
 {
+    if (scratchState != nullptr)
+    {
+        scratchState->systemFolder.cancel();
+    }
     stopFilePreview();
     if (scratchState != nullptr)
     {
@@ -424,6 +430,11 @@ void cFileManagerModule::update()
 {
     if (modalState != ModalState::kProgress)
     {
+        return;
+    }
+    if (isSystemFolderBusy())
+    {
+        updateSystemFolder();
         return;
     }
 
@@ -1058,7 +1069,8 @@ void cFileManagerModule::refreshActionButtonLabels()
 
         display.setControlText(label[6], "Swap Panes");
 
-        display.setControlText(label[7], "Back");
+        display.setControlText(label[7], SdPaths::isSystemInUse(newFileManager.getFileSystem()) ? "Old" : "System");
+        display.setControlText2(label[7], SdPaths::isSystemInUse(newFileManager.getFileSystem()) ? "Folders" : "Folder");
     }
 
     for (uint8_t i = 0; i < 8; ++i)
@@ -1525,8 +1537,8 @@ void cFileManagerModule::handleActionButtonPress(uint8_t button)
                 break;
             }
 
-            case 7: // Back
-                exitToProjectEditor();
+            case 7:
+                triggerSystemFolder();
                 break;
         }
     }
@@ -1895,6 +1907,75 @@ void cFileManagerModule::triggerDelete()
     showConfirmDeletePopup(scratchState->popupLine1, scratchState->popupLine2);
 }
 
+// Copies the Tracker's own folders into System (CE-024), or back. First it only looks, then it asks
+void cFileManagerModule::triggerSystemFolder()
+{
+    FileSystem* fs = newFileManager.getFileSystem();
+    if (fs == nullptr || !fs->isSdCardInserted())
+    {
+        return;
+    }
+    stopFilePreview();
+    scratchState->systemFolder.start(fs, !SdPaths::isSystemInUse(fs), scratchState->copyIo);
+    showProgressUI();
+}
+
+void cFileManagerModule::updateSystemFolder()
+{
+    SystemFolder& s = scratchState->systemFolder;
+    for (int i = 0; i < 2 && (s.getState() == SystemFolder::State::kLooking || s.getState() == SystemFolder::State::kCopying); ++i)
+    {
+        s.step();
+    }
+    switch (s.getState())
+    {
+        case SystemFolder::State::kAsk:
+        {
+            const auto& c = s.counts();
+            char size[16];
+            formatSizeShort(static_cast<size_t>(c.bytes), size, sizeof(size));
+            snprintf(scratchState->popupLine1, sizeof(scratchState->popupLine1), s.isToSystem() ? "Copy %d files, %s, to System?" : "Back to the old folders? %d files, %s", c.files, size);
+            if (c.spaceKnown && c.needed > c.freeBytes)
+            {
+                polystrncpy(scratchState->popupLine2, "Not enough space on the card", sizeof(scratchState->popupLine2));
+            }
+            else if (c.different > 0)
+            {
+                snprintf(scratchState->popupLine2, sizeof(scratchState->popupLine2), "%d new, %d differ: yours are used, both stay", c.fresh, c.different);
+            }
+            else
+            {
+                snprintf(scratchState->popupLine2, sizeof(scratchState->popupLine2), "%d new. Nothing is deleted", c.fresh);
+            }
+            mtPopups.hideProgressPopup();
+            showConfirmDeletePopup(scratchState->popupLine1, scratchState->popupLine2);
+            return;
+        }
+        case SystemFolder::State::kDone:
+            if (s.getSetAside() > 0)
+            {
+                snprintf(s_toastText, sizeof(s_toastText), "%s in use. %d copied, %d kept as _1", s.isToSystem() ? "System" : "Old folders", s.getCopied(), s.getSetAside());
+            }
+            else
+            {
+                snprintf(s_toastText, sizeof(s_toastText), "%s in use. %d files copied", s.isToSystem() ? "System" : "Old folders", s.getCopied());
+            }
+            break;
+        case SystemFolder::State::kError: snprintf(s_toastText, sizeof(s_toastText), "%s", s.getError()); break;
+        default:
+            if (s.getPercent() != lastReportedProgress)
+            {
+                lastReportedProgress = s.getPercent();
+                mtPopups.changePopupProgress(static_cast<int8_t>(lastReportedProgress));
+            }
+            return;
+    }
+    mtPopups.hideProgressPopup();
+    mtPopups.show(0, s_toastText);
+    s.cancel(); // idle again
+    dismissPopupToBrowse(true);
+}
+
 void cFileManagerModule::startWorkerBatch(FileOpsWorker::OpType op,
                                           const char* srcDir,
                                           const char* dstDir,
@@ -1960,7 +2041,14 @@ void cFileManagerModule::handleConfirmDeleteButton(uint8_t button)
 {
     if (button == 6) // Cancel
     {
+        scratchState->systemFolder.cancel();
         dismissPopupToBrowse(false);
+    }
+    else if (button == 7 && isSystemFolderBusy())
+    {
+        mtPopups.hideInfoPopup();
+        scratchState->systemFolder.go();
+        showProgressUI();
     }
     else if (button == 7) // Yes
     {
@@ -2074,6 +2162,12 @@ void cFileManagerModule::handleCollisionButton(uint8_t button)
 
 void cFileManagerModule::formatProgressTitle()
 {
+    if (isSystemFolderBusy())
+    {
+        const bool looks = scratchState->systemFolder.getState() == SystemFolder::State::kLooking;
+        polystrncpy(scratchState->progressTitleText, looks ? "Looking at the folders..." : "Copying...", sizeof(scratchState->progressTitleText));
+        return;
+    }
     if (scratchState->worker.isScanning())
     {
         polystrncpy(scratchState->progressTitleText, "Calculating size...", sizeof(scratchState->progressTitleText));
@@ -2138,7 +2232,14 @@ void cFileManagerModule::showProgressUI()
 
 void cFileManagerModule::handleProgressButton(uint8_t button)
 {
-    if (button == 6)
+    if (button == 6 && isSystemFolderBusy())
+    {
+        scratchState->systemFolder.cancel();
+        mtPopups.hideProgressPopup();
+        mtPopups.show(0, "Cancelled, nothing changed over");
+        dismissPopupToBrowse(true);
+    }
+    else if (button == 6)
     {
         scratchState->worker.cancel();
     }
@@ -2212,6 +2313,7 @@ void cFileManagerModule::handleInfoPopupButton(uint8_t button)
 
 void cFileManagerModule::dismissPopupToBrowse(bool refreshBothPanes)
 {
+    scratchState->systemFolder.cancel(); // if it was asking
     mtPopups.hideInfoPopup();
     mtPopups.hideProgressPopup();
     if (refreshBothPanes)

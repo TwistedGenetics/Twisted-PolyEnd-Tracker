@@ -16,7 +16,7 @@ __NOINIT(EXTERNAL_RAM) static uint8_t listDataName[kMaxFilesListLength * sizeof(
 
 char* FileSystemAdapter::fileNamesBuffer = nullptr;
 char** FileSystemAdapter::listDataName = nullptr;
-FileSystemAdapter::FileSystemAdapter(const std::string& pathPrefix,
+FileSystemAdapter::FileSystemAdapter(std::string (*pathPrefix)(::FileSystem*),
                                      ::FileSystem* platformFileSystem)
   : platformFileSystem(platformFileSystem)
   , pathPrefix(pathPrefix)
@@ -42,7 +42,7 @@ std::vector<std::string_view> FileSystemAdapter::listFiles(
     memset(listDataName, 0, kMaxFilesListLength);
 
     fileCount = kMaxFilesListLength;
-    platformFileSystem->listDirContents((pathPrefix + path).c_str(),
+    platformFileSystem->listDirContents((pathPrefix(platformFileSystem) + path).c_str(),
                                         ::FileSystem::DirContentType::kFiles,
                                         matcher,
                                         fileNamesBuffer,
@@ -65,7 +65,7 @@ std::optional<polysynth::FileSystem::FileHandle> FileSystemAdapter::open(
   polysynth::FileSystem::OpenOptions options)
 {
     auto [result, file] = platformFileSystem->openFile(
-      (pathPrefix + path).c_str(),
+      (pathPrefix(platformFileSystem) + path).c_str(),
       (static_cast<int>(options) & static_cast<int>(FileSystem::OpenOptions::kWrite)) != 0
         ? ::FileSystem::FileOpenMode::kWriteCreateNew
         : ::FileSystem::FileOpenMode::kRead);
@@ -96,7 +96,7 @@ bool FileSystemAdapter::seek(FileHandle file, int offset)
 
 void FileSystemAdapter::createFolder(const std::string& path)
 {
-    platformFileSystem->mkdir(0, (pathPrefix + path).c_str());
+    platformFileSystem->mkdir(0, (pathPrefix(platformFileSystem) + path).c_str());
 }
 #endif
 // NOLINTEND

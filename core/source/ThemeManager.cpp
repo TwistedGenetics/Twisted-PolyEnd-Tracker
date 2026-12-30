@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "ThemeManager.h"
+#include "SdPaths.h"
 #include "Platform.h"
 #include "core/interface.h"
 #include "display.h"
@@ -1301,7 +1302,6 @@ void ThemeManager::scanThemesAndFonts()
 static void scanAssetDirectory(
   Platform* platform,
   const char* dirName,
-  const char* dirNameSlash,
   bool (*filterFn)(const char*),
   const char* ext,
   size_t extLen,
@@ -1320,25 +1320,9 @@ static void scanAssetDirectory(
     if (!fs || !fs->isSdCardInserted())
         return;
 
-    const char* dirToScan = nullptr;
-    if (fs->exists(dirName))
-    {
-        dirToScan = dirName;
-    }
-    else if (fs->exists(dirNameSlash))
-    {
-        dirToScan = dirNameSlash;
-    }
-    else
-    {
-        fs->mkdir(0, dirName);
-        if (fs->exists(dirName))
-            dirToScan = dirName;
-        else if (fs->exists(dirNameSlash))
-            dirToScan = dirNameSlash;
-    }
-
-    if (!dirToScan)
+    const char* dirToScan = dirName;
+    SdPaths::ensureDir(fs, dirName);
+    if (!fs->exists(dirName))
         return;
 
     int outCount = maxCount - count;
@@ -1383,8 +1367,7 @@ void ThemeManager::scanThemes()
 
     scanAssetDirectory(
       platform,
-      "Themes",
-      "/Themes",
+      SdPaths::dir(platform != nullptr ? platform->getFileSystem() : nullptr, SdPaths::kThemes),
       [](const char* name) { return hasExtension(name, ".json"); },
       ".json",
       5,
@@ -1407,8 +1390,7 @@ void ThemeManager::scanFonts()
 
     scanAssetDirectory(
       platform,
-      "Fonts",
-      "/Fonts",
+      SdPaths::dir(platform != nullptr ? platform->getFileSystem() : nullptr, SdPaths::kFonts),
       [](const char* name) { return hasExtension(name, ".ptfont"); },
       ".ptfont",
       7,
