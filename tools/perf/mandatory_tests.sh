@@ -129,7 +129,7 @@ effects_test() { python3 tools/fx/test_effects.py; }
 [[ -f tools/fx/test_effects.py ]] && run "sample effects: vintage samplers, 8 and 12 bit, Analog Kick only changed in its last 5 ms (TG-034, 037 to 039)" effects_test
 [[ -f tools/perf/stereo/run_stereo.sh ]] && run "stereo starts (D6): 70 song cases sample for sample as before, pads and MIDI never late" bash tools/perf/stereo/run_stereo.sh
 [[ -f tools/perf/stereo/test_audio_hold.py ]] && run "stereo starts (D6): the audio interrupt stays off until both sides have started" python3 tools/perf/stereo/test_audio_hold.py
-[[ -f tools/perf/mono/compare_mono.sh ]] && run "mono samples worked out once (CE-003): random voices, every sample as before" bash tools/perf/mono/compare_mono.sh 2dc59f37
+[[ -f tools/perf/mono/compare_mono.sh ]] && run "sample voices: mono worked out once, sound as before (CE-003); streamed stereo treated alike (TWP-084)" bash tools/perf/mono/compare_mono.sh 2dc59f37
 [[ -f tools/fx/test_sample_tools.cpp ]] && run "sample clean-up tools (TG-064, 066 to 068)" host_test tools/fx/test_sample_tools.cpp
 [[ -f tools/fx/test_break_lab.py ]] && run "Break Lab screen against stand-ins: buttons, saving, pattern, card errors, random use" python3 tools/fx/test_break_lab.py
 [[ -f tools/fx/test_auto_slice.py ]] && run "Auto Slice of a streamed sample: same slices, no use of the edit buffers (TWP-081)" python3 tools/fx/test_auto_slice.py

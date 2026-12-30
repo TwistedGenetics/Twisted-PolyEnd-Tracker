@@ -25,7 +25,9 @@ MINI_POSTFIX     ?= $(EDITION_NAME)_$(MINI_VER_MAJOR).$(MINI_VER_MINOR).$(MINI_V
 
 .PHONY: all original plus mini ptfx clean version bump-patch bump-minor
 
-all: original plus mini
+# The original Tracker is retired from the Twisted builds (Jamie, 30 Dec 2026): its program memory is full. The last source
+# that is known to build for it is 442827ea; v1.21.0's source is 5a2c6ed. `make original` stays, unsupported.
+all: plus mini
 
 original:
 	@echo "=================================================================="

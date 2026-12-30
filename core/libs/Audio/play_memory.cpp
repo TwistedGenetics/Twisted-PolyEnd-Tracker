@@ -141,8 +141,8 @@ AUDIO_CORE_RAM void AudioPlayMemory::letRightFollow()
     AudioPlayMemory* right = this + 1;
     right->follow = sameWords(&wt_notes, &right->wt_notes, stateBytes()) &&
                     (currentPlayMode != playModeAkaizer || sameWords(akaizerGrain, right->akaizerGrain, sizeof(akaizerGrain)));
-    if (right->follow && currentIsStreamed)
-        voiceStreamManager.watchVoice(voiceIndex);
+    if (currentIsStreamed && !voiceStreamManager.sidesEqual(voiceIndex))
+        right->follow = false;
 }
 
 AUDIO_CORE_RAM void AudioPlayMemory::takeLeft()
@@ -151,6 +151,7 @@ AUDIO_CORE_RAM void AudioPlayMemory::takeLeft()
     copyWords(&wt_notes, &left->wt_notes, stateBytes());
     if (currentPlayMode == playModeAkaizer)
         copyWords(akaizerGrain, left->akaizerGrain, sizeof(akaizerGrain));
+    voiceStreamManager.rightTakesLeft(voiceIndex);
     audio_block_t* block = justSent(left);
     if (!static_cast<AudioBitDepth*>(firstAfter(this))->followLeft() && block)
         transmit(block);
@@ -161,17 +162,15 @@ AUDIO_CORE_RAM void AudioPlayMemory::update(void)
     if (isBlockedInstrument[currentInstrIdx])
         return;
 
+    if (channel == 0 && voiceIndex >= 0)
+        voiceStreamManager.startBlock(currentIsStreamed ? voiceIndex : -1);
     if (kMonoPath && hasRight)
         letRightFollow();
     if (kMonoPath && follow)
     {
         follow = false;
-        // A stream that ran dry fades in again, on the left side only: then both are worked out
-        if (!currentIsStreamed || voiceStreamManager.voiceRanClean(voiceIndex))
-        {
-            takeLeft();
-            return;
-        }
+        takeLeft();
+        return;
     }
 
     if (envelope.state == envelopePhaseIdle && !stackedPlay.enable)
@@ -1215,6 +1214,10 @@ void AudioPlayMemory::refreshStartParameters()
     if (!currentIsStreamed && channel == 0 && voiceIndex >= 0)
     {
         voiceStreamManager.notifyNoteOff((uint8_t)voiceIndex);
+    }
+    if (currentIsStreamed && channel != 0)
+    {
+        voiceStreamManager.startRight(voiceIndex);
     }
 }
 

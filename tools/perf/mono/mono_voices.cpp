@@ -8,8 +8,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <algorithm>
 #include <vector>
 #include <tuple>
+#include <string>
 #define private public
 #define protected public
 #include "play_memory.h"
@@ -38,36 +40,34 @@ struct FakeTimer final : Timer { uint32_t t = 0; uint32_t micros() override { re
 TwPerfCounters twPerfCounters;
 void twPerfCount(volatile uint32_t* c) { *c = *c + 1u; }
 #endif
-VoiceStreamManager voiceStreamManager;
-void VoiceStreamManager::notifyNoteOn(int v, int, uint32_t, uint32_t, uint32_t, uint32_t, uint8_t, bool, float, uint32_t) { voices[v].active = true; voices[v].fadeInCounter = 32; }
-void VoiceStreamManager::notifyNoteOff(int v)
-{
-    voices[v].active = false;
-}
-void VoiceStreamManager::updateVoicePlayhead(int, uint32_t, int8_t, float) {}
-bool VoiceStreamManager::getSlicePreCache(int, uint8_t, int, uint32_t, const int16_t*&, uint32_t&) const { return false; }
 constexpr int kLength = 20000;
 static int16_t* sound[3];
+static int swapped = 0; // 1: left and right of the stereo samples changed over
+#ifdef TW_ARM // nothing streamed is played there
+VoiceStreamManager voiceStreamManager;
+void VoiceStreamManager::notifyNoteOn(int, int, uint32_t, uint32_t, uint32_t, uint32_t, uint8_t, bool, float, uint32_t) {}
+void VoiceStreamManager::notifyNoteOff(int) {}
+void VoiceStreamManager::updateVoicePlayhead(int, uint32_t, int8_t, float) {}
+bool VoiceStreamManager::getSlicePreCache(int, uint8_t, int, uint32_t, const int16_t*&, uint32_t&) const { return false; }
+int16_t VoiceStreamManager::getSample(int, int, uint32_t, const int16_t*, uint32_t) { return 0; }
+static void fillRings() {}
+#else
+#include "../AudioEngine/VoiceStreamManager.cpp"
 static uint32_t gapPlace = 3;
-int16_t VoiceStreamManager::getSample(int i, int channel, uint32_t f, const int16_t* pre, uint32_t preFrames)
+// The card, between two audio blocks: the ring holds the samples around the playhead, except when the card is late
+static void fillRings()
 {
-    if (f < preFrames && pre) return pre[f];
-    auto& v = voices[i];
-    if (!v.active) return 0;
-    if ((f / 911) % 7 == gapPlace) { if (channel == 0) { v.fadeInCounter = 0;
-#ifdef MONO
-        v.disturbed = true;
-#endif
-        } return 0; }
-    int16_t s = f < (uint32_t)kLength ? sound[0][f] : 0;
-    const uint16_t fade = v.fadeInCounter;
-    if (fade < 32) { s = (int16_t)((s * fade) >> 5); if (channel == 0) { v.fadeInCounter = fade + 1;
-#ifdef MONO
-        v.disturbed = true;
-#endif
-        } }
-    return s;
+    static uint32_t n = 0; n++;
+    for (int i = 0; i < 2; i++)
+    {
+        auto& v = voiceStreamManager.voices[i];
+        if (!v.active || (n / 23 + i) % 7 == gapPlace) continue;
+        const uint32_t from = v.currentFrame > 1500 ? v.currentFrame - 1500 : 0, to = std::min<uint32_t>(from + 5000, kLength);
+        for (int c = 0; c < 2; c++) for (uint32_t f = from; f < to; f++) s_voiceRingBuffers[i][c][f & VoiceStreamManager::kRingMask] = v.isStereo ? sound[(c ^ swapped) ? 2 : 0][f] : sound[1][f];
+        v.validStartFrame = from; v.validEndFrame = to;
+    }
 }
+#endif
 
 #ifndef TW_ARM // dspApplyGain.cpp has ARM instructions: the same sums, for both versions
 void applyGain(int16_t* d, int32_t& to, int32_t& from)
@@ -84,22 +84,24 @@ static int rnd(int n) { return (int)((next() >> 7) % (uint32_t)n); }
 
 template<int N> struct Sink : AudioStream
 {
-    audio_block_t* q[N]; uint64_t h = 1469598103934665603ull;
+    audio_block_t* q[N]; uint64_t h[2] = { 1469598103934665603ull, 1469598103934665603ull }; bool pan = true;
     Sink() : AudioStream(N, q) {}
-    void mix(uint32_t u) { h = (h ^ u) * 1099511628211ull; }
+    void mix(int side, uint32_t u) { h[side] = (h[side] ^ u) * 1099511628211ull; }
     void update() override
     {
         for (int c = 0; c < N; c++)
         {
             audio_block_t* b = receiveReadOnly(c);
-            if (!b) { mix(0xDEAD + c); continue; }
+            if (!pan && c % 6 < 2) { if (b) release(b); continue; }
+            if (!b) { mix(c & 1, 0xDEAD + c / 2); continue; }
 #ifndef TW_ARM
-            for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) mix((uint16_t)b->data[i]);
+            for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) mix(c & 1, (uint16_t)b->data[i]);
 #endif
             release(b);
         }
     }
 };
+static bool streams = false, symmetric = false;
 static AudioVoice voice[VOICES];
 static Sink<6 * VOICES> sink;
 __attribute__((aligned(32))) static audio_block_t pool[128];
@@ -118,10 +120,11 @@ static void block()
         l.letRightFollow(); followed += r.follow; r.follow = false; eligibleMono += !mtProject.sampleMemory[playing[v]].isStereo;
     }
 #endif
+    fillRings();
     AudioStream::update_all();
     timer.t += 2902; blocks++;
 #ifdef TRACE
-    fprintf(stderr, "b %ld %016llx", blocks, (unsigned long long)sink.h); for (int v = 0; v < VOICES; v++) fprintf(stderr, " i%d m%d st%d/%d fs%d,%d str%d", playing[v], voice[v].memoryPlayer[0].currentPlayMode, voice[v].memoryPlayer[0].envelope.state, voice[v].memoryPlayer[1].envelope.state, voice[v].filter[0].silentCycle, voice[v].filter[1].silentCycle, voiceStreamManager.voices[v].fadeInCounter); fputc(10, stderr);
+    fprintf(stderr, "b %ld %016llx", blocks, (unsigned long long)(sink.h[0] ^ sink.h[1] * 3)); for (int v = 0; v < VOICES; v++) fprintf(stderr, " i%d m%d st%d/%d fs%d,%d", playing[v], voice[v].memoryPlayer[0].currentPlayMode, voice[v].memoryPlayer[0].envelope.state, voice[v].memoryPlayer[1].envelope.state, voice[v].filter[0].silentCycle, voice[v].filter[1].silentCycle); fputc(10, stderr);
 #endif
 }
 static void setUp()
@@ -134,9 +137,9 @@ static void setUp()
         auto& in = mtProject.instrument[i]; auto& mem = mtProject.sampleMemory[i];
         static const uint8_t modes[] = { playModeSingleShot, playModeLoopForward, playModeLoopBackward, playModePingpong, playModeSlice, playModeBeatSlice, playModeGranular, playModeAkaizer, playModeWavetable };
         in.isActive = 1; in.playMode = modes[i % 9]; in.volume = 40 + i; in.panning = 50; in.startPoint = 0; in.endPoint = 65535; in.loopPoint1 = 20000; in.loopPoint2 = 41000;
-        const int kind = i / 9; // 0, 1: mono, 2: stereo, 3: mono, streamed, 4: stereo, one side elsewhere
-        mem.isStereo = kind == 2 || kind == 4; mem.address[0] = sound[kind % 2]; mem.address[1] = mem.isStereo ? sound[2] : mem.address[0];
-        mem.isStreamed = kind == 3 && in.playMode != playModeGranular && in.playMode != playModeWavetable && in.playMode != playModeAkaizer; mem.preCacheFrames = mem.isStreamed ? 1500 : 0; mem.ramFrames = mem.isStreamed ? 1500 : kLength;
+        const int kind = i / 9; // 0, 1: mono, 2: stereo, 3: mono, streamed, 4: stereo, streamed
+        mem.isStereo = kind == 2 || kind == 4; mem.address[0] = sound[kind % 2]; mem.address[1] = mem.isStereo ? sound[2] : mem.address[0]; if (mem.isStereo && swapped) std::swap(mem.address[0], mem.address[1]);
+        mem.sampleHash = 0; mem.isStreamed = streams && kind >= 3 && in.playMode != playModeGranular && in.playMode != playModeWavetable && in.playMode != playModeAkaizer; mem.preCacheFrames = mem.isStreamed ? 1500 : 0; mem.ramFrames = mem.isStreamed ? 1500 : kLength;
         in.sample.type = in.playMode == playModeWavetable ? 1 : 0; in.sample.length = kLength; in.sample.address = mem.address[0]; in.sample.wavetable_window_size = 1024; in.sample.wavetableWindowNumber = kLength / 1024;
         in.sliceNumber = 6; for (int k = 0; k < 6; k++) in.slices[k] = (uint16_t)(65535 * k / 6); in.granular.grainLength = 700; in.granular.currentPosition = 20000; in.granular.shape = i % 3; in.granular.type = (i / 3) % 3;
     }
@@ -149,7 +152,7 @@ static void setUp()
 // something the player does to a voice, on both sides; sometimes an audio block falls between the two
 static void action(int v)
 {
-    void (*cut)() = rnd(12) == 0 ? block : nullptr;
+    void (*cut)() = rnd(12) == 0 && !symmetric ? block : nullptr;
     auto P = [&](auto f) { both([&](V::VoiceChannels c) { f(*voice[v].getMemoryPlayer(c)); }, cut); };
     const int what = rnd(34);
 #ifdef TRACE
@@ -158,7 +161,7 @@ static void action(int v)
     const int a = rnd(65536), b = rnd(65536); const int8_t note = (int8_t)(36 + rnd(50)); const float g = rnd(1000) / 1000.0f;
     switch (what)
     {
-        case 0: case 1: case 2: case 3: case 4: case 5: { const uint8_t i = (uint8_t)(rnd(3) ? rnd(18) : rnd(45)); playing[v] = i; const bool dice = rnd(15) == 0; P([&](auto& p) { p.envelopeSetIsRandom(dice); p.envelopeNoteOn(i, note); }); break; }
+        case 0: case 1: case 2: case 3: case 4: case 5: { const uint8_t i = (uint8_t)(streams && rnd(2) ? 27 + rnd(18) : rnd(3) ? rnd(18) : rnd(45)); playing[v] = i; const bool dice = rnd(15) == 0 && !symmetric; P([&](auto& p) { p.envelopeSetIsRandom(dice); p.envelopeNoteOn(i, note); }); break; }
         case 6: P([&](auto& p) { p.envelopeNoteOff(); }); break;
         case 7: P([&](auto& p) { p.setFineTune((int8_t)(a % 200 - 100), note); }); break;
         case 8: P([&](auto& p) { p.setTune((int8_t)(a % 48 - 24), note); }); break;
@@ -187,11 +190,19 @@ static void action(int v)
         case 33: { const float pan = g; both([&](V::VoiceChannels c) { voice[v].getPanningAmplifier(c)->gain(c ? pan : 1.0f - pan); }, cut); if (rnd(6) == 0) isBlockedInstrument[rnd(48)] ^= 1; break; }
     }
 }
-static void meters() { for (auto& v : voice) for (int c = 0; c < 2; c++) if (v.getRMS((V::VoiceChannels)c)->available()) { const float f = v.getRMS((V::VoiceChannels)c)->read(); uint32_t u; memcpy(&u, &f, 4); sink.mix(u); } }
+static void meters() { for (auto& v : voice) for (int c = 0; c < 2; c++) if (v.getRMS((V::VoiceChannels)c)->available()) { const float f = v.getRMS((V::VoiceChannels)c)->read(); uint32_t u; memcpy(&u, &f, 4); sink.mix(c, u); } }
 
+// mono_voices <seed> <blocks> [ram|stream|swap] [full]     prints the hashes of the left and the right side
+//   ram: no streamed samples. swap: left and right of every stereo sample changed over. full: nothing shared (CE-003 off)
 int main(int argc, char** argv)
 {
+#ifndef TW_ARM
+    const std::string mode = argc > 3 ? argv[3] : "ram"; streams = mode != "ram"; swapped = mode == "swap"; symmetric = argc > 4 && !strcmp(argv[4], "sym"); sink.pan = !symmetric;
+#endif
     setUp();
+#ifdef MONO
+    if (argc > 4 && !strcmp(argv[4], "full")) for (auto& v : voice) { v.memoryPlayer[0].hasRight = false; v.rms[0].hasRight = false; }
+#endif
 #ifdef TW_ARM
     tw_timer_start(); // eight tracks, one note each, by kind
     static const char* const what[] = { "mono, single shot", "mono, forward loop, filter on", "mono, granular, filter on", "mono, Akaizer", "stereo, single shot", "stereo, forward loop, filter on" };
@@ -205,11 +216,11 @@ int main(int argc, char** argv)
     }
     const uint32_t t = tw_timer_now(); for (int v = 0; v < VOICES; v++) both([&](V::VoiceChannels c) { voice[v].getMemoryPlayer(c)->envelopeSetIdle(); }); for (int i = 0; i < 40; i++) block();
     printf("silence: %lu instructions per block\n", (unsigned long)(tw_timer_now() - t));
-    printf("sound %08lx%08lx\n", (unsigned long)(sink.h >> 32), (unsigned long)sink.h);
+    printf("sound %08lx%08lx\n", (unsigned long)(sink.h[0] ^ sink.h[1] * 3 >> 32), (unsigned long)(sink.h[0] ^ sink.h[1] * 3));
     return 0;
 #else
     rng = (uint32_t)atoi(argv[1]) * 2654435761u + 1; gapPlace = rnd(7); const long n = argc > 2 ? atol(argv[2]) : 1000;
     while (blocks < n) { for (int v = 0; v < VOICES; v++) for (int k = rnd(4); k > 0; k--) action(v); for (int k = rnd(12); k >= 0; k--) block(); if (rnd(4) == 0) meters(); }
-    printf("%016llx\n", (unsigned long long)sink.h); fprintf(stderr, "%ld of %ld mono voice blocks followed\n", followed, eligibleMono); return 0;
+    printf("%016llx %016llx\n", (unsigned long long)sink.h[0], (unsigned long long)sink.h[1]); fprintf(stderr, "%ld of %ld mono voice blocks followed\n", followed, eligibleMono); return 0;
 #endif
 }

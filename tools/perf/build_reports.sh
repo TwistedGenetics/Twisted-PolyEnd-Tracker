@@ -50,7 +50,6 @@ report_image() { # name axf objdirs...
 
 report_image TrackerPlus platforms/imx/build-PLUS/TrackerPlus.axf platforms/imx/build-PLUS core/build-IMX-PLUS
 report_image TrackerMini platforms/imx/build-MINI/TrackerMini.axf platforms/imx/build-MINI core/build-IMX-MINI
-report_image PolyendTracker platforms/mk66/build/PolyendTracker.axf platforms/mk66/build core/build-MK66-ORIGINAL
 
 # Profiler code as compiled for the Tracker+ (review 01, IR-005: the calibration
 # must call the real start / stop code), and where the perf data was placed
