@@ -12,6 +12,7 @@
 #include "fileManagerDefs.h"
 #include "mtAudioEngine.h"
 #include "mtConfig.h"
+#include "mtSequencer.h"
 #include "mtStructs.h"
 #include "projectEditor/projectEditor.h"
 #include "util_math.h"
@@ -439,7 +440,9 @@ void cFileManagerModule::update()
     }
 
     // Process up to 2 chunks per tick to keep UI & cancel responsive
-    for (int i = 0; i < 2; ++i)
+    // One while playing: a streamed sample is read again within 370 ms (185 ms an octave up), and the card may be busy
+    const int pieces = sequencer.isPlay() ? 1 : 2;
+    for (int i = 0; i < pieces; ++i)
     {
         if (scratchState->worker.getState() != FileOpsWorker::State::kRunning)
         {
@@ -1923,7 +1926,7 @@ void cFileManagerModule::triggerSystemFolder()
 void cFileManagerModule::updateSystemFolder()
 {
     SystemFolder& s = scratchState->systemFolder;
-    for (int i = 0; i < 2 && (s.getState() == SystemFolder::State::kLooking || s.getState() == SystemFolder::State::kCopying); ++i)
+    for (int i = 0; i < (sequencer.isPlay() ? 1 : 2) && (s.getState() == SystemFolder::State::kLooking || s.getState() == SystemFolder::State::kCopying); ++i)
     {
         s.step();
     }
