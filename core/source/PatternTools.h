@@ -1,7 +1,7 @@
 #ifndef SOURCE_PATTERNTOOLS_H_
 #define SOURCE_PATTERNTOOLS_H_
 
-// Twisted (TG-071, 072, 075 to 077, 080): changes to the selected part of a pattern. Each one is made from an untouched
+// Twisted (TG-022, 023, 071 to 077, 080, 085): changes to the selected part of a pattern. Each one is made from an untouched
 // copy, so that a setting can be turned back and forth without losing anything. Nothing here runs in the audio interrupt.
 // tools/song/test_pattern_tools.cpp runs the same source on a computer.
 
@@ -58,6 +58,32 @@ extern const char* const kRateNames[kRates];
 enum class Fade : uint8_t { none, in, out };
 // Returns the tracks written: a track needs a note in the area to repeat
 int roll(Pattern& to, const Pattern& from, const Area& area, int startRate, int endRate, Fade fade, int (*volumeOf)(uint8_t instrument));
+
+// ---- groove (TG-073, 074): for each 1/16 of a bar, how late a note is and how loud. Places without a note say nothing.
+struct Groove
+{
+    static constexpr int kPlaces = 16;
+    static constexpr uint8_t kNothing = 255;
+    uint8_t late[kPlaces];   // 0 to 47: 1/48 of a step
+    uint8_t accent[kPlaces]; // 1 to 200 %: 100 leaves the volume alone
+};
+constexpr int kGrooves = 10;
+extern const char* const kGrooveNames[kGrooves];
+void readyGroove(Groove& groove, int which);
+// From the notes of the area, all its tracks together. Returns the notes used; under 2 there is no groove
+int takeGroove(Groove& groove, const Pattern& from, const Area& area, int (*volumeOf)(uint8_t instrument));
+// 100 %: every note exactly where the groove has it. parts: kTiming, kVolume
+void applyGroove(Pattern& to, const Pattern& from, const Area& area, const Groove& groove, int amount, uint8_t parts, int (*volumeOf)(uint8_t instrument));
+
+// ---- breaks (TG-022): blocks of 1, 2, 4 or 8 steps change places, on all tracks of the area alike
+enum class Hold : uint8_t { none, one, backbeat }; // what stays: nothing, the first beat of a bar, beats 1, 2 and 4
+// repeats: how often a new block says again what was just played, 0 to 100 %
+void rearrange(Pattern& to, const Pattern& from, const Area& area, int block, int amount, int repeats, uint32_t take, Hold hold);
+// Quiet notes on empty steps beside the hits of the same track (TG-023). level: % of the note they come from
+void ghosts(Pattern& to, const Pattern& from, const Area& area, int amount, int level, int late, uint32_t take, int (*volumeOf)(uint8_t instrument));
+// From one pattern to another (TG-085): at 100 % the area is the other's. block: steps that change together, on every track
+// by itself or on all alike
+void morph(Pattern& to, const Pattern& from, const Pattern& other, const Area& area, int amount, int block, bool together, uint32_t take);
 } // namespace PatternTools
 
 #endif // SOURCE_PATTERNTOOLS_H_

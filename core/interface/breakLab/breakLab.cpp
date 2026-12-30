@@ -938,6 +938,19 @@ void cBreakLab::toPattern()
     say(s.message[0], s.message[1][0] ? s.message[1] : nullptr);
 }
 
+// For the Pattern Tools: the timing of the break, the volumes stay
+bool twBreakGroove(PatternTools::Groove& to)
+{
+    if (!grooveValid)
+        return false;
+    for (int i = 0; i < PatternTools::Groove::kPlaces; i++)
+    {
+        to.late[i] = (uint8_t)((groove.late[i] * (PatternTools::kTicks - 1) + 50) / 100);
+        to.accent[i] = PatternTools::Groove::kNothing;
+    }
+    return true;
+}
+
 void cBreakLab::getGroove()
 {
     const float bpm = tempo();

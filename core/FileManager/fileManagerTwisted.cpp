@@ -53,6 +53,14 @@ Sequencer::strPattern* cFileManager::getScratchPattern()
     return &variationChildBuffer;
 }
 
+// Beside the scratch pattern, for the same call. nullptr: there is none, or it can't be read
+const Sequencer::strPattern* cFileManager::readPatternForTools(uint8_t patternIdx)
+{
+    char path[PATCH_SIZE];
+    snprintf(path, PATCH_SIZE, cWorkspacePatternFileFormat, patternIdx);
+    return patternIdx != 0 && fileSystem->exists(path) && readPatternFile(path, &variationParentBuffer) ? &variationParentBuffer : nullptr;
+}
+
 // clones (clone in place, linked variations) go after pattern 10: patterns 1-10 are kept for your own ideas
 static constexpr int kTwistedFirstClonePattern = 11;
 

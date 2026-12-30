@@ -39,6 +39,13 @@ void InterfacePopups::show(uint8_t, const char* a, const char* b, uint8_t) { pop
 void cFileManager::autosaveProjectStruct_ASAP() {}
 static Sequencer::strPattern scratch;
 Sequencer::strPattern* cFileManager::getScratchPattern() { return &scratch; }
+#include "GrooveStore.h"
+static Sequencer::strPattern otherPattern; static bool otherThere = true, grooveThere = false, cardFails = false;
+const Sequencer::strPattern* cFileManager::readPatternForTools(uint8_t) { return otherThere ? &otherPattern : nullptr; }
+bool twBreakGroove(PatternTools::Groove& g) { if (grooveThere) PatternTools::readyGroove(g, 3); return grooveThere; }
+static PatternTools::Groove mine[4]; static bool used[4];
+namespace GrooveStore { void load() {} const PatternTools::Groove* get(int i) { return used[i] ? &mine[i] : nullptr; } int firstEmpty() { for (int i = 0; i < 4; i++) if (!used[i]) return i; return -1; }
+bool put(int i, const PatternTools::Groove& g) { if (i < 0 || i > 3) abort(); mine[i] = g; used[i] = true; return !cardFails; } }
 void cPatternEditor::activateLabelsBorder() {}
 void cPatternEditor::refreshPattern() {}
 static int starts = 0;
@@ -83,7 +90,7 @@ int main()
     { newScreen(16, false); patternEditor.editMode = 0; patternEditor.openTools(); CHECK("not in edit mode: it says so and stays closed", !patternEditor.isToolOpen() && strstr(popup[0], "editing")); }
     { newScreen(16, false); auto& e = cPatternEditor::trackerPattern; e.selectState = 1; e.actualTrack = 0; patternEditor.openTools(); press(interfaceButton5); CHECK("track 1 has no length of its own: it says why", patternEditor.tool == Tool::menu && strstr(popup[0], "Track 1"));
       patternEditor.start(0); e.actualTrack = 4; live() = noisy(16); Sequencer::setPatternLastStep(&live(), 15); for (int t = 1; t < 16; t++) Sequencer::setTrackLastStep(&live(), t, 15); patternEditor.openTools(); press(interfaceButton5); const bool all = !strcmp(shown[0][1], "Pattern"); turn(-4); const bool twelve = !strcmp(shown[0][1], "12") && Sequencer::trackLastStep(&live(), 4) == 11; popup[0] = ""; press(interfaceButton7); CHECK("track length: from the pattern's down, Keep warns about older firmware", all && twelve && strstr(popup[0], "Older") && strstr(popup[1], "track 1")); }
-    bool revert = true, undone = true, kept = true, untouched = true, steps = true, reach = true, never = true; long presses = 0, changed = 0, moved = 0;
+    bool revert = true, undone = true, kept = true, untouched = true, steps = true, reach = true, never = true; unsigned seen = 0; long presses = 0, changed = 0, moved = 0;
     for (int round = 0; round < 3000; round++)
     {
         newScreen(1 + rnd(64), rnd(2)); std::vector<Pattern> before; const Pattern first = live();
@@ -92,7 +99,8 @@ int main()
         for (int n = 0; n < 12 && patternEditor.isToolOpen(); n++)
         {
             Pattern was = live(); const int pattern = mtProject.values.actualPattern, count = stored();
-            press(interfaceButton0 + rnd(6)); if (patternEditor.tool <= Tool::menu) continue; tools++;
+            otherPattern = noisy(1 + rnd(64)); otherThere = rnd(4); grooveThere = rnd(2); cardFails = rnd(2); if (!rnd(4)) used[rnd(4)] = false;
+            if (rnd(2)) press(interfaceButton6); press(interfaceButton0 + rnd(6)); if (patternEditor.tool <= Tool::menu) continue; tools++; seen |= 1u << (int)patternEditor.tool;
             untouched &= same(live(), was) && stored() == count;
             bool gone = false; const Tool which = patternEditor.tool;
             for (int k = rnd(20); k-- > 0;)
@@ -110,6 +118,14 @@ int main()
         }
         if (patternEditor.isToolOpen()) { press(interfaceButton7); reach &= !patternEditor.isToolOpen(); }
     }
+    CHECK("all ten tools were opened", seen == 0xFFCu);
+    { memset(used, 0, sizeof(used)); newScreen(16, false); auto& e = cPatternEditor::trackerPattern; e.selectState = 1; e.actualTrack = 2; live() = noisy(16); Sequencer::setPatternLastStep(&live(), 15); for (int t = 1; t < 16; t++) Sequencer::setTrackLastStep(&live(), t, 15);
+      for (int i = 0; i < 16; i++) { auto& x = live().track[2].step[i]; x = {}; x.volume = -1; x.micromove = -1; x.note = int8_t(i % 2 ? 60 : 40); if (i % 2) PatternTools::setTicks(x, 9); } const Pattern was = live();
+      patternEditor.openTools(); press(interfaceButton6); const bool page = !strcmp(shown[0][0], "Groove") && !strcmp(shown[3][0], "Morph"); press(interfaceButton0); const bool free = !strcmp(shown[4][1], "To Mine 1"); cardFails = false; press(interfaceButton4);
+      const bool taken = used[0] && mine[0].late[1] == 9 && mine[0].late[2] == 0 && !strcmp(shown[0][1], "Mine 1") && same(live(), was) && strstr(popup[0], "Mine 1");
+      press(interfaceButton0); for (int i = 0; i < 11; i++) turn(-1); press(interfaceButton1); turn(100); bool straight = true; for (int i = 0; i < 16; i++) straight &= PatternTools::ticksOf(live().track[2].step[i]) == 0; press(interfaceButton0); for (int i = 0; i < 11; i++) turn(1); const bool back = same(live(), was);
+      CHECK("groove: taken from the notes, straight at 100 %, and its own groove brings the notes back", page && free && taken && straight && back);
+      for (bool& u : used) u = true; const auto keep = mine[0]; turn(-5); popup[0] = ""; press(interfaceButton4); CHECK("groove: with four of your own, none is replaced unless it was chosen", strstr(popup[0], "All four") && !memcmp(&keep, &mine[0], sizeof(keep)) && !strcmp(shown[4][1], "All used")); }
     CHECK("opening a tool changes nothing and takes no undo step", untouched);
     CHECK("Revert: the pattern as it was, no undo step left behind", revert);
     CHECK("Keep, or leaving the screen: what was heard last stays, one undo step", kept && steps);

@@ -341,6 +341,179 @@ int roll(Pattern& to, const Pattern& from, const Area& a, int startRate, int end
     }
     return written;
 }
+
+//------------------------------------------------------------------------------ groove
+const char* const kGrooveNames[kGrooves] = { "Straight", "Swing 54", "Swing 58", "Swing 62", "Swing 66", "2-Step", "Lazy Snare", "Roller", "Drag", "Bounce" };
+
+namespace
+{
+struct Ready
+{
+    uint8_t late[4]; // of a beat
+    uint8_t accent[4];
+    uint8_t backbeat, backbeatAccent; // the 1/16 on beats 2 and 4
+};
+// Swing: the second 1/16 of a pair comes at so many % of the pair. 50 is straight, 66 is a triplet
+const Ready kReady[kGrooves] = {
+    { { 0, 0, 0, 0 }, { 100, 100, 100, 100 }, 0, 100 },
+    { { 0, 4, 0, 4 }, { 100, 100, 100, 100 }, 0, 100 },
+    { { 0, 8, 0, 8 }, { 100, 100, 100, 100 }, 0, 100 },
+    { { 0, 12, 0, 12 }, { 100, 100, 100, 100 }, 0, 100 },
+    { { 0, 15, 0, 15 }, { 100, 100, 100, 100 }, 0, 100 },
+    { { 0, 11, 2, 13 }, { 100, 75, 90, 85 }, 0, 110 },
+    { { 0, 3, 0, 3 }, { 100, 80, 95, 80 }, 7, 105 },
+    { { 0, 5, 1, 4 }, { 100, 60, 85, 70 }, 0, 110 },
+    { { 2, 9, 6, 12 }, { 100, 80, 90, 80 }, 9, 100 },
+    { { 0, 7, 3, 10 }, { 110, 65, 100, 75 }, 2, 115 },
+};
+} // namespace
+
+void readyGroove(Groove& g, int which)
+{
+    const Ready& r = kReady[std::clamp(which, 0, kGrooves - 1)];
+    for (int i = 0; i < Groove::kPlaces; i++)
+    {
+        const bool back = i == 4 || i == 12;
+        g.late[i] = back ? r.backbeat : r.late[i % 4];
+        g.accent[i] = back ? r.backbeatAccent : r.accent[i % 4];
+    }
+}
+
+int takeGroove(Groove& g, const Pattern& from, const Area& a, int (*volumeOf)(uint8_t))
+{
+    int late[Groove::kPlaces] = {}, loud[Groove::kPlaces] = {}, count[Groove::kPlaces] = {}, all = 0, allLoud = 0;
+    for (int t = a.firstTrack; t <= a.lastTrack; t++)
+        for (int i = a.firstStep, end = endOf(from, a, t); i <= end; i++)
+        {
+            const Step& s = from.track[t].step[i];
+            if (!hasNote(s))
+                continue;
+            late[i % Groove::kPlaces] += ticksOf(s);
+            loud[i % Groove::kPlaces] += volume(s, volumeOf);
+            count[i % Groove::kPlaces]++;
+            allLoud += volume(s, volumeOf);
+            all++;
+        }
+    for (int i = 0; i < Groove::kPlaces; i++)
+    {
+        g.late[i] = count[i] ? (uint8_t)((late[i] + count[i] / 2) / count[i]) : Groove::kNothing;
+        g.accent[i] = count[i] && allLoud > 0 ? (uint8_t)std::clamp(loud[i] * all * 100 / count[i] / allLoud, 1, 200) : Groove::kNothing;
+    }
+    return all;
+}
+
+void applyGroove(Pattern& to, const Pattern& from, const Area& a, const Groove& g, int amount, uint8_t parts, int (*volumeOf)(uint8_t))
+{
+    if (amount <= 0)
+        return;
+    for (int t = a.firstTrack; t <= a.lastTrack; t++)
+        for (int i = a.firstStep, end = endOf(from, a, t); i <= end; i++)
+        {
+            const Step& s = from.track[t].step[i];
+            const uint8_t late = g.late[i % Groove::kPlaces], accent = g.accent[i % Groove::kPlaces];
+            if (!hasNote(s))
+                continue;
+            Step& d = to.track[t].step[i];
+            if ((parts & kTiming) && late < kTicks)
+            {
+                const int was = ticksOf(s), by = (late - was) * amount;
+                if (by != 0)
+                    setTicks(d, was + (by + (by > 0 ? 50 : -50)) / 100);
+            }
+            if ((parts & kVolume) && accent != Groove::kNothing && accent != 100)
+            {
+                const int was = volume(s, volumeOf);
+                if (was > 0)
+                    d.volume = (int8_t)std::clamp(was + was * (accent - 100) * amount / 10000, 1, 100);
+            }
+        }
+}
+
+//------------------------------------------------------------------------------ breaks
+void rearrange(Pattern& to, const Pattern& from, const Area& a, int block, int amount, int repeats, uint32_t take, Hold hold)
+{
+    const int blocks = (a.lastStep - a.firstStep + 1) / std::max(block, 1);
+    if (blocks < 2)
+        return;
+    Dice dice(take, 0); // one for all tracks: layers stay together
+    int before = 0;     // the block that was put before this one
+    for (int k = 0; k < blocks; k++)
+    {
+        const int chance = dice.below(100), other = dice.below(blocks - 1), again = dice.below(100);
+        const int first = a.firstStep + k * block;
+        bool stays = chance >= amount;
+        for (int i = first; i < first + block && !stays; i++)
+            stays = (hold != Hold::none && i % 16 == 0) || (hold == Hold::backbeat && (i % 16 == 4 || i % 16 == 12));
+        int source = k;
+        if (!stays)
+            source = k > 0 && again < repeats ? before : other + (other >= k);
+        before = source;
+        if (source == k)
+            continue;
+        for (int t = a.firstTrack; t <= a.lastTrack; t++)
+        {
+            const int end = endOf(from, a, t);
+            for (int i = 0; i < block; i++) // a shorter track only takes from the steps it plays
+                if (first + i <= end && a.firstStep + source * block + i <= end)
+                    to.track[t].step[first + i] = from.track[t].step[a.firstStep + source * block + i];
+        }
+    }
+}
+
+void ghosts(Pattern& to, const Pattern& from, const Area& a, int amount, int level, int late, uint32_t take, int (*volumeOf)(uint8_t))
+{
+    for (int t = a.firstTrack; t <= a.lastTrack; t++)
+    {
+        Dice dice(take, (uint32_t)t);
+        const int end = endOf(from, a, t);
+        for (int i = a.firstStep; i <= end; i++)
+        {
+            const int chance = dice.below(100), side = dice.below(3), softer = dice.below(26), drag = dice.below(late + 1);
+            const Step& here = from.track[t].step[i];
+            if (here.note != Sequencer::STEP_NOTE_EMPTY || here.fx[0].type != Fx::FX_TYPE_NONE || here.fx[1].type != Fx::FX_TYPE_NONE || here.volume >= 0)
+                continue;
+            // Mostly between the 1/8s, hardly ever on the beat
+            const int often = i % 2 ? 100 : i % 4 ? 45 : 12;
+            if (chance * 100 >= amount * often)
+                continue;
+            const Step* hit = nullptr;
+            for (int k = 0; k < 4 && !hit; k++) // the hit before, the one after, then two steps away
+            {
+                const int at = i + ((k % 2 == 0) == (side < 2) ? -1 : 1) * (1 + k / 2);
+                if (at >= a.firstStep && at <= end && hasNote(from.track[t].step[at]))
+                    hit = &from.track[t].step[at];
+            }
+            if (!hit)
+                continue;
+            Step& d = to.track[t].step[i];
+            d.note = hit->note;
+            d.instrument = hit->instrument;
+            for (int f = 0; f < Sequencer::kStepFxSlots; f++) // the slice comes along; rolls and moves don't
+                if (hit->fx[f].type == Fx::FX_TYPE_SAMPLE_SLICE || hit->fx[f].type == Fx::FX_TYPE_POSITION)
+                    d.fx[f] = hit->fx[f];
+            d.volume = (int8_t)std::clamp(volume(*hit, volumeOf) * level * (100 - softer) / 10000, 1, 100);
+            setTicks(d, drag);
+        }
+    }
+}
+
+void morph(Pattern& to, const Pattern& from, const Pattern& other, const Area& a, int amount, int block, bool together, uint32_t take)
+{
+    block = std::max(block, 1);
+    for (int t = a.firstTrack; t <= a.lastTrack; t++)
+    {
+        Dice dice(take, together ? 0 : (uint32_t)t);
+        const int end = endOf(from, a, t), length = Sequencer::trackLastStep(&other, t) + 1;
+        bool taken = false;
+        for (int i = a.firstStep; i <= a.lastStep; i++)
+        {
+            if (i == a.firstStep || i % block == 0)
+                taken = dice.below(100) < amount;
+            if (taken && i <= end)
+                to.track[t].step[i] = other.track[t].step[i % length]; // a shorter pattern goes round
+        }
+    }
+}
 } // namespace PatternTools
 
 #endif // TW_PATTERN_TOOLS
