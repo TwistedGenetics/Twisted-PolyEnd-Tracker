@@ -229,5 +229,122 @@ for words in (b"HELLO WORLD", b"JUNGLE", b"THIS IS A MUCH LONGER SENTENCE FOR TH
     seen.append((n, max(map(abs, x[0]))))
 check("speech: a longer text is longer, and it can be heard", seen[1][0] < seen[0][0] < seen[2][0] and min(v for _, v in seen[:3]) > 3000, str(seen))
 
+# --- TG-041, 045 to 048, 050 to 052, 054, 059, 061, 062: Twisted's own
+sys.path.insert(0, "editor-fx-sdk")
+from ptfx_builder import parse_params_from_source  # noqa: E402
+
+own = {"reese_gen": 0, "sub_808_gen": 0, "rave_stab_gen": 0, "drum_bus": 0, "tape_stop": 532480, "tape_machine": 16384, "freq_shift": 0, "mid_side": 0}
+gens = ("reese_gen", "sub_808_gen", "rave_stab_gen")
+rnd = __import__("random").Random(5)
+P, first, ranges = {}, {}, {}
+hit = lambda n=RATE: [round(30000 * math.exp(-(i % 11025) / 1500) * math.sin(2 * math.pi * (180 if i // 11025 % 2 else 60) * (i % 11025) / RATE)) for i in range(n)]
+for n, scratch in own.items():
+    text = open(f"editor-fx-sdk/effects/{n}.c").read()
+    pars = parse_params_from_source(text)
+    table = [[float(v.rstrip("f")) for v in row.split(",")] for row in __import__("re").findall(r"\{ ([-0-9., f]+) \}", text.split("kRange")[1].split(";")[0])]
+    ranges[n] = pars
+    first[n] = [q["default"] for q in pars]
+    check(f"{n}: the two tables agree", table == [[q["min"], q["max"], q["default"]] for q in pars])
+    P[n] = Plugin(f"editor-fx-sdk/effects/{n}.c", scratch)
+    ok = steady = True
+    for k in range(6):
+        par = first[n] if k == 0 else [q["min"] if k == 1 else q["max"] if k == 2 else q["min"] + round(rnd.random() * (q["max"] - q["min"]) / q["step"]) * q["step"] for q in pars]
+        if n in gens:
+            if n == "reese_gen":
+                par[3] = 1
+            if n == "sub_808_gen":
+                par[3] = min(par[3], 1000)
+            x = P[n].run(par, length=None)
+            ok &= x == P[n].run(par, length=None, block=777) and len(x[0]) > 1000
+            steady &= max(map(abs, x[0])) > 1000 and max(map(abs, x[0])) <= 32767 and abs(sum(x[0]) / len(x[0])) < (1500 if n == "sub_808_gen" else 700)
+        else:
+            x = P[n].run(par, [noise, hit(20000)])
+            ok &= x == P[n].run(par, [noise, hit(20000)], block=777)
+            m = P[n].run(par, [noise])
+            steady &= len(m) == 1
+    check(f"{n}: repeatable, block size does not matter, also at the ends of every range", ok)
+    check(f"{n}: a sound without DC" if n in gens else f"{n}: mono works", steady)
+    if n not in gens and n != "tape_machine":
+        check(f"{n}: silence stays silent", not any(map(any, P[n].run(first[n], [[0] * 9000, [0] * 9000]))))
+
+p = P["reese_gen"]
+for par in ([33, 3, 25, 1, 900, 20, 1, 2, 6, 50, 0, 0], [40, 7, 100, 2, 3000, 90, 3, 5, 20, 0, 100, 0], [28, 5, 60, 1, 500, 60, 2, 1, 0, 100, 50, 1]):
+    x = p.run(par, length=None)[0]
+    inside = max(abs(2 * x[i] - x[i - 1] - x[i + 1]) for i in range(1, len(x) - 1))
+    seam = max(abs(2 * x[-1] - x[-2] - x[0]), abs(2 * x[0] - x[-1] - x[1]))
+    check("reese: loops without a click", seam <= inside, f"bend at the seam {seam}, most inside {inside}")
+x = p.run([33, 1, 0, 1, 8000, 0, 0, 1, 0, 0, 0, 0], length=None)[0]
+check("reese: one voice is its note (55 Hz)", level(x, 55, 0) > 5 * level(x, 60, 0) and level(x, 55, 0) > .1)
+alias = lambda x, hz: max(level(x, f, 0) for f in range(15010, 21000, 370) if f % hz > 3 and hz - f % hz > 3)
+x = p.run([60, 1, 0, 1, 8000, 0, 3, 1, 0, 0, 0, 0], length=None)[0]
+check("reese: no aliasing to speak of", db(alias(x, 262)) - db(level(x, 262, 0)) < -55, f"{db(alias(x, 262)) - db(level(x, 262, 0)):.0f} dB")
+
+p = P["sub_808_gen"]
+x = p.run([33, 0, 40, 1000, 0, 0, 0, 1], length=None)[0]
+check("808: without drop, drive and click a clean sine at its note", level(x, 55, 0) > .8 and db(level(x, 110, 0)) - db(level(x, 55, 0)) < -40, f"{db(level(x, 110, 0)) - db(level(x, 55, 0)):.0f} dB")
+x = p.run([33, 24, 40, 1000, 12, 50, 0, 0], length=None)[0]
+check("808: ends at zero", x[-1] == 0 and max(map(abs, x[-20:])) < 60)
+
+p = P["rave_stab_gen"]
+x = p.run([48, 1, 0, 0, 1000, 6000, 0, 0, 0, 0, 0, 0], length=None)[0]
+mid = 440 * 2 ** ((48 - 69) / 12)
+near = lambda x, hz: abs(sum(v * complex(math.cos(2 * math.pi * hz * i / RATE), math.sin(2 * math.pi * hz * i / RATE)) for i, v in enumerate(x)))
+check("stab: a minor chord has its minor third and no major one", near(x, mid * 2 ** (3 / 12)) > 10 * near(x, mid * 2 ** (4 / 12)))
+check("stab: ends at zero", abs(x[-1]) <= 1)
+
+p = P["drum_bus"]
+check("drum bus: all at zero, or mix 0, is the original", p.run([0, 0, 0, 0, 0, 0, 100, 0], [noise, noise]) == [noise, noise] and p.run([12, 100, 24, 12, 12, 12, 0, 80], [noise]) == [noise])
+h = hit()
+crest = lambda x: max(map(abs, x)) / math.sqrt(sum(v * v for v in x) / len(x))
+soft = [v if i // 11025 % 2 == 0 else round(v * .35) for i, v in enumerate(h)]
+apart = lambda x: max(map(abs, x[22050:33075])) / max(map(abs, x[11025:22050]))
+check("drum bus: Glue brings loud and soft hits together", apart(p.run([0, 100, 0, 0, 0, 0, 100, 0], [soft])[0]) < .75 * apart(soft), f"{apart(soft):.2f} to 1, then {apart(p.run([0, 100, 0, 0, 0, 0, 100, 0], [soft])[0]):.2f} to 1")
+check("drum bus: Drive makes it denser", crest(p.run([0, 0, 18, 0, 0, 0, 100, 0], [h])[0]) < .85 * crest(h))
+half = [v // 4 for v in h]
+start = lambda x: max(abs(v) for v in x[11025:11025 + 300])
+check("drum bus: Punch lifts the start of a hit", start(p.run([9, 0, 0, 0, 0, 0, 100, 0], [half])[0]) > 1.4 * start(half))
+r = lambda par, hz: db(level(p.run(par, [sine(hz, .1)])[0], hz) / .1)
+check("drum bus: Low and High do what they say", 4.5 < r([0, 0, 0, 6, 0, 0, 100, 0], 40) < 6.2 and abs(r([0, 0, 0, 6, 0, 0, 100, 0], 2000)) < .3 and 3.5 < r([0, 0, 0, 0, 6, 0, 100, 0], 15000) < 6.2 and abs(r([0, 0, 0, 0, 6, 0, 100, 0], 200)) < .3)
+
+p = P["tape_stop"]
+s = sine(441, .5, 44100)
+x = p.run([0, 200, 400, 1], [s])[0]
+check("tape stop: untouched before, silent after", x[:8820] == s[:8820] and not any(x[8820 + 17640:]))
+cross = lambda x, a, b: sum(1 for i in range(a, b) if x[i - 1] < 0 <= x[i])
+check("tape stop: slower and slower", cross(x, 8820, 11820) > cross(x, 14000, 17000) > cross(x, 21000, 24000) > 0)
+x = p.run([1, 0, 400, 1], [s])[0]
+check("tape start: from standing to full speed", cross(x, 1, 4000) < cross(x, 8000, 12000) < cross(x, 24000, 28000) and abs(level(x[20000:], 441, 0) / .5 - 1) < .02)
+x = p.run([1, 0, 2900, 3], [sine(441, .5, 6 * RATE)] * 2)[0]
+check("tape start: the longest time, full speed at the end", abs(level(x[4 * RATE:], 441, 0) / .5 - 1) < .02)
+
+p = P["tape_machine"]
+check("tape: mix 0 is the original", p.run([6, 15, 10, 12000, 2, 10, 1, 0], [noise]) == [noise])
+r = lambda par, hz, a=.05: db(level(p.run(par, [sine(hz, a)])[0], hz) / a)
+check("tape: at rest nearly flat, Treble takes the top away", abs(r([0, 0, 0, 18000, 0, 0, 1, 100], 1000)) < .3 and r([0, 0, 0, 4000, 0, 0, 1, 100], 12000) < -8)
+check("tape: quiet sounds come up by 2 dB at 6 dB of drive", abs(r([6, 0, 0, 18000, 0, 0, 1, 100], 1000, .01) - 20 * math.log10((10 ** (6 / 20) - 1) / math.tanh(10 ** (6 / 20) - 1))) < .4)
+third = lambda hz: db(level(p.run([12, 0, 0, 18000, 0, 0, 1, 100], [sine(hz, .4)])[0], 3 * hz)) - db(level(p.run([12, 0, 0, 18000, 0, 0, 1, 100], [sine(hz, .4)])[0], hz))
+check("tape: treble saturates before bass", third(4000) > third(100) - 12 and third(100) < -10, f"{third(100):.0f} and {third(4000):.0f} dB")
+hiss = p.run([0, 0, 0, 18000, 0, 100, 1, 100], [[0] * 20000])[0]
+check("tape: hiss is soft, and gone at 0", 10 < max(map(abs, hiss)) < 300 and not any(p.run([12, 100, 100, 18000, 6, 0, 4, 100], [[0] * 9000])[0]))
+
+p = P["freq_shift"]
+check("shifter: mix 0 is the original", p.run([500, 0, 50, 0, 0], [noise]) == [noise])
+for hz, by in ((1000, 200), (1000, -200), (5000, 1500), (100, 60)):
+    x = p.run([by, 0, 0, 0, 100], [sine(hz, .5)])[0]
+    check(f"shifter: {hz} Hz by {by:+d}", abs(db(level(x, hz + by) / .5)) < .3 and db(level(x, hz - by) / .5) < -35 and db(level(x, hz) / .5) < -40, f"{db(level(x, hz + by) / .5):.2f} dB, wrong side {db(level(x, hz - by) / .5):.0f} dB")
+x = p.run([200, 0, 0, 1, 100], [sine(1000, .5), sine(1000, .5)])
+check("shifter: Opposite sends the sides apart", level(x[0], 1200) > .4 and level(x[1], 800) > .4)
+
+p = P["mid_side"]
+two = [noise, hit(20000)]
+check("mid side: at zero the original", p.run([0, 0, 0], two) == two)
+x = p.run([0, -48, 0], two)
+check("mid side: without sides both are the same", x[0] == x[1])
+a, b = sine(50, .4), sine(50, .4)
+b = [-v for v in b]
+x = p.run([0, 0, 200], [a, b])
+y = p.run([0, 0, 200], [sine(3000, .4), [-v for v in sine(3000, .4)]])
+check("mid side: MonoLo takes the bass out of the sides only", db(level(x[0], 50) / .4) < -20 and abs(db(level(y[0], 3000) / .4)) < .2)
+
 print(f"\neffects: {failed} failed")
 sys.exit(bool(failed))
