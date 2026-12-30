@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as d:
     san = ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined"] if "--slow" in sys.argv else []
     for f in ("ff.c", "ffunicode.c"):
         subprocess.check_call(["gcc", "-O2", "-g", "-w", "-I" + d, "-c", f"{d}/{f}", "-o", f"{d}/{f}.o"] + san[:1])
-    subprocess.check_call(["g++", "-std=gnu++20", "-O2", "-g", "-Wall", "-Wextra", "-Wno-format-truncation", "-Wno-misleading-indentation"] + san + ["-iquote", d, "-I" + d, "-I" + ROOT + "/tools/fx",
+    subprocess.check_call(["g++", "-std=gnu++20", "-DTW_HOST_TEST", "-O2", "-g", "-Wall", "-Wextra", "-Wno-format-truncation", "-Wno-misleading-indentation"] + san + ["-iquote", d, "-I" + d, "-I" + ROOT + "/tools/fx",
                            "-I" + ROOT + "/core/interface/fileManager", ROOT + "/tools/fx/test_system_folder.cpp", ROOT + "/core/interface/fileManager/FileOpsWorker.cpp",
                            ROOT + "/core/interface/fileManager/FileRecovery.cpp", ROOT + "/core/interface/fileManager/SystemFolder.cpp", ROOT + "/core/source/SdPaths.cpp", d + "/ff.c.o", d + "/ffunicode.c.o", "-o", d + "/t"])
     sys.exit(subprocess.call([d + "/t"] + [a for a in sys.argv[1:] if a != "--slow"]))

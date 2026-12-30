@@ -57,7 +57,9 @@ class cFileManagerModule : public ModuleBase
     struct ActiveScratchState
     {
         FileOpsWorker worker;
+#if TW_SYSTEM_FOLDER
         SystemFolder systemFolder; // Twisted (CE-024)
+#endif
         uint8_t* copyIo = nullptr;
         char clipboardSrcDir[kMaxFilePathLen + 1];
         char renameOrigPath[kMaxFilePathLen + 1];
@@ -120,7 +122,12 @@ class cFileManagerModule : public ModuleBase
     void triggerDelete();
     void triggerSystemFolder();
     void updateSystemFolder();
+    void cancelSystemFolder();
+#if TW_SYSTEM_FOLDER
     bool isSystemFolderBusy() const { return scratchState->systemFolder.getState() != SystemFolder::State::kIdle; }
+#else
+    bool isSystemFolderBusy() const { return false; }
+#endif
     void startWorkerBatch(FileOpsWorker::OpType op,
                           const char* srcDir,
                           const char* dstDir,

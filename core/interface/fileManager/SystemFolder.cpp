@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 
+#if TW_SYSTEM_FOLDER
 static const char kLayoutText[] = "The Tracker uses the folders in System. Delete this file to use the old folders again.\r\n";
 
 void SystemFolder::start(FileSystem* fileSystem, bool isToSystem, uint8_t* ioBuffer)
@@ -340,3 +341,4 @@ void SystemFolder::finishAll()
     }
     state = State::kDone;
 }
+#endif // TW_SYSTEM_FOLDER
