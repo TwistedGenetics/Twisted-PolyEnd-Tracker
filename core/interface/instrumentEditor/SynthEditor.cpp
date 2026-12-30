@@ -296,6 +296,10 @@ static void functSynthConfirmLoad()
     {
         return;
     }
+    if (IE->twPatchRest.now())
+    {
+        IE->twLoadHighlighted(); // Twisted: the highlighted patch, even if the list has only just stopped
+    }
 
     int syntPartIdx = instrumentIdxToMidiChannel(mtProject.values.lastUsedInstrument) - 1;
     assert(syntPartIdx >= 0 && syntPartIdx < kSynthInstrumentsCount);
@@ -332,6 +336,7 @@ static void functSynthConfirmLoad()
 
 static void functSynthCancelLoad()
 {
+    IE->twPatchRest.now(); // Twisted: nothing more to load
     IE->revertPatch();
 
     int syntPartIdx = instrumentIdxToMidiChannel(mtProject.values.lastUsedInstrument) - 1;
@@ -363,6 +368,10 @@ static void functSynthListButton(uint8_t button, uint8_t state)
             int note = button == interfaceButton5 ? 60 : 60 - 2 * 12;
             if (state == buttonPress)
             {
+                if (IE->twPatchRest.now())
+                {
+                    IE->twLoadHighlighted(); // Twisted: play what is highlighted
+                }
                 IE->getSynth()->triggerTestNote(syntPartIdx, note, true);
             }
             else if (state == buttonRelease)
@@ -393,7 +402,8 @@ static void functSynthListButton(uint8_t button, uint8_t state)
 
 static void functSynthListEncoder(int16_t value)
 {
-    IE->changeSynthPatchListPos(interfaceGlobals.invertValForList ? -value : value);
+    const int steps = twBrowseSteps(value); // Twisted (TG-156)
+    IE->changeSynthPatchListPos(interfaceGlobals.invertValForList ? -steps : steps);
 }
 
 static void functSynthLoadMiniMiddle(uint8_t state)
@@ -628,11 +638,21 @@ void cInstrumentEditor::setDefaultSynthPanning()
 
 void cInstrumentEditor::changeSynthPatchListPos(int16_t value)
 {
+    const int before = patchListPosition;
     patchListPosition =
       clamp(patchListPosition + value, 0, list2Data.length ? list2Data.length - 1 : 0);
 
     showSynthPatchList();
 
+    if (list2Data.length == 0 || patchListPosition == before)
+    {
+        return;
+    }
+    twPatchRest.moved(twNowMs()); // Twisted (TG-156): it loads once the list rests (update)
+}
+
+void cInstrumentEditor::twLoadHighlighted()
+{
     if (list2Data.length == 0)
     {
         return;

@@ -1,6 +1,7 @@
 #ifndef INTERFACE_INSTRUMENTEDITOR_H_
 #define INTERFACE_INSTRUMENTEDITOR_H_
 
+#include "BrowseStep.h"
 #include "core/modulesBase.h"
 
 #include "mtStructs.h"
@@ -404,6 +405,9 @@ class cInstrumentEditor : public ModuleBase
     void changeSynthReverbSend(int16_t value);
     void changeSynthDelaySend(int16_t value);
     void changeSynthPatchListPos(int16_t value);
+    void twLoadHighlighted(); // Twisted (TG-156): the patch the list rests on
+    twisted_browse::Rest twPatchRest, twSavedRest;
+    uint32_t twNowMs() const;
 
     void setDefaultSynthModel();
     void setDefaultSynthPolyphony();
@@ -509,6 +513,24 @@ class cInstrumentEditor : public ModuleBase
     int twSavedSelected = -1; // the saved patch picked from the list (-1: a built-in preset)
     bool twIsPresetParam(int paramIdx);
     void twLoadSavedFromList(int savedIdx);
+    void twFlushSaved(); // loads a saved patch that is highlighted but not loaded yet
+    // Twisted (TG-111): CRAFTY's Table 1 and 2 have a Folder, a File and a Status row
+    enum class TableRow : uint8_t
+    {
+        kNone,
+        kFolder,
+        kFile,
+        kStatus,
+    };
+    static constexpr int kTableFolderRow = -10, kTableStatusRow = -20; // sectionParamsIds: less the table's number
+    TableRow twTableRow(int pos, int& table, int& paramIdx);
+    bool twTableTurn(int steps);
+    bool twTableFavourite();
+    bool twTableTexts(); // true: one has changed
+    void twUpdate();
+    int twSteps = 0;     // the turn being handled, in items
+    bool twFavView[2] = {}; // the Folder row stands on Favourites
+    uint32_t twStatusMs = 0;
 
     void cleanPatchEditorResources();
     bool isMacroSelected() { return sectionListPos >= firstMacroIdx; }

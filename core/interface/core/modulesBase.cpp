@@ -1,3 +1,4 @@
+#include "BrowseStep.h"
 #include "core/modulesBase.h"
 #include "core/interface.h"
 #include <string.h>
@@ -15,6 +16,18 @@ static const uint16_t encoderBoost[50] = { 0,   1,   4,   12,  20,  32,  64,  10
                                            100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
                                            100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
                                            200, 200, 200, 200, 200, 200, 200, 200, 200, 200 };
+
+// Twisted (TG-156): how many items a list moves for this turn of the jog wheel (BrowseStep.h)
+int twBrowseSteps(int16_t value)
+{
+#ifdef TRACKER_MINI
+    return value; // its buttons give 1 and 10 themselves
+#else
+    return twisted_browse::step(value,
+                                mtInterface.getPlatform()->getEncoder()->getClicks(),
+                                mtInterface.getPlatform()->getButtons()->isButtonPressed(interfaceButtonShift));
+#endif
+}
 
 void InputProcessor::clearAll()
 {

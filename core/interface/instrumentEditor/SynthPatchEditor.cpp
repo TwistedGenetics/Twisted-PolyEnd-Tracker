@@ -12,8 +12,12 @@
 #include "util_string.h"
 
 #include "mtAudioEngine.h"
+#include "engines/CraftyTables.h"
 #include "engines/CraftyUser.h"
+#include "engines/Favourites.h"
 #include "TwistedCrash.h"
+#include "Platform.h"
+#include "Tracker.h"
 #include "instrumentEditor/CraftyLibraryUi.h"
 #include "cr_section_macros.h"
 
@@ -341,6 +345,7 @@ static void functSynthPatchEditPads(uint8_t pad, uint8_t state, int16_t)
         return;
     }
 
+    IE->twFlushSaved();
     uint8_t padForSeq = pad;
 
 #ifndef TRACKER_MINI
@@ -366,6 +371,7 @@ static void functSynthPatchEditInsert()
         IE->keyboardManager.confirmKey();
         return;
     }
+    IE->twTableFavourite(); // Twisted (TG-156): on a wavetable row, Insert makes a favourite, or no longer
 }
 
 static void functSynthPatchEditDelete()
@@ -498,6 +504,7 @@ static void functSynthActionButtons(uint8_t button)
 
 static void functSynthSave()
 {
+    IE->twFlushSaved();
     uint8_t syntPartIdx = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
 
     auto result = IE->getSynth()->savePatch(syntPartIdx);
@@ -507,6 +514,7 @@ static void functSynthSave()
 
 static void functSynthSaveAs()
 {
+    IE->twFlushSaved();
     uint8_t syntPartIdx = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
 
     char textBuffer[sizeof(SynthPartSettings::patchName) + 1];
@@ -543,6 +551,7 @@ static void functSynthInitCancel()
 
 static void functSynthBack()
 {
+    IE->twFlushSaved();
     sequencer.stopManualNotes();
     IE->mode = mtInstEditModeSynth;
     IE->start(0);
@@ -565,6 +574,215 @@ bool cInstrumentEditor::twIsPresetParam(int paramIdx)
                (p.displayName == "Preset" || p.displayName == "PRESET" || p.displayName == "Voice");
     }
     return false;
+}
+
+uint32_t cInstrumentEditor::twNowMs() const
+{
+    return Tracker::getInstance()->getPlatform()->getTimer()->millis();
+}
+
+// Every pass of the main loop while the instrument screens are open: what waited for a list to rest, and the Status rows.
+void cInstrumentEditor::twUpdate()
+{
+    const uint32_t ms = twNowMs();
+#ifndef TRACKER_MINI
+    twCraftyLibraryUpdate(ms);
+#endif
+    if (twPatchRest.due(ms) && mode == mtInstEditModeSynth)
+    {
+        twLoadHighlighted();
+    }
+    if (twSavedRest.due(ms) && mode == mtInstEditModeSynthPatchEdit && twSavedBase >= 0)
+    {
+        twLoadSavedFromList(paramValueListPos - twSavedBase);
+    }
+    if (mode != mtInstEditModeSynthPatchEdit || paramListValues == nullptr || keyboardManager.getState() || isMacroSelected() ||
+        ms - twStatusMs < 200)
+    {
+        return;
+    }
+    twStatusMs = ms;
+    if (twTableTexts())
+    {
+        display.refreshControl(paramsListControl);
+        display.synchronizeRefresh();
+    }
+}
+
+void cInstrumentEditor::twFlushSaved()
+{
+    if (twSavedRest.now() && twSavedBase >= 0)
+    {
+        twLoadSavedFromList(paramValueListPos - twSavedBase);
+    }
+}
+
+// Twisted (TG-111): is this row one of the wavetable browser's? Its table (0, 1) and the parameter that holds the file
+cInstrumentEditor::TableRow cInstrumentEditor::twTableRow(int pos, int& table, int& paramIdx)
+{
+    if (sectionParamsIds == nullptr || isMacroSelected() || pos < 0 || pos >= kMaxSynthParamStringsCount)
+    {
+        return TableRow::kNone;
+    }
+    const int id = sectionParamsIds[pos];
+    if ((id == kTableFolderRow || id == kTableFolderRow - 1) && pos + 1 < kMaxSynthParamStringsCount)
+    {
+        table = kTableFolderRow - id;
+        paramIdx = sectionParamsIds[pos + 1];
+        return TableRow::kFolder;
+    }
+    if (id == kTableStatusRow || id == kTableStatusRow - 1)
+    {
+        table = kTableStatusRow - id;
+        paramIdx = sectionParamsIds[pos - 1];
+        return TableRow::kStatus;
+    }
+    if (id >= 0 && pos > 0 &&
+        (sectionParamsIds[pos - 1] == kTableFolderRow || sectionParamsIds[pos - 1] == kTableFolderRow - 1))
+    {
+        table = kTableFolderRow - sectionParamsIds[pos - 1];
+        paramIdx = id;
+        return TableRow::kFile;
+    }
+    return TableRow::kNone;
+}
+
+bool cInstrumentEditor::twTableTurn(int steps)
+{
+    int table = 0, paramIdx = 0;
+    const TableRow row = twTableRow(paramListPos, table, paramIdx);
+    if (row == TableRow::kNone)
+    {
+        return false;
+    }
+    const int syntPartIdx = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
+    auto& patch = getSynth()->getPatch(syntPartIdx);
+    const int cur = static_cast<int>(std::lround(patch.getParamValue(paramIdx).value_or(0)));
+    int next = cur;
+    bool& favourites = twFavView[table]; // Folder: Off, Favourites (when there are any), then the folders
+    if (steps == 0 || row == TableRow::kStatus) // read only
+    {
+        return true;
+    }
+    if (row == TableRow::kFile)
+    {
+        next = favourites ? twisted_tables::stepFavourite(cur, steps) : twisted_tables::stepFile(cur, steps);
+    }
+    else
+    {
+        const int firstFavourite = twisted_tables::stepFavourite(0, 1);
+        if (cur == 0 && steps > 0 && firstFavourite != 0)
+        {
+            favourites = steps == 1;
+            next = steps == 1 ? firstFavourite : twisted_tables::stepFolder(0, steps - 1);
+        }
+        else if (favourites)
+        {
+            favourites = false;
+            next = steps < 0 ? 0 : twisted_tables::stepFolder(0, steps);
+        }
+        else
+        {
+            next = twisted_tables::stepFolder(cur, steps);
+            if (next == 0 && steps == -1 && firstFavourite != 0)
+            {
+                favourites = true;
+                next = firstFavourite;
+            }
+        }
+    }
+    if (next != cur)
+    {
+        DISABLE_AUDIO_INTERRUPTS();
+        patch.setParamValue(paramIdx, static_cast<float>(next), polysynth::Patch::ParamChangeSource::kKnob);
+        ENABLE_AUDIO_INTERRUPTS();
+        getSynth()->setPatchDirty(syntPartIdx);
+    }
+    showSynthPatchSectionParam();
+    showSynthPatchSectionParamValue();
+    return true;
+}
+
+bool cInstrumentEditor::twTableFavourite()
+{
+    int table = 0, paramIdx = 0;
+    if (twTableRow(paramListPos, table, paramIdx) == TableRow::kNone)
+    {
+        return false;
+    }
+    const auto& patch = getSynth()->getPatch(mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX);
+    const char* path = twisted_tables::path(static_cast<int>(std::lround(patch.getParamValue(paramIdx).value_or(0))));
+    if (path == nullptr)
+    {
+        return true; // Off
+    }
+    const bool on = !twisted_favourites::has("table", path);
+    switch (twisted_favourites::set(Tracker::getInstance()->getPlatform()->getFileSystem(), "table", path, on))
+    {
+        case twisted_favourites::Set::kOk: mtPopups.show(0, on ? "Favourite" : "No longer a favourite"); break;
+        case twisted_favourites::Set::kFull: mtPopups.show(0, "Favourites are full"); break;
+        case twisted_favourites::Set::kNotSaved: mtPopups.show(0, "Card error: not saved"); break;
+    }
+    showSynthPatchSectionParam();
+    showSynthPatchSectionParamValue();
+    return true;
+}
+
+bool cInstrumentEditor::twTableTexts()
+{
+    static constexpr const char* kState[] = { "-",         "Loading",    "Loaded",      "Missing",  "Not a WAV",
+                                              "Bad format", "Read error", "Silent file", "Scanning", "No voice" };
+    bool changed = false;
+    const auto put = [&](int pos, const char* text) {
+        if (std::strncmp(paramListValues[pos], text, kMaxSynthListStringLen) != 0)
+        {
+            polystrncpy(paramListValues[pos], text, kMaxSynthListStringLen);
+            changed = true;
+        }
+    };
+    const auto& patch = getSynth()->getPatch(mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX);
+    for (int pos = 0; pos + 2 < kMaxSynthParamStringsCount; pos++)
+    {
+        int table = 0, paramIdx = 0;
+        if (twTableRow(pos, table, paramIdx) != TableRow::kFolder)
+        {
+            continue;
+        }
+        const int id = static_cast<int>(std::lround(patch.getParamValue(paramIdx).value_or(0)));
+        const char* path = twisted_tables::path(id);
+        const bool favourite = path != nullptr && twisted_favourites::has("table", path);
+        twFavView[table] = twFavView[table] && favourite;
+        char text[40];
+        if (twFavView[table])
+        {
+            put(pos, "Favourites");
+        }
+        else
+        {
+            twisted_tables::folderText(id, text, kMaxSynthListStringLen);
+            put(pos, text);
+        }
+        twisted_tables::fileText(id, text, kMaxSynthListStringLen);
+        put(pos + 1, text);
+
+        const auto at = twFavView[table] ? twisted_tables::placeInFavourites(id) : twisted_tables::place(id);
+        const TableState state = twistedCraftyTableState(id, table);
+        const char* word = kState[static_cast<int>(state)];
+        if (state == TableState::kMissing && twisted_tables::trouble() != nullptr)
+        {
+            word = twisted_tables::trouble();
+        }
+        if (at.count > 0)
+        {
+            snprintf(text, sizeof text, "%d/%d %s%s", at.number, at.count, word, favourite ? " *" : "");
+        }
+        else
+        {
+            snprintf(text, sizeof text, "%s%s", word, favourite ? " *" : "");
+        }
+        put(pos + 2, text);
+    }
+    return changed;
 }
 
 void cInstrumentEditor::twLoadSavedFromList(int savedIdx)
@@ -593,6 +811,9 @@ void cInstrumentEditor::twLoadSavedFromList(int savedIdx)
 void cInstrumentEditor::changeSynthPatchEditorValue(int value, ValueChangeSource source)
 {
     bool invert = source != kEncoder || interfaceGlobals.invertValForList;
+    // Twisted (TG-156): one click, one item in every list; the buttons take ten with Shift as the wheel does
+    twSteps = source == kEncoder ? twBrowseSteps(value)
+                                 : twisted_browse::step(value, value, buttons->isButtonPressed(interfaceButtonShift));
 
     switch (selectedPlace[mtInstEditModeSynthPatchEdit])
     {
@@ -605,14 +826,14 @@ void cInstrumentEditor::changeSynthPatchEditorValue(int value, ValueChangeSource
             }
             else
             {
-                changeSynthPatchParamValue(paramValueMode == kList ? (invert ? -value : value)
+                changeSynthPatchParamValue(paramValueMode == kList ? (invert ? -twSteps : twSteps)
                                                                    : value);
             }
             break;
         }
         case 2:
         {
-            changeSynthPatchParamValue(paramValueMode == kList ? (invert ? -value : value) : value);
+            changeSynthPatchParamValue(paramValueMode == kList ? (invert ? -twSteps : twSteps) : value);
             break;
         }
         default: break;
@@ -766,6 +987,10 @@ void cInstrumentEditor::setSynthPatchParamDefault()
 
 void cInstrumentEditor::changeSynthPatchParamValue(int16_t value)
 {
+    if (twTableTurn(twSteps)) // Twisted (TG-111): a row of CRAFTY's wavetable browser
+    {
+        return;
+    }
     bool refreshParamList = false;
     int syntPartIdx = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
 
@@ -861,30 +1086,19 @@ void cInstrumentEditor::changeSynthPatchParamValue(int16_t value)
 
                 if (twSavedBase >= 0 && twIsPresetParam(paramIdx) && paramValueListPos >= twSavedBase)
                 {
-                    twLoadSavedFromList(paramValueListPos - twSavedBase); // one of your saved patches
+                    twSavedRest.moved(twNowMs()); // one of your saved patches: read once the list rests (TG-156)
+                    display.setControlValue(modelListControl, paramValueListPos);
+                    display.refreshControl(modelListControl);
+                    display.synchronizeRefresh();
                     return;
                 }
+                twSavedRest.now(); // no saved patch any more
                 twSavedSelected = -1;
 
                 DISABLE_AUDIO_INTERRUPTS();
                 patch.setParamValue(
                   paramIdx, paramValueListPos, polysynth::Patch::ParamChangeSource::kKnob);
                 ENABLE_AUDIO_INTERRUPTS();
-            }
-            else if (metadata.params[paramIdx].displayName == "Table 1 File" ||
-                     metadata.params[paramIdx].displayName == "Table 2 File")
-            {
-                // Twisted: CRAFTY's wavetable files, in name order (Shift: a folder at a time)
-                const int cur = static_cast<int>(std::lround(patch.getParamValue(paramIdx).value_or(0)));
-                const int next =
-                  twistedCraftyTableStep(cur, value, buttons->isButtonPressed(interfaceButtonShift));
-                if (next != cur)
-                {
-                    DISABLE_AUDIO_INTERRUPTS();
-                    patch.setParamValue(
-                      paramIdx, static_cast<float>(next), polysynth::Patch::ParamChangeSource::kKnob);
-                    ENABLE_AUDIO_INTERRUPTS();
-                }
             }
             else
             {
@@ -1509,6 +1723,21 @@ void cInstrumentEditor::showSynthPatchSectionParam(bool refreshList)
                 const auto paramIdx = element.id;
                 const auto& param = metadata.params[paramIdx];
 
+                // Twisted (TG-111): a wavetable file is chosen on two rows, and a third tells how it is
+                const int table = param.displayName == "Table 1 File" ? 0 : param.displayName == "Table 2 File" ? 1 : -1;
+                const auto extraRow = [&](int id, const char* name) {
+                    sectionParamsIds[idx] = id - table;
+                    paramListNames[idx] = &paramListTextBuff[(2 * kMaxSynthListStringLen) * idx];
+                    paramListValues[idx] = paramListNames[idx] + kMaxSynthListStringLen;
+                    snprintf(paramListNames[idx], kMaxSynthListStringLen, "Table %d %s", table + 1, name);
+                    paramListValues[idx][0] = 0;
+                    idx++;
+                };
+                if (table >= 0 && idx + 3 <= kMaxSynthParamStringsCount)
+                {
+                    extraRow(kTableFolderRow, "Folder");
+                }
+
                 sectionParamsIds[idx] = paramIdx;
 
                 paramListNames[idx] = &paramListTextBuff[(2 * kMaxSynthListStringLen) * idx];
@@ -1533,12 +1762,18 @@ void cInstrumentEditor::showSynthPatchSectionParam(bool refreshList)
                 }
 
                 idx++;
+                if (table >= 0 && idx > 1 && sectionParamsIds[idx - 2] == kTableFolderRow - table)
+                {
+                    extraRow(kTableStatusRow, "Status");
+                }
             }
             if (idx >= kMaxSynthParamStringsCount)
             {
                 break;
             }
         }
+
+        twTableTexts();
 
         paramListPos = clamp(paramListPos, 0, idx ? idx - 1 : 0);
 
@@ -1688,6 +1923,21 @@ void cInstrumentEditor::showSynthPatchSectionParamValue(bool refreshList)
     const auto& metadata = patch.getMetadata();
 
     int paramIdx = sectionParamsIds[paramListPos];
+    if (int table = 0, file = 0; twTableRow(paramListPos, table, file) != TableRow::kNone) // Twisted (TG-111)
+    {
+        paramValueMode = kValue;
+        twTableTexts();
+        const int id = static_cast<int>(std::lround(patch.getParamValue(file).value_or(0)));
+        const auto at = twFavView[table] ? twisted_tables::placeInFavourites(id) : twisted_tables::place(id);
+        display.setAddControlStyle(barControl[7], controlStyleValue_0_100); // where the file is in its folder
+        display.setRemoveControlStyle(barControl[7], controlStyleValueLeftRight_100_100);
+        display.setControlValue(barControl[7], at.count > 0 ? at.number * 100 / at.count : 0);
+        display.setControlShow(barControl[7]);
+        display.refreshControl(barControl[7]);
+        display.setControlHide(modelListControl);
+        display.synchronizeRefresh();
+        return;
+    }
     if (paramIdx < 0 || paramIdx >= std::ssize(metadata.params))
     {
         display.setControlHide(barControl[7]);

@@ -52,7 +52,7 @@ def local_text(funcs):
     return bad
 
 
-FLAGS = ("-w -O1 -ffp-contract=off -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX -I./include -I./config "
+FLAGS = ("-w -O1 -ffp-contract=off -I./interface -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX -I./include -I./config "
          "-I./source -I./synth -I./synth/engines -I./synth/crafty -I./libs -I./libs/crafty -I../util/include -I../util/3rdparty "
          "-I../synth/include").split()
 
@@ -192,6 +192,20 @@ enum { kBitmapEnv = 1, @@BITMAPS@@ };
 enum { controlStyleValueLeftRight_100_100 = 1, controlStyleValue_0_100 = 2 };
 void twCrashCrumb(int) {}
 static int twistedCraftyTableStep(int c, int, bool) { return c; }
+#ifdef NEW_ROWS
+#include "BrowseStep.h"
+#include "engines/CraftyTables.h"
+#include "engines/CraftyUser.h"
+#include "engines/Favourites.h"
+#include "../../tools/crafty_library/mock_fs.h"
+unsigned testMs = 1000;
+TableState rowState = TableState::kLoaded;
+#define twistedCraftyTableState(id, table) ((id) <= 0 ? TableState::kOff : twisted_tables::isPresent(id) ? rowState : TableState::kMissing)
+MockFs* card = nullptr;
+struct Tracker { static Tracker* getInstance() { static Tracker t; return &t; } Tracker* getPlatform() { return this; } FileSystem* getFileSystem() { return card; } };
+const char* popup = "";
+struct { void show(int, const char* t) { popup = t; } } mtPopups;
+#endif
 struct FakePatch : polysynth::Patch // the engines' texts read the patch they belong to
 {
     using S = ParamChangeSource; using O = optional_paramvalue_t;
@@ -258,14 +272,60 @@ struct cInstrumentEditor
     std::vector<std::string> twSavedNames; int twSavedBase = -1, twSavedSelected = -1; int loaded = -1;
     List paramsListData{}, modelListData{}; void *imgGridControl{}, *paramsListControl{}, *modelListControl{}, *label[8]{}, *barControl[8]{}, *blankSpaceCover[2]{};
     bool isMacroSelected() { return sectionListPos >= firstMacroIdx; }
+#ifdef NEW_ROWS
+    enum class TableRow : uint8_t { kNone, kFolder, kFile, kStatus };
+    static constexpr int kTableFolderRow = -10, kTableStatusRow = -20;
+    TableRow twTableRow(int, int&, int&); bool twTableTurn(int); bool twTableFavourite(); bool twTableTexts();
+    int twSteps = 0; bool twFavView[2] = {}; twisted_browse::Rest twSavedRest; uint32_t twNowMs() const { return testMs; }
+#endif
     void twLoadSavedFromList(int i) { loaded = i; }
     bool twIsPresetParam(int); void changeSynthPatchParamValue(int16_t); void changeSynthPatchParam(int16_t);
     void showSynthPatchSection(bool = false); void showSynthPatchSectionParam(bool = false); void showSynthPatchSectionParamValue(bool = false);
     void showSynthPatchMacroParam(bool = false) {} void showSynthPatchMacroParamValue(bool = false) {}
 };
 @@FUNCS@@
-int main()
+#ifdef TABLE_ROWS
+// CRAFTY's wavetable browser as you turn it (TG-111): a card with folders, the Oscillators page
+int rows(const char* dir)
 {
+    MockFs fs(dir); card = &fs;
+    Synth s; auto type = polysynth::ENGINE_CREATE(); type->createMetadata(s.p, s.p.m);
+    cInstrumentEditor e; e.s = &s;
+    for (int i = 0; i < (int)s.p.m.layoutFlat.sections.size(); i++) if (s.p.m.layoutFlat.sections[i].name == "Oscillators") e.sectionListPos = i;
+    e.showSynthPatchSection(true); e.showSynthPatchSectionParam(true); e.showSynthPatchSectionParamValue(true);
+    int bad = 0;
+    auto is = [&](int row, const char* want) { if (std::string(e.paramListValues[row]) != want) { bad++; printf("row %d: \"%s\", expected \"%s\"\n", row, e.paramListValues[row], want); } };
+    auto turn = [&](int row, int steps) { e.paramListPos = row; e.showSynthPatchSectionParamValue(true); e.twSteps = steps; e.changeSynthPatchParamValue(steps); };
+    std::string names; for (int i = 0; i < e.paramsListData.length; i++) names += std::string(e.paramListNames[i]) + "|";
+    printf("rows %s\n", names.c_str());
+    if (e.paramsListData.length > 14) bad++; // all on one screen
+    is(1, "Off (Bank)"); is(2, "-"); is(3, "-"); is(6, "Off (Bank)");
+    twisted_tables::requestScan(); while (!twisted_tables::known()) twisted_tables::service(&fs);
+    twisted_favourites::load(&fs);
+    turn(1, 1); is(1, "Bass"); is(2, "B00"); is(3, "1/30 Loaded");
+    for (int i = 1; i < 30; i++) { turn(2, 1); char t[24]; snprintf(t, 24, "B%02d", i); is(2, t); snprintf(t, 24, "%d/30 Loaded", i + 1); is(3, t); }
+    turn(2, 1); is(2, "B29"); is(1, "Bass"); // the end of the folder
+    turn(2, -10); is(2, "B19"); turn(2, -30); is(2, "B00"); turn(2, 10); is(2, "B10");
+    turn(1, 1); is(1, "Pads/A Very~Folder Name"); // both ends kept
+    is(2, "One"); turn(1, 1); is(2, "One"); turn(1, -1); is(1, "Bass"); is(2, "B00");
+    turn(3, 5); is(2, "B00"); // Status is read only
+    turn(2, 3); e.paramListPos = 2; e.twTableFavourite(); is(3, "4/30 Loaded *"); if (std::string(popup) != "Favourite") bad++;
+    turn(1, -1); is(1, "Favourites"); is(2, "B03"); is(3, "1/1 Loaded *"); turn(2, 1); is(2, "B03");
+    turn(1, -1); is(1, "Off (Bank)"); is(2, "-"); turn(1, 1); is(1, "Favourites"); turn(1, 1); is(1, "Bass"); is(2, "B00");
+    turn(1, -1); is(1, "Favourites"); e.paramListPos = 3; e.twTableFavourite(); is(1, "Bass"); is(3, "4/30 Loaded"); // no longer one
+    for (int st = 1; st < 10; st++) { rowState = (TableState)st; e.twTableTexts(); printf("%s, ", e.paramListValues[3]); } rowState = TableState::kLoaded;
+    is(6, "Off (Bank)"); turn(6, 1); is(7, "B00"); is(2, "B03"); // Table 2 is its own
+    s.p.setParamValue(e.sectionParamsIds[2], 999.f, {}); e.twTableTexts(); is(1, "-"); is(2, "File 999"); is(3, "Missing");
+    e.paramListPos = 4; int t, p; if (e.twTableRow(4, t, p) != cInstrumentEditor::TableRow::kNone || e.twTableFavourite()) bad++; // WAVE 1 is an ordinary value
+    printf("\nrows_bad=%d\n", bad);
+    return bad;
+}
+#endif
+int main(int argc, char** argv)
+{
+#ifdef TABLE_ROWS
+    if (argc > 1) return rows(argv[1]);
+#endif
     Synth s; auto type = polysynth::ENGINE_CREATE(); type->createMetadata(s.p, s.p.m);
     auto open = [&](cInstrumentEditor& e) { e.s = &s; e.showSynthPatchSection(true); e.showSynthPatchSectionParam(true); e.showSynthPatchSectionParamValue(true); };
     { cInstrumentEditor e; open(e); for (int i = 0; i < e.sectionListLen; i++) printf("tile %d|%s|%s|%d\n", i, &e.sectionNamesBufor[24 * i], e.sectionNamesList[i], i < e.firstMacroIdx ? e.sectionImgList[i] : 0); }
@@ -399,7 +459,7 @@ with tempfile.TemporaryDirectory() as tmp:
         res = {}
         objs = [f"synth/engines/{file}.cpp"]
         if name == "CRAFTY":
-            objs += ["synth/engines/CraftyTables.cpp", "../tools/perf/dsp/crafty_host_stub.cpp"]
+            objs += ["../tools/perf/dsp/crafty_host_stub.cpp"]
             objs += sorted("synth/crafty/" + f for f in os.listdir(os.path.join(ROOT, "core/synth/crafty")) if f.endswith(".c"))
         if name == "DX7":
             objs += ["synth/dreadnought/dn_fm.c"]
@@ -408,11 +468,35 @@ with tempfile.TemporaryDirectory() as tmp:
             text = source(ED, ref)
             f = functions(text)
             chunk = "\n".join("\n".join(f[n]) for n in want)
+            rows = which == "new" and "cInstrumentEditor::twTableTurn" in f
+            if rows:
+                chunk = "\n".join("\n".join(f["cInstrumentEditor::" + n]) for n in ("twTableTurn", "twTableFavourite", "twTableTexts")) + "\n" + chunk
+                if "cInstrumentEditor::twTableRow" not in f:
+                    chunk = re.search(r"(?ms)^cInstrumentEditor::TableRow cInstrumentEditor::twTableRow.*?^}", text).group(0) + "\n" + chunk
+                else:
+                    chunk = f["cInstrumentEditor::twTableRow"][0] + "\n" + chunk
             maps = sorted(set(re.findall(r"\bkBitmap\w+", chunk)) - {"kBitmapEnv"})
             code = EDITOR_HARNESS.replace("@@FUNCS@@", chunk).replace("@@BITMAPS@@", ", ".join(maps))
+            if rows:
+                code = "#define NEW_ROWS\n" + ("#define TABLE_ROWS\n" if name == "CRAFTY" else "") + code
             extra = [f'-DENGINE_HEADER="{file}.h"', f"-DENGINE_CREATE={create}", *objs,
                      "-Wl,--unresolved-symbols=ignore-all"]  # firmware calls these screens never make
+            if rows: # the real list and favourites, with the test's clock
+                t = open(os.path.join(ROOT, "core/synth/engines/CraftyTables.cpp")).read()
+                t = re.sub(r"return Tracker::getInstance\(\)->getPlatform\(\)->getTimer\(\)->(millis|micros)\(\);", "return testMs;", t)
+                t = t.replace('#include "Tracker.h"', "extern unsigned testMs;").replace("Tracker::getInstance()->getPlatform()->getTimer()->micros()", "1")
+                open(os.path.join(tmp, "tables.cpp"), "w").write(t)
+                extra = [*extra[:-1], os.path.join(tmp, "tables.cpp"), "synth/engines/Favourites.cpp", extra[-1]]
             res[which] = build_run(tmp, name + which, code, extra)
+            if rows and name == "CRAFTY" and res[which]:
+                card = os.path.join(tmp, "card")
+                for folder, files in (("Bass", [f"B{i:02d}" for i in range(30)]), ("Pads/A Very Long Folder Name", ["One"])):
+                    os.makedirs(os.path.join(card, "Crafty/Wavetables", folder))
+                    for w in files:
+                        open(os.path.join(card, "Crafty/Wavetables", folder, w + ".wav"), "w").write("x")
+                r = subprocess.run([os.path.join(tmp, name + which), card], capture_output=True, text=True, errors="replace")
+                print("      " + r.stdout.strip().replace("\n", "\n      "))
+                check("rows_bad=0" in r.stdout, "CRAFTY's wavetable rows: Folder, File and Status, one file a click, SHIFT, both ends, favourites, every state (TG-111)")
         if not res["new"] or not res["old"]:
             check(False, f"{name}: harness did not build")
             continue

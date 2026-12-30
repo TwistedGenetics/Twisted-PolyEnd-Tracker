@@ -8,4 +8,17 @@ Chords and Stabs: 48 of 48 (candidates 192, tried 58); skipped: DC 1, cpu 6, nea
 Leads: 32 of 32 (candidates 128, tried 44); skipped: DC 6, near-duplicate 3, quiet 1, tuning 1
 Plucks and Arpeggios: 32 of 32 (candidates 128, tried 43); skipped: DC 1, near-duplicate 8
 Experimental and FX: 48 of 48 (candidates 192, tried 60); skipped: DC 1, near-duplicate 4, quiet 1, tail 4
-total: 512 presets
+Reese Vol 2: 208 of 208 (tried 240); skipped: DC 18, level 1, low 2, near-duplicate 9, tuning 2
+Jungle Basses Vol 2: 144 of 144 (tried 192); skipped: DC 18, attack 2, near-duplicate 18, tuning 1
+Rollers and Techstep: 160 of 160 (tried 240); skipped: DC 58, attack 4, low 8, near-duplicate 7
+Speed Garage Vol 2: 128 of 128 (tried 191); skipped: DC 41, near-duplicate 16
+UK Garage Basses: 128 of 128 (tried 144); skipped: DC 5, attack 1, low 4, near-duplicate 4, tuning 2
+House Basses: 112 of 112 (tried 161); skipped: DC 20, near-duplicate 12, peak 1, quiet 1, tuning 10
+House Keys and Stabs: 112 of 112 (tried 137); skipped: DC 4, cpu 2, level 1
+Rave and Hardcore: 96 of 96 (tried 119); skipped: DC 8, near-duplicate 4
+Jungle Pads and Strings: 128 of 128 (tried 144); skipped: cpu 3, tuning 4
+Atmospheres Vol 2: 128 of 128 (tried 144); skipped: DC 3, tail 1, tuning 8
+Leads Vol 2: 64 of 64 (tried 86); skipped: DC 2, attack 2, near-duplicate 1
+Plucks and Bells Vol 2: 80 of 80 (tried 96); skipped: quiet 1, tuning 9
+Dub Sirens and Space: 48 of 48 (tried 48); skipped: none
+total: 2048 presets

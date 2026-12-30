@@ -159,6 +159,7 @@ class Encoder
   public:
     virtual void setAcceleration(int acceleration) = 0;
     virtual void setResolution(int resolution) = 0;
+    virtual int getClicks() { return 0; } // Twisted: the last turn without acceleration (0: not known)
 };
 
 class Timer
@@ -426,6 +427,17 @@ class FileSystem
     virtual bool nesDir_open(const char* path) = 0;
     virtual bool nesDir_readItem(char* path, uint8_t* isDir, uint8_t* isHid, uint32_t* size) = 0;
     virtual void nesDir_close() = 0;
+
+    // Twisted (TG-111): a second folder reader, which may stay open between calls. It tells a read error from the end
+    enum class DirRead
+    {
+        kItem,
+        kEnd,
+        kError,
+    };
+    virtual bool scanDir_open(const char* /*path*/) { return false; }
+    virtual DirRead scanDir_next(char* /*name*/, bool& /*isDir*/, bool& /*isHidden*/) { return DirRead::kError; }
+    virtual void scanDir_close() {}
 };
 
 class Usb

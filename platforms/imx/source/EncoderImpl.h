@@ -8,6 +8,9 @@ class EncoderImpl : Encoder
     virtual void setAcceleration(int acceleration) override;
     virtual void setResolution(int resolution) override;
 #ifndef TRACKER_MINI
+    virtual int getClicks() override { return lastClicks; }
+#endif
+#ifndef TRACKER_MINI
     void init();
     void update();
     void setChangeCallback(void (*changeCallback)(uint8_t, int16_t));
@@ -25,6 +28,7 @@ class EncoderImpl : Encoder
     uint32_t updateTime;
     uint32_t lastClickTime;
     int acceleration = 0;
+    int lastClicks = 0;
 #endif
 };
 

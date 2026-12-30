@@ -715,3 +715,27 @@ void FileSystemImpl::nesDir_close()
 {
     nesDir.close();
 }
+
+bool FileSystemImpl::scanDir_open(const char* path)
+{
+    scanDir.close();
+    return scanDir.open(path);
+}
+
+FileSystem::DirRead FileSystemImpl::scanDir_next(char* name, bool& isDir, bool& isHidden)
+{
+    FILINFO info;
+    if (scanDir.readNextInOpenedDir(&info) != FR_OK)
+        return DirRead::kError;
+    if (info.fname[0] == 0)
+        return DirRead::kEnd;
+    isDir = (info.fattrib & AM_DIR) != 0;
+    isHidden = (info.fattrib & (AM_HID | AM_SYS)) != 0;
+    strcpy(name, info.fname);
+    return DirRead::kItem;
+}
+
+void FileSystemImpl::scanDir_close()
+{
+    scanDir.close();
+}
