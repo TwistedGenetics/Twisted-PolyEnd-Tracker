@@ -7,7 +7,8 @@ ACCEPTED_RUN=51398627006                              # the CI run that built th
 ACCEPTED_SHA=aa91005ea9e2d64cac7b7d10d2c47ff7c639d06b58ff078f96c06b0b139263ee   # the accepted production file, all 64 characters
 STACK_ACCEPTED=7272                                   # documented exception for the CRAFTY library chain; the limit stays 6144
 SOURCE=b8b385e7587394b1e070df6cfd9904b2d16a0c24          # 1.22.0: Milestone 2 with the card fix TWP-083
-MEMORY="ITC=128400 DTC=356524 OC=27268 EXT=67092108"   # of that source, built with the same compiler (memory_check.py)
+MEMORY="ITC=128400 DTC=356528 OC=27268 EXT=67092108"   # of that source as GitHub builds it (runs 52766923991 and 52790830383); the C library of the
+# compiler package used elsewhere is 4 bytes smaller in DTC, so a local build says 356524 here
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 one() { # folder path-ending: the one file whose path ends like that, whatever folders the artifact puts above it
   local f; mapfile -t f < <(find "$1" -type f -path "*/$2" | sort)
