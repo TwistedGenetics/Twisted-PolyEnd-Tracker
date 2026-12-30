@@ -58,6 +58,8 @@ struct strTrackerPattern
     const char* tracksNames[kTrackCount];
     // Twisted: block colour of each track in this pattern (0 = none, 1..8)
     uint8_t headerColour[kTrackCount];
+    // Twisted (TG-069): the step a track with its own length is at, -1 for one that goes with the pattern
+    int16_t trackPlayhead[kTrackCount];
 
     void init()
     {
@@ -79,6 +81,7 @@ struct strTrackerPattern
             inactive[t] = 0;
             tracksNames[t] = nullptr;
             headerColour[t] = 0;
+            trackPlayhead[t] = -1;
         }
         actualTrack = 0;
         actualStep = 0;

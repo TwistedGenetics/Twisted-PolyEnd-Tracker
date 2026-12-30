@@ -1450,7 +1450,9 @@ void cFileManager::exportItFile_ProcessPatterns()
     {
         for (uint8_t tr = 0; tr < kAllTracks; tr++)
         {
-            Sequencer::strPattern::strTrack::strStep* step = &patt->track[tr].step[stepIdx];
+            // TG-069: a shorter track is written out as often as it is heard
+            Sequencer::strPattern::strTrack::strStep* step =
+              &patt->track[tr].step[stepIdx % (Sequencer::trackLastStep(patt, tr) + 1)];
 
             if (step->note != Sequencer::STEP_NOTE_EMPTY)
             {

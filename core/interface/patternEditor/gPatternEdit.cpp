@@ -1584,7 +1584,7 @@ void cPatternEditor::showActionButtonPage3Labels()
     display.setControlText(label[1], "Track");
     display.setControlText(label[2], "Track");
     display.setControlText(label[3], "Capture");
-    display.setControlText(label[4], "");
+    display.setControlText(label[4], TW_PATTERN_TOOLS ? "Pattern" : "");
     display.setControlText(label[5], "");
     display.setControlText(label[6], "");
     display.setControlText(label[7], "More");
@@ -1593,7 +1593,7 @@ void cPatternEditor::showActionButtonPage3Labels()
     display.setControlText2(label[1], "Name");
     display.setControlText2(label[2], "Colour");
     display.setControlText2(label[3], "Played");
-    display.setControlText2(label[4], "");
+    display.setControlText2(label[4], TW_PATTERN_TOOLS ? "Tools" : "");
     display.setControlText2(label[5], "");
     display.setControlText2(label[6], "");
     display.setControlText2(label[7], "");
@@ -1625,7 +1625,7 @@ void cPatternEditor::showActionButtonPage3Labels()
           label[i],
           controlStyleCenterX | controlStyleCenterY | controlStyleFont3 | controlStyleShow |
             (i == 7 ? controlStyleSpecialFx2
-                    : (i < 4 ? (display.getTheme().patternEditorBottomButtonsLines
+                    : (i < 4 + TW_PATTERN_TOOLS ? (display.getTheme().patternEditorBottomButtonsLines
                                   ? controlStyleSpecialFx
                                   : 0)
                              : 0)));

@@ -261,6 +261,10 @@ void cPatternEditor::update()
 
     showPattern(0, buttons->isButtonPressed(interfaceButtonShift));
 
+#if TW_PATTERN_TOOLS
+    updateTools();
+#endif
+
     readPatternState();
 
     if (sequencer.isStop())
@@ -324,6 +328,12 @@ void cPatternEditor::start(uint32_t options)
     (void)options;
 
     moduleRefresh = 1;
+#if TW_PATTERN_TOOLS
+    if (isToolOpen())
+    {
+        endTools(true);
+    }
+#endif
     patternButtonReleaseActive = 0;
     pickingTrackColour = false;
 
@@ -378,6 +388,13 @@ void cPatternEditor::stop()
     refreshLastUsedInstrument();
 
     undoRedoOpen = 0; // na wszelki
+
+#if TW_PATTERN_TOOLS
+    if (isToolOpen())
+    {
+        endTools(true); // what was heard last stays
+    }
+#endif
 
     if (sequencer.isPlayingSelectionLooped())
     {
@@ -510,6 +527,26 @@ void cPatternEditor::refreshEditStateFromOutsideModule()
 
 //==============================================================================================================
 // przeniesienie danych z sekewncji  do struktury wyswietlania
+// Twisted (TG-069): older firmware keeps the mark of a pattern with track lengths, but gives all tracks track 1's length
+static void noticeLostTrackLengths()
+{
+    Sequencer::strPattern* p = sequencer.getPatternToUI();
+    if (!Sequencer::hasTrackLengths(p))
+    {
+        return;
+    }
+    for (int t = 1; t < kAllTracks; t++)
+    {
+        if (Sequencer::trackLastStep(p, t) < p->track[0].length)
+        {
+            return;
+        }
+    }
+    Sequencer::setTrackLastStep(p, 0, p->track[0].length);
+    newFileManager.setActualPatternStructChanged();
+    mtPopups.show(0, "Track lengths are gone", "Older firmware saved this pattern");
+}
+
 void cPatternEditor::refreshPattern()
 {
     seq = sequencer.getPatternToUI();
@@ -590,6 +627,7 @@ void cPatternEditor::refreshPattern()
     {
         lastPatternNumber = mtProject.values.actualPattern;
         lastPatternLength = seq->track[0].length;
+        noticeLostTrackLengths();
 
         if (trackerPattern.selectState == 2) // konczenie i dezaktywacja zaznaczania
         {
@@ -630,8 +668,15 @@ void cPatternEditor::refreshPattern()
         trackerPattern.middleVisibleStep = trackerPattern.actualStep;
     }
 
+    const bool ownPositions = Sequencer::hasTrackLengths(seq) && sequencer.isPlay() && !sequencer.isPlayingSelection() &&
+                              !sequencer.isPlayingSelectionLooped();
     for (uint8_t trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
+        // TG-069: a track with its own length: its own playhead, and nothing shown after its end
+        const int trackLast = Sequencer::trackLastStep(seq, trackIdx);
+        trackerPattern.trackPlayhead[trackIdx] =
+          ownPositions && trackLast < seq->track[0].length ? sequencer.getTrackPos(trackIdx) : -1;
+
         // sprawdzanie mutow
         trackerPattern.inactive[trackIdx] = isSampleTrack(trackIdx)
                                               ? mtProject.values.trackMute[trackIdx]
@@ -673,7 +718,7 @@ void cPatternEditor::refreshPattern()
                 }
             }
 
-            if (emptyStep)
+            if (emptyStep || seqStepIdx > trackLast)
             {
                 row.note[0] = 0;
                 row.note[1] = 0;
@@ -1303,15 +1348,9 @@ void cPatternEditor::changeActualPatternLength(int16_t value)
 {
     Sequencer::strPattern* pattern = sequencer.getPatternToUI();
 
-    if (pattern->track[0].length + value < 0)
-        pattern->track[0].length = 0;
-    else if (pattern->track[0].length + value > Sequencer::MAXSTEP)
-        pattern->track[0].length = Sequencer::MAXSTEP;
-    else
-        pattern->track[0].length += value;
+    int last = clamp<int>(pattern->track[0].length + value, 0, Sequencer::MAXSTEP);
 
-    for (uint8_t i = 1; i < 8; i++)
-        pattern->track[i].length = pattern->track[0].length;
+    Sequencer::setPatternLastStep(pattern, (uint8_t)last);
 
     trackerPattern.patternLength = pattern->track[0].length + 1;
 
@@ -1328,13 +1367,14 @@ void cPatternEditor::changeActualPatternLengthByDefinedValues(int16_t dir)
 {
     Sequencer::strPattern* pattern = sequencer.getPatternToUI();
 
+    int last = pattern->track[0].length;
     if (dir > 0)
     {
         for (int8_t a = 0; a < changeLengthVals_elements; a++)
         {
             if (pattern->track[0].length < changeLengthVals[a] - 1)
             {
-                pattern->track[0].length = changeLengthVals[a] - 1;
+                last = changeLengthVals[a] - 1;
                 break;
             }
         }
@@ -1345,14 +1385,13 @@ void cPatternEditor::changeActualPatternLengthByDefinedValues(int16_t dir)
         {
             if (pattern->track[0].length > changeLengthVals[a] - 1)
             {
-                pattern->track[0].length = changeLengthVals[a] - 1;
+                last = changeLengthVals[a] - 1;
                 break;
             }
         }
     }
 
-    for (uint8_t i = 1; i < 8; i++)
-        pattern->track[i].length = pattern->track[0].length;
+    Sequencer::setPatternLastStep(pattern, (uint8_t)last);
 
     trackerPattern.patternLength = pattern->track[0].length + 1;
 
@@ -1370,10 +1409,9 @@ void cPatternEditor::setActualPatternLength(int16_t value)
 {
     Sequencer::strPattern* pattern = sequencer.getPatternToUI();
 
-    pattern->track[0].length = clamp<int>(value, 0, Sequencer::MAXSTEP);
+    const int last = clamp<int>(value, 0, Sequencer::MAXSTEP);
 
-    for (uint8_t i = 1; i < 8; i++)
-        pattern->track[i].length = pattern->track[0].length;
+    Sequencer::setPatternLastStep(pattern, (uint8_t)last);
 
     trackerPattern.patternLength = pattern->track[0].length + 1;
 
@@ -3368,7 +3406,7 @@ int16_t getActualTrack()
 
 uint8_t isEditMode()
 {
-    return PTE->editMode == 1;
+    return PTE->editMode == 1 && !PTE->isToolOpen(); // Twisted: a note from MIDI would be lost at the next turn of a tool
 }
 
 // ##############################################################################################
@@ -5385,6 +5423,10 @@ void cPatternEditor::setActionButtonPage2Funct()
 }
 
 // third buttons page
+#if TW_PATTERN_TOOLS
+static void functPatternTools() { PTE->openTools(); }
+#endif
+
 void cPatternEditor::setActionButtonPage3Funct()
 {
     ip->clearButtonsRange(interfaceButton0, interfaceButton6);
@@ -5393,6 +5435,9 @@ void cPatternEditor::setActionButtonPage3Funct()
     ip->setButtonObj(interfaceButton1, buttonPress, functNameTrack);
     ip->setButtonObj(interfaceButton2, buttonPress, functTrackColour);
     ip->setButtonObj(interfaceButton3, buttonPress, functCapture);
+#if TW_PATTERN_TOOLS
+    ip->setButtonObj(interfaceButton4, buttonPress, functPatternTools);
+#endif
 
     ip->setButtonObj(interfaceButton7, buttonPress, functNextActionButtonPage);
 }
@@ -5407,6 +5452,14 @@ void cPatternEditor::refreshActualActionButtonPage()
         ip->setButtonObj(interfaceButtonDelete, functDeleteBackspace);
         showTitleBar();
     }
+
+#if TW_PATTERN_TOOLS
+    if (isToolOpen())
+    {
+        showToolLabels();
+        return;
+    }
+#endif
 
     ip->clearButtonsRange(interfaceButton0, interfaceButton7);
 

@@ -502,6 +502,21 @@ void cTracker::playHead()
         return;
     }
 
+    for (int i = 0; i < columnsCount; i++) // Twisted (TG-069)
+    {
+        const int track = tracks->firstVisibleTrack + i;
+        const int row = track < tracks->kTrackCount ? tracks->trackPlayhead[track] - (tracks->actualStep - 8) : 0;
+        if (row > 0 && row < 16 && tracks->trackPlayhead[track] >= 0)
+        {
+            API_COLOR(0x808080);
+            API_LINE_WIDTH(16);
+            API_BEGIN(RECTS);
+            API_VERTEX2F(leftOffset + i * tracksWidth + 1, posY + stepHight * (row - 1));
+            API_VERTEX2F(leftOffset + (i + 1) * tracksWidth - 2, posY + stepHight * row);
+            API_END();
+        }
+    }
+
     if (tracks->playheadPosition > tracks->actualStep - 8 &&
         tracks->playheadPosition < tracks->actualStep + 8)
     {

@@ -251,17 +251,21 @@ void cFileManager::copySongTracks(char* currentProjectPath,
       !status || (mtProject.values.allPatternsBitmask[destBitmaskIdx] == 0 &&
                   mtProject.values.allPatternsBitmaskMidi[destBitmaskIdx] == 0);
 
-    if (tracksNum == kAllTracks || isDestPatternEmpty)
+    // TG-069: a copied track with its own length brings it along
+    uint8_t own[kAllTracks];
+    for (int trackIdx = 0; trackIdx < tracksNum; trackIdx++)
     {
-        destPattern->track[0].length = srcPattern->track[0].length;
+        const uint8_t last = Sequencer::trackLastStep(srcPattern, trackStartSrc + trackIdx);
+        own[trackIdx] = last < srcPattern->track[0].length ? last : (uint8_t)Sequencer::MAXSTEP;
     }
-    else
+    Sequencer::setPatternLastStep(destPattern,
+                                  tracksNum == kAllTracks || isDestPatternEmpty
+                                    ? srcPattern->track[0].length
+                                    : std::max(srcPattern->track[0].length, destPattern->track[0].length));
+    for (int trackIdx = 0; trackIdx < tracksNum; trackIdx++)
     {
-        destPattern->track[0].length =
-          std::max(srcPattern->track[0].length, destPattern->track[0].length);
+        Sequencer::setTrackLastStep(destPattern, trackStartDest + trackIdx, own[trackIdx]);
     }
-
-    sequencer.updateTrackLengths(destPattern);
 
     if (updatePatternBitmask(destPaternIdx, destPattern))
     {
@@ -332,10 +336,9 @@ bool cFileManager::updatePatternBitmask(uint8_t patternIdx, Sequencer::strPatter
     uint16_t dataBefore = mtProject.values.allPatternsBitmask[bitmaskIdx] |
                           (mtProject.values.allPatternsBitmaskMidi[bitmaskIdx] << 8);
 
-    uint8_t length = sourcePattern->track[0].length;
-
     for (uint8_t trackNum = 0; trackNum < kAllTracks; trackNum++)
     {
+        const uint8_t length = Sequencer::trackLastStep(sourcePattern, trackNum);
         bool isAnyActive = false;
 
         for (uint8_t stepIdx = 0; stepIdx <= length; stepIdx++)

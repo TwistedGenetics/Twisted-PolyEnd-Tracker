@@ -142,6 +142,14 @@ effects_test() { python3 tools/fx/test_effects.py; }
 [[ -f tools/fx/test_break_core.cpp ]] && run "Break Lab: hits, grid, locks, rendering, tempo, pattern (TG-011 to 028, 044)" host_test tools/fx/test_break_core.cpp
 [[ -f tools/song/test_handover.cpp ]] && run "Song Mode handover (D2): 2,000 random songs, late loads, read failures" host_test tools/song/test_handover.cpp
 
+song_test() { # source flag
+  rm -f /tmp/tw_song
+  bash tools/song/build_seq.sh . /tmp/tw_song "$1" "$2" && /tmp/tw_song
+}
+[[ -f tools/song/compare_seq.py ]] && run "sequencer: 3,000 random projects note for note as Milestone 3 (TG-069)" python3 tools/song/compare_seq.py 80ecf07f 3000
+[[ -f tools/song/test_pattern_tools.cpp ]] && run "pattern tools, track lengths and song sections, heard through the real sequencer (TG-069 to 077, 080, 093, 094)" song_test tools/song/test_pattern_tools.cpp -DREAL_SONG
+[[ -f tools/song/test_pattern_screen.cpp ]] && run "Pattern Tools screen: buttons at random, Undo, Revert and Keep, while it plays" song_test tools/song/test_pattern_screen.cpp -DPATTERN_SCREEN
+
 seq_clock_test() {
   rm -f /tmp/tw_sc
   g++ -std=gnu++20 -O2 -Wall -Wextra $(brk seqclock) -Icore/source tools/perf/test_seq_clock.cpp -o /tmp/tw_sc && /tmp/tw_sc

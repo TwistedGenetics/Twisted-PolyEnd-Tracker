@@ -110,6 +110,20 @@ void cFileManager::storePatternUndoRevision()
           UNDO_CAPACITY - 1; // jeden slot musi zostać na zbuforowanie ostatniego REDO
 }
 
+void cFileManager::dropPatternUndoRevision()
+{
+    if (undo.storedCount > 0)
+    {
+        undo.storedCount--;
+        undo.currentIndex = undo.currentIndex > 0 ? undo.currentIndex - 1 : UNDO_CAPACITY - 1;
+    }
+}
+
+const Sequencer::strPattern* cFileManager::getPatternUndoRevision()
+{
+    return &undoPatternBuffer[undo.currentIndex > 0 ? undo.currentIndex - 1 : UNDO_CAPACITY - 1];
+}
+
 void cFileManager::storeSongUndoRevision(uint8_t patternIndex)
 {
 #ifdef FILEMANAGER_DEBUGLOG

@@ -38,7 +38,20 @@ bool tracksEqual(Sequencer::strPattern::strTrack* a, Sequencer::strPattern::strT
 {
     return memcmp(a->step, b->step, sizeof(a->step)) == 0;
 }
+
+// TG-069: a track's own length, or MAXSTEP for one that follows the pattern
+uint8_t ownLength(Sequencer::strPattern* p, int track)
+{
+    const uint8_t last = Sequencer::trackLastStep(p, track);
+    return last < p->track[0].length ? last : (uint8_t)Sequencer::MAXSTEP;
+}
 } // namespace
+
+// No memory of its own: the linked variations fill this buffer and are done with it within one call
+Sequencer::strPattern* cFileManager::getScratchPattern()
+{
+    return &variationChildBuffer;
+}
 
 // clones (clone in place, linked variations) go after pattern 10: patterns 1-10 are kept for your own ideas
 static constexpr int kTwistedFirstClonePattern = 11;
@@ -176,7 +189,8 @@ void cFileManager::syncVariationEdits(uint8_t child)
     uint32_t own = 0;
     for (int track = 0; track < kAllTracks; track++)
     {
-        if (!tracksEqual(&variationParentBuffer.track[track], &variationChildBuffer.track[track]))
+        if (!tracksEqual(&variationParentBuffer.track[track], &variationChildBuffer.track[track]) ||
+            ownLength(&variationParentBuffer, track) != ownLength(&variationChildBuffer, track))
         {
             own |= (1u << track);
         }
@@ -241,9 +255,17 @@ void cFileManager::syncVariationChildren(uint8_t parent)
         if (!(own & TwistedSong::kOwnLengthBit) &&
             variationChildBuffer.track[0].length != variationParentBuffer.track[0].length)
         {
-            variationChildBuffer.track[0].length = variationParentBuffer.track[0].length;
-            sequencer.updateTrackLengths(&variationChildBuffer);
+            Sequencer::setPatternLastStep(&variationChildBuffer, variationParentBuffer.track[0].length);
             changed = true;
+        }
+        for (int track = 1; track < kAllTracks; track++)
+        {
+            const uint8_t last = ownLength(&variationParentBuffer, track);
+            if (!(own & (1u << track)) && last != ownLength(&variationChildBuffer, track))
+            {
+                Sequencer::setTrackLastStep(&variationChildBuffer, track, last);
+                changed = true;
+            }
         }
 
         if (!changed)
@@ -279,9 +301,17 @@ void cFileManager::syncVariationChildren(uint8_t parent)
             if (!(own & TwistedSong::kOwnLengthBit))
             {
                 DISABLE_GLOBAL_INTERRUPTS();
-                ramPattern->track[0].length = variationChildBuffer.track[0].length;
-                sequencer.updateTrackLengths(ramPattern);
+                Sequencer::setPatternLastStep(ramPattern, variationChildBuffer.track[0].length);
                 ENABLE_GLOBAL_INTERRUPTS();
+            }
+            for (int track = 1; track < kAllTracks; track++)
+            {
+                if (!(own & (1u << track)))
+                {
+                    DISABLE_GLOBAL_INTERRUPTS();
+                    Sequencer::setTrackLastStep(ramPattern, track, ownLength(&variationChildBuffer, track));
+                    ENABLE_GLOBAL_INTERRUPTS();
+                }
             }
         }
 

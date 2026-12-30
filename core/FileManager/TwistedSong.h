@@ -40,6 +40,10 @@ class TwistedSong
     void getSectionRange(uint8_t pos, uint8_t songLength, uint8_t* start, uint8_t* end);
     bool setSection(uint8_t pos, const char* name); // add or rename
     void removeSection(uint8_t pos);
+    // TG-093, 094: whole sections of the playlist, with their dividers and the place that is playing. False: no room, or
+    // nowhere to go. selected follows its slot (a copy: goes to the copy).
+    bool duplicateSection(uint8_t& selected, uint16_t& songLength);
+    bool moveSection(bool later, uint8_t& selected, uint16_t songLength);
     void onSlotInserted(uint8_t newPos);
     void onSlotDeleted(uint8_t deletedPos, uint8_t newSongLength);
 

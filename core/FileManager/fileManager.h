@@ -344,6 +344,9 @@ class cFileManager
 
     // UNDO/REDO
     void storePatternUndoRevision();
+    void dropPatternUndoRevision(); // Twisted: the last one stored; the pattern is as it was then
+    const Sequencer::strPattern* getPatternUndoRevision(); // Twisted: the last one stored
+    Sequencer::strPattern* getScratchPattern();            // Twisted: for use within one call, main loop only
     void storeSongUndoRevision(uint8_t index);
     void undoSongPattern();
     void undoPattern();

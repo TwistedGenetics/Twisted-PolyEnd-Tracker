@@ -139,7 +139,7 @@ Sequencer::CaptureResult Sequencer::twCapture(uint8_t cursorTrack, uint8_t curso
     int n = 0;
 
     strPattern* pattern = currentPattern;
-    const int length = pattern->track[cursorTrack].length + 1;
+    const int length = trackLastStep(pattern, cursorTrack) + 1;
 
     // the note-off for event i: the next release of that note after it
     auto releaseOf = [&](int i) -> int
@@ -240,7 +240,7 @@ Sequencer::CaptureResult Sequencer::twCapture(uint8_t cursorTrack, uint8_t curso
         for (int ti = 0; ti < trackCount && !placed; ti++)
         {
             const uint8_t t = tracks[ti];
-            if (p.step >= pattern->track[t].length + 1)
+            if (p.step >= trackLastStep(pattern, t) + 1)
                 continue;
             auto* step = &pattern->track[t].step[p.step];
             if (!step->isNoteEmpty() && !step->isNoteOff())
@@ -276,7 +276,7 @@ Sequencer::CaptureResult Sequencer::twCapture(uint8_t cursorTrack, uint8_t curso
     for (int q = 0; q < w; q++)
     {
         const Written& x = written[q];
-        if (x.offStep < 0 || x.offStep >= pattern->track[x.track].length + 1)
+        if (x.offStep < 0 || x.offStep >= trackLastStep(pattern, x.track) + 1)
             continue;
         bool nextFirst = false;
         for (int q2 = 0; q2 < w; q2++)
@@ -290,7 +290,7 @@ Sequencer::CaptureResult Sequencer::twCapture(uint8_t cursorTrack, uint8_t curso
                 nextFirst = true;
         }
         // a note already in the pattern between them ends this one too: no OFF (it would cut that note)
-        const int len = pattern->track[x.track].length + 1;
+        const int len = trackLastStep(pattern, x.track) + 1;
         for (int s = (x.step + 1) % len; s != x.offStep && !nextFirst; s = (s + 1) % len)
         {
             auto& st = pattern->track[x.track].step[s];

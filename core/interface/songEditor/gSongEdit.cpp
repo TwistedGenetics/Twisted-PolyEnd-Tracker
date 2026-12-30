@@ -151,6 +151,20 @@ void cSongEditor::refreshAddSlotLabel(bool isButtonPressed)
         display.refreshControl(label[0]);
         display.setControlText(label[5], isButtonPressed ? "Unlink" : "Make");
         display.refreshControl(label[5]);
+        static const char* const kShift[3][5] = { { "1", "Pattern", "Name", "Section", "Earlier" },
+                                                  { "2", "Loop", "Section", "Section", "Later" },
+                                                  { "4", "Clone", "In Place", "Section", "Copy" } }; // TG-093, 094
+        for (const auto& k : kShift)
+        {
+            const int i = k[0][0] - '0';
+            display.setControlText(label[i], k[isButtonPressed ? 3 : 1]);
+            display.setControlText2(label[i],
+                                    i == 2 && !isButtonPressed && loopMode == SongLoopMode::section ? "Section ON" : k[isButtonPressed ? 4 : 2]);
+            display.setControlColors(label[i],
+                                     editMode || (!isButtonPressed && i != 4) ? display.getTheme().activeButtonLabelsColors
+                                                                              : display.getTheme().inactiveButtonLabelsColors);
+            display.refreshControl(label[i]);
+        }
         display.synchronizeRefresh();
         return;
     }
@@ -556,13 +570,18 @@ void cSongEditor::refreshToolsLabels()
         {
             display.setControlText(label[i], "Unlink"); // SHIFT + F6 unlinks a variation
         }
+        if (shift && (i == 1 || i == 2 || i == 4)) // TG-093, 094
+        {
+            display.setControlText(label[i], "Section");
+            display.setControlText2(label[i], i == 1 ? "Earlier" : i == 2 ? "Later" : "Copy");
+        }
         if (i == 7 && soloTrack >= 0)
         {
             display.setControlText2(label[i], "ON");
         }
         display.setControlValue(label[i], kText2[i][0] != 0 ? 1 : 0);
 
-        bool active = !kNeedsEdit[i] || editMode;
+        bool active = !(kNeedsEdit[i] || (shift && (i == 1 || i == 2))) || editMode;
 
         display.setControlColors(label[i],
                                  active ? display.getTheme().activeButtonLabelsColors
@@ -572,7 +591,10 @@ void cSongEditor::refreshToolsLabels()
     }
 
     // show which loop is on
-    display.setControlText2(label[2], loopMode == SongLoopMode::section ? "Section ON" : "Section");
+    if (!shift)
+    {
+        display.setControlText2(label[2], loopMode == SongLoopMode::section ? "Section ON" : "Section");
+    }
     display.setControlText2(label[3],
                             loopMode == SongLoopMode::selection ? "Selection ON" : "Selection");
     display.refreshControl(label[2]);

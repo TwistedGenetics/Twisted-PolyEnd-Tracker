@@ -2055,6 +2055,45 @@ void cSongEditor::toggleLoopSection()
     }
 }
 
+// TG-093, 094: the slots of the selected slot's section. The patterns themselves are not touched.
+void cSongEditor::copySection()
+{
+    if (!newFileManager.getTwistedSong()->duplicateSection(selectedSongPosition, songLength))
+    {
+        showMessage("No room for another section", nullptr);
+        return;
+    }
+    sectionsChanged("Section copied");
+}
+
+void cSongEditor::moveSection(bool later)
+{
+    if (!newFileManager.getTwistedSong()->moveSection(later, selectedSongPosition, songLength))
+    {
+        showMessage(later ? "No section after this one" : "No section before this one", nullptr);
+        return;
+    }
+    sectionsChanged(later ? "Section moved later" : "Section moved earlier");
+}
+
+void cSongEditor::sectionsChanged(const char* message)
+{
+    clearSongLoop();
+    songPlayerData.songLength = songLength;
+    newFileManager.setProjectStructChanged();
+    if (sequencer.getSeqState() == Sequencer::SEQ_STATE_PLAY_SONG)
+    {
+        lastSongListPos = mtProject.song.playlistPos;
+        startSongPlayer();
+        songPlayerData.progress.currentSongPosition = lastSongListPos;
+    }
+    refreshPatternsList();
+    refreshSongPlayerSelectedSlot();
+
+    const char* name = newFileManager.getTwistedSong()->getSectionNameForPos(selectedSongPosition);
+    showMessage(message, name[0] != 0 ? name : nullptr);
+}
+
 void cSongEditor::toggleLoopSelection()
 {
     if (loopMode == SongLoopMode::selection)
@@ -2366,6 +2405,14 @@ static void functToolsPatternName()
     {
         return;
     }
+    if (SE->buttons->isButtonPressed(interfaceButtonShift))
+    {
+        if (!needsEditMode())
+        {
+            SE->moveSection(false); // SHIFT + F2
+        }
+        return;
+    }
     SE->startPatternNaming();
 }
 
@@ -2373,6 +2420,14 @@ static void functToolsLoopSection()
 {
     if (SE->isBusy)
     {
+        return;
+    }
+    if (SE->buttons->isButtonPressed(interfaceButtonShift))
+    {
+        if (!needsEditMode())
+        {
+            SE->moveSection(true); // SHIFT + F3
+        }
         return;
     }
     SE->toggleLoopSection();
@@ -2391,6 +2446,11 @@ static void functToolsClone()
 {
     if (SE->isBusy || needsEditMode())
     {
+        return;
+    }
+    if (SE->buttons->isButtonPressed(interfaceButtonShift))
+    {
+        SE->copySection(); // SHIFT + F5
         return;
     }
     SE->cloneSelectedSlot(false);
