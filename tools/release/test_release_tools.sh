@@ -31,6 +31,8 @@ src() { # a commit on top with one change, then the check, in a throw-away workt
   git worktree add -q --detach "$W/wt" HEAD; ( cd "$W/wt" && eval "$1" && git add -A && git -c user.name=t -c user.email=t@t commit -qm t && bash tools/release/check_source.sh ); local r=$?
   git worktree remove --force "$W/wt"; return $r; }
 ok "document changed" src 'echo x >> README.md'
+no "the corrected test program changed again" src 'echo "//" >> tools/fx/test_card_files.cpp'
+no "another test program changed" src 'echo "//" >> tools/fx/test_break_lab.cpp'
 no "synth source changed" src 'echo "//" >> core/synth/Synth.cpp'
 no "project format source changed" src 'echo "//" >> core/source/mtStructs.h'
 no "linker script changed" src 'echo "/* */" >> platforms/imx/linker/linkerScript.ld'
