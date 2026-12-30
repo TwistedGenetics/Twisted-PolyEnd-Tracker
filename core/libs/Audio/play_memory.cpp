@@ -1,4 +1,5 @@
 #include "play_memory.h"
+#include "effect_bitDepth.h"
 #include "Audio.h"
 #include "ampLogarythmicValues.h"
 #include "dspinst.h"
@@ -130,10 +131,48 @@ AUDIO_CORE_FLASH bool AudioPlayMemory::isZeroInPointZone(uint16_t position,
 }
 
 //**************************************************************************************UPDATE START
+// Before the left side is worked out: is the right side in the same state?
+AUDIO_CORE_RAM void AudioPlayMemory::letRightFollow()
+{
+    // Not in silence (less work than comparing), at the start of a stacked note (it reads its own channel's addresses) or
+    // with a random envelope (each side throws its own dice)
+    if (envelope.state == envelopePhaseIdle || stackedPlay.enable || envelope.isRandom)
+        return;
+    AudioPlayMemory* right = this + 1;
+    right->follow = sameWords(&wt_notes, &right->wt_notes, stateBytes()) &&
+                    (currentPlayMode != playModeAkaizer || sameWords(akaizerGrain, right->akaizerGrain, sizeof(akaizerGrain)));
+    if (right->follow && currentIsStreamed)
+        voiceStreamManager.watchVoice(voiceIndex);
+}
+
+AUDIO_CORE_RAM void AudioPlayMemory::takeLeft()
+{
+    const AudioPlayMemory* left = this - 1;
+    copyWords(&wt_notes, &left->wt_notes, stateBytes());
+    if (currentPlayMode == playModeAkaizer)
+        copyWords(akaizerGrain, left->akaizerGrain, sizeof(akaizerGrain));
+    audio_block_t* block = justSent(left);
+    if (!static_cast<AudioBitDepth*>(firstAfter(this))->followLeft() && block)
+        transmit(block);
+}
+
 AUDIO_CORE_RAM void AudioPlayMemory::update(void)
 {
     if (isBlockedInstrument[currentInstrIdx])
         return;
+
+    if (hasRight)
+        letRightFollow();
+    if (follow)
+    {
+        follow = false;
+        // A stream that ran dry fades in again, on the left side only: then both are worked out
+        if (!currentIsStreamed || voiceStreamManager.voiceRanClean(voiceIndex))
+        {
+            takeLeft();
+            return;
+        }
+    }
 
     if (envelope.state == envelopePhaseIdle && !stackedPlay.enable)
     {

@@ -60,6 +60,18 @@ class VoiceStreamManager
                                             int8_t direction,
                                             float pitchSpeed);
 
+    // Twisted (CE-003): did the left side get a clean stream for this block? The right side of a mono sample reads the
+    // ring without the fade-in, so after a gap the two differ; so they do in the block in which the left side ends the
+    // stream, as the right side then finds it closed.
+    void watchVoice(int voiceIdx)
+    {
+        if ((uint32_t)voiceIdx < kVoiceCount)
+            voices[voiceIdx].disturbed = false;
+    }
+    bool voiceRanClean(int voiceIdx) const
+    {
+        return (uint32_t)voiceIdx < kVoiceCount && voices[voiceIdx].active && !voices[voiceIdx].disturbed;
+    }
     AUDIO_CORE_RAM int16_t getSample(int voiceIdx,
                                      int channel,
                                      uint32_t absFrame,
@@ -134,6 +146,7 @@ class VoiceStreamManager
 
         volatile uint32_t generation = 0;
         volatile uint16_t fadeInCounter = 32;
+        bool disturbed = false; // Twisted (CE-003): ran dry or faded in since watchVoice()
     };
 
     enum class AsyncTargetType : uint8_t

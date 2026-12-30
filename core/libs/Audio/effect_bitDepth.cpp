@@ -1,8 +1,18 @@
 #include "effect_bitDepth.h"
+#include "filter_variable.h"
 
 AUDIO_CORE_RAM void AudioBitDepth::update(void)
 {
     audio_block_t* in = NULL;
+
+    if (follow) // Twisted (CE-003): the left side had the same input and the same settings
+    {
+        follow = false;
+        in = justSent(this - 1);
+        if (!static_cast<AudioFilterStateVariable*>(firstAfter(this))->followLeft() && in)
+            transmit(in);
+        return;
+    }
 
     if (inputSilent(0))
     {

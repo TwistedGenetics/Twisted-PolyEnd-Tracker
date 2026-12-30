@@ -29,6 +29,17 @@
 
 AUDIO_CORE_RAM void AudioAmplifier::update(void)
 {
+    if (follow) // Twisted (CE-003): the left side had the same input and the same gain
+    {
+        follow = false;
+        const AudioAmplifier* left = this - 1;
+        previousMultiplier = left->previousMultiplier;
+        if (audio_block_t* unused = receiveReadOnly(0))
+            release(unused);
+        if (audio_block_t* block = justSent(left))
+            transmit(block);
+        return;
+    }
     if (inputSilent(0))
     {
         // Twisted (OD-003): any gain of a zero block is a zero block; the gain ramp completes as applyGain's would

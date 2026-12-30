@@ -20,6 +20,9 @@ AudioVoice::AudioVoice()
         connections.push_back(new AudioConnection(&amplifier[channel], &panningAmplifier[channel]));
         connections.push_back(new AudioConnection(&amplifier[channel], &rms[channel]));
     }
+    // Twisted (CE-003): the first connection of each object is the next one of its side; the left side's come first
+    memoryPlayer[kLeft].setMonoPath();
+    rms[kLeft].setMonoPath();
 }
 #endif
 

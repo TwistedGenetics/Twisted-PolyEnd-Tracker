@@ -106,6 +106,15 @@ class AudioFilterStateVariable : public AudioStream
         isEnabled = 0;
     }
     virtual void update(void);
+    // Twisted (CE-003), the right side: is it in the left side's state? See AudioPlayMemory::setMonoPath()
+    bool followLeft()
+    {
+        const AudioFilterStateVariable* left = this - 1;
+        follow = silentCycle == left->silentCycle && isEnabled == left->isEnabled && filterType == left->filterType &&
+                 overdriveGain == left->overdriveGain && lastFilterType == left->lastFilterType && lastEnabled == left->lastEnabled &&
+                 sameWords(&lastupdate_fmult, &left->lastupdate_fmult, kStateBytes);
+        return follow;
+    }
 
   private:
     enum
@@ -138,6 +147,7 @@ class AudioFilterStateVariable : public AudioStream
     int32_t state_lowpass;
     int32_t state_bandpass;
     int32_t state_outputprev = 0;
+    static constexpr unsigned int kStateBytes = 8 * sizeof(int32_t); // lastupdate_fmult to state_outputprev
     bool silentCycle = false; // Twisted (OD-003): see update()
     audio_block_t* inputQueueArray[1];
     uint8_t isEnabled;

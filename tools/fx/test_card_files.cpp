@@ -234,7 +234,7 @@ int main()
     for (bool stereo : { false, true })
         for (bool streamed : { false, true })
         {
-            ins = { 1, { "old name", 40000 }, 77 };
+            ins = strInstrument{ 1, { "old name", 40000 }, 77 };
             mem = { { sound[0], sound[1] }, streamed, 500, stereo };
             Bytes data((uint8_t*)sound[0], (uint8_t*)sound[0] + 80000);
             if (stereo) data.insert(data.end(), (uint8_t*)sound[1], (uint8_t*)sound[1] + 80000);
