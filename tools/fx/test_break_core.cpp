@@ -3,6 +3,7 @@
 #include "../../core/effector/breakCore.h"
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <vector>
 using namespace breaklab;
 static int failed = 0;
@@ -87,5 +88,17 @@ int main()
         bool two = true; for (int k = 0; k < 8; k++) two &= plan.slice[2 * k] == k + 1 && plan.micro[2 * k] == 0; CHECK("plan: each hit on its step", two);
         plan.make(s, q.data(), q.size(), bpm, 44100, true, 5); CHECK("plan: what is past the pattern's end is counted", plan.placed == 3 && plan.beyond == 5);
         Slices full; for (int i = 0; i < 48; i++) full.insert(i * 3600, 64); plan.make(full, q.data(), q.size(), 170, 44100, false, 128); int n = 0; for (int i = 0; i < 128; i++) n += plan.slice[i] >= 0; CHECK("plan: 48 slices all counted", n == plan.placed && plan.placed + plan.beyond + plan.crowded >= 48); }
+    { // TG-026: made-up breaks with a known groove, any tempo, some hits left out, one hit far from the grid
+        bool near = true, straight = true, filled = true; int worst = 0;
+        for (int trial = 0; trial < 40; trial++)
+        {
+            srand(trial); const double bpm = 90 + rand() % 100, st = 44100 * 15 / bpm; int want[16]; for (int k = 0; k < 16; k++) want[k] = trial == 0 ? 0 : k % 2 ? 8 + (trial % 5) * 6 : (k % 4 == 2 ? trial % 7 : 0);
+            V x((size_t)(st * 64) + 9000, 0); for (int k = 0; k < 64; k++) { if (k % 16 == 5 && trial % 2) continue; const size_t at = 500 + (size_t)((k + want[k % 16] / 100.0) * st); for (int i = 0; i < 2200; i++) x[at + i] += (int16_t)((rand() % 24000 - 12000) * exp(-i / 420.0)); }
+            auto* h = new HitFinder; h->start(x.data(), x.size()); while (!h->done()) h->step(4096); Groove g{}; const bool ok = g.make(*h, 70, (float)bpm, 44100); near &= ok;
+            for (int k = 0; k < 16; k++) { const int d = abs((int)g.late[k] - want[k]); if (g.heard >> k & 1) { worst = std::max(worst, d); near &= d <= 5; } else filled &= trial % 2 && k == 5 && g.late[k] > 0; } if (trial == 0) straight = g.most() <= 3;
+            delete h;
+        }
+        printf("      groove: at most %d %% of a step off\n", worst); CHECK("groove: 40 made-up breaks, 90 to 189 BPM, within 5 % of a step", near); CHECK("groove: a straight break gives a straight groove", straight); CHECK("groove: a 1/16 without a hit follows its neighbours", filled);
+        Groove g{}; g.late[1] = 50; CHECK("groove: amount", g.micro(17, 100) == microMove(50) && g.micro(1, 50) == microMove(25) && g.micro(1, 0) == -1 && g.micro(0, 100) == -1); HitFinder* e = new HitFinder; V quiet(44100, 0); e->start(quiet.data(), quiet.size()); while (!e->done()) e->step(4096); CHECK("groove: silence has none", !g.make(*e, 100, 170, 44100) && !g.make(*e, 100, 0, 44100)); delete e; }
     printf("break core: %d failed\n", failed); delete f; return failed != 0;
 }

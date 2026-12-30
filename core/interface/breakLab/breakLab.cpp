@@ -69,6 +69,12 @@ Session& s = reinterpret_cast<Session&>(sessionMemory);
 Renderer renderer[strSampleMemory::Channel::kCount];
 bool sessionValid = false;
 
+// TG-026, 027: stays when another sample is opened, so the feel of one break can go to any pattern
+Groove groove;
+bool grooveValid = false;
+uint8_t grooveAmount = 100;
+bool grooveAll = false;
+
 // A mono sample, and any sample on the Original Tracker, has one buffer for both channels
 int16_t* source(int channel) { return externalRamEffectsBuff + (s.stereo ? channel : 0) * EDIT_BUFF_SIZE; }
 int16_t* rendered(int channel) { return source(channel) + EDIT_BUFF_SIZE / 2; }
@@ -99,9 +105,11 @@ const uint16_t kPlaces[8][4] = {
     { 1, 424, 98, 55 },   { 101, 424, 98, 55 }, { 201, 424, 98, 55 }, { 301, 424, 98, 55 },
     { 401, 424, 98, 55 }, { 501, 424, 98, 55 }, { 601, 424, 98, 55 }, { 701, 424, 98, 55 },
 };
-const char* const kNames[2][8] = {
+constexpr int kPages = 3;
+const char* const kNames[kPages][8] = {
     { "Slice", "Move", "Cut By", "Sensitivity", "Gain", "Reverse", "Lock", "More" },
     { "Zoom", "Crossfade", "Tempo", "Timing", "To Pattern", "Keep Slices", "Save New", "More" },
+    { "Get Groove", "Amount", "Tracks", "Apply", "", "", "", "More" },
 };
 } // namespace
 
@@ -411,6 +419,14 @@ void cBreakLab::showValues()
         value(5, "%s", any && s.slices.reversed(i) ? "On" : "Off");
         value(6, "%s", any && s.slices.locked(i) ? "On" : "Off");
     }
+    else if (page == 2)
+    {
+        grooveValid ? value(0, "%d hits", groove.hits) : value(0, "None");
+        value(1, "%d %%", grooveAmount);
+        const int track = cPatternEditor::trackerPattern.actualTrack;
+        grooveAll ? value(2, "All") : value(2, "Track %d", track + 1);
+        value(3, "Pattern %d", mtProject.values.actualPattern);
+    }
     else
     {
         const int zoom10 = (int)(s.zoom.zoomValue * 10.0f + 0.5f);
@@ -593,12 +609,21 @@ void cBreakLab::press(int button)
         return;
     if (button == 7)
     {
-        page ^= 1;
+        page = (uint8_t)((page + 1) % kPages);
         showPage();
         return;
     }
     if (s.length == 0)
         return;
+
+    if (page == 2 && button > 3)
+        return;
+    if (page == 2 && button == 0)
+        getGroove();
+    if (page == 2 && button == 2)
+        grooveAll = !grooveAll;
+    if (page == 2 && button == 3)
+        return applyGroove();
 
     const bool any = s.slices.count > 0;
     const uint8_t flag = button == 5 ? Slices::kReversed : Slices::kLocked;
@@ -664,6 +689,14 @@ void cBreakLab::turn(int value)
         case 10: changeTempo(value); break;
         case 11:
             s.quantise = value > 0;
+            refresh();
+            break;
+        case 17:
+            grooveAmount = (uint8_t)std::clamp(grooveAmount + value, 0, 100);
+            refresh();
+            break;
+        case 18:
+            grooveAll = value > 0;
             refresh();
             break;
         default: break;
@@ -828,6 +861,50 @@ void cBreakLab::toPattern()
     else if (s.plan.crowded > 0)
         snprintf(s.message[1], sizeof(s.message[1]), "%d shared a step: left out", s.plan.crowded);
     say(s.message[0], s.message[1][0] ? s.message[1] : nullptr);
+}
+
+void cBreakLab::getGroove()
+{
+    const float bpm = tempo();
+    if (bpm <= 0.0f)
+        return say("No steady tempo found", "Set Tempo to the number of beats");
+    Groove g;
+    if (!g.make(twistedHitFinder, s.sensitivity, bpm, AUDIO_SAMPLE_RATE_EXACT))
+        return say("Too few hits for a groove", "Turn Sensitivity up");
+    groove = g;
+    grooveValid = true;
+    snprintf(s.message[0], sizeof(s.message[0]), "Groove of %d hits", g.hits);
+    snprintf(s.message[1], sizeof(s.message[1]), g.most() > 0 ? "Up to %d %% of a step late" : "Straight: all hits on the grid", g.most());
+    say(s.message[0], s.message[1]);
+}
+
+// Every note gets the micro-move of its 1/16; notes, volumes and effects stay. The pattern's own undo takes it back.
+void cBreakLab::applyGroove()
+{
+    if (!grooveValid)
+        return say("No groove yet", "Press Get Groove first");
+    const int one = cPatternEditor::trackerPattern.actualTrack;
+    const int tracks = kAllTracks;
+    if (!grooveAll && (one < 0 || one >= tracks))
+        return say("Choose a track", "in the Pattern screen first");
+    newFileManager.storePatternUndoRevision();
+    int moved = 0;
+    for (int track = grooveAll ? 0 : one; track <= (grooveAll ? tracks - 1 : one); track++)
+    {
+        auto& column = sequencer.getActualPattern()->track[track];
+        for (int i = 0; i <= column.length; i++)
+        {
+            auto& step = column.step[i];
+            if (step.isNoteEmpty())
+                continue;
+            step.micromove = (int8_t)groove.micro(i, grooveAmount);
+            moved++;
+        }
+    }
+    newFileManager.setPatternStructChanged(mtProject.values.actualPattern);
+    refresh();
+    snprintf(s.message[0], sizeof(s.message[0]), "%d notes in pattern %d", moved, mtProject.values.actualPattern);
+    say(s.message[0], grooveAmount == 0 ? "All on the grid" : "Undo in the Pattern screen");
 }
 
 // The new break goes to the first empty instrument, the original stays as it is.

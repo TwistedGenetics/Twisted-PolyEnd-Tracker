@@ -11,7 +11,7 @@
 | 5 | Move to the other side | Info |
 | 6 | Delete | Clear selection |
 | 7 | Rename | Swap sides |
-| 8 | Back | Back |
+| 8 | Back | System Folder |
 
 Left and Right change sides. Shift with the wheel or Up/Down selects a range. Copy, then Shift + Copy, pastes. Up to 256 items at a time.
 
@@ -23,4 +23,14 @@ Left and Right change sides. Shift with the wheel or Up/Down selects a range. Co
 
 **If the power goes during a copy, move, rename or delete:** switch on again with the same card. The Tracker tidies up before it opens your project. Don't delete `TWFILEOP.TMP` on a computer before that. **Deleting is permanent.**
 
-Not there yet: a viewer for pictures and texts, and Polyend's new System folder.
+## System folder
+
+**Shift + System Folder** copies the Tracker's own folders (Effects, Envelopes, Fonts, Images, Snapshots, Themes, Patches) into **System**, where Polyend's CE 1.1.1 keeps them. It looks first and tells you how many files and how much space; nothing happens until you press Yes.
+
+- The old folders stay on the card, unchanged. Older firmware goes on using them.
+- If a file in System has the same name but other contents, yours gets the name and the other one a number (`_1`).
+- Cancel, a power cut or a full card: the old folders stay in use. Start it again and it goes on.
+- **Back:** the same button now says Old Folders. It copies what you made since then back, and the Tracker uses the old folders again.
+- /Crafty, /DX7, your samples and your projects are not moved.
+
+Not there yet: a viewer for pictures and texts.

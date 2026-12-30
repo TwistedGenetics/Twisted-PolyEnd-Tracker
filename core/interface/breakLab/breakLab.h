@@ -50,6 +50,8 @@ class cBreakLab : public ModuleBase
     bool canUndoKeep() const;
     void undoKeep();
     void toPattern();
+    void getGroove();
+    void applyGroove();
     void saveAsNew();
     void beginSave();
     void updateSave();
@@ -60,7 +62,7 @@ class cBreakLab : public ModuleBase
     Job job = Job::none;
     bool wantRefresh = false;
     uint8_t page = 0;
-    uint8_t selected[2] = { 0, 0 };
+    uint8_t selected[3] = { 0, 0, 0 };
 
     hControl label[8];
     hControl panel[4];
