@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <cr_section_macros.h>
 
-static int16_t* const s_zoomReadBuf = reinterpret_cast<int16_t*>(oneCallBuffer); // 4096 values, inside one call only
 
 cGraphicProcessing GP;
 
@@ -178,6 +177,16 @@ void cGraphicProcessing::processSpectrum(strSampleMemory* sampleMemory,
     }
 
     int16_t* sampleData;
+
+    // Twisted: a streamed sample is read from the card for the picture
+    using Window = int16_t[4096];
+    OneCallUse shared;
+    Window* const window = shared.as<Window>();
+    if (window == nullptr)
+    {
+        return; // the picture stays as it is
+    }
+    int16_t* const s_zoomReadBuf = *window;
 
     if (instrument->sample.type == mtSampleTypeWavetable)
     {

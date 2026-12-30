@@ -344,11 +344,11 @@ constexpr int kMaxFiles = 64;
 constexpr int kWaveN = CR_WT_N;      // 256 samples a wave
 constexpr float kPeak = 26000.0f;    // the firmware's wavetable peak (CR_WT_PEAK)
 
-// only used inside readTableWaves()
-float (&scanFrame)[kMaxFrame] = reinterpret_cast<float (*)[kMaxFrame]>(oneCallBuffer)[0];
-float (&scanCos)[kMaxFrame] = reinterpret_cast<float (*)[kMaxFrame]>(oneCallBuffer)[1];
-float (&scanSin)[kMaxFrame] = reinterpret_cast<float (*)[kMaxFrame]>(oneCallBuffer)[2];
-static_assert(3 * sizeof(scanFrame) <= kOneCallBufferBytes);
+// only inside readTableWaves(), which has the shared block meanwhile
+struct ScanWork
+{
+    float frame[kMaxFrame], cos[kMaxFrame], sin[kMaxFrame];
+};
 __NOINIT(EXTERNAL_RAM) float scanWaves[5][kWaveN];
 __NOINIT(EXTERNAL_RAM) float scanC256[kWaveN];
 __NOINIT(EXTERNAL_RAM) float scanS256[kWaveN];
@@ -416,7 +416,7 @@ bool readWavInfo(FileSystem* fs, FileSystem::FileHandle fh, WavInfo& w)
 }
 
 // one frame of the table, first channel, as floats
-bool readFrame(FileSystem* fs, FileSystem::FileHandle fh, const WavInfo& w, uint32_t frame, int size)
+bool readFrame(FileSystem* fs, FileSystem::FileHandle fh, const WavInfo& w, uint32_t frame, int size, float* scanFrame)
 {
     const int bps = w.bits / 8, step = bps * w.channels;
     if (!fs->seekFile(w.dataOff + frame * static_cast<uint32_t>(size) * step, fh))
@@ -453,8 +453,11 @@ bool readFrame(FileSystem* fs, FileSystem::FileHandle fh, const WavInfo& w, uint
 }
 
 // a frame of any length to 256 samples with at most 128 harmonics, DC removed (Crafty's editor's way)
-void resampleFrame(int L, float* out)
+void resampleFrame(int L, float* out, const ScanWork& work)
 {
+    const float* scanFrame = work.frame;
+    const float* scanCos = work.cos;
+    const float* scanSin = work.sin;
     float* c256 = scanC256;
     float* s256 = scanS256;
     static bool ready = false;
@@ -502,6 +505,10 @@ void resampleFrame(int L, float* out)
 // a WAV file's five waves (frames picked evenly through the table), scaled to CRAFTY's wavetable peak
 bool readTableWaves(FileSystem* fs, const char* path, int16_t out[5][kWaveN])
 {
+    OneCallUse shared;
+    ScanWork* const work = shared.as<ScanWork>();
+    if (work == nullptr)
+        return false;
     auto [isOpen, fh] = fs->openFile(path, FileSystem::FileOpenMode::kRead);
     if (!isOpen)
         return false;
@@ -523,15 +530,15 @@ bool readTableWaves(FileSystem* fs, const char* path, int16_t out[5][kWaveN])
     {
         for (int i = 0; i < size; i++)
         {
-            scanCos[i] = std::cos(6.28318531f * i / size);
-            scanSin[i] = std::sin(6.28318531f * i / size);
+            work->cos[i] = std::cos(6.28318531f * i / size);
+            work->sin[i] = std::sin(6.28318531f * i / size);
         }
         for (int k = 0; k < 5 && ok; k++)
         {
             const uint32_t pick = static_cast<uint32_t>(std::lround(k * (frames - 1) / 4.0f));
-            ok = readFrame(fs, fh, w, pick, size);
+            ok = readFrame(fs, fh, w, pick, size, work->frame);
             if (ok)
-                resampleFrame(size, waves[k]);
+                resampleFrame(size, waves[k], *work);
         }
     }
     fs->closeFile(fh);

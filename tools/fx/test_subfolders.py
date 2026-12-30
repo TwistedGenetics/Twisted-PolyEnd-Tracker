@@ -36,7 +36,6 @@ TEST = r"""
 #include "OneCallBuffer.h"
 #include <cstdio>
 #include <cstdlib>
-alignas(32) uint8_t oneCallBuffer[kOneCallBufferBytes];
 #define CHECK(x) do { if (!(x)) { printf("line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 using List = std::vector<std::string>;
 static List read(FileSystem& fs, const char* dir, const char* end, int longest = 48, size_t stop = 9999)
@@ -66,12 +65,18 @@ int main()
     CHECK(read(fs, e.c_str(), ".ptfx").size() == 6);
     fs.folders[e].clear(); for (int i = 0; i < 40; i++) { const std::string f = "f" + std::to_string(100 + i); fs.folders[e].push_back(f); for (int k = 0; k < 140; k++) fs.files[e + "/" + f].push_back(std::to_string(k) + ".ptfx"); }
     CHECK(read(fs, e.c_str(), ".ptfx", 48, 99999).size() == 2 + 32 * 128);    // the limits hold
+    // the shared block: one user at a time, also for lists inside lists
+    { int inner = 0; bool refused = false; fs.folders[e].clear(); SubfolderList::forEach(&fs, e.c_str(), ".ptfx", 48, [&](const char* path, const char*) {
+          const std::string was = path; OneCallUse second; refused = !second && second.as<int>() == nullptr; SubfolderList::forEach(&fs, e.c_str(), ".ptfx", 48, [&](const char*, const char*) { return ++inner > 0; }); CHECK(was == path); return true; });
+      CHECK(refused && inner == 0); }
+    { OneCallUse a; CHECK(a && a.as<int>()); { OneCallUse b; CHECK(!b); } OneCallUse c; CHECK(!c); a.release(); CHECK(!a); OneCallUse d; CHECK(d); }
+    { OneCallUse again; CHECK(again); }
     printf("subfolders: all passed\n");
 }
 """
 with tempfile.TemporaryDirectory() as d:
-    open(d + "/Platform.h", "w").write(STUB); open(d + "/t.cpp", "w").write(TEST)
-    for n in ("include/SubfolderList.h", "include/OneCallBuffer.h", "source/SubfolderList.cpp"):
+    open(d + "/Platform.h", "w").write(STUB); open(d + "/cr_section_macros.h", "w").write("#define __NOINIT(x)\n"); open(d + "/t.cpp", "w").write(TEST)
+    for n in ("include/SubfolderList.h", "include/OneCallBuffer.h", "source/SubfolderList.cpp", "source/OneCallBuffer.cpp"):
         open(os.path.join(d, os.path.basename(n)), "w").write(open(os.path.join(ROOT, "core", n)).read())
-    subprocess.check_call(["g++", "-std=gnu++20", "-O1", "-g", "-Wall", "-Wextra", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-I" + d, d + "/t.cpp", d + "/SubfolderList.cpp", "-o", d + "/t"])
+    subprocess.check_call(["g++", "-std=gnu++20", "-O1", "-g", "-Wall", "-Wextra", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-I" + d, d + "/t.cpp", d + "/SubfolderList.cpp", d + "/OneCallBuffer.cpp", "-o", d + "/t"])
     sys.exit(subprocess.call([d + "/t"]))

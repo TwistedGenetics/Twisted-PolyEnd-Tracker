@@ -61,7 +61,6 @@ struct CapWork
     Placed notes[kCapEvents];
     Written written[kCapEvents];
 };
-static_assert(sizeof(CapWork) <= kOneCallBufferBytes);
 volatile uint32_t capHead = 0; // events written (the ring holds the last kCapEvents)
 volatile uint16_t capPass = 0;
 uint32_t capLastPos = 0; // the poll's last position (steps x 48 + micro step)
@@ -118,11 +117,17 @@ void Sequencer::twCapturePoll()
 
 Sequencer::CaptureResult Sequencer::twCapture(uint8_t cursorTrack, uint8_t cursorStep)
 {
-    CapWork& work = *reinterpret_cast<CapWork*>(oneCallBuffer);
-    CapEvent* const ev = work.ev;
-    Placed* const notes = work.notes;
-    Written* const written = work.written;
     CaptureResult r;
+    OneCallUse shared;
+    CapWork* const work = shared.as<CapWork>();
+    if (work == nullptr)
+    {
+        r.nothing = true; // what was played is still in the record: press Capture again
+        return r;
+    }
+    CapEvent* const ev = work->ev;
+    Placed* const notes = work->notes;
+    Written* const written = work->written;
     if (cursorTrack >= 16)
         cursorTrack = 0;
 

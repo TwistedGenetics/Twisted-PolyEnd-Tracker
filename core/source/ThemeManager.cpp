@@ -27,7 +27,6 @@ uint8_t ThemeManager::currentFontIndex = 0;
 
 
 
-static char (&s_fileReadBuffer)[8192] = *reinterpret_cast<char (*)[8192]>(oneCallBuffer); // inside applyTheme() only
 
 void ThemeManager::ensureDefaultsInitialized()
 {
@@ -1429,7 +1428,10 @@ bool ThemeManager::applyTheme(uint8_t index)
         return false;
     }
 
-    int32_t bytesRead = fs->readFile(s_fileReadBuffer, sizeof(s_fileReadBuffer) - 1, file);
+    using Text = char[8192];
+    OneCallUse shared;
+    Text* const text = shared.as<Text>();
+    int32_t bytesRead = text != nullptr ? fs->readFile(*text, sizeof(Text) - 1, file) : 0;
     fs->closeFile(file);
 
     if (bytesRead <= 0)
@@ -1440,9 +1442,11 @@ bool ThemeManager::applyTheme(uint8_t index)
         return false;
     }
 
-    s_fileReadBuffer[bytesRead] = '\0';
+    (*text)[bytesRead] = '\0';
 
-    if (!parseThemeJson(s_fileReadBuffer, static_cast<size_t>(bytesRead), themeCustom))
+    const bool parsed = parseThemeJson(*text, static_cast<size_t>(bytesRead), themeCustom);
+    shared.release();
+    if (!parsed)
     {
         currentThemeIndex = 0;
         display.setTheme(0);

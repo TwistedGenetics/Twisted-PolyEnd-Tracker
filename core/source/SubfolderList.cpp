@@ -8,7 +8,7 @@ namespace
 {
 constexpr int kNameBytes = 48; // the longest file name of these lists, with the end
 
-// In the shared block: "visit" must not use that
+// In the shared block: "visit" gets nothing if it asks for that
 struct Work
 {
     char* folders[SubfolderList::kMaxFolders];
@@ -18,10 +18,8 @@ struct Work
     char folder[96];
     char path[128];
 };
-static_assert(sizeof(Work) <= kOneCallBufferBytes);
-Work& work = *reinterpret_cast<Work*>(oneCallBuffer);
 
-bool files(FileSystem* fs, const char* folder, const char* ending, int maxName,
+bool files(Work& work, FileSystem* fs, const char* folder, const char* ending, int maxName,
            const std::function<bool(const char*, const char*)>& visit)
 {
     const size_t endLength = strlen(ending);
@@ -53,7 +51,11 @@ bool files(FileSystem* fs, const char* folder, const char* ending, int maxName,
 void SubfolderList::forEach(FileSystem* fs, const char* folder, const char* ending, int maxName,
                             const std::function<bool(const char*, const char*)>& visit)
 {
-    if (!files(fs, folder, ending, maxName, visit))
+    OneCallUse shared;
+    if (!shared)
+        return;
+    Work& work = *shared.as<Work>();
+    if (!files(work, fs, folder, ending, maxName, visit))
         return;
     int count = kMaxFolders;
     fs->listDirContents(
@@ -70,7 +72,7 @@ void SubfolderList::forEach(FileSystem* fs, const char* folder, const char* endi
         const int n = snprintf(work.folder, sizeof(work.folder), "%s%s", folder, work.folders[i]);
         if (n < 0 || n >= static_cast<int>(sizeof(work.folder)))
             continue;
-        if (!files(fs, work.folder, ending, maxName, visit))
+        if (!files(work, fs, work.folder, ending, maxName, visit))
             return;
     }
 }
