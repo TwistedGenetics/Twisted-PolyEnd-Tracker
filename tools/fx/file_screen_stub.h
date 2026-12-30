@@ -57,6 +57,7 @@ struct ModuleBase { virtual void update() = 0; virtual void start(uint32_t) = 0;
     static inline InputProcessor* ip = &inputs; static inline TitleBar* titleBar = &title; static inline Buttons* buttons = &buttonState; static inline Keyboard keyboardManager; static void eventFunct(uint8_t, void*, void* b, void*) { switchedTo = *(uint8_t*)b; } uint8_t moduleRefresh = 0; };
 struct Project : ModuleBase { void update() override {} void start(uint32_t) override {} void stop() override {} void initDisplayControls() override {} void destroyDisplayControls() override {} }; inline Project projectEditor;
 struct Interface { void deactivateModule(ModuleBase*) { switchedTo = 1000; } void activateModule(ModuleBase*, uint32_t) {} }; inline Interface mtInterface;
+struct Seq { bool playing = false; bool isPlay() const { return playing; } }; inline Seq sequencer;
 struct Player { int playing = 0; void stop() { playing = 0; } void play(const char* p, int, int) { FileSystem fs; if (!fs.exists(p)) { printf("FAIL  plays %s\n", p); abort(); } playing = 1; } };
 struct Engine { Player p; Player* getSdPlayer() { return &p; } }; inline Engine engine;
 struct { struct { uint8_t previewVolume = 50; } general; } inline mtConfig; inline void saveConfig() {}

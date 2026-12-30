@@ -84,7 +84,7 @@ int main()
         else if (b == 10) push(interfaceButtonCopy); else if (b == 11 && !deletes) push(interfaceButtonDelete); else if (b == 12) { if (!deletes) push(interfaceButtonInsert); }
         else if (b < 15) push(interfaceButtonLeft + rand() % 2); else if (b == 15) inputs.pads(rand() % 48, rand() % 2, 90); else inputs.pot(rand() % 9 - 4);
         if (m.getModalState() == Modal::kProgress) { copies++; if (rand() % 4) settle(); else for (int i = rand() % 20; i > 0; i--) m.update(); }
-        if (switchedTo >= 0) { switchedTo = -1; m.stop(); if (engine.p.playing) { check(false, "still playing"); break; } memset(externalRamScratchBuff, 0xEE, sizeof(externalRamScratchBuff)); (void)strlen(mtPopups.last.c_str()); m.start(0); buttonState.shift = false; }
+        sequencer.playing = k % 2; if (switchedTo >= 0) { switchedTo = -1; m.stop(); if (engine.p.playing) { check(false, "still playing"); break; } memset(externalRamScratchBuff, 0xEE, sizeof(externalRamScratchBuff)); (void)strlen(mtPopups.last.c_str()); m.start(0); buttonState.shift = false; }
         uint64_t room; uint32_t c; fs.getFreeSpace(room, c); if (room < 3000000) // the card fills up: remove the copies in the root and go on
         { settle(); m.stop(); DIR d; FILINFO i; std::vector<std::string> gone; f_opendir(&d, "Projects"); while (f_readdir(&d, &i) == FR_OK && i.fname[0]) if (strcmp(i.fname, "Live") && strcmp(i.fname, "Rollers")) gone.push_back(std::string("Projects/") + i.fname); f_closedir(&d);
           Tree t; for (auto& g : gone) { Tree q; if (fs.nesDir_open(g.c_str())) { fs.nesDir_close(); read(g, q); } } (void)t; m.start(0); if (room < 300000) break; }
