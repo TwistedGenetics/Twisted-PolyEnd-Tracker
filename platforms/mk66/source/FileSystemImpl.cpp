@@ -1,4 +1,5 @@
 #include "FileSystemImpl.h"
+#include "SdPaths.h"
 #include "SD.h"
 #include "cr_section_macros.h"
 #include "fsl_sd.h"
@@ -91,6 +92,7 @@ void FileSystemImpl::update(bool forcedUpdate)
         LOG("\nSD card ejected.");
 
         SD.stop();
+        SdPaths::reset();
 
         if (cardStateChangeCallback != nullptr)
         {
@@ -114,6 +116,7 @@ void FileSystemImpl::setMountEventCallback(CardStateChangeCallback funct)
 
 bool FileSystemImpl::remount()
 {
+    SdPaths::reset();
     // Nothing else writes to the card here: this platform has no USB storage
     // mode.
     return false;
@@ -147,6 +150,30 @@ bool FileSystemImpl::removeDirWithFiles(const char* path)
 bool FileSystemImpl::removeOnlyDirFiles(const char* path)
 {
     return SD.removeOnlyDirFiles(path);
+}
+
+bool FileSystemImpl::isSameData(const char* path1, const char* path2)
+{
+    int same = 0;
+    return f_samedata(path1, path2, &same) == FR_OK && same != 0;
+}
+
+bool FileSystemImpl::dropName(const char* path)
+{
+    return f_dropname(path) == FR_OK;
+}
+
+bool FileSystemImpl::getFreeSpace(uint64_t& bytes, uint32_t& clusterBytes)
+{
+    FATFS* fs = nullptr;
+    DWORD clusters = 0;
+    if (f_getfree("", &clusters, &fs) != FR_OK || fs == nullptr)
+    {
+        return false;
+    }
+    clusterBytes = fs->csize * 512u;
+    bytes = static_cast<uint64_t>(clusters) * clusterBytes;
+    return true;
 }
 
 size_t FileSystemImpl::getFileSize(const char* path)

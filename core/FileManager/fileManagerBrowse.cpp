@@ -1,4 +1,5 @@
 #include "fileManagerDefs.h"
+#include "SdPaths.h"
 #include "mtConfig.h"
 #include "mtStructs.h"
 
@@ -851,10 +852,7 @@ void cFileManager::createProjectsAndModFolders()
 
 void cFileManager::createPatchesFolder()
 {
-    if (!fileSystem->exists(cDefaultPatchesPath))
-    {
-        fileSystem->mkdir(0, cDefaultPatchesPath);
-    }
+    SdPaths::ensureDir(fileSystem, SdPaths::dir(fileSystem, SdPaths::kPatches));
 }
 
 //====================================================================================================

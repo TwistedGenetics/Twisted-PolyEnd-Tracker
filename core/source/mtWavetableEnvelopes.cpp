@@ -1,4 +1,5 @@
 #include "mtWavetableEnvelopes.h"
+#include "SdPaths.h"
 #include "TrackerImpl.h"
 #include "wavHeaderReader.h"
 #include <cr_section_macros.h>
@@ -211,17 +212,21 @@ void initWavetableEnvelopes()
 void loadUserWavetablesFromSD(FileSystem* fs)
 {
     if (!fs || !fs->isSdCardInserted()) return;
-    if (!fs->exists("Envelopes")) return;
+    const char* folder = SdPaths::dir(fs, SdPaths::kEnvelopes);
+    if (!fs->exists(folder)) return;
 
-    bool zeroBased = fs->exists("Envelopes/000.wav") || fs->exists("Envelopes/0.wav");
     char pathBuf[48];
+    snprintf(pathBuf, sizeof(pathBuf), "%s/000.wav", folder);
+    bool zeroBased = fs->exists(pathBuf);
+    snprintf(pathBuf, sizeof(pathBuf), "%s/0.wav", folder);
+    zeroBased = zeroBased || fs->exists(pathBuf);
     for (int i = 0; i < 128; ++i)
     {
         int fileNum = zeroBased ? i : (i + 1);
-        snprintf(pathBuf, sizeof(pathBuf), "Envelopes/%03d.wav", fileNum);
+        snprintf(pathBuf, sizeof(pathBuf), "%s/%03d.wav", folder, fileNum);
         if (!fs->exists(pathBuf))
         {
-            snprintf(pathBuf, sizeof(pathBuf), "Envelopes/%d.wav", fileNum);
+            snprintf(pathBuf, sizeof(pathBuf), "%s/%d.wav", folder, fileNum);
             if (!fs->exists(pathBuf)) continue;
         }
 

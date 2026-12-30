@@ -1,4 +1,5 @@
 #include "FileSystemImpl.h"
+#include "SdPaths.h"
 #include "TimeControl.h"
 #include "config.h"
 #include "log.h"
@@ -133,6 +134,7 @@ void FileSystemImpl::init()
 
 bool FileSystemImpl::initSdDriver()
 {
+    SdPaths::reset();
     BOARD_SD_Config(&g_sd, NULL, kSDHCInterruptLevel, NULL);
 
     if (SD_HostInit(&g_sd) == kStatus_Success)
@@ -186,12 +188,14 @@ bool FileSystemImpl::remount()
     // Mounting initializes the card again, which must not cut off a read that
     // sample streaming still has in flight.
     waitAsyncRead();
+    SdPaths::reset(); // a computer may have changed the folders
 
     return f_mount(&g_fileSystem, driverNumberBuffer, 1U) == FR_OK;
 }
 
 void FileSystemImpl::deinitSdDriver()
 {
+    SdPaths::reset();
     f_mount(0, driverNumberBuffer, 1);
     memset(&g_fileSystem, 0, sizeof(g_fileSystem));
     SD_HostDeinit(&g_sd);
@@ -226,6 +230,30 @@ bool FileSystemImpl::removeDirWithFiles(const char* path)
 bool FileSystemImpl::removeOnlyDirFiles(const char* path)
 {
     return SD.removeOnlyDirFiles(path);
+}
+
+bool FileSystemImpl::isSameData(const char* path1, const char* path2)
+{
+    int same = 0;
+    return f_samedata(path1, path2, &same) == FR_OK && same != 0;
+}
+
+bool FileSystemImpl::dropName(const char* path)
+{
+    return f_dropname(path) == FR_OK;
+}
+
+bool FileSystemImpl::getFreeSpace(uint64_t& bytes, uint32_t& clusterBytes)
+{
+    FATFS* fs = nullptr;
+    DWORD clusters = 0;
+    if (f_getfree("", &clusters, &fs) != FR_OK || fs == nullptr)
+    {
+        return false;
+    }
+    clusterBytes = fs->csize * 512u;
+    bytes = static_cast<uint64_t>(clusters) * clusterBytes;
+    return true;
 }
 
 size_t FileSystemImpl::getFileSize(const char* path)

@@ -1,6 +1,7 @@
 #ifdef FEATURE_SYNTH
 
 #include "Synth.h"
+#include "SdPaths.h"
 #include "FileSystemAdapter.h"
 #include "MidiAdapter.h"
 #include "config.h"
@@ -98,10 +99,10 @@ void Synth::init(Platform* platform, std::function<tiny_optional<float>()> getTe
     filesystem = platform->getFileSystem();
     synth->addFileSystem(
       polysynth::Synth::FileSystemId::kPatches,
-      std::make_unique<FileSystemAdapter>(std::string(kPatchesFolder) + "/", filesystem));
+      std::make_unique<FileSystemAdapter>([](::FileSystem* fs) { return std::string(SdPaths::dir(fs, SdPaths::kPatches)) + "/"; }, filesystem));
     synth->addFileSystem(
       polysynth::Synth::FileSystemId::kWorkspace,
-      std::make_unique<FileSystemAdapter>(std::string(kWorkspaceFolder) + "/", filesystem));
+      std::make_unique<FileSystemAdapter>([](::FileSystem*) { return std::string(kWorkspaceFolder) + "/"; }, filesystem));
 
     patchStore = synth->createPatchStore(polysynth::Synth::FileSystemId::kPatches, true);
     patchStoreWorkspace =

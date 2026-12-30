@@ -361,6 +361,10 @@ class FileSystem
     virtual bool remove(const char* path) = 0;
     virtual bool removeDirWithFiles(const char* path) = 0;
     virtual bool removeOnlyDirFiles(const char* path) = 0;
+    // Twisted, for FileRecovery: a power cut during rename() can leave two names of the same data
+    virtual bool isSameData(const char* path1, const char* path2) = 0;
+    virtual bool dropName(const char* path) = 0; // the name goes, the data stays
+    virtual bool getFreeSpace(uint64_t& bytes, uint32_t& clusterBytes) = 0;
 
     virtual size_t getFileSize(const char* path) = 0;
     virtual size_t getFileSize(FileHandle fileHandle) = 0; // file needs to be open

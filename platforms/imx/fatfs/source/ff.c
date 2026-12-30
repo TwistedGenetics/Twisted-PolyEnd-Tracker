@@ -2302,7 +2302,11 @@ static FRESULT dir_read (
 					if (res == FR_OK) {
 						dp->obj.attr = fs->dirbuf[XDIR_Attr] & AM_MASK;	/* Get attribute */
 					}
-					break;
+					/* Twisted: a power cut can leave one block half written. That made its whole folder unreadable;
+					/  now the block is passed over, as computers do */
+					if (res != FR_INT_ERR) break;
+					res = dir_sdi(dp, dp->blk_ofs);
+					if (res != FR_OK) break;
 				}
 			}
 		} else
@@ -5164,6 +5168,65 @@ FRESULT f_rename (
 
 	LEAVE_FF(fs, res);
 }
+
+/* Twisted: f_rename() registers the new name before it removes the old one ("critical section" above). A power cut between
+/  the two leaves both names on the same data, and deleting either would free the data of the other. These two find and
+/  undo that state (core/interface/fileManager/FileRecovery.cpp). */
+FRESULT f_samedata (const TCHAR* path1, const TCHAR* path2, int* same)
+{
+	FRESULT res = FR_OK;
+	DIR dj;
+	DWORD clst[2] = {0, 0}, dir[2] = {0, 0}, ofs[2] = {0, 0};
+	FATFS *fs;
+	DEF_NAMBUF
+
+	*same = 0;
+	for (int i = 0; i < 2 && res == FR_OK; i++) {
+		const TCHAR* path = i ? path2 : path1;
+		res = mount_volume(&path, &fs, 0);
+		if (res != FR_OK) break;
+		dj.obj.fs = fs;
+		INIT_NAMBUF(fs);
+		res = follow_path(&dj, path);
+		if (res == FR_OK && (dj.fn[NSFLAG] & (NS_DOT | NS_NONAME))) res = FR_INVALID_NAME;
+		if (res == FR_OK) {
+			dir[i] = dj.obj.sclust; ofs[i] = dj.dptr;
+#if FF_FS_EXFAT
+			if (fs->fs_type == FS_EXFAT) clst[i] = ld_dword(fs->dirbuf + XDIR_FstClus);
+			else
+#endif
+			clst[i] = ld_clust(fs, dj.dir);
+		}
+		FREE_NAMBUF();
+	}
+	if (res == FR_OK) *same = clst[0] != 0 && clst[0] == clst[1] && !(dir[0] == dir[1] && ofs[0] == ofs[1]);
+	LEAVE_FF(fs, res);
+}
+
+/* Removes a name and leaves its data alone */
+FRESULT f_dropname (const TCHAR* path)
+{
+	FRESULT res;
+	DIR dj;
+	FATFS *fs;
+	DEF_NAMBUF
+
+	res = mount_volume(&path, &fs, FA_WRITE);
+	if (res == FR_OK) {
+		dj.obj.fs = fs;
+		INIT_NAMBUF(fs);
+		res = follow_path(&dj, path);
+		if (res == FR_OK && (dj.fn[NSFLAG] & (NS_DOT | NS_NONAME))) res = FR_INVALID_NAME;
+#if FF_FS_LOCK != 0
+		if (res == FR_OK) res = chk_lock(&dj, 2);
+#endif
+		if (res == FR_OK) res = dir_remove(&dj);
+		if (res == FR_OK) res = sync_fs(fs);
+		FREE_NAMBUF();
+	}
+	LEAVE_FF(fs, res);
+}
+
 
 #endif /* !FF_FS_READONLY */
 #endif /* FF_FS_MINIMIZE == 0 */

@@ -1,4 +1,5 @@
 #include "imageViewer.h"
+#include "SdPaths.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -37,14 +38,19 @@ static void functMenu(uint8_t state);
 __NOINIT(EXTERNAL_RAM) static char s_infoText[220];
 static void functMiniMiddle();
 
+static const char* imagesFolder()
+{
+    return SdPaths::dir(TrackerImpl::getInstance()->getPlatform()->getFileSystem(), SdPaths::kImages);
+}
+
 void cImageViewer::update()
 {
     if (refreshImageState == 1)
     {
         if (display.getImgLoadState() == 0 || display.getImgLoadState() == 3)
         {
-            char path[64];
-            snprintf(path, sizeof(path), "Images/%s/%d", actualFolderName, imageNumber);
+            char path[80];
+            snprintf(path, sizeof(path), "%s/%s/%d", imagesFolder(), actualFolderName, imageNumber);
 
             if (display.readImgFromSd(path, ImageViewerJpegAddress, 800, 390))
             {
@@ -143,15 +149,15 @@ void cImageViewer::setDefaultScreenFunct()
 bool cImageViewer::imageExists(uint8_t number)
 {
     FileSystem* fileSystem = TrackerImpl::getInstance()->getPlatform()->getFileSystem();
-    char path[64];
+    char path[80];
 
-    snprintf(path, sizeof(path), "Images/%s/%d.jpg", actualFolderName, number);
+    snprintf(path, sizeof(path), "%s/%s/%d.jpg", imagesFolder(), actualFolderName, number);
     if (fileSystem->exists(path))
     {
         return true;
     }
 
-    snprintf(path, sizeof(path), "Images/%s/%d.jpeg", actualFolderName, number);
+    snprintf(path, sizeof(path), "%s/%s/%d.jpeg", imagesFolder(), actualFolderName, number);
     return fileSystem->exists(path);
 }
 
@@ -174,12 +180,11 @@ void cImageViewer::refreshImage()
 
         snprintf(s_infoText,
                  sizeof(s_infoText),
-                 "No images found in /Images/%s/"
+                 "No images found in /%s/%s/"
                  "\n\nPlace up to 48 baseline JPEG images (max 800 x 390 px) in:"
-                 "\n/Images/%s/1.jpg ... /Images/%s/48.jpg"
+                 "\n1.jpg ... 48.jpg in that folder"
                  "\n\nUse Left/Right, the Jog-wheel, or Pads 1-48 to switch images.",
-                 actualFolderName,
-                 actualFolderName,
+                 imagesFolder(),
                  actualFolderName);
 
         display.setControlShow(infoTextBox);
