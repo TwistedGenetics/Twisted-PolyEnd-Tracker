@@ -959,7 +959,7 @@ void cBreakLab::applyGroove()
     if (!grooveValid)
         return say("No groove yet", "Press Get Groove first");
     const int one = cPatternEditor::trackerPattern.actualTrack;
-    const int tracks = kAllTracks;
+    const int tracks = getProjectMaxTracks();
     if (!grooveAll && (one < 0 || one >= tracks))
         return say("Choose a track", "in the Pattern screen first");
     newFileManager.storePatternUndoRevision();

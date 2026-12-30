@@ -216,7 +216,8 @@ void cFileManager::copySongTracks(char* currentProjectPath,
         sequencer.clearPattern(destPattern);
     }
 
-    while ((trackStartSrc + tracksNum) > kAllTracks || (trackStartDest + tracksNum) > kAllTracks)
+    const int maxTracks = getProjectMaxTracks();
+    while ((trackStartSrc + tracksNum) > maxTracks || (trackStartDest + tracksNum) > maxTracks)
     {
         tracksNum--;
 
@@ -259,7 +260,7 @@ void cFileManager::copySongTracks(char* currentProjectPath,
         own[trackIdx] = last < srcPattern->track[0].length ? last : (uint8_t)Sequencer::MAXSTEP;
     }
     Sequencer::setPatternLastStep(destPattern,
-                                  tracksNum == kAllTracks || isDestPatternEmpty
+                                  tracksNum == maxTracks || isDestPatternEmpty
                                     ? srcPattern->track[0].length
                                     : std::max(srcPattern->track[0].length, destPattern->track[0].length));
     for (int trackIdx = 0; trackIdx < tracksNum; trackIdx++)
@@ -299,8 +300,13 @@ void cFileManager::deleteTracks(char* currentProjectPath,
     {
         storeSongUndoRevision(srcPatternIdx);
 
+        const uint8_t maxTracks = getProjectMaxTracks();
         for (uint8_t track = 0; track < tracksNum; track++)
         {
+            if (track + trackStartSrc >= maxTracks)
+            {
+                break;
+            }
             sequencer.clearSingleTrack(&srcPattern->track[track + trackStartSrc]);
         }
 

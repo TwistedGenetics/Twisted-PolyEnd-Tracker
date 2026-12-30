@@ -932,6 +932,17 @@ typedef struct
 } SynthPartSettings;
 
 //----------------------------------------------------------------------------------
+enum MaxTracksMode : uint8_t
+{
+    kMaxTracks4 = 0,
+    kMaxTracks8 = 1,
+    kMaxTracks12 = 2,
+    kMaxTracks16 = 3,
+
+    kMaxTracksModeCount = 4,
+    kMaxTracksModeDefault = kMaxTracks16,
+};
+
 struct strMtValues
 {
     uint8_t lastUsedNote = 0;
@@ -1058,8 +1069,12 @@ struct strMtValues
     SynthPartSettings synthPart[kSynthInstrumentsCount];
 
     uint8_t recorderGainUsb;
+    // Twisted (CE-047): 0xA4, 0xA8 or 0xAC: 4, 8 or 12 tracks; anything else: all 16. In bytes of the project file that were
+    // unused and 0 so far, so the file keeps its version: other firmware opens it with all 16 tracks.
+    uint8_t maxTracksMark = 0;
     void setDefaultTrackName(int trackIdx);
 };
+static_assert(sizeof(strMtValues) == 1792, "strMtValues size must remain 1792 bytes");
 
 //----------------------------------------------------------------------------------
 struct strSong
@@ -1284,6 +1299,30 @@ struct strRecentFile
 
 extern strMtProject mtProject;
 extern strMtConfig mtConfig;
+
+inline uint8_t getProjectMaxTracks()
+{
+    const uint8_t mark = mtProject.values.maxTracksMark;
+    return (mark == 0xA4 || mark == 0xA8 || mark == 0xAC) ? static_cast<uint8_t>(mark & 0x0F)
+                                                          : static_cast<uint8_t>(kAllTracks);
+}
+
+inline uint8_t getProjectActiveSampleTracks()
+{
+    const uint8_t maxTracks = getProjectMaxTracks();
+    return maxTracks < kSampleTracks ? maxTracks : static_cast<uint8_t>(kSampleTracks);
+}
+
+inline uint8_t getProjectActiveMidiTracks()
+{
+    const uint8_t maxTracks = getProjectMaxTracks();
+    return maxTracks > kSampleTracks ? static_cast<uint8_t>(maxTracks - kSampleTracks) : 0;
+}
+
+inline bool isSampleTrackMutedOrHidden(uint8_t track)
+{
+    return (track >= getProjectMaxTracks()) || (mtProject.values.trackMute[track] != 0);
+}
 
 struct strMtDispSpectrum
 {

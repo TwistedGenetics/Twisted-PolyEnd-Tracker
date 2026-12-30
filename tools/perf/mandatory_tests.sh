@@ -149,6 +149,7 @@ song_test() { # source flag
   bash tools/song/build_seq.sh . /tmp/tw_song "$1" "$2" && /tmp/tw_song
 }
 [[ -f tools/song/compare_seq.py ]] && run "sequencer: 3,000 random projects note for note as Milestone 3 (TG-069)" python3 tools/song/compare_seq.py 80ecf07f 3000
+[[ -f tools/song/test_max_tracks.py ]] && run "projects with 4, 8 or 12 tracks: hidden tracks are silent (CE-047)" python3 tools/song/test_max_tracks.py
 [[ -f tools/song/test_pattern_tools.cpp ]] && run "pattern tools, track lengths and song sections, heard through the real sequencer (TG-069 to 077, 080, 093, 094)" song_test tools/song/test_pattern_tools.cpp -DREAL_SONG
 [[ -f tools/song/test_pattern_screen.cpp ]] && run "Pattern Tools screen: buttons at random, Undo, Revert and Keep, while it plays" song_test tools/song/test_pattern_screen.cpp -DPATTERN_SCREEN
 

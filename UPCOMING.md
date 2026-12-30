@@ -32,6 +32,9 @@
 	* Added an opt-in USB CDC-ACM serial console (`ENABLE_DEV_CONSOLE` when a `/.develop` file is present on the SD card) with commands for automated host testing (`ping`, `storage on|off`, `flash <name>`, `reboot`, `help`) and a ring-buffered `ENABLE_LOG` build flag that preserves release optimization levels.
 	* See [`docs/developer_guide.md`](docs/developer_guide.md) for usage details.
 
+14. **Project Settings — Max Tracks (`4` / `8` / `12` / `16`) (All 3 Devices)**
+	* Added **`Config → Project Settings → Max tracks`** (`4`, `8`, `12`, or `16`, default `16`) stored per-project, enabling a retro 8-track (or focused 4/12-track) workflow across Pattern Editor, Song Editor (with wider columns), Performance Mode, Track Mixer & Limiter Sidechain, Audio Stem Export, and `.it` Export while non-destructively preserving and silencing hidden tracks internally.
+
 ### Changed & Fixed
 
 * **`CHIP` Synth Engine Performance Overhaul (Tracker+ & Tracker Mini)**:

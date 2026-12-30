@@ -191,6 +191,9 @@ int main(int argc, char** argv)
     utilMathRandom::randomSeed(seed);
     setUp();
     for (int i = 1; i <= 4; i++) card[i] = randomPattern(old);
+#ifdef MAX_TRACKS // a fifth word "hidden": only the hidden tracks have notes
+    if (argc > 5) for (int i = 1; i <= 4; i++) for (int t = 0; t < atoi(argv[4]); t++) for (auto& step : card[i].track[t].step) { step.note = -1; for (auto& f : step.fx) f = {}; }
+#endif
     for (int i = 0; i < 6; i++) mtProject.song.playlist[i] = uint8_t(1 + rnd(4));
     const int how = rnd(6);
     const int first = how < 3 ? mtProject.song.playlist[0] : 1;
@@ -202,6 +205,9 @@ int main(int argc, char** argv)
         case 4: { const int a = rnd(8), b = rnd(8); sequencer.setSelection(uint8_t(std::min(a, b)), 0, uint8_t(std::max(a, b)), 7); sequencer.playSelection(rnd(2)); break; }
         case 5: sequencer.enterPerformanceMode(); for (int t = 0; t < kAllTracks; t++) { const int m = rnd(4) ? 0 : rnd(20); if (t < 8 || !old) sequencer.setPerformancePlayMode(t, int8_t(m)); } sequencer.playPattern(); break;
     }
+#ifdef MAX_TRACKS // seq_trace random <seed> <0/1> <4, 8, 12 or 16>: the project shows and plays only the first tracks (CE-047)
+    if (argc > 4 && atoi(argv[4]) < 16) mtProject.values.maxTracksMark = uint8_t(0xA0 + atoi(argv[4]));
+#endif
     const int queue = rnd(5);
     for (int part = 0; part < 12; part++)
     {
