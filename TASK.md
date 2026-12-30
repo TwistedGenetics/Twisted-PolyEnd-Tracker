@@ -134,3 +134,7 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - `release/1.22.0` to `1adec0fb` and **one more GitHub build**, firmware scope and workflow unchanged; no publication, no merge. **Used: run 52790830383, failed on one release check** (docs/tasks/release-1.22.0.md).
 - Milestone 5 provisionally accepted. No `project.nfo` pop-up for now. Measure the real CPU saving of mono samples in the next consolidated hardware test; emulator counts are not hardware results.
 - All approved workstreams go on in parallel. Local checks with GitHub-compatible compiler versions. No new approval gates.
+
+## Ruling of 30 Dec 2026, 18:10 (sent by Jamie): CE-001 display
+- Reopen the decision against Polyend's full display rework: a small loss of sample memory is acceptable **if a useful benefit is shown**. Compare A (now), B (background sending, no sample memory) and C (whole rework); try to recover the 96 KB. Table, measured results where there are any, emulation and hardware kept apart, a recommendation.
+- Local work first; hardware comparison goes into the next consolidated test, **no separate paid build**. All other approved workstreams go on. Result: docs/tasks/display-ce-001.md.

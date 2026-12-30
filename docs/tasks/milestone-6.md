@@ -47,7 +47,7 @@ Mandatory tests with g++ 11: stream fix 42 of 42; track count 43 of 43, both on 
 ## Upstream items assessed
 | ID | Finding | Suggested |
 |---|---|---|
-| CE-001 faster display | Polyend's rework (`9d6d10ae` and four more) takes 96 KB from the sample memory. That is ruled out here | First find 72 KB elsewhere, or take only the sending in the background (`72ef6e46`). **Decision** |
+| CE-001 faster display | Reopened by Jamie (30 Dec 18:10) and compared: docs/tasks/display-ce-001.md | Polyend's whole rework now fits without sample memory; recommended, hardware comparison in the next consolidated test |
 | CE-007 faster loading | Opening without a copy of all samples is in our source since v1.20 | Done |
 | CE-033 texts and fonts on the card | Its gain is program memory for the original Tracker. The Tracker+ uses 15 % of its own, and texts would be missing without the card files | Leave out. **Decision** |
 | CE-035 effects on demand | Ours looks for effects when the Sample Editor opens, not at start-up, up to 128, and shows them by name. Polyend's replaces the list by a file browser | Done; keep ours |

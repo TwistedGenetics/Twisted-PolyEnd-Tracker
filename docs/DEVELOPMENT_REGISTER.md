@@ -8,16 +8,16 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Status | Items |
 |---|---|
 | Released | 16 |
-| Implemented, locally tested | 54 |
+| Implemented, locally tested | 55 |
 | Partly implemented | 11 |
 | In progress | 1 |
 | Approved, not started | 2 |
-| Needs a decision | 15 |
+| Needs a decision | 14 |
 | Proposed | 109 |
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 16 of 208 (8 %). Implemented and locally tested: 54 more (26 %).** Partly implemented items are not counted.
+**Released or closed: 16 of 208 (8 %). Implemented and locally tested: 55 more (26 %).** Partly implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -26,7 +26,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-001 | Faster display rendering | Needs a decision | A | D1 | Polyend's rework takes 96 KB of sample memory; docs/tasks/milestone-6.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-001 | Faster display rendering | Implemented, locally tested | A | D1 | feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; Jamie decides after the comparison in the next consolidated hardware test; docs/tasks/display-ce-001.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-002 | Audio engine CPU improvements | Needs a decision | A | D1 | CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-003 | Single-voice mono sample playback | Implemented, locally tested | A | D1 | feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-004 | Reduced audio output latency | Implemented, locally tested | A | D1 | feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
