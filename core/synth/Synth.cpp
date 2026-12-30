@@ -350,14 +350,21 @@ std::string Synth::getPatchName(int part)
     return parts[part].patchName;
 }
 
+// On its own, so that the deepest call chain does not get deeper
+__attribute__((noinline)) std::string Synth::getPluginTitle(int part)
+{
+    const char* what = !twpsyn::isOpen(part) ? "no plugin" : twpsyn::stopped(part) != twpsyn::Stop::kNo ? "stopped" : pluginName(part);
+    char text[32];
+    snprintf(text, sizeof(text), "Synth %d (%s)", part + 1, what);
+    return text;
+}
+
 std::string Synth::getSynthName(int part)
 {
     assert(part < kSynthParts);
     if (isPlugin(part) && parts[part].instrument->getVoiceCount() > 0)
     {
-        return fmt::format("Synth {} ({})", part + 1, !twpsyn::isOpen(part)                               ? "no plugin"
-                           : twpsyn::stopped(part) != twpsyn::Stop::kNo ? "stopped"
-                                                                        : pluginName(part));
+        return getPluginTitle(part);
     }
     std::string synthName = parts[part].instrument->getVoiceCount() > 0
                               ? synth->getInstrumentName(*parts[part].instrumentTypeId)

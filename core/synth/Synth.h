@@ -135,6 +135,7 @@ class Synth
 
     void setPatch(int part, std::shared_ptr<polysynth::Patch> patch, std::string name);
     void closePluginOf(int part);
+    std::string getPluginTitle(int part);
     void sanitizePluginPatch(int part);
     twpsyn::PluginParts pluginParts;
 
