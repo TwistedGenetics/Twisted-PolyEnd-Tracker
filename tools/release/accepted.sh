@@ -1,9 +1,13 @@
-# Twisted release: the accepted build that a release is compared with. Sourced by make_release_package.sh and
+# Twisted release: the build that a release is compared with. For 1.22.0 this is still the image behind v1.21.0: it shows
+# what changed. What must be equal is the source (check_source.sh) and the memory (MEMORY below).
+# Sourced by make_release_package.sh and
 # verify_saved_build.sh, which set WORK (a temporary folder), T (tools/release), TC (toolchain prefix) and the image names.
 ACCEPTED=fc60c05e7713549b2921ec8c54d7267468e22396
 ACCEPTED_RUN=51398627006                              # the CI run that built the accepted images
 ACCEPTED_SHA=aa91005ea9e2d64cac7b7d10d2c47ff7c639d06b58ff078f96c06b0b139263ee   # the accepted production file, all 64 characters
-STACK_ACCEPTED=7272                                   # documented exception for this source only; the limit stays 6144
+STACK_ACCEPTED=7272                                   # documented exception for the CRAFTY library chain; the limit stays 6144
+SOURCE=b8b385e7587394b1e070df6cfd9904b2d16a0c24          # 1.22.0: Milestone 2 with the card fix TWP-083
+MEMORY="ITC=128400 DTC=356524 OC=27268 EXT=67092108"   # of that source, built with the same compiler (memory_check.py)
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 one() { # folder path-ending: the one file whose path ends like that, whatever folders the artifact puts above it
   local f; mapfile -t f < <(find "$1" -type f -path "*/$2" | sort)

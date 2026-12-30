@@ -49,13 +49,15 @@ recovery_ok() {
   [[ "$(sha "$WORK/recovery/Firmware/$RECOVERY_FILE")" == "$RECOVERY_SHA" ]]
 }
 
-check "source identical to the accepted ${ACCEPTED:0:7}" bash "$T/check_source.sh" --after-build
+check "source identical to the reviewed ${SOURCE:0:7}" bash "$T/check_source.sh" --after-build
 check "the file holds this build number ($BUILD)" has_text "$OUT/$FW" "$BUILD" present
 check "no developer profiling in the file" has_text "$OUT/$FW" /TwistedPerf.txt absent
 check "production image: crash recorder, fault vectors, no profiling" python3 -I "$T/check_image.py" "$TC" "$AXF" production
-check "accepted images of run $ACCEPTED_RUN" get_accepted
-check "same RAM use as the accepted image (other differences listed)" python3 -I "$T/image_compare.py" "$WORK/accepted.axf" "$AXF" "$WORK/accepted.ptf" "$OUT/$FW" "$TC"
-check "fast RAM (ITC): same size, no new call into flash" python3 -I "$T/itc_compare.py" "$WORK/accepted.axf" "$AXF" "$TC" tools/perf
+check "memory exactly as reviewed" python3 -I "$T/memory_check.py" "$AXF" "$TC" $MEMORY
+check "images behind v1.21.0, run $ACCEPTED_RUN" get_accepted
+listed() { python3 -I "$T/image_compare.py" "$@" || true; }   # another version: the differences are for the reader
+check "differences from v1.21.0 listed" listed "$WORK/accepted.axf" "$AXF" "$WORK/accepted.ptf" "$OUT/$FW" "$TC"
+check "fast RAM (ITC): no new call into flash" python3 -I "$T/itc_compare.py" "$WORK/accepted.axf" "$AXF" "$TC" tools/perf --any-size
 check "stack of the CRAFTY library code" stack_ok "$AXF"
 check "CRAFTY library" banks_ok "$BANKS"
 check "SUB2 presets" sub2_ok
@@ -85,7 +87,7 @@ commit: $COMMIT
 run: ${GITHUB_RUN_ID:-local}
 firmware: $FW
 firmware_sha256: $FW_SHA
-accepted_source: $ACCEPTED
+accepted_source: $SOURCE
 INFO
 WANT="BUILD_INFO.txt $FW INSTALL_AND_RECOVERY.html PolyendTracker_CE_Effects.zip RELEASE_NOTES.md Recovery_Card_v1.20.1.zip TEST_RESULTS.txt Twisted_${VER}_SD_Card.zip Twisted_Song_Mode_Manual.pdf Twisted_Symbols.zip"
 contents() {
