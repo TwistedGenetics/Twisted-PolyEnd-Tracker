@@ -1,5 +1,6 @@
 
 #include <display.h>
+#include "OneCallBuffer.h"
 
 //#include "mtStructs.h"
 #include "interfaceDefs.h"
@@ -10,7 +11,7 @@
 #include <algorithm>
 #include <cr_section_macros.h>
 
-__NOINIT(EXTERNAL_RAM) static int16_t s_zoomReadBuf[4096];
+static int16_t* const s_zoomReadBuf = reinterpret_cast<int16_t*>(oneCallBuffer); // 4096 values, inside one call only
 
 cGraphicProcessing GP;
 

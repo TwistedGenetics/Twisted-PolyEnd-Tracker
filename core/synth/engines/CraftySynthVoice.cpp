@@ -13,6 +13,7 @@
 // RAM, taken from the sample memory (see SAMPLE_MEMORY_SIZE in mtStructs.h).
 
 #include "TwistedVoiceTimer.h"
+#include "OneCallBuffer.h"
 #include "config.h"
 #ifdef FEATURE_SYNTH
 
@@ -343,9 +344,11 @@ constexpr int kMaxFiles = 64;
 constexpr int kWaveN = CR_WT_N;      // 256 samples a wave
 constexpr float kPeak = 26000.0f;    // the firmware's wavetable peak (CR_WT_PEAK)
 
-__NOINIT(EXTERNAL_RAM) float scanFrame[kMaxFrame];
-__NOINIT(EXTERNAL_RAM) float scanCos[kMaxFrame];
-__NOINIT(EXTERNAL_RAM) float scanSin[kMaxFrame];
+// only used inside readTableWaves()
+float (&scanFrame)[kMaxFrame] = reinterpret_cast<float (*)[kMaxFrame]>(oneCallBuffer)[0];
+float (&scanCos)[kMaxFrame] = reinterpret_cast<float (*)[kMaxFrame]>(oneCallBuffer)[1];
+float (&scanSin)[kMaxFrame] = reinterpret_cast<float (*)[kMaxFrame]>(oneCallBuffer)[2];
+static_assert(3 * sizeof(scanFrame) <= kOneCallBufferBytes);
 __NOINIT(EXTERNAL_RAM) float scanWaves[5][kWaveN];
 __NOINIT(EXTERNAL_RAM) float scanC256[kWaveN];
 __NOINIT(EXTERNAL_RAM) float scanS256[kWaveN];

@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include "OneCallBuffer.h"
 #include <string.h>
 
 #include "ThemeManager.h"
@@ -29,7 +30,7 @@ __NOINIT(EXTERNAL_RAM) static char* s_themeFileList[ThemeManager::kMaxCustomThem
 __NOINIT(EXTERNAL_RAM) static char s_fontNamesBuffer[ThemeManager::kMaxCustomFonts * ThemeManager::kMaxNameLength];
 __NOINIT(EXTERNAL_RAM) static char* s_fontFileList[ThemeManager::kMaxCustomFonts];
 
-__NOINIT(EXTERNAL_RAM) static char s_fileReadBuffer[8192];
+static char (&s_fileReadBuffer)[8192] = *reinterpret_cast<char (*)[8192]>(oneCallBuffer); // inside applyTheme() only
 
 void ThemeManager::ensureDefaultsInitialized()
 {
