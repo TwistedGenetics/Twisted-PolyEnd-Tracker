@@ -461,6 +461,80 @@ struct Plan
         return top;
     }
 };
+
+//------------------------------------------------------------------------------ TG-026, 027 the groove of a break
+// How much later than the grid each 1/16 of a bar is played, as a mean over all bars. A pattern can only play notes
+// later, so the whole groove is moved until its earliest 1/16 is on the grid: the feel is in the differences.
+struct Groove
+{
+    uint8_t late[16]; // 0 to 99 % of a step
+    uint16_t heard;   // bit per 1/16: a hit was there. The others follow the 1/16s of their kind (on or off the 1/8)
+    uint8_t hits;
+
+    static constexpr float kFar = 0.4f; // of a step: further away it is a 1/32 or a triplet, not feel
+
+    bool make(const HitFinder& f, int sensitivity, float bpm, float sampleRate)
+    {
+        float sum[16] = {}, weight[16] = {};
+        heard = 0;
+        hits = 0;
+        for (uint8_t& l : late)
+            l = 0;
+        if (bpm <= 0.0f)
+            return false;
+        bool any = false;
+        uint32_t first = 0;
+        for (int i = 0; i < f.hits(); i++)
+        {
+            const Hit& h = f.hit(i);
+            if (h.strength < 100 - sensitivity)
+                continue;
+            if (!any)
+                first = h.position;
+            any = true;
+            const float steps = (float)(h.position - first) * bpm / (15.0f * sampleRate);
+            const int at = (int)(steps + 0.5f);
+            const float off = steps - (float)at;
+            if (off > kFar || off < -kFar)
+                continue;
+            sum[at % 16] += off * h.strength;
+            weight[at % 16] += h.strength;
+            hits = (uint8_t)(hits < 255 ? hits + 1 : 255);
+        }
+        float kind[2] = {}, kinds[2] = {}, earliest = 1.0f;
+        for (int k = 0; k < 16; k++)
+        {
+            if (weight[k] <= 0.0f)
+                continue;
+            heard |= (uint16_t)(1u << k);
+            sum[k] /= weight[k];
+            kind[k & 1] += sum[k];
+            kinds[k & 1] += 1.0f;
+            earliest = sum[k] < earliest ? sum[k] : earliest;
+        }
+        if (hits < 4)
+        {
+            heard = 0;
+            return false;
+        }
+        for (int k = 0; k < 16; k++)
+        {
+            const float mean = kinds[k & 1] > 0.0f ? kind[k & 1] / kinds[k & 1] : earliest;
+            const float v = ((heard >> k & 1) ? sum[k] : mean) - earliest;
+            const int percent = (int)(v * 100.0f + 0.5f);
+            late[k] = (uint8_t)(percent <= 2 ? 0 : percent > 99 ? 99 : percent); // 2 %: the hit finder's own step
+        }
+        return true;
+    }
+    int micro(int step, int amount) const { return microMove(late[step & 15] * amount / 100); }
+    int most() const
+    {
+        int m = 0;
+        for (const uint8_t l : late)
+            m = l > m ? l : m;
+        return m;
+    }
+};
 } // namespace breaklab
 
 #endif /* EFFECTOR_BREAKCORE_H_ */

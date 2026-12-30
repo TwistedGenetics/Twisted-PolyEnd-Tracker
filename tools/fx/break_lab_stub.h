@@ -12,7 +12,7 @@
 #include <vector>
 #define __NOINIT(x)
 typedef int8_t hControl;
-constexpr int MAX_16BIT = 65535, MAX_SLICE_NUMBER = 48, SAMPLE_NAME_SIZE = 32, kSampleInstrumentsCount = 48, kSampleTracks = 8, SAMPLE_CHANNELS = 2, kC5Note = 60, DEFAULT_INSTRUMENT_VOLUME = 50;
+constexpr int MAX_16BIT = 65535, MAX_SLICE_NUMBER = 48, SAMPLE_NAME_SIZE = 32, kSampleInstrumentsCount = 48, kSampleTracks = 8, kAllTracks = 16, SAMPLE_CHANNELS = 2, kC5Note = 60, DEFAULT_INSTRUMENT_VOLUME = 50;
 constexpr uint8_t FIRST_BEAT_SLICE_NOTE = 24, INTERFACE_BUTTON_PREVIEW = 96;
 constexpr uint32_t EDIT_BUFF_SIZE = 15 * 256 * 1024;
 constexpr float AUDIO_SAMPLE_RATE_EXACT = 44100.0f;
