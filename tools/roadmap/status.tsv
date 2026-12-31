@@ -125,3 +125,16 @@ TG-056	Partly done			feature/creative-effects: from one built-in wave to another
 TG-079	Built, not tried on a Tracker			feature/creative-effects: Ratchets in Pattern Tools; docs/tasks/creative-additions.md	
 TG-081	Built, not tried on a Tracker			feature/creative-effects: Random Slices in Pattern Tools, written into the pattern, not new on every pass; docs/tasks/creative-additions.md	
 TG-082	Built, not tried on a Tracker			feature/creative-effects: As played and Near in Random Slices; docs/tasks/creative-additions.md	
+TG-005	Built, not tried on a Tracker			feature/milestone-10: File Manager, Shift + button 6 copies the saved open project to Project Backups; docs/tasks/milestone-10.md	
+TG-014	Built, not tried on a Tracker			feature/milestone-10: kick, snare or hat by ear, or chosen by hand; ghost notes by their level in the beat patterns. Made-up drums only: 16 of 400 wrong; docs/tasks/milestone-10.md	
+TG-015	Built, not tried on a Tracker			feature/milestone-10: coloured markers in Break Lab; docs/tasks/milestone-10.md	
+TG-025	Built, not tried on a Tracker			feature/milestone-10: Break Lab page 6, the hits of another instrument under the same drums, any level; docs/tasks/milestone-10.md	
+TG-030	Built, not tried on a Tracker			feature/milestone-10: 8 beats in Break Lab, each press another take; docs/tasks/milestone-10.md	
+TG-042	Built, not tried on a Tracker			feature/milestone-10: Shift + Finetune in Instrument Parameters; docs/tasks/milestone-10.md	
+TG-043	Built, not tried on a Tracker			feature/milestone-10: the same button finds the note; docs/tasks/milestone-10.md	
+TG-104	Built, not tried on a Tracker			With TG-156: favourites in every built-in synth (release/1.23.0); plugin synths with their host	
+TG-106	Built, not tried on a Tracker			feature/milestone-10: Search in the CRAFTY library, all 2,048 presets; other synths: not yet; docs/tasks/milestone-10.md	
+CE-032	Partly done			feature/milestone-10: says when the CRAFTY library on the card is older than the firmware. Effects, themes and fonts: not checked; docs/tasks/milestone-10.md	
+TG-029	Partly done			The Pattern screen's Render Selection makes a sample of rearranged drums (stock function). Slicing it again at the steps: not yet	
+TG-129	Done			The mixer's meters show RMS (stock function)	
+TG-132	Done			Hold a track button and press Delete: back to the default level (stock function)	

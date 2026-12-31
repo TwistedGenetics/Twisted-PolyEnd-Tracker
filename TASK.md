@@ -173,3 +173,9 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **Result:** the run stopped at a missing test tool on GitHub (numpy), firmware not concerned; no package was made. Repair `fix/release-1.23.0-numpy` `29d76f2c`; another build needs Jamie's approval: docs/tasks/release-1.23.0.md.
 - **31 Dec, 03:43 (Jamie, "Yes"):** `release/1.23.0` moved to `29d76f2c`; one more build of 1.23.0 with the measuring images; no publication, no merge.
 - **Result:** run 52896063492, all checks passed; docs/tasks/release-1.23.0.md. Waits for the 12 steps.
+
+## Ruling of 31 Dec 2026, 10:35 (sent by Jamie): go on during the hardware test
+- `release/1.23.0` `29d76f2c` stays **unchanged** while Jamie tests it. Development goes on without waiting, on separate branches: creative effects, Break Lab, Jungle tools, plugin synths, CRAFTY, CE integrations. The aim is the whole roadmap.
+- Protect the Twisted adaptations, above all the live Akaizer; sample memory and real-time performance first. Local builds and tests continuously. Risks are reported as warnings, not turned into restrictions.
+- Hardware tests only per consolidated milestone. The register is the authoritative roadmap.
+- **Prepare the next consolidated candidate for engineering review.** Paid GitHub builds, publishing and merging into `main` each need separate approval.
