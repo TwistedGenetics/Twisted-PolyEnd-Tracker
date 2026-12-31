@@ -2585,6 +2585,7 @@ static void functAutoSlicConfirmOverwrite()
     if (SP->overwriteSliceSource == cSamplePlayback::overvwriteAutoSlice)
     {
         sliceManager.autoSlice(SP->editorInstrument);
+        SP->lastAutoSlice = 1; // a short sample can be finished before update() looks again (TWP-089)
     }
     else
     {

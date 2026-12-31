@@ -1,6 +1,7 @@
 #include "mtSliceDetector.h"
 
 #include "VoiceStreamManager.h"
+#include "breakCore.h"
 #include "fileTransfer.h"
 
 #include <algorithm>
@@ -8,312 +9,90 @@
 #include <cstring>
 
 extern uint8_t externalRamFileManagerBuffL[READ_WRITE_BUFOR_SIZE];
-static_assert(READ_WRITE_BUFOR_SIZE >= PRECISE_LOCAL_BUFFER_SIZE * sizeof(int16_t), "the widest look at the sample");
-
-__NOINIT(EXTERNAL_RAM) uint32_t measureBuffer[INSTANT_BUFFER_SIZE];
 
 mtSliceDetector sliceDetector;
 
-const int16_t* mtSliceDetector::samples(uint32_t from, uint32_t count)
+namespace
 {
-    if (streamedInstrument < 0)
-        return address + from;
-    int16_t* window = reinterpret_cast<int16_t*>(externalRamFileManagerBuffL);
-    if (!voiceStreamManager.readInstrumentFramesBlocking(streamedInstrument, 0, from, count, window))
+constexpr int kHops = 16;          // of 128 samples in one update()
+constexpr uint32_t kPiece = 2304;  // read from the card at once: those hops, or the surroundings of one hit
+constexpr int kMostPieces = 4;      // in one update(): a playing streamed sample needs the card too
+static_assert(kPiece > kHops * breaklab::HitFinder::kHop && kPiece * sizeof(int16_t) <= READ_WRITE_BUFOR_SIZE);
+
+// Its own finder: Break Lab and Akaizer share another one. Plain memory, as that one is (IR-013); start() sets it up
+__NOINIT(EXTERNAL_RAM) alignas(breaklab::HitFinder) uint8_t finderMemory[sizeof(breaklab::HitFinder)];
+breaklab::HitFinder& finder() { return reinterpret_cast<breaklab::HitFinder&>(finderMemory); }
+
+// TWP-081: a streamed instrument's samples are read from the card into the file manager's buffer, which is only used
+// until the update() that filled it returns
+int streamedInstrument = -1;
+bool readFailed = false;
+uint32_t pieceStart = 0, pieceEnd = 0;
+int piecesRead = 0;
+
+const int16_t* piece(uint32_t from, uint32_t count)
+{
+    int16_t* const buffer = reinterpret_cast<int16_t*>(externalRamFileManagerBuffL);
+    if (from < pieceStart || from + count > pieceEnd)
     {
-        readFailed = true;
-        memset(window, 0, count * sizeof(int16_t));
+        piecesRead++;
+        pieceStart = from;
+        pieceEnd = from + kPiece;
+        if (readFailed || !voiceStreamManager.readInstrumentFramesBlocking(streamedInstrument, 0, from, kPiece, buffer))
+        {
+            readFailed = true;
+            memset(buffer, 0, kPiece * sizeof(int16_t));
+        }
     }
-    return window;
+    return buffer + (from - pieceStart);
 }
+} // namespace
 
 void mtSliceDetector::start(int16_t* addr, uint32_t len, uint16_t* sliceTab, uint8_t* sliceNumber, int streamed)
 {
-    if (len < LOCAL_BUFFER_SIZE)
+    state = detectState::ended;
+    if (len == 0)
         return;
-    state = detectState::inProgress;
-    position = 0;
-    lastDetected = 0;
-    lastBufferFlag = 0;
-    averagePositionHead = 0;
-    currentSlice = 0;
-    address = addr;
     streamedInstrument = streamed;
     readFailed = false;
-    slice = sliceTab;
     length = len;
+    slice = sliceTab;
     sliceNumberToWrite = sliceNumber;
+    finder().start(addr, len, streamed >= 0 ? piece : nullptr);
+    state = detectState::inProgress;
 }
+
 void mtSliceDetector::update()
 {
     if (state == detectState::ended)
         return;
 
-    const int16_t* localAddr = samples(position, std::min<uint32_t>(length - position, INSTANT_BUFFER_SIZE));
-    uint32_t dif = length - position;
+    pieceStart = pieceEnd = 0;
+    piecesRead = 0;
+    // The hits are placed at the end, each with a read of its own: only a few in one update()
+    for (int i = 0; i < kHops && piecesRead < kMostPieces && !finder().done(); i++)
+        finder().step(1);
+    if (!finder().done() && !readFailed)
+        return;
 
-    uint16_t constrainSize = (dif < INSTANT_BUFFER_SIZE) ? (uint16_t)dif : INSTANT_BUFFER_SIZE;
-
-    if (constrainSize != INSTANT_BUFFER_SIZE)
-        lastBufferFlag = 1;
-
-    for (uint16_t i = 0; i < constrainSize; i++)
-    {
-        measureBuff[i] = localAddr[i] * localAddr[i];
-    }
-
-    currentInstantAverage = calcInstantAverage(measureBuff, INSTANT_BUFFER_SIZE);
-
-    if ((position > LOCAL_BUFFER_SIZE) && (lastBufferFlag == 0))
-    {
-        localAverage =
-          calcLocalAverage(instantAverageBuffer, LOCAL_BUFFER_SIZE / INSTANT_BUFFER_SIZE);
-        localVariance = calcLocalVariance(
-          instantAverageBuffer, localAverage, LOCAL_BUFFER_SIZE / INSTANT_BUFFER_SIZE);
-
-        sensCoeff = ((-0.00000000015625) * localVariance) + 1.62951;
-        if (sensCoeff < 1.2f)
-            sensCoeff = 1.2f;
-
-        if ((currentInstantAverage > sensCoeff * localAverage) &&
-            (position > (lastDetected + LAST_DETECTED_DEATH_ZONE)))
-        {
-            if (currentSlice < MAX_SLICE_NUMBER)
-            {
-                uint32_t precisePosition = preciseDetect(position);
-                lastDetected = precisePosition;
-                slice[currentSlice++] = (uint16_t)(precisePosition * (MAX_16BIT / (float)length));
-            }
-        }
-    }
-    else if (position == LOCAL_BUFFER_SIZE)
-    {
-        localAverage =
-          calcLocalAverage(instantAverageBuffer, LOCAL_BUFFER_SIZE / INSTANT_BUFFER_SIZE);
-        localVariance = calcLocalVariance(
-          instantAverageBuffer, localAverage, LOCAL_BUFFER_SIZE / INSTANT_BUFFER_SIZE);
-        sensCoeff = ((-0.00000000015625) * localVariance) + 1.62951;
-        if (sensCoeff < 1.2f)
-            sensCoeff = 1.2f;
-
-        for (uint16_t i = 0; i < LOCAL_BUFFER_SIZE / INSTANT_BUFFER_SIZE; i++)
-        {
-            if ((instantAverageBuffer[i] > sensCoeff * localAverage) &&
-                (((i * INSTANT_BUFFER_SIZE) > (lastDetected + LAST_DETECTED_DEATH_ZONE)) ||
-                 (i == 0)))
-            {
-                lastDetected = i * INSTANT_BUFFER_SIZE;
-                uint32_t precisePosition = preciseDetect(lastDetected);
-                slice[currentSlice++] = (uint16_t)(precisePosition * (MAX_16BIT / (float)length));
-            }
-        }
-        if (currentSlice == 0)
-        {
-            slice[currentSlice++] = 0;
-        }
-    }
-
-    instantAverageBuffer[averagePositionHead] = currentInstantAverage;
-    averagePositionHead++;
-    if (averagePositionHead == LOCAL_BUFFER_SIZE / INSTANT_BUFFER_SIZE)
-        averagePositionHead = 0;
-    position += constrainSize;
-    if ((position == length) || (currentSlice >= MAX_SLICE_NUMBER) || readFailed)
-    {
-        state = detectState::ended;
-        *sliceNumberToWrite = currentSlice;
-    }
+    state = detectState::ended;
+    if (readFailed)
+        return;
+    breaklab::Slices found;
+    breaklab::sliceAuto(found, finder(), kSensitivity);
+    memset(slice, 0, MAX_SLICE_NUMBER * sizeof(slice[0]));
+    const int count = std::min<int>(found.count, MAX_SLICE_NUMBER);
+    for (int i = 0; i < count; i++)
+        slice[i] = breaklab::toInstrument(found.position[i], length);
+    *sliceNumberToWrite = (uint8_t)count;
 }
+
 uint8_t mtSliceDetector::getState()
 {
     return (uint8_t)state;
 }
+
 uint8_t mtSliceDetector::getProgress()
 {
-    return (position * 100) / length;
-}
-
-uint32_t mtSliceDetector::calcInstantAverage(uint32_t* buf, uint16_t size)
-{
-    uint64_t sum = 0;
-    for (uint16_t i = 0; i < size; i++)
-    {
-        sum += buf[i];
-    }
-    return (sum / size);
-}
-
-uint32_t mtSliceDetector::calcLocalAverage(uint32_t* buf, uint16_t size)
-{
-    uint64_t sum = 0;
-    for (uint16_t i = 0; i < size; i++)
-    {
-        sum += buf[i];
-    }
-
-    return (sum / size);
-}
-uint32_t mtSliceDetector::calcLocalVariance(uint32_t* buf, uint32_t average, uint16_t size)
-{
-    uint64_t sum = 0;
-    for (uint16_t i = 0; i < size; i++)
-    {
-        int32_t locDif = buf[i] - average;
-        sum += (locDif * locDif);
-    }
-    return (sum / size);
-}
-
-uint32_t mtSliceDetector::preciseDetect(uint32_t presicePosition)
-{
-    //******************************************************************************************//
-    // W niektórych przypadkach średnia sygnału jest na tyle "energetyczna", że gdy peak trafi na
-    // koniec bufora i nie zdąży podnieść jego chwilowej energii do poziomu wykrycia to wykrywany
-    // jest dopiero kolejny bufor. Dlatego pozycja ustalana jest jako srodek szerszego bufora, w
-    // którym prezycyjnie wykrywany jest moment przejscia.
-    //******************************************************************************************//
-    uint32_t localLength;
-    //	if(position + (PRECISE_LOCAL_BUFFER_SIZE/2) > length)  localLength = length - position;
-    //	else localLength = PRECISE_LOCAL_BUFFER_SIZE/2;
-    //
-    //	if((int32_t)(position - (PRECISE_LOCAL_BUFFER_SIZE/2)) < 0 )
-    //	{
-    //		localLength += position;
-    //		position = 0;
-    //	}
-    //	else
-    //	{
-    //		localLength += PRECISE_LOCAL_BUFFER_SIZE/2;
-    //		position -= (PRECISE_LOCAL_BUFFER_SIZE/2);
-    //	}
-
-    if ((int32_t)(presicePosition - (PRECISE_LOCAL_BUFFER_SIZE / 2)) < 0)
-    {
-        localLength = PRECISE_LOCAL_BUFFER_SIZE - presicePosition;
-        presicePosition = 0;
-    }
-    else if (presicePosition + (PRECISE_LOCAL_BUFFER_SIZE / 2) > length)
-    {
-        localLength = PRECISE_LOCAL_BUFFER_SIZE - (length - presicePosition);
-        presicePosition -= (PRECISE_LOCAL_BUFFER_SIZE / 2);
-    }
-    else
-    {
-        localLength = PRECISE_LOCAL_BUFFER_SIZE;
-        presicePosition -= (PRECISE_LOCAL_BUFFER_SIZE / 2);
-    }
-
-    const int16_t* localAddr = samples(presicePosition, localLength);
-    uint32_t presiceMeasureBuf[PRECISE_INSTANT_BUFFER_SIZE];
-    uint32_t preciseInstantAverageBuffer[PRECISE_LOCAL_BUFFER_SIZE / PRECISE_INSTANT_BUFFER_SIZE];
-
-    uint16_t localConstrain = localLength / PRECISE_INSTANT_BUFFER_SIZE;
-
-    for (uint16_t j = 0; j < localConstrain; j++)
-    {
-        for (uint16_t i = 0; i < PRECISE_INSTANT_BUFFER_SIZE; i++)
-        {
-            presiceMeasureBuf[i] = localAddr[i + j * PRECISE_INSTANT_BUFFER_SIZE] *
-                                   localAddr[i + j * PRECISE_INSTANT_BUFFER_SIZE];
-        }
-        preciseInstantAverageBuffer[j] =
-          calcInstantAverage(presiceMeasureBuf, PRECISE_INSTANT_BUFFER_SIZE);
-    }
-
-    uint32_t preciseLocalAverage = calcLocalAverage(preciseInstantAverageBuffer, localConstrain);
-    uint32_t preciseLocalVariance =
-      calcLocalVariance(preciseInstantAverageBuffer, preciseLocalAverage, localConstrain);
-
-    float preciseSensCoeff = ((-0.00000000015625) * preciseLocalVariance) + 1.62951;
-    if (preciseSensCoeff < 1.2f)
-        preciseSensCoeff = 1.2f;
-
-    for (uint16_t i = 5; i < localConstrain; i++)
-    {
-        if (preciseInstantAverageBuffer[i] > preciseSensCoeff * preciseLocalAverage)
-        {
-            if (currentSlice != 0)
-            {
-                if ((uint32_t)(lastDetected + LAST_DETECTED_DEATH_ZONE) >=
-                    (uint32_t)(presicePosition + i * PRECISE_INSTANT_BUFFER_SIZE))
-                    continue;
-            }
-            return presicePosition + (i - 5) * PRECISE_INSTANT_BUFFER_SIZE;
-        }
-    }
-
-    //	int16_t * localAddr = address + position;
-    //	uint32_t presiceMeasureBuf[PRECISE_INSTANT_BUFFER_SIZE];
-    //	uint32_t preciseInstantAverageBuffer[INSTANT_BUFFER_SIZE/PRECISE_INSTANT_BUFFER_SIZE];
-    //
-    //	for(uint16_t j = 0; j < INSTANT_BUFFER_SIZE/PRECISE_INSTANT_BUFFER_SIZE; j++ )
-    //	{
-    //		for(uint16_t i = 0; i <PRECISE_INSTANT_BUFFER_SIZE ; i++ )
-    //		{
-    //			presiceMeasureBuf[i] = localAddr[i + j*PRECISE_INSTANT_BUFFER_SIZE] *  localAddr[i +
-    // j*PRECISE_INSTANT_BUFFER_SIZE];
-    //		}
-    //		preciseInstantAverageBuffer[j] =
-    // calcInstantAverage(presiceMeasureBuf,PRECISE_INSTANT_BUFFER_SIZE);
-    //	}
-    //
-    //	uint32_t preciseLocalAverage =
-    // calcLocalAverage(preciseInstantAverageBuffer,INSTANT_BUFFER_SIZE/PRECISE_INSTANT_BUFFER_SIZE);
-    //	uint32_t preciseLocalVariance = calcLocalVariance(preciseInstantAverageBuffer,
-    // preciseLocalAverage,INSTANT_BUFFER_SIZE/PRECISE_INSTANT_BUFFER_SIZE);
-    //
-    //	float preciseSensCoeff = ((-0.00000000015625) * preciseLocalVariance) + 1.62951;
-    //	if(preciseSensCoeff < 1.2f) preciseSensCoeff = 1.2f;
-    //
-    //	for(uint16_t i = 0; i < INSTANT_BUFFER_SIZE/PRECISE_INSTANT_BUFFER_SIZE; i++ )
-    //	{
-    //		if(preciseInstantAverageBuffer[i] > preciseSensCoeff * preciseLocalAverage)
-    //		{
-    //				return position + i * PRECISE_INSTANT_BUFFER_SIZE;
-    //		}
-    //	}
-
-    //******************************************************************************************//
-    // W niektórych przypadkach średnia sygnału jest na tyle "energetyczna", że gdy peak trafi na
-    // koniec bufora i nie zdąży podnieść jego chwilowej energii do poziomu wykrycia to wykrywany
-    // jest dopiero kolejny bufor. W sytuacji gdy precyzyjne wykrywanie pozycji nie wykryje peaku w
-    // swoim buforze, warto sprawdzić poprzedni bufor.
-    //******************************************************************************************//
-    //	if(position != 0)
-    //	{
-    //		uint32_t decPosition = position - INSTANT_BUFFER_SIZE;
-    //
-    //		localAddr = address + decPosition;
-    //
-    //
-    //		for(uint16_t j = 0; j < INSTANT_BUFFER_SIZE/PRECISE_INSTANT_BUFFER_SIZE; j++ )
-    //		{
-    //			for(uint16_t i = 0; i <PRECISE_INSTANT_BUFFER_SIZE ; i++ )
-    //			{
-    //				presiceMeasureBuf[i] = localAddr[i + j*PRECISE_INSTANT_BUFFER_SIZE] *
-    // localAddr[i
-    //+ j*PRECISE_INSTANT_BUFFER_SIZE];
-    //			}
-    //			preciseInstantAverageBuffer[j] =
-    // calcInstantAverage(presiceMeasureBuf,PRECISE_INSTANT_BUFFER_SIZE);
-    //		}
-    //
-    //		preciseLocalAverage =
-    // calcLocalAverage(preciseInstantAverageBuffer,INSTANT_BUFFER_SIZE/PRECISE_INSTANT_BUFFER_SIZE);
-    //		preciseLocalVariance = calcLocalVariance(preciseInstantAverageBuffer,
-    // preciseLocalAverage,INSTANT_BUFFER_SIZE/PRECISE_INSTANT_BUFFER_SIZE);
-    //
-    //		preciseSensCoeff = ((-0.00000000015625) * preciseLocalVariance) + 1.62951;
-    //		if(preciseSensCoeff < 1.2f) preciseSensCoeff = 1.2f;
-    //
-    //		for(uint16_t i = 0; i < INSTANT_BUFFER_SIZE/PRECISE_INSTANT_BUFFER_SIZE; i++ )
-    //		{
-    //			if(preciseInstantAverageBuffer[i] > preciseSensCoeff * preciseLocalAverage)
-    //			{
-    //					return decPosition + i * PRECISE_INSTANT_BUFFER_SIZE;
-    //			}
-    //		}
-    //	}
-
-    return presicePosition;
+    return length > 0 ? (uint8_t)finder().progress() : 100;
 }

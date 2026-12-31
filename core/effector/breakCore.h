@@ -28,29 +28,38 @@ class HitFinder
                                            // swing of a bass note within one cycle stays under it
     static constexpr uint32_t kGap = 1323; // 30 ms: a 1/32 note is 44 ms long at 170 BPM
 
-    void start(const int16_t* samples, uint32_t sampleCount)
+    // The samples from..from + count, valid until the next call: for a sample that is not in memory as a whole
+    using Reader = const int16_t* (*)(uint32_t from, uint32_t count);
+
+    void start(const int16_t* samples, uint32_t sampleCount, Reader samplesInPieces = nullptr)
     {
         x = samples;
+        reader = samplesInPieces;
         length = sampleCount;
         position = 0;
         count = 0;
         loudest = 0.0f;
         remembered = 0.0f;
         last = 0;
+        placed = 0;
     }
-    bool done() const { return position >= length; }
+    bool done() const { return position >= length && placed >= count; }
     int progress() const { return length > 0 ? (int)((uint64_t)position * 100 / length) : 100; }
 
     void step(int hops)
     {
-        while (hops-- > 0 && !done())
+        while (hops > 0 && position < length)
         {
+            hops--;
             const uint32_t end = position + kHop < length ? position + kHop : length;
+            const uint32_t from = position > 0 ? position - 1 : 0;
+            const int16_t* const w = at(from, end - from);
             float sum = 0.0f;
             for (uint32_t i = position; i < end; i++)
             {
-                const float d = (float)(x[i] - (i > 0 ? x[i - 1] : 0));
-                sum += d * d + 0.02f * (float)x[i] * (float)x[i]; // mostly the top end; enough bass to hear a kick
+                const int16_t v = w[i - from];
+                const float d = (float)(v - (i > 0 ? w[i - from - 1] : 0));
+                sum += d * d + 0.02f * (float)v * (float)v; // mostly the top end; enough bass to hear a kick
             }
             const float level = 10.0f * log10f(sum / kHop + 1.0f);
             if (level > remembered + 1.5f && level > 18.0f)
@@ -59,8 +68,11 @@ class HitFinder
             loudest = level > loudest ? level : loudest;
             position = end;
         }
-        if (done())
-            finish();
+        if (position < length)
+            return;
+        finish();
+        for (; hops > 0 && placed < count; hops--)
+            place(placed++);
     }
 
     int hits() const { return count; }
@@ -106,38 +118,43 @@ class HitFinder
             if (raw[i].rise >= 3.0f) // less is only unevenness in a steady sound
                 raw[kept++] = raw[i];
         count = kept;
-        for (int i = 0; i < count; i++)
-        {
-            float a = raw[i].rise / 24.0f, b = (raw[i].level - loudest + 36.0f) / 36.0f;
-            a = a > 1.0f ? 1.0f : a;
-            b = b < 0.0f ? 0.0f : b;
-            const int s = (int)(100.0f * (0.6f * a + 0.4f * b));
-            found[i].position = attack(raw[i].position);
-            found[i].strength = (uint8_t)(s < 1 ? 1 : (s > 100 ? 100 : s));
-        }
     }
+
+    void place(int i)
+    {
+        float a = raw[i].rise / 24.0f, b = (raw[i].level - loudest + 36.0f) / 36.0f;
+        a = a > 1.0f ? 1.0f : a;
+        b = b < 0.0f ? 0.0f : b;
+        const int s = (int)(100.0f * (0.6f * a + 0.4f * b));
+        found[i].position = attack(raw[i].position);
+        found[i].strength = (uint8_t)(s < 1 ? 1 : (s > 100 ? 100 : s));
+    }
+
+    const int16_t* at(uint32_t from, uint32_t samples) const { return reader ? reader(from, samples) : x + from; }
 
     // The sample where the hit begins: where it first passes a tenth of its peak, then back to the zero crossing.
     uint32_t attack(uint32_t hop) const
     {
         const uint32_t from = hop > 2 * kHop ? hop - 2 * kHop : 0;
         const uint32_t to = hop + 3 * kHop < length ? hop + 3 * kHop : length;
+        const int16_t* const near = at(from, to - from);
+        const auto w = [near, from](uint32_t i) { return near[i - from]; };
         int peak = 0, before = 0;
         for (uint32_t i = from + 1; i < to; i++)
         {
-            const int d = sampletools::absolute(x[i] - x[i - 1]);
+            const int d = sampletools::absolute(w(i) - w(i - 1));
             peak = d > peak ? d : peak;
             if (i < from + kHop / 2)
                 before = d > before ? d : before;
         }
         const int limit = before + (peak - before) / 8;
         uint32_t i = from + 1;
-        while (i < to && sampletools::absolute(x[i] - x[i - 1]) <= limit)
+        while (i < to && sampletools::absolute(w(i) - w(i - 1)) <= limit)
             i++;
         if (i >= to)
             return hop;
         const uint32_t back = i > from + 48 ? i - 48 : from;
-        while (i > back && i > 0 && (x[i] > 0) == (x[i - 1] > 0))
+        while (i > back && i > 0 && (w(i) > 0) == (w(i - 1) > 0))
             i--;
         return i;
     }
@@ -148,13 +165,14 @@ class HitFinder
         float rise, level;
     };
     const int16_t* x = nullptr;
+    Reader reader = nullptr;
     uint32_t length = 0, position = 0;
     union
     {
         Raw raw[kMaxHits];
         Hit found[kMaxHits]; // written over raw, front to back: a Hit is smaller, so nothing is lost
     };
-    int count = 0, last = 0;
+    int count = 0, last = 0, placed = 0;
     float remembered = 0.0f, loudest = 0.0f;
 };
 
@@ -259,6 +277,15 @@ inline void sliceHits(Slices& s, const HitFinder& f, int sensitivity)
         for (int i = 0; i < f.hits(); i++)
             if (f.hit(i).strength == strength)
                 s.insert(f.hit(i).position, HitFinder::kGap / 2);
+}
+
+// TG-012 for Slice Auto. As above, but silence in front of the first hit is no slice.
+inline void sliceAuto(Slices& s, const HitFinder& f, int sensitivity)
+{
+    s = Slices();
+    sliceHits(s, f, sensitivity);
+    if (s.count > 1 && f.hit(0).position >= HitFinder::kGap / 2 && s.position[1] == f.hit(0).position)
+        s.remove(0);
 }
 
 // TG-013: equal parts. An instrument holds 48 slices, so of 64 parts it gets those that a hit falls in.
