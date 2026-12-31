@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "core/interface.h"
+#include "TwistedCrash.h"
 #include "ThemeManager.h"
 #include "configEditor/configEditor.h"
 #include "configEditor/configMenuActions.h"
@@ -52,6 +53,7 @@ strGrid mtGrid;
 extern void unmuteAudioOutByKey();
 extern void muteAudioOutByKey();
 extern uint8_t isAudioOutMuted();
+bool twSafeBoot = false; // TwistedCrash.h
 
 //=======================================================================
 //							SETAP INTERFEJSU
@@ -188,12 +190,34 @@ void Interface::processOperatingMode()
         }
         case mtOperatingModeOpenProject:
         {
-            if (fileSystem->isSdCardInserted())
+            if (!fileSystem->isSdCardInserted())
             {
-                hideDisplayNoSdCard();
-                openStartupProject();
-                operatingMode = mtOperatingModeShowStartScreen;
+                twStartWaits();
+                break;
             }
+            if (!startSettled)
+            {
+                // Twisted (TG-179): time for Shift to be noticed
+                if (startTimer < 400)
+                    break;
+                startSettled = true;
+                twSafeBoot = twStartIsUnsafe() || platform->getButtons()->isButtonPressed(interfaceButtonShift);
+            }
+            hideDisplayNoSdCard();
+            if (twSafeBoot)
+            {
+                startSafeBoot();
+                operatingMode = mtOperatingModeSafeBoot;
+                break;
+            }
+            twStartGoesOn();
+            openStartupProject();
+            operatingMode = mtOperatingModeShowStartScreen;
+            break;
+        }
+        case mtOperatingModeSafeBoot:
+        {
+            processSafeBoot();
             break;
         }
         case mtOperatingModeShowStartScreen:
@@ -213,6 +237,15 @@ void Interface::processOperatingMode()
         }
         case mtOperatingModeRun:
         {
+            if (!startFinished && startTimer > 8000)
+            {
+                startFinished = true;
+                twStartWorked();
+                if (keptWorkspace[0] != '\0')
+                {
+                    mtPopups.show(0, "The last state is kept in", keptWorkspace);
+                }
+            }
             if (isAudioOutMuted())
             {
                 unmuteAudioOutByKey();
@@ -263,6 +296,9 @@ void Interface::doStartTasks()
     ThemeManager::applyTheme(mtConfig.general.theme);
     ThemeManager::applyFont(mtConfig.general.font);
     initStartScreen();
+    startTimer = 0;
+    // Twisted (TG-179): until a project is open there is nothing to save, and the last one must not be written over
+    newFileManager.setWorkspaceSaveSuspended(true);
 
     if (!fileSystem->isSdCardInserted())
     {
@@ -289,6 +325,7 @@ void Interface::processStartScreen()
             destroyStartScreen();
             hideDisplayNoSdCard();
             operatingMode = mtOperatingModeRun;
+            startTimer = 0;
             display.setModulesControlDestroyPoint();
 #ifdef TRACKER_MINI
             initSpecialMiniTrackerButtons();

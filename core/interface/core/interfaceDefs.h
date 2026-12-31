@@ -289,6 +289,7 @@ enum enumMtOperatingMode
 
     mtOperatingModePowerOffSequence,
     mtOperatingModeSleep,
+    mtOperatingModeSafeBoot, // Twisted (TG-179): waits for the owner's choice
 
 };
 
