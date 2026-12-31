@@ -98,6 +98,7 @@ class FileOpsWorker
     static bool isSelfOrDescendant(const char* srcPath, const char* dstDir);
     static void normalizePath(const char* inPath, char* outPath, int outSize);
     static bool joinPath(const char* dir, const char* name, char* outPath, int outSize);
+    static bool numberedPath(FileSystem* fs, const char* dir, const char* wanted, char* path, int pathSize);
     static bool makeAutoRenamePath(FileSystem* fs,
                                    const char* dstDir,
                                    const char* origName,
@@ -106,7 +107,7 @@ class FileOpsWorker
                                    int outSize);
 
   private:
-    bool numberedPath();
+
     void stepScan();
     void beginNextTopItem();
     void executeResolvedTopItem(const char* srcPath, const char* dstPath, bool isFolder);

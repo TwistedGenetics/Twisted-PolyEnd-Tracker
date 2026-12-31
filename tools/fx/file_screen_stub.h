@@ -62,3 +62,8 @@ struct Player { int playing = 0; void stop() { playing = 0; } void play(const ch
 struct Engine { Player p; Player* getSdPlayer() { return &p; } }; inline Engine engine;
 struct { struct { uint8_t previewVolume = 50; } general; } inline mtConfig; inline void saveConfig() {}
 struct { bool invertValForList = false; } inline interfaceGlobals;
+inline bool twSafeBoot = false;
+#define FW_VER_MAJOR 1
+#define FW_VER_MINOR 25
+#define FW_VER_PATCH 0
+struct Viewer { void openFile(const char* dir, const char* name, ModuleBase*) { FileSystem fs; if (!fs.exists((std::string(dir) + name).c_str())) { printf("FAIL  no report %s%s\n", dir, name); abort(); } switchedTo = 1001; } }; inline Viewer infoViewer; // leaves the screen

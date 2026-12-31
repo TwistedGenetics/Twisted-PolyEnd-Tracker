@@ -34,6 +34,7 @@ struct FileSystem
     }
     int32_t readFile(void* to, size_t n, FileHandle h) { UINT r = 0; return f_read(h, to, n, &r) == FR_OK ? int32_t(r) : -1; }
     int32_t writeFile(const void* from, size_t n, FileHandle h) { UINT r = 0; return f_write(h, from, n, &r) == FR_OK ? int32_t(r) : -1; }
+    bool seekFile(uint32_t p, FileHandle h) { return f_lseek(h, p) == FR_OK; }
     void closeFile(FileHandle h, bool = true) { f_close(h); delete h; }
     DIR dir{}; bool dirOpen = false;
     bool nesDir_open(const char* p) { nesDir_close(); return dirOpen = f_opendir(&dir, p) == FR_OK; }
