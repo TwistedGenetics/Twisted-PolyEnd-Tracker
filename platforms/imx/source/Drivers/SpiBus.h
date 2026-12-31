@@ -22,7 +22,8 @@ class SpiBus
     // bus must not be used for anything else. Returns false without sending
     // if the transfer cannot be done this way.
     bool startWriteWords(const uint32_t* data, uint32_t count);
-    bool isWriteDone();
+    bool isWriteDone(); // also when it failed or took too long
+    void setBackgroundOff() { backgroundOff = true; }
     // True once after a background write that failed.
     bool takeWriteFailure()
     {
@@ -44,6 +45,8 @@ class SpiBus
 
     bool writeInBackground = false;
     bool writeFailed = false;
+    bool backgroundOff = false; // one failed: no more until the next start
+    uint32_t writeStartedMs = 0;
     uint32_t writeSavedTcr = 0;
     uint32_t writeSavedFcr = 0;
 };

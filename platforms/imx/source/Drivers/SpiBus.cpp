@@ -10,6 +10,11 @@
 
 SpiBus spiBus4;
 
+extern "C" void twDisplayDirect()
+{
+    spiBus4.setBackgroundOff();
+}
+
 static constexpr uint8_t kEdmaTxChannel = 5;
 // The largest frame the peripheral can send, in 32-bit words.
 static constexpr uint32_t kWordsPerFrame = 128;
@@ -18,6 +23,7 @@ static constexpr uint32_t kWordsPerFrame = 128;
 
 extern void delayMicroseconds(uint32_t valueUs);
 extern void delay(uint32_t valueMs);
+extern volatile uint32_t msTicks;
 
 void SpiBus::setSpeed(uint32_t baudRate)
 {
@@ -136,17 +142,22 @@ constexpr uint32_t kCacheLine = 32;
 // One pair per SPI frame: the first descriptor writes the frame's settings
 // to the transmit command register, the second its words to the data
 // register. Both registers feed the same FIFO, so the DMA request of the
-// transmitter drives the whole chain. These live in OC RAM (DTC is full), which the data
-// cache does not cover.
+// transmitter drives the whole chain. These live in OC RAM (DTC is full). The data cache covers
+// it (board.c, region 7) and the DMA reads past the cache: they must be cleaned before each start.
+// Without that the DMA followed the descriptors of an earlier list, and the bus waited for ever
+// for words that never came: v1.23.0 could not start (TWP-086).
 __BSS(SRAM_OC) edma_tcd_t writeTcds[2 * kMaxBackgroundFrames] __attribute__((aligned(32)));
-__BSS(SRAM_OC) uint32_t writeFrameCommands[kMaxBackgroundFrames];
+__BSS(SRAM_OC) uint32_t writeFrameCommands[kMaxBackgroundFrames] __attribute__((aligned(32)));
+static_assert(sizeof(edma_tcd_t) == kCacheLine && sizeof(writeFrameCommands) % kCacheLine == 0);
+// The longest list takes 2.2 ms at 30 MHz
+constexpr uint32_t kLongestWriteMs = 20;
 } // namespace
 
 bool SpiBus::startWriteWords(const uint32_t* data, uint32_t count)
 {
     assert(spiBase != nullptr);
     if (count < kMinBackgroundWords || count > kWordsPerFrame * kMaxBackgroundFrames ||
-        spiBase != LPSPI4 || writeInBackground)
+        spiBase != LPSPI4 || writeInBackground || backgroundOff)
     {
         return false;
     }
@@ -200,6 +211,8 @@ bool SpiBus::startWriteWords(const uint32_t* data, uint32_t count)
     const uint32_t start = (uint32_t)data & ~(kCacheLine - 1);
     const uint32_t end = ((uint32_t)(data + count) + kCacheLine - 1) & ~(kCacheLine - 1);
     DCACHE_CleanByRange(start, end - start);
+    DCACHE_CleanByRange((uint32_t)writeTcds, 2 * frames * sizeof(edma_tcd_t));
+    DCACHE_CleanByRange((uint32_t)writeFrameCommands, sizeof(writeFrameCommands));
 
     DMAMUX_Init(DMAMUX);
     EDMA_DisableChannelRequest(DMA0, kEdmaTxChannel);
@@ -214,6 +227,7 @@ bool SpiBus::startWriteWords(const uint32_t* data, uint32_t count)
                                       LPSPI_PARAM_TXFIFO_SHIFT);
     spiBase->FCR = (writeSavedFcr & ~LPSPI_FCR_TXWATER_MASK) | LPSPI_FCR_TXWATER(fifoSize - 4);
 
+    writeStartedMs = msTicks;
     writeInBackground = true;
     EDMA_EnableChannelRequest(DMA0, kEdmaTxChannel);
     LPSPI_EnableDMA(spiBase, (uint32_t)kLPSPI_TxDmaEnable);
@@ -228,22 +242,21 @@ bool SpiBus::isWriteDone()
     }
     const uint32_t channelBit = 1UL << kEdmaTxChannel;
     const bool failed = (DMA0->ERR & channelBit) != 0U;
-    if (!failed)
+    const bool busy = (DMA0->ERQ & channelBit) != 0U || (spiBase->FSR & LPSPI_FSR_TXCOUNT_MASK) != 0U ||
+                      (spiBase->SR & LPSPI_SR_MBF_MASK) != 0U;
+    // Whatever stops it: nothing may wait here for ever, as everything on the screen does
+    const bool late = busy && msTicks - writeStartedMs > kLongestWriteMs;
+    if (!failed && busy && !late)
     {
-        if ((DMA0->ERQ & channelBit) != 0U)
-        {
-            return false;
-        }
-        if ((spiBase->FSR & LPSPI_FSR_TXCOUNT_MASK) != 0U || (spiBase->SR & LPSPI_SR_MBF_MASK) != 0U)
-        {
-            return false;
-        }
+        return false;
     }
 
     LPSPI_DisableDMA(spiBase, (uint32_t)kLPSPI_TxDmaEnable);
     EDMA_DisableChannelRequest(DMA0, kEdmaTxChannel);
-    if (failed)
+    if (failed || late)
     {
+        // From now on lists are sent directly, which needs no DMA
+        backgroundOff = true;
         // Give the bus back in working order. What reached the chip is
         // unknown; the display code sends the whole frame again.
         EDMA_ClearChannelStatusFlags(DMA0, kEdmaTxChannel, kEDMA_ErrorFlag);
@@ -251,6 +264,10 @@ bool SpiBus::isWriteDone()
         DMA0->CR &= ~DMA_CR_HALT_MASK;
         LPSPI_FlushFifo(spiBase, true, true);
         writeFailed = true;
+        writeInBackground = false;
+        LPSPI_Reset(spiBase); // it may be in the middle of a frame
+        start();
+        return true;
     }
     spiBase->FCR = writeSavedFcr;
     spiBase->TCR = writeSavedTcr;

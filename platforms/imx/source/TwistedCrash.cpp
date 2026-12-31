@@ -21,6 +21,7 @@ namespace
 {
 constexpr uint32_t kMagic = 0x54574352u; // "TWCR"
 constexpr uint32_t kFreezeMs = 10000;
+constexpr uint32_t kStartFreezeMs = 60000; // while starting, also in the middle of a long load
 constexpr int kCrumbs = 8;
 
 enum Type : uint32_t
@@ -107,6 +108,28 @@ void snvsBootStage(uint32_t stage)
     SNVS->LPGPR[2] = (kSnvsMagic << 16) | (static_cast<uint32_t>(kBootStage) << 8);
 }
 #endif
+
+// Safe Boot (TG-179): how the last starts ended, in a register of its own that also keeps its contents through a reset.
+// A start that crashed counts 3, one that was switched off before it had finished 2. From kSafeScore on - two crashes, or
+// three starts that hung - the next start does not open the last project by itself.
+constexpr uint32_t kStartMagic = 0x5453u, kStartOpen = 0x100u, kSafeScore = 6;
+uint32_t startScore = 0;
+bool starting = false;
+void startSave(bool open)
+{
+    SNVS->LPGPR[1] = (kStartMagic << 16) | (open ? kStartOpen : 0u) | startScore;
+}
+void startBegin(bool crashed)
+{
+    const uint32_t w = SNVS->LPGPR[1];
+    startScore = (w >> 16) == kStartMagic ? w & 0xFFu : 0u;
+    if ((w >> 16) == kStartMagic && (w & kStartOpen) != 0u)
+        startScore += crashed ? 3u : 2u;
+    if (startScore > 30u)
+        startScore = 30u;
+    starting = true;
+    startSave(true);
+}
 
 uint32_t checksum(const Record& r)
 {
@@ -200,14 +223,37 @@ extern "C"
     void twCrashTick(uint32_t* frame)
     {
         const uint32_t beat = heartbeat;
-        if (beat != lastBeat || !armed)
+        if (beat != lastBeat || (!armed && !starting))
         {
             lastBeat = beat;
             lastBeatMs = msTicks;
             return;
         }
-        if (msTicks - lastBeatMs > kFreezeMs)
+        if (msTicks - lastBeatMs > (starting && !armed ? kStartFreezeMs : kFreezeMs))
             twCrashCapture(frame, kFreeze, 0);
+    }
+
+    // Safe Boot (TG-179)
+    int twStartFailures() { return static_cast<int>(startScore / 3u); }
+    int twStartIsUnsafe() { return startScore >= kSafeScore ? 1 : 0; }
+    void twStartWaits() // for the owner or a card: being switched off now is no failure
+    {
+        if (starting)
+            startSave(false);
+        starting = false;
+    }
+    void twStartGoesOn()
+    {
+        if (!starting)
+            startSave(true);
+        lastBeatMs = msTicks;
+        starting = true;
+    }
+    void twStartWorked()
+    {
+        startScore = 0;
+        starting = false;
+        startSave(false);
     }
 
     void twCrashHeartbeat()
@@ -302,6 +348,7 @@ extern "C"
         }
         rec.magic = 0;
         snvsClear();
+        startBegin(havePending || (resetReason & ~1u) != 0u);
 #ifdef TWISTED_BOOT_TRACE
         // IR-013: with the boot trace, a record of a real fault stays in the SNVS registers until its report has
         // been written to the card (twCrashReportDelivered). If this start fails too, the record is not lost, and
