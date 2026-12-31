@@ -1,5 +1,5 @@
 # Next consolidated hardware test: display (CE-001) and mono samples (CE-003)
-Plan only. It belongs to the first package after v1.22.0; no build is made for it alone (Jamie, 30 Dec 19:59).
+**Taken into docs/tasks/release-1.23.0.md (31 Dec) as its optional part; use that one.** Plan only. It belongs to the first package after v1.22.0; no build is made for it alone (Jamie, 30 Dec 19:59).
 
 **Images in one package:** the candidate (new display, new mono voices) and one comparison image with the older display and the older sample voices, both with the performance log, everything else the same. Display and mono voices don't touch each other's figures: the display shows in `main_loop: display`, the voices in the audio figures.
 

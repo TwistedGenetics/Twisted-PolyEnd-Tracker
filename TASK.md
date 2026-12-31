@@ -157,3 +157,11 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - New, with IDs: **TG-153** CRAFTY library from 512 to 2,048 original, checked presets (all present ones and their IDs stay; Jungle, D&B, Reese, Speed Garage, UKG, House, atmospheres first); **TG-111 may be built**, and **TG-156** the same browser for preset libraries (one click one item, SHIFT ten, predictable scrolling, categories, favourites, loading waits during fast turning; assess SUB2, DX7, plugin synths); **TG-155** Break Lab: Akaizer stretch of single hits in percent and musical length, audition, reset, non-destructive; assess pitch, filter, bit depth, envelopes per slice; originals are kept; **TG-154** impulse responses for Convolution Reverb (rooms, halls, plates, springs, gated, dub, experimental; original or suitably licensed; in folders).
 - All approved workstreams go on in parallel; no new approval gates, no repeated hardware tests. Prepare the next substantial firmware milestone for one review.
 - Work: `feature/milestone-9`, docs/tasks/milestone-9.md (31 Dec): built, for review. Still open from this ruling: favourites for SUB2, DX7 and plugin synths (TG-156).
+
+## Rulings of 31 Dec 2026, 01:11 and 01:18 (sent by Jamie): Sample Editor Akaizer; Milestones 8 and 9
+- Paula's CHOPPAGE and the Tracker's Akaizer play mode sound perfect and **are not to be changed**. Find the cause of the Sample Editor's difference, correct it, use the solution for Break Lab's single slices. **Done: TWP-085**, `fix/akaizer-stereo` `092730b3`, docs/tasks/release-1.23.0.md.
+- Milestones 8 and 9 **provisionally accepted**. Go on in parallel: memory, favourites in all synths, plugin host, System folder migration. One consolidated package; no builds for single improvements.
+
+## Ruling of 31 Dec 2026, 01:26 (sent by Jamie): v1.23.0
+- **Prepare v1.23.0 first**, within 24 to 48 hours if ready: everything finished from Milestones 3 to 9. Don't wait for the `.psyn` host or unfinished features. Local build, regression and memory checks, one short review package, one hardware checklist; then ask for **one** GitHub build. Other roadmap work goes on in parallel.
+- Work: `release/1.23.0`, docs/tasks/release-1.23.0.md. **No build, merge or publication is authorised yet.**

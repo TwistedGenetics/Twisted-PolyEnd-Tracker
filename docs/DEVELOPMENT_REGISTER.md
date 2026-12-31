@@ -8,8 +8,8 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Status | Items |
 |---|---|
 | Released | 48 |
-| Implemented, locally tested | 48 |
-| Partly implemented | 15 |
+| Implemented, locally tested | 49 |
+| Partly implemented | 14 |
 | In progress | 1 |
 | Approved, not started | 1 |
 | Needs a decision | 14 |
@@ -17,7 +17,7 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 48 of 212 (23 %). Implemented and locally tested: 48 more (23 %).** Partly implemented items are not counted.
+**Released or closed: 48 of 212 (23 %). Implemented and locally tested: 49 more (23 %).** Partly implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -64,7 +64,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | CE-026 | Copy and move complete folders | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: survives a power cut after any sector (26,727 cuts), full card, failing card | No file lost on the owner's card; old paths still read |
 | CE-027 | Rename and delete files safely | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: rename and new folder on the screen | No file lost on the owner's card; old paths still read |
 | CE-028 | Progress indicators and cancellation | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: progress and Cancel at any step | No file lost on the owner's card; old paths still read |
-| CE-029 | Subfolder browsing throughout firmware | Partly implemented | B | D1 (card layout) | feature/subfolders: effects, themes, fonts; left: patch lists of the stock synths, DX7 banks, CRAFTY folder; docs/tasks/milestone-7.md | No file lost on the owner's card; old paths still read |
+| CE-029 | Subfolder browsing throughout firmware | Partly implemented | B | D1 (card layout) | effects, themes, fonts, DX7 banks; left: patch lists of the stock synths, CRAFTY folder; docs/tasks/release-1.23.0.md | No file lost on the owner's card; old paths still read |
 | CE-030 | Project and instrument metadata-aware renaming | Implemented, locally tested | B | D1 (card layout) | feature/milestone-3: project and .pti names follow; the project file is exchanged whole | No file lost on the owner's card; old paths still read |
 | CE-031 | JPEG and text-file viewer | Implemented, locally tested | B | D1 (card layout) | feature/mono-voices: View in the File Manager; without the one-time project.nfo display; not on the original Tracker; docs/tasks/milestone-5.md | No file lost on the owner's card; old paths still read |
 | CE-032 | SD asset version checks | Approved, not started | B | D1 (card layout) |  | No file lost on the owner's card; old paths still read |
@@ -147,7 +147,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| TG-031 | Akai-inspired timestretch | Released | D |  | Akaizer effect, play mode and K/Y step commands (v1.20) | Agreed when approved |
+| TG-031 | Akai-inspired timestretch | Released | D |  | Akaizer effect, play mode and K/Y step commands (v1.20). TWP-085 (31 Dec): the effect swapped left and right in stereo samples; corrected in release/1.23.0, for review; docs/tasks/release-1.23.0.md | Agreed when approved |
 | TG-032 | Vintage cycle stretch | Released | D |  | Akaizer cycle length and frequency (v1.20) | Agreed when approved |
 | TG-033 | Stretch by BPM | Partly implemented | D |  | Akaizer play mode follows the loop BPM; the Sample Editor effect to be checked | Agreed when approved |
 | TG-034 | Stretch by bars | Released | D |  | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Akaizer: Fit Bars | Agreed when approved |
@@ -317,4 +317,4 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-153 | CRAFTY library of 2,048 original presets (Jamie, 30 Dec 2026, 23:21) | Implemented, locally tested | B |  | feature/milestone-9: 13 new banks, the first ten unchanged; chosen by measurement, not by ear; docs/tasks/milestone-9.md | The first 512 keep their IDs and sound; every new one passes the same quality checks |
 | TG-154 | Impulse response library for Convolution Reverb (Jamie, 30 Dec 2026, 23:21) | Implemented, locally tested | D |  | feature/milestone-9: 53 files, calculated; new effect Long Reverb for the long ones; docs/tasks/milestone-9.md | Original or suitably licensed WAV files in folders; each loads and sounds as named |
 | TG-155 | Break Lab: vintage timestretch and processing of single slices (Jamie, 30 Dec 2026, 23:21) | Implemented, locally tested | C |  | feature/milestone-9: percent, note values, Keep Time, undo; docs/tasks/milestone-9.md | Percent and musical length, audition, reset; the original sample is never changed |
-| TG-156 | One browser for presets and wavetables of all synths (Jamie, 30 Dec 2026, 23:21) | Partly implemented | B |  | feature/milestone-9: stepping and waiting in every synth list; favourites for wavetables and CRAFTY presets, still to do for SUB2, DX7 and plugin synths; docs/tasks/milestone-9.md | One click one item, SHIFT ten, favourites, categories, loading waits while you turn |
+| TG-156 | One browser for presets and wavetables of all synths (Jamie, 30 Dec 2026, 23:21) | Implemented, locally tested | B |  | release/1.23.0: every built-in synth: one click one item, waiting, favourites, wheel over favourites only; plugin synths get it with their host; docs/tasks/release-1.23.0.md | One click one item, SHIFT ten, favourites, categories, loading waits while you turn |

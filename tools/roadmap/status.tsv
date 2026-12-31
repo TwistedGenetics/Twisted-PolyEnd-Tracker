@@ -46,7 +46,7 @@ TG-018	Built, not tried on a Tracker			feature/milestone-9: Break Lab, page 5; d
 TG-020	Built, not tried on a Tracker			feature/milestone-9: Break Lab, page 5, attack and decay; docs/tasks/milestone-9.md	
 TG-021	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched	
 TG-028	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo	
-TG-031	Done			Akaizer effect, play mode and K/Y step commands (v1.20)	
+TG-031	Done			Akaizer effect, play mode and K/Y step commands (v1.20). TWP-085 (31 Dec): the effect swapped left and right in stereo samples; corrected in release/1.23.0, for review; docs/tasks/release-1.23.0.md	
 TG-032	Done			Akaizer cycle length and frequency (v1.20)	
 TG-033	Partly done			Akaizer play mode follows the loop BPM; the Sample Editor effect to be checked	
 TG-034	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Akaizer: Fit Bars	
@@ -91,7 +91,7 @@ CE-007	Done			Opening without copying all samples first: in our source since v1.
 CE-035	Done			Effects are looked for when the Sample Editor opens, up to 128, by name: in our source since v1.20	
 CE-001	Built, not tried on a Tracker			feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md	
 CE-033	Needs a decision			Saves program memory that only the original Tracker lacked; suggested: leave out; docs/tasks/milestone-6.md	
-CE-029	Partly done			feature/subfolders: effects, themes, fonts; left: patch lists of the stock synths, DX7 banks, CRAFTY folder; docs/tasks/milestone-7.md	
+CE-029	Partly done			effects, themes, fonts, DX7 banks; left: patch lists of the stock synths, CRAFTY folder; docs/tasks/release-1.23.0.md	
 TG-022	Built, not tried on a Tracker			feature/milestone-8: Cut Up; docs/tasks/milestone-8.md	
 TG-023	Built, not tried on a Tracker			feature/milestone-8: Ghost Notes; docs/tasks/milestone-8.md	
 TG-024	Built, not tried on a Tracker			The Roll tool of feature/milestone-4 (TG-080); docs/tasks/milestone-8.md	
@@ -116,4 +116,4 @@ TG-085	Built, not tried on a Tracker			feature/milestone-8: Morph; docs/tasks/mi
 TG-153	Built, not tried on a Tracker			feature/milestone-9: 13 new banks, the first ten unchanged; chosen by measurement, not by ear; docs/tasks/milestone-9.md	
 TG-154	Built, not tried on a Tracker			feature/milestone-9: 53 files, calculated; new effect Long Reverb for the long ones; docs/tasks/milestone-9.md	
 TG-155	Built, not tried on a Tracker			feature/milestone-9: percent, note values, Keep Time, undo; docs/tasks/milestone-9.md	
-TG-156	Partly done			feature/milestone-9: stepping and waiting in every synth list; favourites for wavetables and CRAFTY presets, still to do for SUB2, DX7 and plugin synths; docs/tasks/milestone-9.md	
+TG-156	Built, not tried on a Tracker			release/1.23.0: every built-in synth: one click one item, waiting, favourites, wheel over favourites only; plugin synths get it with their host; docs/tasks/release-1.23.0.md	
