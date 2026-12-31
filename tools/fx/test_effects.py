@@ -256,7 +256,7 @@ from ptfx_builder import parse_params_from_source  # noqa: E402
 
 own = {"reese_gen": 0, "sub_808_gen": 0, "rave_stab_gen": 0, "drum_bus": 0, "tape_stop": 532480, "tape_machine": 16384, "freq_shift": 0, "mid_side": 0,
        "fm_perc_gen": 0, "multiband_drive": 0, "resonator_bank": 131072,
-       "reverse_reverb": 294912, "granular_cloud": 262144, "spectral_freeze": 229632, "wavetable_maker": 16384}
+       "reverse_reverb": 294912, "granular_cloud": 262144, "spectral_freeze": 229632, "wavetable_maker": 16384, "parallel_comp": 0}
 gens = ("reese_gen", "sub_808_gen", "rave_stab_gen", "fm_perc_gen", "wavetable_maker")
 rnd = __import__("random").Random(5)
 P, first, ranges = {}, {}, {}
@@ -444,6 +444,17 @@ check("freeze: At a time holds that moment", band(x[20000:], 220) > 100 * band(x
 x = p.run([0, 200, 1000, 100, 0], [noise], tail=True)[0]
 check("freeze: Fade ends at nothing", max(map(abs, x[-20:])) < 40)
 check("freeze: repeatable, any block size", all(p.run(q, [noise, chord], tail=True) == p.run(q, [noise, chord], block=777, tail=True) for q in ([0, 200, 1000, 25, 0], [1, 300, 700, 50, -6])))
+
+p = P["parallel_comp"]
+check("parallel comp: Squash 0, Out 0 is the original", p.run([24, 3, 120, 0, 100, 0, 0], [whole]) == [[max(v, -32767) for v in whole]])
+quiet, loud = (level(p.run([24, 3, 120, 0, 0, 40, 0], [sine(1000, a)])[0], 1000, 22050) for a in (.1, .8))
+check("parallel comp: 18 dB between two sounds become under 2 in the squeezed copy", 0 < db(loud / quiet) < 2, f"{db(loud / quiet):.1f} dB")
+soft, hard = (level(p.run([24, 3, 120, 0, 100, 40, 0], [sine(1000, a)])[0], 1000, 22050) / a for a in (.02, .4))
+check("parallel comp: lifts what is quiet more than what is loud", soft > 1.5 * hard > 1.4, f"{db(soft):+.1f} and {db(hard):+.1f} dB")
+x = p.run([36, 1, 100, 0, 0, 40, 0], [hit(20000), [v // 4 for v in hit(20000)]])
+check("parallel comp: both sides share the gain", max(abs(a - 4 * b) for a, b in zip(*x)) < 40)
+bass = [level(p.run([0, 3, 120, 200, 0, 100, 0], [sine(hz, .3)])[0], hz) for hz in (40, 2000)]
+check("parallel comp: LowCut keeps the bass out of the squeezed copy", db(bass[0] / bass[1]) < -12, f"{db(bass[0] / bass[1]):.0f} dB")
 
 p = P["wavetable_maker"]
 spectrum = lambda w, h: 2 * math.hypot(sum(v * math.cos(2 * math.pi * h * i / 2048) for i, v in enumerate(w)), sum(v * math.sin(2 * math.pi * h * i / 2048) for i, v in enumerate(w))) / 2048
