@@ -1554,7 +1554,7 @@ void cBreakLab::writeTemplate()
     }
     newFileManager.setPatternStructChanged(mtProject.values.actualPattern);
     refresh();
-    snprintf(s.message[0], sizeof(s.message[0]), "%s, take %d, on track %d", kTemplates[s.beatStyle].name, s.beatTake + 1, track + 1);
+    snprintf(s.message[0], sizeof(s.message[0]), "%s, take %d%s, track %d", kTemplates[s.beatStyle].name, s.beatTake + 1, (s.beatTake & 1) && column.length >= 63 ? " with fill" : "", track + 1);
     if (taken > 0)
         snprintf(s.message[1], sizeof(s.message[1]), "%d steps had another note: kept", taken);
     else

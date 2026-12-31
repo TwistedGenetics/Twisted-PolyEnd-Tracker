@@ -232,12 +232,19 @@ struct TemplateNote
     int8_t volume = -1; // %; -1: as the instrument
 };
 
+// Every second take has a fill in the last half bar of every four: that of "Edits"
+constexpr int kFillLength = 8;
+inline char templateStep(int which, int step, uint32_t take)
+{
+    const bool fill = (take & 1) != 0 && step % 64 >= 64 - kFillLength;
+    return kTemplates[fill ? kTemplateCount - 1 : which].steps[step % kTemplateSteps];
+}
+
 // What plays at this step. The first take begins with the first kick and snare of the break, each other one deals them anew
 inline TemplateNote templateNote(const Kit& kit, int which, int step, uint32_t take)
 {
-    const char* const steps = kTemplates[which].steps;
     const int at = step % kTemplateSteps;
-    const char c = steps[at];
+    const char c = templateStep(which, step, take);
     int drum = c == 'K' ? 0 : c == 'S' ? 1 : c == 'H' ? 2 : c == 'g' ? 3 : -1;
     TemplateNote note;
     if (drum < 0)
@@ -251,11 +258,11 @@ inline TemplateNote templateNote(const Kit& kit, int which, int step, uint32_t t
         return TemplateNote();
     uint32_t before = 0; // how often this drum came before
     for (int i = 0; i < at; i++)
-        before += steps[i] == c;
+        before += kTemplates[which].steps[i] == c;
     uint32_t pick = before;
     if (take > 0)
     {
-        uint32_t h = (take * 32 + at) * 0x9E3779B1u;
+        uint32_t h = (take * 64 + step % 64) * 0x9E3779B1u;
         h ^= h >> 15;
         h *= 0x85EBCA77u;
         pick = h ^ (h >> 13);
