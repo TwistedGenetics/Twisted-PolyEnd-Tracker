@@ -1,0 +1,15 @@
+# Reads the other repos on Mondays, or by hand, and says whether the ports in tools/tracker-ports have fallen behind.
+# GitHub only runs this once the file is on main.
+name: Check Tracker ports
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 7 * * 1"
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/tracker-ports/tools/check_ports.py --strict --markdown "$GITHUB_STEP_SUMMARY"

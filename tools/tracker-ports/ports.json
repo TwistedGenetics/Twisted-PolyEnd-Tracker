@@ -1,0 +1,173 @@
+{
+  "about": "What each Tracker port was made from. 'sound' files make the noise; 'controls' files are knobs, presets and screens. 'commit' is the version last compared with the port, or null if nothing has been ported yet.",
+  "ports": [
+    {
+      "id": "horizon",
+      "name": "Horizon",
+      "status": "ported",
+      "repo": "TwistedGenetics/Super-Massive",
+      "versions": [
+        {
+          "name": "MPC Sample",
+          "source": true,
+          "branch": "mpc-sample",
+          "commit": "0d4d01a683346ceee8423df9d0477c81d72714f2",
+          "sound": [
+            "core/horizon_engine.h",
+            "core/horizon_modes.h"
+          ],
+          "controls": [
+            "core/horizon_sync.h",
+            "mpc-sample/Horizon/src"
+          ],
+          "copy": {
+            "core/horizon_engine.h": "horizon/upstream/horizon_engine.h",
+            "core/horizon_modes.h": "horizon/upstream/horizon_modes.h"
+          }
+        },
+        {
+          "name": "microKORG 2",
+          "branch": "main",
+          "commit": "049ce3704110558b08ce6d3b66e5a45fd2ca3fca",
+          "sound": [
+            "core/horizon_engine.h",
+            "core/horizon_modes.h"
+          ],
+          "controls": [
+            "core/horizon_sync.h",
+            "microkorg2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warp",
+      "name": "Warp",
+      "status": "ported",
+      "repo": "TwistedGenetics/Rollers_Bass",
+      "versions": [
+        {
+          "name": "MPC Sample",
+          "source": true,
+          "branch": "mpc-sample",
+          "commit": "558e793bb0b2e7a1c0ff063db2642abb271ef64a",
+          "sound": [
+            "mpc-sample/WarpFX/src"
+          ],
+          "controls": [
+            "mpc-sample/WarpFX/plugin.json"
+          ],
+          "copy": {
+            "mpc-sample/WarpFX/src/WarpFX.cpp": "warp/upstream/WarpFX.cpp"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rollers",
+      "name": "Rollers",
+      "status": "not ported",
+      "repo": "TwistedGenetics/Rollers_Bass",
+      "versions": [
+        {
+          "name": "MPC Sample",
+          "source": true,
+          "branch": "mpc-sample",
+          "commit": null,
+          "sound": [
+            "mpc-sample/engine",
+            "mpc-sample/Rollers/src/squash.h"
+          ],
+          "controls": [
+            "mpc-sample/Rollers/src",
+            "mpc-sample/shared"
+          ]
+        },
+        {
+          "name": "microKORG 2 / NTS-1",
+          "branch": "main",
+          "commit": null,
+          "sound": [
+            "core"
+          ],
+          "controls": [
+            "microkorg2",
+            "nts1mkii"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hoover",
+      "name": "Hoover",
+      "status": "not ported",
+      "repo": "TwistedGenetics/TwistedGenetics-Hoover-",
+      "versions": [
+        {
+          "name": "MPC Sample",
+          "source": true,
+          "branch": "mpc-sample",
+          "commit": null,
+          "sound": [
+            "mpc-sample/engine"
+          ],
+          "controls": [
+            "mpc-sample/Hoover/src",
+            "mpc-sample/shared"
+          ]
+        },
+        {
+          "name": "microKORG 2",
+          "branch": "main",
+          "commit": null,
+          "sound": [
+            "core"
+          ],
+          "controls": [
+            "microkorg2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stretch",
+      "name": "Stretch Sampler",
+      "status": "not ported",
+      "repo": "TwistedGenetics/Twisted-Timestretch",
+      "versions": [
+        {
+          "name": "MPC Sample",
+          "source": true,
+          "branch": "mpc-sample",
+          "commit": null,
+          "sound": [
+            "Source/Engine"
+          ],
+          "controls": [
+            "mpc-sample/StretchSampler/src",
+            "mpc-sample/shared"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "akaizer",
+      "name": "Akaizer (built into the firmware)",
+      "status": "ported",
+      "repo": "TwistedGenetics/Twisted-Timestretch",
+      "versions": [
+        {
+          "name": "Mac AU",
+          "source": true,
+          "branch": "main",
+          "commit": "e75b4f52b529c25e91290d341aced0cc70cda534",
+          "sound": [
+            "Source/Engine/Akaizer.cpp",
+            "Source/Engine/Akaizer.h"
+          ],
+          "controls": []
+        }
+      ]
+    }
+  ]
+}
