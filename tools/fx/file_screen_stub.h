@@ -42,7 +42,7 @@ struct Display { // draws at synchronizeRefresh, from the pointers it was given
         if (list[i] && shown[i]) { auto* l = (strList*)data[i]; if (l->length && (value[i] < 0 || value[i] >= l->length)) { printf("FAIL  list position %d of %d\n", value[i], l->length); abort(); } for (int k = std::max(0, value[i] - 13); k < std::min<int>(l->length, value[i] + 13); k++) if (strlen(l->data[k]) > 64) abort(); } } }
 };
 inline Display display;
-struct Popups { std::string last; const char *lines[2] = {}; bool info = false, progress = false; void show(int, const char* a) { last = a; } void showInfoPopup(const char* a, const char* b) { lines[0] = a; lines[1] = b; if (strlen(a) + strlen(b) > 120) abort(); info = true; } void hideInfoPopup() { info = false; } void showProgressPopup(const char* t) { if (strlen(t) > 60) abort(); progress = true; }
+struct Popups { std::string last; const char *lines[2] = {}; bool info = false, progress = false; void show(int, const char* a, const char* = nullptr) { last = a; } void showInfoPopup(const char* a, const char* b) { lines[0] = a; lines[1] = b; if (strlen(a) + strlen(b) > 120) abort(); info = true; } void hideInfoPopup() { info = false; } void showProgressPopup(const char* t) { if (strlen(t) > 60) abort(); progress = true; }
     void setProgressPopupText(const char* t) { if (strlen(t) > 60) abort(); } void changePopupProgress(int8_t v) { if (v < 0 || v > 100) abort(); } void hideProgressPopup() { progress = false; } };
 inline Popups mtPopups;
 struct ModuleBase; struct MenuPopup { void showModulePopup(ModuleBase*, void (*)(uint8_t)) {} void hideModulePopup(ModuleBase*) {} }; inline MenuPopup mtMenuPopup;

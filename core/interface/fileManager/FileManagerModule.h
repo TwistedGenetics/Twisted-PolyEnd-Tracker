@@ -65,6 +65,7 @@ class cFileManagerModule : public ModuleBase
         char renameOrigPath[kMaxFilePathLen + 1];
         char renameOrigName[kMaxFileNameLen + 1];
         bool renameOrigIsFolder = false;
+        bool backup = false; // Twisted (TG-005): the copy that runs is a project's backup
         char pendingOpSrcDir[kMaxFilePathLen + 1];
         char pendingOpDstDir[kMaxFilePathLen + 1];
         char popupLine1[80];
@@ -122,6 +123,7 @@ class cFileManagerModule : public ModuleBase
     void triggerTransfer(FileOpsWorker::OpType op);
     void triggerPaste();
     void triggerDelete();
+    void triggerBackup();
     void triggerSystemFolder();
     void updateSystemFolder();
     void cancelSystemFolder();

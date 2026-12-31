@@ -73,6 +73,10 @@ int main()
     check(ok && !fs.exists("System/Themes"), "Shift + System Folder: looks first, then asks"); push(interfaceButton6); check(m.getModalState() == Modal::kBrowse && !SdPaths::isSystemInUse(&fs), "Cancel");
     push(interfaceButton7); settle(); push(interfaceButton7); settle(); check(SdPaths::isSystemInUse(&fs) && fs.exists("System/Synths/Patches/a.patch") && fs.exists("Patches/a.patch") && mtPopups.last == "System in use. 2 files copied", "Yes: System is in use, the old folders are still there");
     push(interfaceButton7); settle(); push(interfaceButton7); settle(); check(!SdPaths::isSystemInUse(&fs) && fs.exists("System/Synths/Patches/a.patch"), "and back"); buttonState.shift = false; push(interfaceButtonShift, buttonRelease);
+    { // TG-005
+      buttonState.shift = true; push(interfaceButtonShift); newFileManager.changed = false; push(interfaceButton5); settle(); Tree t; read("", t); bool same = t.count("Project Backups/Live/project.mt") && t["Project Backups/Live/s.wav"] == t["Projects/Live/s.wav"] && t["Project Backups/Live/project.mt"] == project("Project Backups/Live") && t["Projects/Live/project.mt"] == project("Projects/Live");
+      check(same && mtPopups.last == "Project backed up", "Back Up Project: a whole copy of the open one, which stays as it is"); newFileManager.changed = true; push(interfaceButton5); settle(); push(interfaceButton5); settle(); Tree u; read("", u); same = u.count("Project Backups/Live_1/s.wav") && u.count("Project Backups/Live_2/project.mt"); for (auto& i : t) same &= u[i.first] == i.second; check(same, "again: another copy beside it, nothing asked, nothing replaced");
+      push(interfaceButton5); for (int i = 0; i < 2; i++) m.update(); push(interfaceButton6); settle(); Tree v; read("", v); for (auto& i : u) same &= v[i.first] == i.second; check(same && !v.count("Project Backups/Live_3/project.mt"), "cancelled: no half backup under a project's name"); newFileManager.changed = false; buttonState.shift = false; push(interfaceButtonShift, buttonRelease); }
     // any buttons, never Yes to Delete or Overwrite: nothing that was there may be lost
     Tree before; read("", before); std::set<std::vector<uint8_t>> kinds; for (auto& i : before) if (i.first.find("project.mt") == std::string::npos) kinds.insert(i.second);
     srand(5); long pushes = 0; int copies = 0;
@@ -86,7 +90,7 @@ int main()
         if (m.getModalState() == Modal::kProgress) { copies++; if (rand() % 4) settle(); else for (int i = rand() % 20; i > 0; i--) m.update(); }
         sequencer.playing = k % 2; if (switchedTo >= 0) { switchedTo = -1; m.stop(); if (engine.p.playing) { check(false, "still playing"); break; } memset(externalRamScratchBuff, 0xEE, sizeof(externalRamScratchBuff)); (void)strlen(mtPopups.last.c_str()); m.start(0); buttonState.shift = false; }
         uint64_t room; uint32_t c; fs.getFreeSpace(room, c); if (room < 3000000) // the card fills up: remove the copies in the root and go on
-        { settle(); m.stop(); DIR d; FILINFO i; std::vector<std::string> gone; f_opendir(&d, "Projects"); while (f_readdir(&d, &i) == FR_OK && i.fname[0]) if (strcmp(i.fname, "Live") && strcmp(i.fname, "Rollers")) gone.push_back(std::string("Projects/") + i.fname); f_closedir(&d);
+        { settle(); m.stop(); DIR d; FILINFO i; std::vector<std::string> gone; for (const char* in : { "Projects", "Project Backups" }) { if (f_opendir(&d, in) != FR_OK) continue; while (f_readdir(&d, &i) == FR_OK && i.fname[0]) if (strcmp(i.fname, "Live") && strcmp(i.fname, "Rollers")) gone.push_back(std::string(in) + "/" + i.fname); f_closedir(&d); }
           Tree t; for (auto& g : gone) { Tree q; if (fs.nesDir_open(g.c_str())) { fs.nesDir_close(); read(g, q); } } (void)t; m.start(0); if (room < 300000) break; }
     }
     settle(); m.stop(); FileRecovery::recover(&fs); Tree now; read("", now); bool all = true; int left = 0;

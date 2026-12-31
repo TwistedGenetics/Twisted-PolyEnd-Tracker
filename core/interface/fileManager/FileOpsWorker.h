@@ -71,6 +71,7 @@ class FileOpsWorker
 
     void step();
     void resolveCollision(CollisionAction action, bool applyToAll);
+    void renameAll() { stickyCollisionAction = CollisionAction::kAutoRename; } // after startBatch: never ask, never replace
     void cancel();
     void reset();
     // A new name in the same folder. nullptr: done. Else the reason, for the screen
