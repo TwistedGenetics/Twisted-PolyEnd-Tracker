@@ -537,6 +537,22 @@ int idOf(const char* path)
     return walkedOnce && path && path[0] ? find(path) : 0;
 }
 
+int reserve(const char* path)
+{
+    if (!walkedOnce || scanning() || path == nullptr || path[0] == 0)
+        return 0;
+    const int id = find(path);
+    if (id != 0)
+        return id;
+    return writeFailed || std::strlen(path) >= sizeof(indexLine) ? 0 : add(path); // the next walk writes it down
+}
+
+void rescanNow()
+{
+    requested = true;
+    lastWalkMs = nowMs() - kRewalkMs;
+}
+
 int total()
 {
     return count;

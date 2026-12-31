@@ -14,6 +14,8 @@ void service(FileSystem* fs);     // file manager idle time: one short step
 const char* path(int id);         // "Basses/Growl.wav", relative to /Crafty/Wavetables (nullptr: no such number)
 bool isPresent(int id);           // on the card at the last complete walk
 int idOf(const char* path);       // the number of a path (any case), 0: none. Only when known()
+int reserve(const char* path);    // its number, a new one if it has none (also for a file that is missing). 0: not now, or no room
+void rescanNow();                 // the next walk doesn't wait
 int total();                      // the numbers in use are 1..total()
 bool known();                     // walked at least once since start-up
 bool scanning();                  // a walk is wanted or under way

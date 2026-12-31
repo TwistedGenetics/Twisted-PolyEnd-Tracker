@@ -291,13 +291,17 @@ bool FileOpsWorker::makeAutoRenamePath(FileSystem* fs,
 }
 
 // "Name", then "Name_1", "Name_2"... A number that was deleted is not used again while there are higher ones
-bool FileOpsWorker::numberedPath()
+bool FileOpsWorker::numberedPath(FileSystem* fs, const char* dir, const char* wanted, char* path, int pathSize)
 {
     char base[kMaxProjectNameLen + 1], entry[kMaxFilePathLen + 1], name[kMaxProjectNameLen + 16];
-    polystrncpy(base, pendingItemName, kMaxProjectNameLen - 4 + 1);
+    polystrncpy(base, wanted, kMaxProjectNameLen - 4 + 1);
     const size_t length = strlen(base);
-    int highest = fs->exists(pendingDstPath) ? 0 : -1;
-    if (!fs->nesDir_open(dstRootDir))
+    if (!joinPath(dir, wanted, path, pathSize))
+    {
+        return false;
+    }
+    int highest = fs->exists(path) ? 0 : -1;
+    if (!fs->nesDir_open(dir))
     {
         return false;
     }
@@ -328,9 +332,9 @@ bool FileOpsWorker::numberedPath()
     if (highest < 999)
     {
         snprintf(name, sizeof(name), "%s_%d", base, highest + 1);
-        return joinPath(dstRootDir, name, pendingDstPath, sizeof(pendingDstPath)) && !fs->exists(pendingDstPath);
+        return joinPath(dir, name, path, pathSize) && !fs->exists(path);
     }
-    return makeAutoRenamePath(fs, dstRootDir, base, false, pendingDstPath, sizeof(pendingDstPath)); // what is free below
+    return makeAutoRenamePath(fs, dir, base, false, path, pathSize); // what is free below
 }
 
 bool FileOpsWorker::startBatch(OpType op,
@@ -898,7 +902,7 @@ void FileOpsWorker::beginNextTopItem()
 
     if (numbered)
     {
-        if (!numberedPath())
+        if (!numberedPath(fs, dstRootDir, pendingItemName, pendingDstPath, sizeof(pendingDstPath)))
         {
             failWith("No number left: delete old backups");
             return;

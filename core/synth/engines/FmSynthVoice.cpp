@@ -67,6 +67,8 @@ __NOINIT(EXTERNAL_RAM) uint8_t dxBanks[kBanks][kBankVoices * DN_FM_PACKED] __att
 int dxBankCount = 0;      // banks loaded
 int dxBankLoading = 0;    // (while scanning)
 bool dxScanRequested = true;
+bool dxReadAgain = false; // also when the list of files looks the same
+bool dxKnown = false;     // read at least once
 int dxScanStage = 0;
 char* dxNames[64] = {};
 int dxNameCount = 0, dxRootNames = 0, dxNext = 0;
@@ -501,7 +503,7 @@ void dxService()
                                        signature = (signature ^ static_cast<uint8_t>(*c)) * 16777619u;
                                    return true;
                                });
-        if (scannedOnce && signature == lastSignature) // the folder hasn't changed: the banks are already in
+        if (scannedOnce && signature == lastSignature && !dxReadAgain) // the folder hasn't changed: the banks are already in
         {
             for (int i = 0; i < dxNameCount; i++)
             {
@@ -511,6 +513,7 @@ void dxService()
             dxNameCount = 0;
             return;
         }
+        dxReadAgain = false;
         scannedOnce = true;
         lastSignature = signature;
         std::sort(dxNames, dxNames + dxRootNames, dxNameLess);
@@ -540,6 +543,7 @@ void dxService()
     }
     dxBankCount = dxBankLoading;
     dxScanStage = 0;
+    dxKnown = true;
 }
 
 } // namespace polysynth
@@ -548,5 +552,22 @@ void twistedDxService()
 {
     polysynth::dxService();
 }
+
+// TG-165: the banks as they were read. place: from the first voice of the first bank on
+namespace twisted_dx
+{
+int factory() { return polysynth::factoryCount(); }
+int places() { return polysynth::dxBankCount * polysynth::kBankVoices; }
+bool settled() { return polysynth::dxKnown && polysynth::dxScanStage == 0 && !polysynth::dxScanRequested; }
+bool known() { return polysynth::dxKnown; }
+const uint8_t* voice(int place)
+{
+    return place >= 0 && place < places() ? &polysynth::dxBanks[place / polysynth::kBankVoices][place % polysynth::kBankVoices * DN_FM_PACKED] : nullptr;
+}
+void readAgain()
+{
+    polysynth::dxReadAgain = polysynth::dxScanRequested = true;
+}
+} // namespace twisted_dx
 
 #endif

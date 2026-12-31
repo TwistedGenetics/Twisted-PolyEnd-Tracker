@@ -4,6 +4,7 @@
 
 #include "FileBrowser.h"
 #include "FileOpsWorker.h"
+#include "ProjectJob.h"
 #include "SystemFolder.h"
 #include "core/modulesBase.h"
 #include "mtKeyboardManager.h"
@@ -31,7 +32,8 @@ class cFileManagerModule : public ModuleBase
         kKeyboardNewFolder,
         kKeyboardRename,
         kInfoPopup,
-        kPreviewVolume
+        kPreviewVolume,
+        kProjectTools // Twisted (TG-157)
     };
 
     void setMainFunctions();
@@ -61,6 +63,10 @@ class cFileManagerModule : public ModuleBase
         SystemFolder systemFolder; // Twisted (CE-024)
 #endif
         uint8_t* copyIo = nullptr;
+        ProjectJob* projectJob = nullptr; // Twisted (TG-157): in the worker's scratch memory, which is free meanwhile
+        bool backupIsBehind = false; // the project has changes that are not saved
+        bool projectJobInUse = false;
+        char toolsPath[kMaxFilePathLen + 1];  // the project or archive that Project Tools are for
         char clipboardSrcDir[kMaxFilePathLen + 1];
         char renameOrigPath[kMaxFilePathLen + 1];
         char renameOrigName[kMaxFileNameLen + 1];
@@ -124,6 +130,12 @@ class cFileManagerModule : public ModuleBase
     void triggerPaste();
     void triggerDelete();
     void triggerBackup();
+    void showProjectTools();
+    void handleProjectToolsButton(uint8_t button);
+    void startProjectJob(uint8_t op, const char* path);
+    void updateProjectJob();
+    void cancelProjectJob();
+    bool isProjectJobBusy() const;
     void triggerSystemFolder();
     void updateSystemFolder();
     void cancelSystemFolder();
@@ -138,7 +150,7 @@ class cFileManagerModule : public ModuleBase
                           const FileOpsWorker::BatchItem* items,
                           int count);
 
-    void showConfirmDeletePopup(const char* line1, const char* line2);
+    void showConfirmDeletePopup(const char* line1, const char* line2, const char* no = "Cancel", const char* yes = "Yes");
     void showCollisionPopup();
     void showInfoPopup();
     void showProgressUI();

@@ -27,6 +27,9 @@ void twistedCraftyRequestScan(); // read the folder again (a CRAFTY instrument w
 void twistedCraftyBuildTables(); // every main-loop pass: build the wavetable banks the voices are waiting for
 TableState twistedCraftyTableState(int id, int table); // table 0 or 1
 int twistedCraftyRandomTable();                               // any wavetable file on the card (0: none)
+const uint8_t* twistedCraftyUserArea(); // CR_USER_BYTES; nullptr: not read yet (TG-165)
+void twistedCraftyReadAgain();          // the user file was changed
+bool twistedCraftyUserSettled();        // and has been read
 #else
 inline TableState twistedCraftyTableState(int, int) { return TableState::kOff; }
 inline int twistedCraftyRandomTable() { return 0; }

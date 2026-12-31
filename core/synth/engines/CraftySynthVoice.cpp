@@ -393,6 +393,7 @@ struct Scan
     char* names[kMaxFiles] = {};
     int count = 0, next = 0, bank = 0;
     uint32_t signature = 0; // the folder and user file as last read
+    bool again = false;     // read them also when they look the same (TG-165)
 } scan;
 
 struct WavInfo
@@ -718,7 +719,7 @@ void craftyServiceImpl()
         {
             signature = (signature ^ 0xA5A5A5A5u) * 16777619u;
         }
-        if (craftyUserReady && signature == scan.signature)
+        if (craftyUserReady && signature == scan.signature && !scan.again)
         {
             for (int i = 0; i < scan.count; i++)
             {
@@ -729,6 +730,7 @@ void craftyServiceImpl()
             return;
         }
         scan.signature = signature;
+        scan.again = false;
 
         // changed: an empty user area, the plugin's user file if there is one, then the folder's tables
         std::memset(craftyUser, 0xFF, sizeof(craftyUser));
@@ -1221,6 +1223,19 @@ void twistedCraftyBuildTables()
 void twistedCraftyRequestScan()
 {
     polysynth::craftyRequestScan();
+}
+const uint8_t* twistedCraftyUserArea()
+{
+    return polysynth::userArea();
+}
+void twistedCraftyReadAgain()
+{
+    polysynth::scan.again = true;
+    polysynth::craftyRequestScan();
+}
+bool twistedCraftyUserSettled()
+{
+    return polysynth::craftyUserReady && polysynth::scan.stage == 0 && !polysynth::scan.requested;
 }
 
 #endif

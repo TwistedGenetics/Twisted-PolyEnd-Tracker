@@ -1,0 +1,321 @@
+// Twisted (TG-157 to 163, 165, 178). Each start of the Tracker is a process of its own (nothing is left in memory); the cards are
+// memory that all of them see. The final test of the specification: a project is collected on one card and restored on another
+// that is clean or has other files in the same places; its synth parts must give the same samples, bit for bit.
+#include "fat_card.h"
+#include "ProjectJob.h"
+#include "FileRecovery.h"
+#include "fileManager.h"
+#include "Tracker.h"
+#include "engines/CraftySynthVoice.h"
+#include "engines/CraftyTables.h"
+#include "engines/CraftyUser.h"
+#include "engines/DxBanks.h"
+#include "engines/FmSynthVoice.h"
+#include "PolySynth/MidiEvent.h"
+#include "PolySynth/Patch.h"
+#include "PolySynth/sdk/InstrumentVoice.h"
+extern "C" {
+#include "crafty/cr_patch.h"
+#include "crafty/cr_user.h"
+#include "crafty/cr_inst.h"
+}
+#include <array>
+#include <cmath>
+#include <functional>
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include <unistd.h>
+unsigned testMs = 0; FileSystem* testCard = nullptr; Manager newFileManager;
+extern "C" void twCrashCrumb(uint32_t) {}
+namespace twisted_dx { int factory(); }
+using namespace polysynth;
+using Bytes = std::vector<uint8_t>;
+using Op = ProjectJob::Op; using State = ProjectJob::State;
+constexpr uint32_t kSectors = 80 * 2048;
+struct Shared { long sectors; uint64_t sound[3]; char first[80], second[80], report[256]; long steps; int state; bool asked; char ask1[80], ask2[80]; };
+static Shared* out; static int failures = 0, checks = 0;
+#define CHECK(ok, ...) do { checks++; if (!(ok)) { failures++; printf("FAIL %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
+
+// ------------------------------------------------------------------------------------------------ cards and starts
+struct Card { uint8_t* bytes; uint32_t sectors; int kind; };
+template<class T> T* shared(size_t n) { return (T*)mmap(nullptr, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0); }
+static FatCard* fs; static Image image;
+static Card* newCard(int kind, uint32_t sectors = kSectors)
+{
+    Card* c = new Card{ shared<uint8_t>(sectors * 512ull), sectors, kind }; Image i; FatCard::format(i, sectors, kind, kind == FM_FAT32 ? 512 : 4096); memcpy(c->bytes, i.bytes.data(), i.bytes.size()); inserted = nullptr; return c;
+}
+static void freeCard(Card* c) { munmap(c->bytes, c->sectors * 512ull); delete c; }
+static Card* copyOf(const Card* from) { Card* c = new Card{ shared<uint8_t>(from->sectors * 512ull), from->sectors, from->kind }; memcpy(c->bytes, from->bytes, from->sectors * 512ull); return c; }
+static void idle(int n = 1) { while (n-- > 0) { testMs += 5; twistedCraftyBuildTables(); twistedCraftyService(); twistedDxService(); } }
+// One start of the Tracker with this card. power: sectors until it goes
+static void start(Card* c, const std::function<void()>& what, long power = -1)
+{
+    fflush(stdout); const pid_t p = fork();
+    if (p == 0)
+    {
+        failures = checks = 0; image.sectors = c->sectors; image.bytes.assign(c->bytes, c->bytes + c->sectors * 512ull); fs = new FatCard; fs->insert(image); testCard = fs;
+        testMs = 30000; sectorsWritten = 0; powerFor = power; FileRecovery::recover(fs); createCraftySynth(); createFmSynth(); what();
+        out->sectors = sectorsWritten; memcpy(c->bytes, image.bytes.data(), image.bytes.size()); fflush(stdout); _exit(failures > 100 ? 100 : failures);
+    }
+    int s = 0; waitpid(p, &s, 0); checks++; if (!WIFEXITED(s)) { failures++; printf("FAIL crashed (%d)\n", s); } else failures += WEXITSTATUS(s);
+}
+static void wait() { for (int i = 0; i < 4000 && !project_engines::settled(); i++) idle(); CHECK(project_engines::settled(), "the lists were not read"); }
+static bool put(const std::string& path, const Bytes& b)
+{
+    for (size_t k = 1; (k = path.find('/', k)) != std::string::npos; k++) f_mkdir(path.substr(0, k).c_str());
+    FIL f; UINT n = 0; if (f_open(&f, path.c_str(), FA_WRITE | FA_CREATE_ALWAYS) != FR_OK) return false; const bool ok = f_write(&f, b.data(), b.size(), &n) == FR_OK && n == b.size(); return f_close(&f) == FR_OK && ok;
+}
+static Tree tree(const char* dir) { Tree t; readTree(dir, t); return t; }
+static std::vector<std::string> told;
+static void tellPath(const char* dir, const char* final) { told.push_back(std::string(dir) + ">" + final); // as updateProjectFileMetadata() does
+    FIL f; UINT n; if (f_open(&f, (std::string(dir) + "/project.mt").c_str(), FA_READ | FA_WRITE) != FR_OK) return; if (f_size(&f) != 2324) { f_close(&f); return; } char t[100] = {}; snprintf(t, sizeof t, "%s", final); f_lseek(&f, 2100); f_write(&f, t, sizeof t, &n); f_close(&f);
+}
+static std::string pathIn(const char* project) { FIL f; UINT n; char t[100] = {}; if (f_open(&f, (std::string(project) + "/project.mt").c_str(), FA_READ) != FR_OK) return ""; f_lseek(&f, 2100); f_read(&f, t, sizeof t, &n); f_close(&f); return t; }
+static uint8_t* const io = (uint8_t*)aligned_alloc(32, ProjectJob::kIoBytes);
+static State run(Op op, const char* path, bool go = true, int stopAfter = -1)
+{
+    auto* j = new ProjectJob; const ProjectJob::Host h{ tellPath, "1.25.0" }; j->start(op, fs, path, io, h); out->asked = false; long n = 0;
+    while (n < 400000 && (j->getState() == State::kRunning || j->getState() == State::kAsk))
+    {
+        if (j->getState() == State::kAsk) { out->asked = true; strcpy(out->ask1, j->line1()); strcpy(out->ask2, j->line2()); if (!go) { j->cancel(); break; } j->go(); }
+        if (n == stopAfter) { j->cancel(); break; }
+        j->step(); idle(); n++; CHECK(j->getPercent() >= 0 && j->getPercent() < 100, "percent");
+    }
+    const State s = j->getState(); strcpy(out->first, j->line1()); strcpy(out->second, j->line2()); strcpy(out->report, j->reportPath()); out->steps = n; out->state = (int)s;
+    CHECK(fs->openFiles == 0, "%d files are still open", fs->openFiles); CHECK(n < 400000, "it never ends"); delete j; return s;
+}
+
+// ------------------------------------------------------------------------------------------------ content
+static uint32_t seed = 1; static uint32_t rnd() { return seed = seed * 1664525u + 1013904223u; }
+static Bytes noise(size_t n, uint32_t s) { seed = s; Bytes b(n); for (auto& x : b) x = rnd() >> 24; return b; }
+static void u32(Bytes& b, size_t at, uint32_t v) { memcpy(&b[at], &v, 4); }
+static Bytes wave(int harmonic, int frames = 4)
+{
+    const uint32_t n = 2048 * frames * 2; Bytes b(44 + n); memcpy(&b[0], "RIFF", 4); u32(b, 4, 36 + n); memcpy(&b[8], "WAVEfmt ", 8); u32(b, 16, 16); b[20] = 1; b[22] = 1; u32(b, 24, 44100); u32(b, 28, 88200); b[32] = 2; b[34] = 16; memcpy(&b[36], "data", 4); u32(b, 40, n);
+    for (int i = 0; i < 2048 * frames; i++) { const double t = 2 * M_PI * i / 2048; const int16_t v = int16_t(12000 * sin(t * harmonic) + 6000 * sin(t * (harmonic + 3) + i / 4096)); memcpy(&b[44 + i * 2], &v, 2); } return b;
+}
+static Bytes dxBank(int which) // 32 voices, every one different, all of them sound
+{
+    Bytes b(4104); const uint8_t head[6] = { 0xF0, 0x43, 0, 9, 0x20, 0 }; memcpy(&b[0], head, 6);
+    for (int v = 0; v < 32; v++) { uint8_t* p = &b[6 + v * 128]; for (int o = 0; o < 6; o++) { uint8_t* q = p + o * 17; q[0] = 99; q[1] = 80; q[2] = 70; q[3] = 50; q[4] = 99; q[5] = 90; q[6] = 80; q[14] = 90 - o * 4 - which; q[15] = ((v + o) % 8) << 1; q[12] = 7 << 3; } p[102] = p[103] = p[104] = p[105] = 99; p[106] = p[107] = p[108] = p[109] = 50; p[110] = (v + which) % 32; p[111] = 6; p[117] = 24; char n[11]; snprintf(n, 11, "BNK%d V%02d  ", which, v); memcpy(p + 118, n, 10); }
+    uint8_t s = 0; for (int i = 0; i < 4096; i++) s += b[6 + i]; b[4102] = (128 - (s & 127)) & 127; b[4103] = 0xF7; return b;
+}
+static Bytes userFile(int bank, int preset, int n)
+{
+    Bytes b(CR_USER_BYTES, 0xFF); cr_ubank_t u; memset(&u, 0, sizeof u); u.magic = CR_UBANK_MAGIC; ((uint8_t*)&u)[1] = 1; snprintf(u.name, sizeof u.name, "BANK%d", n);
+    seed = 77 + n; for (size_t i = 0; i < sizeof u.w; i++) ((uint8_t*)&u.w)[i] = uint8_t(int(60 * sin(i * (n + 1) * 0.0245)) ); memcpy(&b[CR_FL_BANKS + bank * CR_SECTOR], &u, sizeof u);
+    cr_patch_t p; (void)cr_preset_get(nullptr, 5 + n, &p); snprintf(p.name, sizeof p.name, "MINE%d", n); memcpy(&b[CR_FL_PRESETS + preset * CR_PATCH_BYTES], &p, sizeof p); return b;
+}
+using Set = std::vector<std::pair<int, float>>;
+static Bytes patch(int type, int count, const Set& set)
+{
+    Bytes b{ 0x08, (uint8_t)type }; for (int i = 0; i < count; i++) { const float* v = nullptr; for (auto& s : set) if (s.first == i) v = &s.second; if (!v) { b.push_back(0x32); b.push_back(0); continue; } b.push_back(0x32); b.push_back(5); b.push_back(0x0D); b.insert(b.end(), (const uint8_t*)v, (const uint8_t*)v + 4); } return b;
+}
+static Bytes instrument(uint32_t frames, bool stream, uint32_t s) { Bytes a = noise(frames * 2, s), b(392); b[0] = 'T'; b[1] = 'I'; b[2] = 1; b[4] = 1; b[8] = b[9] = b[10] = b[11] = 9; b[12] = 372 & 255; b[13] = 372 >> 8; b[16] = 1; strcpy((char*)&b[21], "Break"); u32(b, 60, frames); if (stream) memcpy(&b[72], "BrkS", 4); b.insert(b.end(), a.begin(), a.end()); return b; }
+static Bytes projectFile(int version = 17) { Bytes b(2324); b[0] = 'M'; b[1] = 'T'; b[4] = 1; b[5] = 25; b[8] = b[9] = b[10] = b[11] = version; b[12] = 2324 & 255; b[13] = 2324 >> 8; return b; }
+static void basics(const std::string& p)
+{
+    put(p + "/project.mt", projectFile()); Bytes pat = noise(8232, 5); memcpy(&pat[0], "KS", 2); pat[8] = pat[9] = pat[10] = pat[11] = 6; pat[12] = 8232 & 255; pat[13] = 8232 >> 8;
+    put(p + "/patterns/pattern_01.mtp", pat); pat[100]++; put(p + "/patterns/pattern_12.mtp", pat); put(p + "/patterns/patternsMetadata", noise(700, 6)); put(p + "/twistedSong", noise(900, 7)); put(p + "/breakLab", noise(1200, 8));
+    put(p + "/instruments/1 Kick.pti", instrument(3000, false, 9)); put(p + "/instruments/02 Long Break.pti", instrument(70000, true, 10)); put(p + "/instruments/._1 Kick.pti", noise(50, 1));
+}
+constexpr int kCrafty = (int)InstrumentTypeId::kCraftySynth, kDx = (int)InstrumentTypeId::kFmSynth, kAcd = (int)InstrumentTypeId::kSimpleAnalogSynth;
+constexpr int kTable1 = CR_NP + 1, kTable2 = CR_NP + 2;
+static int bankValue(int param, int place) { project_engines::Ref r; r.kind = project_engines::Kind::kBank; r.param = param; return (int)project_engines::paramValue(r, place); }
+
+// ------------------------------------------------------------------------------------------------ sound
+static uint64_t sound(const std::string& file)
+{
+    FIL f; if (f_open(&f, file.c_str(), FA_READ) != FR_OK) return 1; Bytes b(f_size(&f)); UINT n; f_read(&f, b.data(), b.size(), &n); f_close(&f);
+    auto type = b[1] == kCrafty ? createCraftySynth() : createFmSynth(); if (b[1] != kCrafty && b[1] != kDx) return 2;
+    Patch::Metadata m{}; alignas(16) static unsigned char none[256]; type->createMetadata(*reinterpret_cast<Patch*>(none), m); auto v = type->createVoice(0);
+    int id = 0; for (size_t i = 2; i < b.size(); id++) { if (b[i + 1] == 5) { float x; memcpy(&x, &b[i + 3], 4); v->onParamChange(id, x); } i += 2 + b[i + 1]; }
+    InstrumentVoice::InstrumentVoiceContext ctx{ 120.0f }; std::array<sample_t, kAudioBufferSize> l{}, r{}; std::span<AudioBufferRef> aux{}; uint64_t h = 14695981039346656037ull; double energy = 0;
+    const auto block = [&](bool count) { l.fill(0); r.fill(0); v->renderVoiceAudio(ctx, std::nullopt, AudioBufferStereoRef{ AudioBufferRef(l), AudioBufferRef(r) }, aux); if (!count) return; for (auto* a : { &l, &r }) for (float x : *a) { uint32_t u; memcpy(&u, &x, 4); h = (h ^ u) * 1099511628211ull; energy += x * x; } };
+    for (int i = 0; i < 300; i++) { block(false); idle(2); } // the wavetable files come in
+    v = type->createVoice(0); id = 0; for (size_t i = 2; i < b.size(); id++) { if (b[i + 1] == 5) { float x; memcpy(&x, &b[i + 3], 4); v->onParamChange(id, x); } i += 2 + b[i + 1]; }
+    for (int i = 0; i < 300; i++) { block(false); idle(2); }
+    MidiEvent e{}; e.type = MidiEvent::Type::kNoteOn; e.data.note.note = 45; e.data.note.velocity = 100; v->onMidiEvent(ctx, e); for (int i = 0; i < 200; i++) block(true);
+    CHECK(energy > 1e-3, "%s is silent", file.c_str()); return h;
+}
+static void sounds(const char* dir) { wait(); for (int i = 0; i < 2; i++) out->sound[i] = sound(std::string(dir) + "/" + char('0' + i) + ".patch"); }
+
+// ------------------------------------------------------------------------------------------------ the first card
+constexpr char kJungle[] = "Projects/Jungle One";
+static void fillSource(Card* c, bool broken = false)
+{
+    start(c, [&] {
+        put("Crafty/Wavetables/Basses/Growl.wav", wave(2)); put("Crafty/Wavetables/Basses/Unused.wav", wave(5)); put("Crafty/Wavetables/Reese.wav", wave(3)); put("Crafty/Wavetables/Aaa.wav", wave(7));
+        put("Crafty/Crafty Synth.user", userFile(6, 9, 1)); put("DX7/first.syx", dxBank(1)); put("DX7/second.syx", dxBank(2)); put("Samples/huge.wav", noise(100000, 3));
+        wait(); basics(kJungle);
+        const int growl = twisted_tables::idOf("Basses/Growl.wav"), reese = twisted_tables::idOf("Reese.wav"), bank = bankValue(CR_W2BANK + 1, 6); CHECK(growl > 0 && reese > 0 && bank > 0, "numbers %d %d %d", growl, reese, bank);
+        put(std::string(kJungle) + "/0.patch", patch(kCrafty, CR_NP + 3, { { 0, float(CR_NFACTORY + 9) }, { kTable1, float(growl) }, { CR_W2BANK + 1, float(bank) } }));
+        put(std::string(kJungle) + "/1.patch", patch(kDx, 12, { { 0, float(twisted_dx::factory() + 32 + 7) } }));
+        put(std::string(kJungle) + "/2.patch", patch(kAcd, 20, { { 1, 0.5f } }));
+        // others: only its folder, the file of the main folder twice, one that is gone
+        basics("Projects/Sub/Plain"); put("Projects/Sub/Plain/2.patch", patch(kAcd, 20, {}));
+        basics("Projects/Two Parts"); for (int i = 0; i < 2; i++) put("Projects/Two Parts/" + std::to_string(i) + ".patch", patch(kCrafty, CR_NP + 3, { { kTable1, float(reese) }, { kTable2, float(growl) } }));
+        if (!broken) return;
+        const int gone = twisted_tables::idOf("Basses/Unused.wav"); f_unlink("Crafty/Wavetables/Basses/Unused.wav");
+        basics("Projects/Gone"); put("Projects/Gone/0.patch", patch(kCrafty, CR_NP + 3, { { kTable1, float(gone) } })); put("Projects/Gone/1.patch", patch(kDx, 12, { { 0, 900 } })); put("Projects/Gone/2.patch", patch(77, 4, { { 1, 1 } }));
+        basics("Projects/Damaged"); put("Projects/Damaged/patterns/pattern_03.mtp", noise(500, 4)); Bytes cut = instrument(5000, false, 3); cut.resize(3000); put("Projects/Damaged/instruments/3 Cut.pti", cut); put("Projects/Damaged/instruments/4 Bad.pti", noise(600, 4)); put("Projects/Damaged/0.patch", noise(40, 9)); put("Projects/Damaged/project.mt", projectFile(19));
+    });
+}
+static std::string readText(const char* p) { Tree t; FIL f; if (f_open(&f, p, FA_READ) != FR_OK) return ""; std::string s(f_size(&f), 0); UINT n; f_read(&f, s.data(), s.size(), &n); f_close(&f); return s; }
+static void sameBut(const Tree& a, const Tree& b, const std::vector<std::string>& patches, const char* what) // b has all of a; only the patches may differ, in length not
+{
+    CHECK(a.size() == b.size(), "%s: %zu files, %zu before", what, b.size(), a.size());
+    for (auto& [n, v] : a) { auto i = b.find(n); CHECK(i != b.end(), "%s: %s is gone", what, n.c_str()); if (i == b.end()) continue; bool may = false; for (auto& p : patches) may |= n == p; CHECK(may ? i->second.size() == v.size() : i->second == v, "%s: %s has changed", what, n.c_str()); }
+}
+static Tree below(const char* dir, bool project = false) { Tree t, r = tree(dir); for (auto& [n, v] : r) { const std::string s = n.substr(strlen(dir) + 1); if (project && (s.rfind("Assets", 0) == 0 || s == "archive.txt" || s.find("/._") != std::string::npos)) continue; t[s] = v; } return t; }
+
+// An archive's folder is carried to another card
+static void carry(Card* from, Card* to, const char* folder)
+{
+    static uint8_t* const box = shared<uint8_t>(16 << 20);
+    start(from, [&] { uint8_t* p = box; for (auto& [n, v] : tree(folder)) { const uint32_t a = n.size(), b = v.size(); memcpy(p, &a, 4); memcpy(p + 4, &b, 4); memcpy(p + 8, n.data(), a); memcpy(p + 8 + a, v.data(), b); p += 8 + a + b; } memset(p, 0, 8); });
+    start(to, [&] { for (uint8_t* p = box;;) { uint32_t a, b; memcpy(&a, p, 4); memcpy(&b, p + 4, 4); if (!a) break; put(std::string((char*)p + 8, a), Bytes(p + 8 + a, p + 8 + a + b)); p += 8 + a + b; } });
+}
+constexpr char kArchive[] = "Project Archives/Jungle One";
+
+static void testCheck(int kind)
+{
+    Card* c = newCard(kind); fillSource(c, true); Card* before = copyOf(c);
+    start(c, [&] {
+        const Tree was = tree("Projects"), tables = tree("Crafty/Wavetables");
+        CHECK(run(Op::kCheck, kJungle) == State::kDone, "%s %s", out->first, out->second); CHECK(strstr(out->first, "complete"), "%s | %s", out->first, out->second); CHECK(strstr(out->second, "(4 files)"), "%s", out->second);
+        const std::string t = readText(out->report); for (const char* w : { "Growl.wav", "MINE1", "BANK1", "BNK2 V07", "2 patterns, 2 instruments (1 streamed)", "ACD" }) CHECK(t.find(w) != std::string::npos, "'%s' is not in the report:\n%s", w, t.c_str());
+        CHECK(run(Op::kCheck, "Projects/Sub/Plain") == State::kDone && strstr(out->second, "all it needs"), "%s %s", out->first, out->second);
+        CHECK(run(Op::kCheck, "Projects/Gone") == State::kDone && strstr(out->second, "1 damaged, 2 missing"), "%s | %s\n%s", out->first, out->second, readText(out->report).c_str());
+        CHECK(run(Op::kCheck, "Projects/Damaged") == State::kDone && strstr(out->second, "5 damaged"), "%s | %s\n%s", out->first, out->second, readText(out->report).c_str());
+        CHECK(run(Op::kCheckAll, "Projects") == State::kDone && strstr(out->first, "5 projects, 2 with problems"), "%s", out->first); const std::string all = readText(out->report); for (const char* w : { "Sub/Plain", "Damaged", "Two Parts" }) CHECK(all.find(w) != std::string::npos, "%s", w);
+        CHECK(run(Op::kCheck, "Samples") == State::kError, "no project"); CHECK(run(Op::kRestore, kJungle) == State::kError, "no archive"); CHECK(run(Op::kCheckAll, "Projects", true, 9) == State::kIdle, "cancel");
+        sameBut(was, tree("Projects"), {}, "check"); sameBut(tables, tree("Crafty/Wavetables"), {}, "check"); CHECK(!fs->exists("TWFILEOP.TMP"), "journal"); CHECK(told.empty(), "told");
+    });
+    freeCard(before); freeCard(c);
+}
+
+static void testRound(int kind, int how) // how: 0 a clean card, 1 one with other files in the same places, 2 the same card
+{
+    Card* a = newCard(kind); fillSource(a);
+    uint64_t want[2];
+    start(a, [&] { sounds(kJungle); }); memcpy(want, out->sound, sizeof want); CHECK(want[0] != want[1], "sounds");
+    start(a, [&] {
+        const Tree was = tree("Projects"); CHECK(run(Op::kCollect, kJungle) == State::kDone, "collect: %s %s", out->first, out->second); CHECK(out->asked && strstr(out->ask2, "All that it needs"), "%s | %s", out->ask1, out->ask2); CHECK(strstr(out->second, "Complete"), "%s", out->second);
+        sameBut(was, tree("Projects"), {}, "the project"); sameBut(below(kJungle, true), below(kArchive, true), { "project.mt" }, "the archive"); CHECK(pathIn(kArchive) == kArchive, "the archive leads to %s", pathIn(kArchive).c_str());
+        CHECK(fs->exists("Project Archives/Jungle One/Assets/Crafty/Wavetables/Basses/Growl.wav"), "asset"); CHECK(!fs->exists("Project Archives/Jungle One/instruments/._1 Kick.pti"), "dot file");
+        CHECK(run(Op::kVerify, kArchive) == State::kDone && strstr(out->first, "whole"), "%s %s", out->first, out->second);
+        CHECK(run(Op::kCollect, kJungle) == State::kDone && fs->exists("Project Archives/Jungle One_2/archive.txt") + fs->exists("Project Archives/Jungle One_1/archive.txt") == 1, "a second archive: %s", out->first);
+    });
+    Card* b = how == 2 ? a : newCard(kind); uint64_t others[2] = {};
+    if (how == 1)
+        start(b, [&] { // every number and place is another thing's here
+            put("Crafty/Wavetables/Basses/Growl.wav", wave(9)); put("Crafty/Wavetables/Aaa.wav", wave(11)); put("Crafty/Wavetables/Bbb.wav", wave(12)); put("Crafty/Crafty Synth.user", userFile(6, 9, 2)); put("DX7/aaa.syx", dxBank(4)); put("DX7/bbb.syx", dxBank(5)); put("DX7/Sub/ccc.syx", dxBank(6)); basics("Projects/Jungle One"); wait();
+            put("Projects/Jungle One/0.patch", patch(kCrafty, CR_NP + 3, { { 0, float(CR_NFACTORY + 9) }, { kTable1, float(twisted_tables::idOf("Basses/Growl.wav")) }, { CR_W2BANK + 1, float(bankValue(CR_W2BANK + 1, 1)) } })); // bank 2: Bbb.wav
+            put("Projects/Jungle One/1.patch", patch(kDx, 12, { { 0, float(twisted_dx::factory() + 64 + 3) } })); sounds("Projects/Jungle One");
+        });
+    memcpy(others, out->sound, sizeof others);
+    if (b != a) carry(a, b, kArchive);
+    const char* const back = how == 0 ? "Projects/Jungle One" : how == 1 ? "Projects/Jungle One_1" : "Projects/Jungle One_1"; static char made[100]; (void)back;
+    char* const name = shared<char>(4096);
+    start(b, [&] {
+        const Tree was = tree(""); told.clear(); CHECK(run(Op::kRestore, kArchive) == State::kDone, "restore: %s | %s", out->first, out->second); CHECK(out->asked && strstr(out->ask2, how == 2 ? "0 of its" : "4 of its"), "%s | %s", out->ask1, out->ask2); CHECK(strstr(out->second, "Complete"), "%s | %s", out->first, out->second);
+        strcpy(name, strstr(out->first, "Projects/")); CHECK(told.size() == 1 && told[0].substr(told[0].find('>') + 1) == name, "told %zu", told.size());
+        const Tree now = tree(""); for (auto& [n, v] : was) { if (n == "Crafty/Crafty Synth.user" || n == "Crafty/TableIndex.txt") continue; auto i = now.find(n); CHECK(i != now.end() && i->second == v, "%s was changed", n.c_str()); }
+        sameBut(below(kArchive, true), below(name), { "0.patch", "1.patch", "project.mt" }, "restored"); CHECK(pathIn(name) == name, "the project leads to %s", pathIn(name).c_str()); CHECK(!fs->exists("TWFILEOP.TMP"), "journal"); CHECK(now.size() > was.size(), "files");
+        CHECK(run(Op::kCheck, name) == State::kDone && strstr(out->first, "complete"), "%s | %s", out->first, out->second);
+    });
+    start(b, [&] { sounds(name); }); CHECK(out->sound[0] == want[0], "CRAFTY sounds different (card %d, %d)", kind, how); CHECK(out->sound[1] == want[1], "DX7 sounds different (card %d, %d)", kind, how);
+    if (how == 1) { start(b, [&] { sounds("Projects/Jungle One"); }); CHECK(out->sound[0] == others[0] && out->sound[1] == others[1], "another project's sound was changed"); }
+    // once more: everything is here now, nothing is added
+    start(b, [&] { Tree was = tree("DX7"); const size_t user = tree("Crafty").size(); CHECK(run(Op::kRestore, kArchive) == State::kDone, "again: %s %s", out->first, out->second); if (how != 1) CHECK(strstr(out->ask2, "0 of its"), "%s", out->ask2); CHECK(was == tree("DX7"), "DX7"); if (how != 1) CHECK(user == tree("Crafty").size(), "Crafty"); });
+    munmap(name, 4096); (void)made; if (b != a) freeCard(b); freeCard(a);
+}
+
+static void testParts(int kind) // the same file for two parts, from the main folder; one that was missing
+{
+    Card* a = newCard(kind); fillSource(a, true); uint64_t want[2]; start(a, [&] { sounds("Projects/Two Parts"); }); memcpy(want, out->sound, sizeof want);
+    start(a, [&] { CHECK(run(Op::kCollect, "Projects/Two Parts") == State::kDone, "%s", out->first); CHECK(run(Op::kCollect, "Projects/Gone") == State::kDone, "%s", out->first); CHECK(strstr(out->second, "Not complete: 1 damaged, 2 missing"), "%s", out->second); CHECK(strstr(out->ask2, "1 damaged, 2 missing"), "%s", out->ask2); });
+    Card* b = newCard(kind); start(b, [&] { put("Crafty/Wavetables/Aaa.wav", wave(20)); put("Crafty/Wavetables/Zzz.wav", wave(21)); wait(); });
+    carry(a, b, "Project Archives/Two Parts"); carry(a, b, "Project Archives/Gone");
+    start(b, [&] {
+        CHECK(run(Op::kRestore, "Project Archives/Two Parts") == State::kDone && strstr(out->second, "Complete"), "%s %s", out->first, out->second); CHECK(fs->exists("Crafty/Wavetables/Restored/Reese.wav") && !fs->exists("Crafty/Wavetables/Reese.wav"), "place"); CHECK(tree("Crafty/Wavetables").size() == 4, "%zu wavetables", tree("Crafty/Wavetables").size());
+        CHECK(run(Op::kRestore, "Project Archives/Gone") == State::kDone && strstr(out->second, "3 of its sounds are not here"), "%s | %s", out->first, out->second); CHECK(strstr(out->ask2, "2 missing"), "%s", out->ask2);
+    });
+    start(b, [&] { wait(); FIL f; UINT n; Bytes p(4000); f_open(&f, "Projects/Gone/0.patch", FA_READ); f_read(&f, p.data(), p.size(), &n); f_close(&f); float v; memcpy(&v, &p[2 + kTable1 * 2 + 3], 4); const char* w = twisted_tables::path((int)v); CHECK(w && !strcmp(w, "Basses/Unused.wav") && !twisted_tables::isPresent((int)v), "the missing file's number is %s's", w ? w : "none"); });
+    start(b, [&] { sounds("Projects/Two Parts"); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "two parts sound different");
+    freeCard(b); freeCard(a);
+}
+
+static void testDamage(int kind)
+{
+    Card* a = newCard(kind); fillSource(a); start(a, [&] { CHECK(run(Op::kCollect, kJungle) == State::kDone, "%s", out->first); });
+    start(a, [&] {
+        const Tree good = tree(kArchive), all = tree("Projects"), crafty = tree("Crafty"), dx = tree("DX7"); int n = 0;
+        for (auto& [name, v] : good) // one bit of every file, a cut and a missing file
+        {
+            for (int how = 0; how < 3; how++) { Bytes bad = v; if (how == 0) bad[bad.size() * 2 / 3] ^= 4; if (how == 1) bad.resize(bad.size() / 2); how == 2 ? (void)f_unlink(name.c_str()) : (void)put(name, bad); CHECK(run(Op::kRestore, kArchive) == State::kError, "%s (%d) was restored", name.c_str(), how); n++; } put(name, v);
+        }
+        CHECK(run(Op::kVerify, kArchive) == State::kDone, "whole again: %s", out->first); CHECK(all == tree("Projects") && crafty == tree("Crafty") && dx == tree("DX7"), "a damaged archive has changed the card"); CHECK(n > 25, "%d", n);
+        // a list that points outside, and one of a newer format
+        std::string list = readText("Project Archives/Jungle One/archive.txt"); for (auto [x, y] : { std::pair{ "\tpatterns/pattern_01.mtp", "\t../../../DX7/first.syx" }, std::pair{ "archive\t1", "archive\t2" } }) { std::string l = list; l.replace(l.find(x), strlen(x), y); put("Project Archives/Jungle One/archive.txt", Bytes(l.begin(), l.end())); CHECK(run(Op::kRestore, kArchive) == State::kError, "%s", y); }
+        put("Project Archives/Jungle One/archive.txt", Bytes(list.begin(), list.end()));
+        for (int k = 0; k < 90; k += 3) { const size_t before = tree("").size(); if (run(k % 2 ? Op::kCollect : Op::kRestore, k % 2 ? kJungle : kArchive, true, k) == State::kIdle) CHECK(tree("").size() >= before && !fs->exists("TWFILEOP.TMP") && !fs->exists("Projects/~COPYING.TMP") && !fs->exists("Project Archives/~COPYING.TMP"), "cancel at %d left something", k); }
+        CHECK(run(Op::kRestore, kArchive, false) == State::kIdle, "no");
+    });
+    // full cards: what fits is known before, what no longer fits leaves nothing
+    start(a, [&] { uint64_t free; uint32_t c; fs->getFreeSpace(free, c); put("fill.bin", Bytes(free - 200 * 1024)); const Tree was = tree(""); CHECK(run(Op::kCollect, kJungle) == State::kError && strstr(out->first, "space"), "%s", out->first); CHECK(run(Op::kRestore, kArchive) == State::kError, "%s", out->first); CHECK(was.size() == tree("").size(), "left something"); });
+    freeCard(a);
+}
+
+static void testPower(int kind, bool all)
+{
+    Card* a = newCard(kind); fillSource(a); start(a, [&] { CHECK(run(Op::kCollect, kJungle) == State::kDone, "%s", out->first); }); uint64_t want[2]; start(a, [&] { sounds(kJungle); }); memcpy(want, out->sound, sizeof want);
+    Card* b = newCard(kind); start(b, [&] { put("Crafty/Crafty Synth.user", userFile(6, 9, 2)); put("DX7/aaa.syx", dxBank(4)); wait(); }); carry(a, b, kArchive); int cuts = 0, made[2] = {};
+    for (int which = 0; which < 2; which++)
+    {
+        const Card* from = which ? b : a; const char* const folder = which ? "Projects" : "Project Archives"; const char* const src = which ? kArchive : kJungle; const Op op = which ? Op::kRestore : Op::kCollect;
+        Card* c = copyOf(from); start(c, [&] { run(op, src); }); const long sectors = out->sectors; freeCard(c);
+        for (long k = 0; k < sectors; k += all ? 1 : k < 60 || k > sectors - 60 ? 7 : sectors / 25 + 1)
+        {
+            c = copyOf(from); cuts++;
+            start(c, [&] { run(op, src); }, k);
+            start(c, [&] {
+                const Tree now = tree(""); int whole = 0; CHECK(!fs->exists("TWFILEOP.TMP"), "journal, cut at %ld", k);
+                for (auto& [n, v] : now) { CHECK(n.find("~COPYING") == std::string::npos && n.find("~REPLACE") == std::string::npos, "%s is left, cut at %ld", n.c_str(), k); if (n.rfind(folder, 0) == 0 && n.size() > 11 && n.substr(n.size() - 11) == "/project.mt") whole++; }
+                CHECK(now.count("Crafty/Crafty Synth.user") && now.at("Crafty/Crafty Synth.user").size() == CR_USER_BYTES, "user file, cut at %ld", k); const int newest = whole - (which ? 0 : 1); CHECK(newest == 0 || newest == 1, "%d made", newest); made[which] += newest;
+                if (!which && newest) CHECK(run(Op::kVerify, "Project Archives/Jungle One_1") == State::kDone, "cut at %ld: %s %s", k, out->first, out->second);
+                CHECK(run(op, src) == State::kDone && strstr(out->second, "Complete"), "cut at %ld, then again: %s %s", k, out->first, out->second); if (which) CHECK(run(Op::kCheck, strcpy(new char[100], "Projects/Jungle One")) == State::kDone && strstr(out->first, "complete"), "cut at %ld: %s", k, out->second);
+            });
+            if (which) { start(c, [&] { sounds("Projects/Jungle One"); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "cut at %ld: sound", k); }
+            freeCard(c);
+        }
+        printf("  power cuts, %s: %ld sectors\n", which ? "restore" : "collect", sectors);
+    }
+    printf("  %d cuts\n", cuts); freeCard(a); freeCard(b);
+}
+
+static void testOld(int kind) // .mti with WAVs, format 12, no patches; many files
+{
+    Card* a = newCard(kind); start(a, [&] {
+        Bytes i = instrument(500, false, 3); i.resize(392); i[8] = i[9] = i[10] = i[11] = 7; i[12] = 368 & 255; put("Projects/Old/project.mt", projectFile(12)); Bytes p = projectFile(12); p.resize(1572); p[12] = 1572 & 255; p[13] = 1572 >> 8; put("Projects/Old/project.mt", p);
+        put("Projects/Old/instruments/instrument_01.mti", i); put("Projects/Old/instruments/instrument_02.mti", i); put("Projects/Old/samples/instr01.wav", wave(3)); 
+        CHECK(run(Op::kCheck, "Projects/Old") == State::kDone && strstr(out->second, "1 damaged"), "%s | %s\n%s", out->first, out->second, readText(out->report).c_str()); put("Projects/Old/samples/instr02.wav", wave(4)); CHECK(run(Op::kCheck, "Projects/Old") == State::kDone && strstr(out->first, "complete"), "%s\n%s", out->second, readText(out->report).c_str());
+        for (int k = 0; k < 300; k++) put("Projects/Old/deep/er/" + std::to_string(k) + ".txt", noise(20 + k, k)); CHECK(run(Op::kCollect, "Projects/Old") == State::kDone, "%s %s", out->first, out->second); CHECK(run(Op::kRestore, "Project Archives/Old") == State::kDone, "%s %s", out->first, out->second); sameBut(below("Projects/Old"), below("Projects/Old_1"), {}, "old");
+        CHECK(run(Op::kCollect, "Project Archives/Old") == State::kDone, "an archive of an archive: %s", out->first);
+    });
+    freeCard(a);
+}
+
+int main(int argc, char** argv)
+{
+    out = shared<Shared>(4096); const bool all = argc > 1 && !strcmp(argv[1], "--all"); const char* only = argc > 1 && !all ? argv[1] : "";
+    const auto test = [&](const char* n, const std::function<void()>& f) { if (!*only || !strcmp(only, n)) { const int was = failures; f(); printf("%-8s %s\n", n, failures == was ? "ok" : "WRONG"); fflush(stdout); } };
+    for (int kind : { FM_FAT32, FM_EXFAT })
+    {
+        if (kind == FM_FAT32) printf("FAT32\n"); else printf("exFAT\n");
+        test("check", [&] { testCheck(kind); }); for (int how = 0; how < 3; how++) test("round", [&] { testRound(kind, how); });
+        test("parts", [&] { testParts(kind); }); test("damage", [&] { testDamage(kind); }); test("old", [&] { testOld(kind); }); test("power", [&] { testPower(kind, all); });
+    }
+    printf("%d checks and starts here, %d failures. The job: %zu bytes on this computer\n", checks, failures, sizeof(ProjectJob)); return failures != 0;
+}

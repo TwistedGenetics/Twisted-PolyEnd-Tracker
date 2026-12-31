@@ -1,0 +1,1495 @@
+#include "ProjectJob.h"
+
+#if TW_PROJECT_JOB
+#include "FileRecovery.h"
+#include "engines/CraftyTableRefs.h"
+#include "engines/CraftyTables.h"
+#include "instrumentFileValidation.h"
+#include "patternFileValidation.h"
+#include "util_string.h"
+
+#include <algorithm>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <new>
+#include <strings.h>
+
+using project_engines::Kind;
+using project_engines::Ref;
+
+namespace
+{
+// Of the files, as mtStructs.h and fileManagerDefs.h have them (ProjectJobLayout.cpp compares)
+constexpr uint32_t kProjectBytes = 2324, kFileHeader = 16, kInstrumentBytes = 372;
+constexpr int kProjectVersion = 17, kNewestProject = 18, kInstrumentVersion = 9; // 18: Polyend's, which we read too
+constexpr int kNameAt = 5, kLengthAt = 44, kStreamAt = 56 + 3;                   // in strInstrument
+constexpr int kWaitSteps = 60000;
+constexpr const char* kTables = "Crafty/Wavetables";
+constexpr const char* kAssets = "Assets";
+
+uint32_t u32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | static_cast<uint32_t>(p[3]) << 24; }
+uint16_t u16(const uint8_t* p) { return static_cast<uint16_t>(p[0] | p[1] << 8); }
+const char* nameOf(const char* path)
+{
+    const char* s = strrchr(path, '/');
+    return s != nullptr ? s + 1 : path;
+}
+bool isBelow(const char* path, const char* folder)
+{
+    const size_t n = strlen(folder);
+    return strncasecmp(path, folder, n) == 0 && (path[n] == '/' || path[n] == '\0');
+}
+void size(uint64_t bytes, char* out, size_t n)
+{
+    const double mb = static_cast<double>(bytes) / (1024.0 * 1024.0);
+    mb >= 1000.0 ? snprintf(out, n, "%.1f GB", mb / 1024.0) : mb >= 10.0 ? snprintf(out, n, "%.0f MB", mb) : snprintf(out, n, "%.1f MB", mb);
+}
+// The next field of a line, which is cut there
+char* field(char*& rest)
+{
+    char* const f = rest != nullptr ? rest : const_cast<char*>("");
+    if (rest != nullptr && (rest = strchr(rest, '\t')) != nullptr)
+        *rest++ = '\0';
+    return f;
+}
+} // namespace
+
+uint32_t ProjectJob::crcOf(uint32_t crc, const void* data, uint32_t n) // CRC-32, as in a ZIP file
+{
+    static constexpr uint32_t kPart[16] = { 0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190, 0x6B6B51F4, 0x4DB26158, 0x5005713C,
+                                            0xEDB88320, 0xF00F9344, 0xD6D6A3E8, 0xCB61B38C, 0x9B64C2B0, 0x86D3D2D4, 0xA00AE278, 0xBDBDF21C };
+    crc = ~crc;
+    for (const uint8_t* p = static_cast<const uint8_t*>(data); n > 0; n--)
+    {
+        crc ^= *p++;
+        crc = kPart[crc & 15] ^ (crc >> 4);
+        crc = kPart[crc & 15] ^ (crc >> 4);
+    }
+    return ~crc;
+}
+
+//====================================================================================================== start and end
+void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_t* buffer32k, const Host& h)
+{
+    new (this) ProjectJob(); // in its place: it is too big for the stack
+    fs = fileSystem;
+    io = buffer32k;
+    host = h;
+    op = what;
+    state = State::kRunning;
+    FileOpsWorker::normalizePath(from, project, sizeof(project));
+    FileRecovery::recover(fs);
+    work = Work::kWaitLists;
+    uint64_t free = 0;
+    if (!fs->getFreeSpace(free, cluster))
+        cluster = 0;
+    switch (op)
+    {
+        case Op::kCheck: snprintf(titleText, sizeof(titleText), "Checking..."); break;
+        case Op::kCheckAll: snprintf(titleText, sizeof(titleText), "Checking all projects..."); break;
+        case Op::kCollect: snprintf(titleText, sizeof(titleText), "Looking at the project..."); break;
+        case Op::kVerify:
+        case Op::kRestore: snprintf(titleText, sizeof(titleText), "Checking the archive..."); break;
+    }
+    if (op == Op::kCheckAll)
+        begin(projects, project);
+    else if (op == Op::kVerify || op == Op::kRestore ? !isArchive(fs, project) : !FileOpsWorker::isProject(fs, project))
+        fail(op == Op::kVerify || op == Op::kRestore ? "This is not an archive" : "This is not a project", nameOf(project));
+}
+
+bool ProjectJob::isArchive(FileSystem* fs, const char* path)
+{
+    char file[kMaxFilePathLen + 1];
+    return FileOpsWorker::isProject(fs, path) && FileOpsWorker::joinPath(path, kManifest, file, sizeof(file)) && fs->exists(file);
+}
+
+void ProjectJob::closeAll()
+{
+    for (FileSystem::FileHandle* f : { &reading, &writing, &reportFile, &manifest })
+    {
+        if (*f != nullptr)
+            fs->closeFile(*f);
+        *f = nullptr;
+    }
+    fileActive = false;
+}
+
+void ProjectJob::fail(const char* why, const char* what)
+{
+    if (state == State::kError)
+        return;
+    if (reportFile != nullptr)
+        line("\r\nSTOPPED: %s%s%s", why, what != nullptr ? ": " : "", what != nullptr ? what : "");
+    cancel();
+    snprintf(first, sizeof(first), "%s", why);
+    snprintf(second, sizeof(second), "%.70s", what != nullptr ? what : "");
+    state = State::kError;
+}
+
+void ProjectJob::cancel()
+{
+    if (state == State::kIdle)
+        return;
+    closeAll();
+    if (part[0] != '\0')
+    {
+        fs->exists(part) && fs->removeDirWithFiles(part);
+        FileRecovery::end(fs, !fs->exists(part));
+        part[0] = '\0';
+    }
+    FileRecovery::finish(fs);
+    state = State::kIdle;
+}
+
+void ProjectJob::finish()
+{
+    closeAll();
+    FileRecovery::finish(fs);
+    state = State::kDone;
+}
+
+void ProjectJob::go()
+{
+    if (state == State::kAsk)
+        state = State::kRunning;
+}
+
+int ProjectJob::getPercent() const
+{
+    if (total == 0)
+        return 0;
+    const uint64_t p = moved * 100 / total;
+    return p > 99 ? 99 : static_cast<int>(p);
+}
+
+void ProjectJob::step()
+{
+    if (state != State::kRunning)
+        return;
+    if (fileActive)
+    {
+        stepFile();
+        return;
+    }
+    if (work == Work::kWaitLists)
+    {
+        if (project_engines::ready())
+            work = op == Op::kCheckAll ? Work::kNextProject : op == Op::kCheck || op == Op::kCollect ? Work::kProjectFile : Work::kManifestHead;
+        else if (++waited > kWaitSteps)
+            fail("The card's wavetables and banks can't be read", "Try again in a moment");
+        if (work == Work::kProjectFile && op == Op::kCheck && !openReport(nameOf(project)))
+            fail("Can't write on the card");
+        if (work == Work::kNextProject && !openReport("All projects"))
+            fail("Can't write on the card");
+        return;
+    }
+    if (work < Work::kMeasure)
+        stepCheck();
+    else if (work < Work::kManifestHead)
+        stepCollect();
+    else
+        stepRestore();
+}
+
+//====================================================================================================== text
+void ProjectJob::line(const char* format, ...)
+{
+    if (reportFile == nullptr)
+        return;
+    char out[400];
+    va_list a;
+    va_start(a, format);
+    const int n = std::min<int>(vsnprintf(out, sizeof(out) - 2, format, a), sizeof(out) - 3);
+    va_end(a);
+    memcpy(out + n, "\r\n", 2);
+    if (fs->writeFile(out, n + 2, reportFile) != n + 2)
+    {
+        fs->closeFile(reportFile); // the check itself goes on
+        reportFile = nullptr;
+    }
+}
+
+void ProjectJob::problem(const char* format, ...)
+{
+    found.problems++;
+    char out[360];
+    va_list a;
+    va_start(a, format);
+    vsnprintf(out, sizeof(out), format, a);
+    va_end(a);
+    line("  PROBLEM  %s", out);
+}
+
+void ProjectJob::entry(const char* format, ...)
+{
+    if (manifest == nullptr)
+        return;
+    va_list a;
+    va_start(a, format);
+    const int n = vsnprintf(text, sizeof(text) - 2, format, a);
+    va_end(a);
+    if (n < 0 || n >= static_cast<int>(sizeof(text)) - 2)
+        return fail("A path is too long");
+    memcpy(text + n, "\r\n", 2);
+    manifestCrc = crcOf(manifestCrc, text, n + 2);
+    if (fs->writeFile(text, n + 2, manifest) != n + 2)
+        fail("Write error (SD full?)");
+}
+
+bool ProjectJob::openReport(const char* name)
+{
+    if (!fs->exists(kReportFolder))
+        fs->mkdir(0, kReportFolder);
+    snprintf(report, sizeof(report), "%s/%.80s.txt", kReportFolder, name);
+    auto [isOpen, file] = fs->openFile(report, FileSystem::kWriteCreateNew);
+    reportFile = isOpen ? file : nullptr;
+    if (!isOpen)
+        report[0] = '\0';
+    return isOpen;
+}
+
+//====================================================================================================== folders
+void ProjectJob::begin(Walk& w, const char* root)
+{
+    memset(&w, 0, sizeof(w));
+    polystrncpy(w.root, root, sizeof(w.root));
+    w.depth = 1;
+}
+
+ProjectJob::Entry ProjectJob::next(Walk& w, uint32_t& bytes)
+{
+    // length[d]: of `below` up to the folder at depth d. The folder just given is entered now, unless leave() was called
+    while (w.depth > 0)
+    {
+        const int d = w.depth - 1;
+        if (d > 0 && w.length[d] == 0)
+        {
+            w.depth--;
+            continue;
+        }
+        w.below[w.length[d]] = '\0';
+        char dir[kMaxFilePathLen + 1], name[kMaxFilePathLen + 1];
+        if (w.length[d] == 0)
+            polystrncpy(dir, w.root, sizeof(dir));
+        else if (!FileOpsWorker::joinPath(w.root, w.below, dir, sizeof(dir)))
+            return Entry::kError;
+        if (!fs->nesDir_open(dir))
+            return Entry::kError;
+        uint8_t isDir = 0, isHidden = 0;
+        uint16_t i = 0;
+        bool there;
+        while ((there = fs->nesDir_readItem(name, &isDir, &isHidden, &bytes)))
+        {
+            // names with a dot in front: a computer's own notes
+            if (name[0] != '.' && i++ == w.index[d])
+                break;
+        }
+        fs->nesDir_close();
+        if (!there)
+        {
+            w.depth--;
+            continue;
+        }
+        w.index[d]++;
+        const int n = snprintf(w.below + w.length[d], sizeof(w.below) - w.length[d], "%s%s", w.length[d] ? "/" : "", name);
+        if (n < 0 || n >= static_cast<int>(sizeof(w.below)) - w.length[d])
+            return Entry::kError;
+        if (!isDir)
+            return Entry::kFile;
+        if (w.depth >= kDepth)
+            return Entry::kError;
+        w.length[w.depth] = static_cast<uint16_t>(w.length[d] + n);
+        w.index[w.depth] = 0;
+        w.depth++;
+        return Entry::kFolder;
+    }
+    return Entry::kEnd;
+}
+
+bool ProjectJob::makeFolders(const char* file)
+{
+    char dir[kMaxFilePathLen + 1];
+    polystrncpy(dir, file, sizeof(dir));
+    for (char* s = strchr(dir + 1, '/'); s != nullptr; s = strchr(s + 1, '/'))
+    {
+        *s = '\0';
+        if (!fs->exists(dir) && !fs->mkdir(0, dir))
+            return false;
+        *s = '/';
+    }
+    return true;
+}
+
+//====================================================================================================== one file
+void ProjectJob::copy(const char* from, const char* to, bool compare, uint32_t expected)
+{
+    auto [canRead, r] = fs->openFile(from, FileSystem::kRead);
+    if (!canRead)
+        return fail("Can't read a file", from);
+    reading = r;
+    if (!makeFolders(to))
+        return fail("Can't write on the card");
+    auto [canWrite, w] = fs->openFile(to, FileSystem::kWriteCreateNew);
+    if (!canWrite)
+        return fail("Can't write on the card");
+    writing = w;
+    polystrncpy(copyTo, to, sizeof(copyTo));
+    fileSize = static_cast<uint32_t>(fs->getFileSize(reading));
+    fileDone = fileCrc = 0;
+    haveWant = compare;
+    wantCrc = expected;
+    comparing = false;
+    fileActive = true;
+}
+
+void ProjectJob::check(const char* file, uint32_t expected)
+{
+    auto [canRead, r] = fs->openFile(file, FileSystem::kRead);
+    if (!canRead)
+        return fail("A file is missing", nameOf(file));
+    reading = r;
+    if (file != copyTo)
+        polystrncpy(copyTo, file, sizeof(copyTo));
+    fileSize = static_cast<uint32_t>(fs->getFileSize(reading));
+    fileDone = checkCrc = 0;
+    fileCrc = expected;
+    comparing = true;
+    fileActive = true;
+}
+
+bool ProjectJob::stepFile()
+{
+    const uint32_t want = std::min(kIoBytes, fileSize - fileDone);
+    if (want > 0 && fs->readFile(io, want, reading) != static_cast<int32_t>(want))
+    {
+        fail("Read error", nameOf(copyTo));
+        return false;
+    }
+    if (!comparing)
+    {
+        if (want > 0 && fs->writeFile(io, want, writing) != static_cast<int32_t>(want))
+        {
+            fail("Write error (SD full?)");
+            return false;
+        }
+        fileCrc = crcOf(fileCrc, io, want);
+    }
+    else
+        checkCrc = crcOf(checkCrc, io, want);
+    fileDone += want;
+    moved += want;
+    if (fileDone < fileSize)
+        return false;
+    fs->closeFile(reading);
+    reading = nullptr;
+    if (comparing)
+    {
+        fileActive = comparing = false;
+        if (checkCrc != fileCrc)
+            fail("A file is damaged", nameOf(copyTo));
+        return state == State::kRunning;
+    }
+    fs->closeFile(writing);
+    writing = nullptr;
+    if (haveWant && fileCrc != wantCrc)
+    {
+        fail("A file is damaged", nameOf(copyTo));
+        return false;
+    }
+    // what has arrived on the card is read again
+    const uint32_t crc = fileCrc, bytes = fileSize;
+    fileActive = false;
+    check(copyTo, crc);
+    if (state == State::kRunning && fileSize != bytes)
+        fail("Write error (SD full?)");
+    return false;
+}
+
+//====================================================================================================== TG-157 to 159: the check
+void ProjectJob::stepCheck()
+{
+    switch (work)
+    {
+        case Work::kNextProject:
+        {
+            uint32_t bytes;
+            const Entry e = next(projects, bytes);
+            if (e == Entry::kFolder)
+            {
+                FileOpsWorker::joinPath(projects.root, projects.below, project, sizeof(project));
+                if (FileOpsWorker::isProject(fs, project))
+                {
+                    leave(projects);
+                    work = Work::kProjectFile;
+                }
+            }
+            else if (e == Entry::kError)
+            {
+                line("PROBLEM  A folder can't be read: %s", projects.below);
+                projectsBad++;
+                projects.depth--; // the others
+            }
+            else if (e == Entry::kEnd)
+            {
+                line("\r\n%d projects, %d with problems", projectCount, projectsBad);
+                snprintf(first, sizeof(first), "%d projects, %d with problems", projectCount, projectsBad);
+                snprintf(second, sizeof(second), "%.70s", report);
+                finish();
+            }
+            break;
+        }
+        case Work::kProjectFile: checkProjectFile(); break;
+        case Work::kPatterns:
+            for (int i = 0; i < 8 && at <= kPatterns; i++)
+                checkPattern();
+            if (at > kPatterns)
+            {
+                listInstruments();
+                at = 0;
+                work = Work::kInstruments;
+            }
+            break;
+        case Work::kInstruments:
+            if (at < kInstruments)
+                checkInstrument();
+            if (++at >= kInstruments)
+            {
+                at = 0;
+                work = Work::kPatches;
+            }
+            break;
+        case Work::kPatches:
+            if (at < 3)
+                checkPatch(at++);
+            else
+                verdict();
+            break;
+        default: break;
+    }
+}
+
+void ProjectJob::checkProjectFile()
+{
+    found = Found();
+    refs = 0;
+    at = 1;
+    projectVersion = 0;
+    line("%s", project);
+    projectCount++;
+    snprintf(titleText, sizeof(titleText), "%s %.28s...", op == Op::kCollect ? "Looking at" : "Checking", nameOf(project));
+    FileOpsWorker::joinPath(project, "project.mt", path, sizeof(path));
+    auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
+    int32_t got = -1;
+    uint32_t bytes = 0;
+    if (isOpen)
+    {
+        bytes = static_cast<uint32_t>(fs->getFileSize(file));
+        got = fs->readFile(io, std::min(bytes, kIoBytes), file);
+        fs->closeFile(file);
+    }
+    work = Work::kPatterns;
+    const int version = got >= static_cast<int>(kFileHeader) ? io[8] : 0;
+    if (got < static_cast<int>(kFileHeader) || io[0] != 'M' || io[1] != 'T' || u16(io + 2) != 0 || version == 0)
+        problem("project.mt can't be read or is no project file");
+    else if (version > kNewestProject)
+        problem("made by newer firmware (project format %d, this firmware knows %d)", version, kNewestProject);
+    else if (u16(io + 12) > bytes || (version == kProjectVersion && bytes < kProjectBytes))
+        problem("project.mt is cut short");
+    else
+        line("  Format %d, saved by firmware %d.%d.%d%s", version, io[4], io[5], io[6], version < kProjectVersion ? ". Older: it is converted when it is opened" : "");
+    projectVersion = static_cast<uint16_t>(version);
+    if (isArchive(fs, project))
+        line("  This is an archive: use Restore, so that its wavetables and banks are found");
+}
+
+void ProjectJob::checkPattern()
+{
+    snprintf(path, sizeof(path), "%.200s/patterns/pattern_%02d.mtp", project, at++);
+    auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
+    if (!isOpen)
+    {
+        if (fs->exists(path))
+            problem("pattern %d can't be read", at - 1);
+        return; // empty patterns have no file
+    }
+    const uint32_t bytes = static_cast<uint32_t>(fs->getFileSize(file));
+    const int32_t got = fs->readFile(io, kFileHeader, file);
+    uint8_t last;
+    const bool whole = bytes > 0 && fs->seekFile(bytes - 1, file) && fs->readFile(&last, 1, file) == 1;
+    fs->closeFile(file);
+    found.patterns++;
+    PatternFileValidation::Layout layout;
+    if (got != static_cast<int32_t>(kFileHeader) || !whole || !PatternFileValidation::resolveLayout(io[8], u16(io + 12), bytes, layout))
+        problem("pattern %d is damaged", at - 1);
+}
+
+void ProjectJob::listInstruments()
+{
+    memset(instrumentKind, 0, sizeof(instrumentKind));
+    snprintf(path, sizeof(path), "%.240s/instruments", project);
+    if (!fs->nesDir_open(path))
+        return;
+    char name[kMaxFilePathLen + 1];
+    uint8_t isDir, isHidden;
+    uint32_t bytes;
+    while (fs->nesDir_readItem(name, &isDir, &isHidden, &bytes))
+    {
+        const size_t n = strlen(name);
+        if (isDir || n < 5 || name[0] == '.')
+            continue;
+        const bool pti = strcasecmp(name + n - 4, ".pti") == 0, mti = strcasecmp(name + n - 4, ".mti") == 0;
+        char* end = name;
+        const long number = pti ? strtol(name, &end, 10) : mti && strncasecmp(name, "instrument_", 11) == 0 ? strtol(name + 11, &end, 10) : 0;
+        if ((!pti && !mti) || end == name || number < 1 || number > kInstruments || (pti && *end != ' '))
+            continue;
+        if (pti && instrumentKind[number - 1] == 1)
+        {
+            line("  Note     instrument %ld has two files, the Tracker uses one of them", number);
+            found.notes++;
+        }
+        if (mti && instrumentKind[number - 1] == 1)
+            continue; // the new kind comes first
+        instrumentKind[number - 1] = pti ? 1 : 2;
+        polystrncpy(instrumentName[number - 1], name, sizeof(instrumentName[0]));
+    }
+    fs->nesDir_close();
+}
+
+void ProjectJob::checkInstrument()
+{
+    if (instrumentKind[at] == 0)
+        return;
+    found.instruments++;
+    snprintf(path, sizeof(path), "%.160s/instruments/%s", project, instrumentName[at]);
+    auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
+    if (!isOpen)
+        return problem("instrument %d can't be read (%s)", at + 1, instrumentName[at]);
+    const uint32_t bytes = static_cast<uint32_t>(fs->getFileSize(file));
+    const int32_t got = fs->readFile(io, 1024, file);
+    uint8_t last;
+    const bool whole = bytes > 0 && fs->seekFile(bytes - 1, file) && fs->readFile(&last, 1, file) == 1;
+    fs->closeFile(file);
+    InstrumentFileValidation::Result v;
+    if (got < 0 || !whole || !InstrumentFileValidation::validate(io, got, bytes, kInstrumentBytes, kInstrumentVersion, v))
+        return problem("instrument %d is damaged (%s)", at + 1, instrumentName[at]);
+    const uint8_t* const p = io + kFileHeader;
+    if (p[0] == 0)
+        return;
+    const uint32_t frames = u32(p + kLengthAt);
+    uint32_t audio = bytes - v.dataOffset;
+    if (instrumentKind[at] == 2) // before 1.3 the audio was a WAV file of its own
+    {
+        snprintf(path, sizeof(path), "%.200s/samples/instr%02d.wav", project, at + 1);
+        audio = fs->exists(path) ? static_cast<uint32_t>(fs->getFileSize(path)) : 0;
+        audio = audio > 44 ? audio - 44 : 0;
+    }
+    found.audio += audio;
+    found.streamed += p[kStreamAt] == 'S';
+    if (frames > 0 && audio == 0)
+        problem("instrument %d has no audio (%s)", at + 1, instrumentName[at]);
+    else if (static_cast<uint64_t>(frames) * 2 > audio)
+        problem("instrument %d: %lu of %lu KB of its audio are there (%s)", at + 1, static_cast<unsigned long>(audio / 1024),
+                static_cast<unsigned long>(frames / 512), instrumentName[at]);
+}
+
+// A patch file: field 1 the synth's number, then one field 6 for each parameter, which holds a float or, if not set, nothing
+bool ProjectJob::readPatch(const char* file, int, int& type, int& count)
+{
+    auto [isOpen, h] = fs->openFile(file, FileSystem::kRead);
+    if (!isOpen)
+        return false;
+    const uint32_t bytes = static_cast<uint32_t>(fs->getFileSize(h));
+    const bool read = bytes > 1 && bytes <= kIoBytes && fs->readFile(io, bytes, h) == static_cast<int32_t>(bytes);
+    fs->closeFile(h);
+    if (!read)
+        return false;
+    memset(set, 0, sizeof(set));
+    memset(place, 0, sizeof(place));
+    type = -1;
+    count = 0;
+    uint32_t i = 0;
+    const auto number = [&](uint32_t& v)
+    {
+        v = 0;
+        for (int shift = 0; i < bytes && shift < 35; shift += 7)
+        {
+            const uint8_t b = io[i++];
+            v |= static_cast<uint32_t>(b & 127) << (shift & 31);
+            if (b < 128)
+                return true;
+        }
+        return false;
+    };
+    while (i < bytes)
+    {
+        uint32_t key, n;
+        if (!number(key))
+            return false;
+        switch (key & 7)
+        {
+            case 0:
+                if (!number(n))
+                    return false;
+                if (key >> 3 == 1)
+                    type = static_cast<int>(n);
+                break;
+            case 5: i += 4; break;
+            case 1: i += 8; break;
+            case 2:
+                if (!number(n) || n > bytes - i)
+                    return false;
+                if (key >> 3 == 6)
+                {
+                    if (count < project_engines::kMaxParams && n >= 5 && io[i] == 0x0D)
+                    {
+                        memcpy(&value[count], io + i + 1, 4);
+                        set[count] = value[count] == value[count]; // not a number: not set
+                        place[count] = static_cast<uint16_t>(i + 1);
+                    }
+                    count++;
+                }
+                i += n;
+                break;
+            default: return false;
+        }
+        if (i > bytes)
+            return false;
+    }
+    count = std::min(count, project_engines::kMaxParams);
+    return type >= 0;
+}
+
+void ProjectJob::checkPatch(int part)
+{
+    snprintf(path, sizeof(path), "%.240s/%d.patch", project, part);
+    engineType[part] = -1;
+    if (!fs->exists(path))
+    {
+        if (projectVersion == kProjectVersion)
+            line("  Synth %d: no patch saved", part + 1);
+        return;
+    }
+    int type, count;
+    if (!readPatch(path, part, type, count))
+        return problem("the patch of synth part %d is damaged", part + 1);
+    engineType[part] = type;
+    const char* const engine = project_engines::engineName(type);
+    if (engine == nullptr)
+        return problem("synth part %d needs a synth that this firmware doesn't have (number %d). Its patch is kept", part + 1, type);
+    const int n = project_engines::find(fs, type, value, set, count, ref + refs, project_engines::kMaxRefs - refs);
+    line("  Synth %d: %s%s", part + 1, engine, n > 0 ? ", needs from this card:" : "");
+    for (int i = refs; i < refs + n; i++)
+    {
+        ref[i].part = static_cast<uint8_t>(part);
+        const char* const name = ref[i].kind == Kind::kTable && ref[i].path[0] ? ref[i].path : ref[i].name;
+        if (ref[i].here)
+        {
+            line("             %s", name);
+            found.assets++;
+            continue;
+        }
+        found.missing++;
+        line("  MISSING  %s", name);
+    }
+    refs += n;
+}
+
+void ProjectJob::verdict()
+{
+    char bytes[16];
+    size(found.audio, bytes, sizeof(bytes));
+    line("  %d patterns, %d instruments (%d streamed), %s of audio, all inside the project's own folder", found.patterns, found.instruments, found.streamed, bytes);
+    const int bad = found.problems + found.missing;
+    projectsBad += bad > 0;
+    if (bad > 0)
+        line("  => %d damaged or incompatible, %d missing\r\n", found.problems, found.missing);
+    else if (found.assets > 0)
+        line("  => Complete on this card. To move it to another one: Collect All (%d more files)\r\n", found.assets);
+    else
+        line("  => Complete. Its folder is all it needs\r\n");
+    if (op == Op::kCheckAll)
+    {
+        work = Work::kNextProject;
+        return;
+    }
+    if (op == Op::kCollect)
+    {
+        work = Work::kMeasure;
+        begin(tree, project);
+        return;
+    }
+    snprintf(first, sizeof(first), "%.32s: %s", nameOf(project), bad == 0 ? "complete" : found.problems == 0 ? "something is missing" : "has problems");
+    if (bad > 0)
+        snprintf(second, sizeof(second), "%d damaged, %d missing", found.problems, found.missing);
+    else if (found.assets > 0)
+        snprintf(second, sizeof(second), "For another card: Collect All (%d files)", found.assets);
+    else
+        snprintf(second, sizeof(second), "Its folder is all it needs");
+    finish();
+}
+
+//====================================================================================================== TG-160, 161: Collect All & Save
+bool ProjectJob::assetPath(const Ref& r, char* to, int bytes) const
+{
+    int n;
+    if (r.kind == Kind::kTable)
+        n = snprintf(to, bytes, "%s/%s/%s", kAssets, kTables, r.path);
+    else
+        n = snprintf(to, bytes, "%s/%s/%s_%03ld.bin", kAssets, r.kind == Kind::kVoice ? "DX7" : "Crafty", project_engines::kindName(r.kind), static_cast<long>(r.value) + 1);
+    return n > 0 && n < bytes;
+}
+
+void ProjectJob::stepCollect()
+{
+    uint32_t bytes = 0;
+    switch (work)
+    {
+        case Work::kMeasure:
+            for (int i = 0; i < 8; i++)
+            {
+                const Entry e = next(tree, bytes);
+                if (e == Entry::kError)
+                    return fail("Can't read a folder", tree.below);
+                if (e == Entry::kFolder && strcasecmp(tree.below, kAssets) == 0)
+                    leave(tree); // of an older archive
+                else if (e == Entry::kFolder)
+                    needed += cluster;
+                else if (e == Entry::kFile && strcasecmp(tree.below, kManifest) != 0)
+                {
+                    total += bytes;
+                    needed += onCard(bytes);
+                    fileCount++;
+                }
+                if (e != Entry::kEnd)
+                    continue;
+                for (int k = 0; k < refs; k++)
+                {
+                    if (!ref[k].here)
+                        continue;
+                    const uint32_t content = ref[k].kind == Kind::kTable ? ref[k].bytes : project_engines::contentBytes(ref[k].kind);
+                    total += content;
+                    needed += onCard(content) + 2ull * cluster;
+                    fileCount++;
+                }
+                needed += 64 * 1024 + 8ull * cluster;
+                uint64_t free = 0;
+                if (fs->getFreeSpace(free, cluster) && needed > free)
+                    return fail("Not enough space on the card");
+                char mb[16];
+                size(total, mb, sizeof(mb));
+                snprintf(first, sizeof(first), "Collect %d files, %s?", fileCount, mb);
+                if (found.problems > 0)
+                    snprintf(second, sizeof(second), "%d damaged, %d missing: see Check Project", found.problems, found.missing);
+                else if (found.missing > 0)
+                    snprintf(second, sizeof(second), "%d files are missing: see Check Project", found.missing);
+                else
+                    snprintf(second, sizeof(second), "All that it needs is here");
+                total *= 2; // read again after writing
+                state = State::kAsk;
+                work = Work::kBeginArchive;
+                return;
+            }
+            break;
+
+        case Work::kBeginArchive:
+        {
+            snprintf(titleText, sizeof(titleText), "Collecting %.28s...", nameOf(project));
+            if (!fs->exists(kArchiveFolder))
+                fs->mkdir(0, kArchiveFolder);
+            if (!FileOpsWorker::numberedPath(fs, kArchiveFolder, nameOf(project), target, sizeof(target)))
+                return fail("No number left: delete old archives");
+            char making[kMaxFilePathLen + 1];
+            if (!FileRecovery::besideTarget(target, FileRecovery::kPartName, making) || !FileRecovery::begin(fs, FileRecovery::Step::kCopy, target))
+                return fail("Can't write on the card");
+            polystrncpy(part, making, sizeof(part));
+            if (!fs->mkdir(0, part))
+                return fail("Can't write on the card");
+            FileOpsWorker::joinPath(part, kManifest, path, sizeof(path));
+            auto [isOpen, file] = fs->openFile(path, FileSystem::kWriteCreateNew);
+            if (!isOpen)
+                return fail("Can't write on the card");
+            manifest = file;
+            entry("twisted project archive\t%d", kFormat);
+            entry("project\t%s\t%s", nameOf(project), project);
+            entry("firmware\t%s\t%d", host.firmware, projectVersion);
+            entry("size\t%d\t%llu", fileCount, static_cast<unsigned long long>(total / 2));
+            for (int i = 0; i < 3; i++)
+                if (engineType[i] >= 0)
+                    entry("synth\t%d\t%d\t%s", i, engineType[i], project_engines::engineName(engineType[i]) ? project_engines::engineName(engineType[i]) : "unknown");
+            for (int i = 0; i < refs; i++)
+            {
+                const Ref& r = ref[i];
+                entry("needs\t%d\t%d\t%s\t%ld\t%d\t%d\t%lu\t%08lx\t%s\t%s", r.part, r.param, project_engines::kindName(r.kind), static_cast<long>(r.value),
+                      r.here, r.fromPreset, static_cast<unsigned long>(r.bytes), static_cast<unsigned long>(r.mark), r.path, r.name);
+            }
+            begin(tree, project);
+            at = 0;
+            path[0] = '\0';
+            fileCount = 0;
+            work = Work::kTree;
+            break;
+        }
+        case Work::kTree:
+        {
+            if (path[0] != '\0') // the one before is there
+            {
+                if (strcmp(path, "project.mt") == 0 && !tellArchive())
+                    return fail("Can't write on the card");
+                entry("file\t%08lx\t%lu\t%s", static_cast<unsigned long>(fileCrc), static_cast<unsigned long>(fileSize), path);
+                fileCount++;
+                path[0] = '\0';
+                break;
+            }
+            const Entry e = next(tree, bytes);
+            if (e == Entry::kError)
+                return fail("Can't read a folder", tree.below);
+            if (e == Entry::kEnd)
+            {
+                work = Work::kAssets;
+                break;
+            }
+            if (e == Entry::kFolder)
+            {
+                if (strcasecmp(tree.below, kAssets) == 0)
+                    leave(tree);
+                break;
+            }
+            if (strcasecmp(tree.below, kManifest) == 0)
+                break;
+            char from[kMaxFilePathLen + 1];
+            if (!FileOpsWorker::joinPath(project, tree.below, from, sizeof(from)) || !FileOpsWorker::joinPath(part, tree.below, other, sizeof(other)))
+                return fail("A path is too long", tree.below);
+            polystrncpy(path, tree.below, sizeof(path));
+            copy(from, other, false, 0);
+            break;
+        }
+        case Work::kAssets: collectAsset(); break;
+        case Work::kEndArchive:
+        {
+            entry("end\t%08lx\t%d", static_cast<unsigned long>(manifestCrc), fileCount);
+            if (state != State::kRunning)
+                return;
+            fs->closeFile(manifest);
+            manifest = nullptr;
+            if (!FileRecovery::takePlace(fs, part, target))
+                return fail("Can't write on the card");
+            part[0] = '\0';
+            FileRecovery::end(fs);
+            snprintf(first, sizeof(first), "Archive made: %.40s", nameOf(target));
+            if (found.problems + found.missing > 0)
+                snprintf(second, sizeof(second), "Not complete: %d damaged, %d missing", found.problems, found.missing);
+            else
+                snprintf(second, sizeof(second), "Complete, every file checked");
+            finish();
+            break;
+        }
+        default: break;
+    }
+}
+
+// The archive can be opened as it is: its project file must not lead back to the original
+bool ProjectJob::tellArchive()
+{
+    host.tellPath(part, target);
+    auto [isOpen, file] = fs->openFile(copyTo, FileSystem::kRead);
+    if (!isOpen)
+        return false;
+    fileSize = static_cast<uint32_t>(fs->getFileSize(file));
+    fileCrc = 0;
+    bool ok = true;
+    for (uint32_t done = 0; done < fileSize && ok;)
+    {
+        const int32_t got = fs->readFile(io, kIoBytes, file);
+        ok = got > 0;
+        fileCrc = ok ? crcOf(fileCrc, io, static_cast<uint32_t>(got)) : 0;
+        done += ok ? static_cast<uint32_t>(got) : 0;
+    }
+    fs->closeFile(file);
+    return ok;
+}
+
+void ProjectJob::collectAsset()
+{
+    if (path[0] != '\0')
+    {
+        entry("file\t%08lx\t%lu\t%s", static_cast<unsigned long>(fileCrc), static_cast<unsigned long>(fileSize), path);
+        fileCount++;
+        path[0] = '\0';
+        return;
+    }
+    while (at < refs && !ref[at].here)
+        at++;
+    if (at >= refs)
+    {
+        work = Work::kEndArchive;
+        return;
+    }
+    const Ref& r = ref[at++];
+    char below[kMaxFilePathLen + 1];
+    if (!assetPath(r, below, sizeof(below)) || !FileOpsWorker::joinPath(part, below, other, sizeof(other)))
+        return fail("A path is too long", r.name);
+    if (fs->exists(other))
+        return; // two parts play the same
+    if (r.kind == Kind::kTable)
+    {
+        char from[340];
+        snprintf(from, sizeof(from), "%s/%s", kTables, r.path);
+        copy(from, other, false, 0);
+    }
+    else
+    {
+        const uint32_t n = project_engines::contentBytes(r.kind);
+        bool ok = project_engines::content(r.kind, r.value, io) && makeFolders(other);
+        fileCrc = crcOf(0, io, n);
+        fileSize = n;
+        auto [isOpen, file] = fs->openFile(other, FileSystem::kWriteCreateNew);
+        ok = ok && isOpen && fs->writeFile(io, n, file) == static_cast<int32_t>(n);
+        if (isOpen)
+            fs->closeFile(file);
+        if (!ok)
+            return fail("Can't write on the card");
+        moved += n;
+        check(other, fileCrc);
+    }
+    if (state == State::kRunning)
+        polystrncpy(path, below, sizeof(path));
+}
+
+//====================================================================================================== TG-162, 163: Verify and Restore
+bool ProjectJob::nextLine()
+{
+    size_t n = 0;
+    uint32_t crcBefore = manifestCrc;
+    for (;;)
+    {
+        if (bufferAt >= bufferFill)
+        {
+            const int32_t got = fs->readFile(buffer, sizeof(buffer), manifest);
+            if (got < 0)
+            {
+                fail("Read error", kManifest);
+                return false;
+            }
+            bufferAt = 0;
+            bufferFill = static_cast<uint32_t>(got);
+            if (got == 0)
+            {
+                fail("The archive is not complete", "Its list has no end");
+                return false;
+            }
+        }
+        const char c = buffer[bufferAt++];
+        if (n < sizeof(text) - 3)
+            text[n++] = c;
+        else
+        {
+            fail("The archive's list is damaged");
+            return false;
+        }
+        if (c == '\n')
+            break;
+    }
+    if (strncmp(text, "end\t", 4) != 0)
+        manifestCrc = crcOf(crcBefore, text, static_cast<uint32_t>(n));
+    while (n > 0 && (text[n - 1] == '\n' || text[n - 1] == '\r'))
+        n--;
+    text[n] = '\0';
+    return true;
+}
+
+void ProjectJob::takeRef(char* f)
+{
+    if (refs >= project_engines::kMaxRefs)
+        return;
+    Ref r;
+    r.part = static_cast<uint8_t>(atoi(field(f)));
+    r.param = static_cast<uint16_t>(atoi(field(f)));
+    const bool known = project_engines::kindOf(field(f), r.kind);
+    r.value = atoi(field(f));
+    r.here = atoi(field(f)) != 0;
+    r.fromPreset = atoi(field(f)) != 0;
+    r.bytes = strtoul(field(f), nullptr, 10);
+    r.mark = strtoul(field(f), nullptr, 16);
+    snprintf(r.path, sizeof(r.path), "%s", field(f));
+    snprintf(r.name, sizeof(r.name), "%s", field(f));
+    if (!known || r.part > 2 || r.param >= project_engines::kMaxParams || r.value < 0 || strstr(r.path, "..") != nullptr || (r.kind == Kind::kTable && r.here && r.path[0] == '\0'))
+        return fail("This archive needs newer firmware", r.name);
+    newPlace[refs] = -1;
+    ref[refs++] = r;
+}
+
+void ProjectJob::stepRestore()
+{
+    switch (work)
+    {
+        case Work::kManifestHead:
+        case Work::kBeginProject:
+        {
+            if (work == Work::kBeginProject)
+            {
+                char making[kMaxFilePathLen + 1];
+                if (!fs->exists(kProjectFolder))
+                    fs->mkdir(0, kProjectFolder);
+                if (!FileOpsWorker::numberedPath(fs, kProjectFolder, target, other, sizeof(other)))
+                    return fail("No number left: delete old projects");
+                polystrncpy(target, other, sizeof(target));
+                if (!FileRecovery::besideTarget(target, FileRecovery::kPartName, making) || !FileRecovery::begin(fs, FileRecovery::Step::kCopy, target))
+                    return fail("Can't write on the card");
+                polystrncpy(part, making, sizeof(part));
+                if (!fs->mkdir(0, part))
+                    return fail("Can't write on the card");
+                snprintf(titleText, sizeof(titleText), "Restoring %.28s...", nameOf(target));
+            }
+            FileOpsWorker::joinPath(project, kManifest, path, sizeof(path));
+            auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
+            if (!isOpen)
+                return fail("Can't read the archive");
+            manifest = file;
+            manifestCrc = bufferAt = bufferFill = 0;
+            fileCount = 0;
+            if (work == Work::kBeginProject)
+            {
+                work = Work::kProjectFiles;
+                break;
+            }
+            if (!nextLine())
+                return;
+            char* f = text;
+            if (strcmp(field(f), "twisted project archive") != 0)
+                return fail("The archive's list is damaged");
+            if (atoi(field(f)) > kFormat)
+                return fail("This archive needs newer firmware");
+            work = Work::kManifestFiles;
+            break;
+        }
+        case Work::kManifestFiles:
+        case Work::kProjectFiles:
+        {
+            const bool copies = work == Work::kProjectFiles;
+            if (!nextLine())
+                return;
+            char* f = text;
+            const char* const what = field(f);
+            if (strcmp(what, "file") == 0)
+            {
+                const uint32_t crc = strtoul(field(f), nullptr, 16), bytes = strtoul(field(f), nullptr, 10);
+                const char* const below = field(f);
+                char from[kMaxFilePathLen + 1];
+                if (below[0] == '\0' || strstr(below, "..") != nullptr || !FileOpsWorker::joinPath(project, below, from, sizeof(from)))
+                    return fail("The archive's list is damaged");
+                fileCount++;
+                if (!copies)
+                {
+                    needed += onCard(bytes) + cluster;
+                    check(from, crc);
+                    if (state == State::kRunning && fileSize != bytes)
+                        fail("A file is damaged", nameOf(from));
+                }
+                else if (!isBelow(below, kAssets))
+                {
+                    if (!FileOpsWorker::joinPath(part, below, other, sizeof(other)))
+                        return fail("A path is too long", below);
+                    copy(from, other, true, crc);
+                }
+                break;
+            }
+            if (strcmp(what, "end") == 0)
+            {
+                const uint32_t crc = strtoul(field(f), nullptr, 16);
+                const int files = atoi(field(f));
+                if (crc != manifestCrc || files != fileCount)
+                    return fail("The archive's list is damaged");
+                fs->closeFile(manifest);
+                manifest = nullptr;
+                if (copies)
+                {
+                    work = Work::kEndProject;
+                    break;
+                }
+                if (op == Op::kVerify)
+                {
+                    int gone = 0;
+                    for (int i = 0; i < refs; i++)
+                        gone += !ref[i].here;
+                    snprintf(first, sizeof(first), "The archive is whole: %d files", fileCount);
+                    gone > 0 ? snprintf(second, sizeof(second), "%d files were missing when it was made", gone) : snprintf(second, sizeof(second), "All that the project needs is in it");
+                    finish();
+                    break;
+                }
+                resolveRefs();
+                int fresh = 0, gone = 0;
+                for (int i = 0; i < refs; i++)
+                {
+                    fresh += ref[i].here && newPlace[i] < 0;
+                    gone += !ref[i].here;
+                }
+                uint64_t free = 0;
+                if (fs->getFreeSpace(free, cluster) && needed + 512 * 1024 > free)
+                    return fail("Not enough space on the card");
+                snprintf(first, sizeof(first), "Restore %.32s? %d files", target, fileCount);
+                if (gone > 0)
+                    snprintf(second, sizeof(second), "%d new for this card, %d missing in the archive", fresh, gone);
+                else
+                    snprintf(second, sizeof(second), "%d of its sounds are new for this card", fresh);
+                total = total * 2; // now the copy and its check
+                moved = 0;
+                at = 0;
+                work = Work::kInstall;
+                state = State::kAsk;
+                break;
+            }
+            if (copies)
+                break;
+            if (strcmp(what, "project") == 0)
+            {
+                char name[FileOpsWorker::kMaxProjectNameLen + 1];
+                polystrncpy(name, field(f), sizeof(name));
+                polystrncpy(target, name[0] && strpbrk(name, "/\\:*?\"<>|") == nullptr ? name : "Restored", sizeof(target));
+            }
+            else if (strcmp(what, "size") == 0)
+            {
+                (void)field(f);
+                total = strtoull(field(f), nullptr, 10);
+            }
+            else if (strcmp(what, "synth") == 0)
+            {
+                (void)field(f);
+                const int type = atoi(field(f));
+                if (project_engines::engineName(type) == nullptr)
+                    found.notes++; // told at the end; the patch is restored as it is
+            }
+            else if (strcmp(what, "needs") == 0)
+                takeRef(f);
+            break;
+        }
+        case Work::kInstall:
+            if (path[0] == '>') // a wavetable file has arrived under its temporary name
+            {
+                char making[kMaxFilePathLen + 1];
+                FileRecovery::besideTarget(path + 1, FileRecovery::kPartName, making);
+                const bool ok = FileRecovery::takePlace(fs, making, path + 1);
+                FileRecovery::end(fs, ok);
+                if (!ok)
+                    return fail("Can't write on the card");
+                path[0] = '\0';
+            }
+            if (at < refs)
+                installRef();
+            else if (installUserFile() && installVoices())
+            {
+                project_engines::rescan();
+                waited = 0;
+                work = Work::kSettle;
+            }
+            break;
+        case Work::kSettle:
+            if (project_engines::settled())
+            {
+                // First the card's list has to know the numbers of the missing ones, too
+                if (!reserved)
+                {
+                    reserved = true;
+                    bool any = false;
+                    for (int i = 0; i < refs; i++)
+                        if (ref[i].kind == Kind::kTable && !ref[i].here && ref[i].path[0] != '\0')
+                            any |= twisted_tables::reserve(ref[i].path) > 0;
+                    if (any)
+                    {
+                        twisted_tables::rescanNow();
+                        break;
+                    }
+                }
+                resolveRefs();
+                work = Work::kBeginProject;
+            }
+            else if (++waited > kWaitSteps)
+                fail("The card's lists can't be read", "The new files stay. Try again");
+            break;
+        case Work::kEndProject:
+        {
+            host.tellPath(part, target);
+            if (!rewritePatches())
+                return;
+            if (!FileRecovery::takePlace(fs, part, target))
+                return fail("Can't write on the card");
+            part[0] = '\0';
+            FileRecovery::end(fs);
+            int open = found.notes;
+            for (int i = 0; i < refs; i++)
+                open += !ref[i].here || newPlace[i] < 0;
+            snprintf(first, sizeof(first), "Restored: %.50s", target);
+            if (open > 0)
+            {
+                snprintf(second, sizeof(second), "%d of its sounds are not here: use Check Project", open);
+            }
+            else
+                snprintf(second, sizeof(second), "Complete");
+            finish();
+            break;
+        }
+        default: break;
+    }
+}
+
+// Where each of the project's needs is on this card now
+void ProjectJob::resolveRefs()
+{
+    for (int i = 0; i < refs; i++)
+    {
+        const Ref& r = ref[i];
+        newPlace[i] = -1;
+        if (r.kind == Kind::kTable)
+        {
+            if (!r.here)
+            {
+                // The file was missing already. Its number may be another file's here: it gets one of its own, for its name
+                if (work == Work::kSettle && r.path[0] != '\0')
+                {
+                    const int id = twisted_tables::reserve(r.path);
+                    newPlace[i] = id > 0 ? id : -1;
+                }
+                continue;
+            }
+            crafty_banks::TableRef file{};
+            snprintf(file.path, sizeof(file.path), "%s", r.path);
+            file.bytes = r.bytes;
+            file.crc = r.mark;
+            int id = 0;
+            const auto fit = crafty_library::tableIdOf(fs, file, id);
+            if (fit == crafty_library::TableFit::kSame || fit == crafty_library::TableFit::kMoved || fit == crafty_library::TableFit::kAmbiguous)
+                newPlace[i] = id;
+            continue;
+        }
+        if (!r.here)
+            continue;
+        char below[kMaxFilePathLen + 1];
+        const uint32_t n = project_engines::contentBytes(r.kind);
+        if (!assetPath(r, below, sizeof(below)) || !FileOpsWorker::joinPath(project, below, other, sizeof(other)))
+            continue;
+        auto [isOpen, file] = fs->openFile(other, FileSystem::kRead);
+        if (!isOpen)
+            continue;
+        if (fs->readFile(io, n, file) == static_cast<int32_t>(n))
+            newPlace[i] = project_engines::findContent(r.kind, io, r.value);
+        fs->closeFile(file);
+    }
+}
+
+// A wavetable file that is not here yet, to its own path; if another file is there, beside it with a number
+void ProjectJob::installRef()
+{
+    const int i = at++;
+    const Ref& r = ref[i];
+    if (r.kind != Kind::kTable || !r.here || newPlace[i] >= 0)
+        return;
+    for (int k = 0; k < i; k++)
+        if (installed[k] && ref[k].bytes == r.bytes && ref[k].mark == r.mark && strcmp(ref[k].path, r.path) == 0)
+        {
+            return; // the same for another part
+        }
+    char below[kMaxFilePathLen + 1], from[kMaxFilePathLen + 1], making[kMaxFilePathLen + 1];
+    assetPath(r, below, sizeof(below));
+    if (!FileOpsWorker::joinPath(project, below, from, sizeof(from)))
+        return fail("A path is too long", r.name);
+    // Not into the main folder: its files are user banks as well, whose places would move
+    const bool inMain = strchr(r.path, '/') == nullptr;
+    snprintf(other, sizeof(other), "%s/%s%s", kTables, inMain ? "Restored/" : "", r.path);
+    if (inMain || fs->exists(other))
+    {
+        char dir[kMaxFilePathLen + 1];
+        polystrncpy(dir, other, sizeof(dir));
+        *strrchr(dir, '/') = '\0';
+        if (fs->exists(other) && !FileOpsWorker::makeAutoRenamePath(fs, dir, nameOf(r.path), false, other, sizeof(other)))
+            return fail("No free name for a wavetable", r.name);
+        // from now on it is known by that name (resolveRefs)
+        const size_t skip = strlen(kTables) + 1;
+        if (strlen(other) - skip >= sizeof(r.path))
+            return fail("A path is too long", r.name);
+        for (int k = refs - 1; k >= i; k--)
+            if (k == i || (ref[k].here && ref[k].kind == Kind::kTable && ref[k].mark == r.mark && ref[k].bytes == r.bytes && strcmp(ref[k].path, r.path) == 0))
+            {
+                snprintf(ref[k].path, sizeof(ref[k].path), "%s", other + skip);
+                installed[k] = true;
+            }
+    }
+    installed[i] = true;
+    if (!makeFolders(other) || !FileRecovery::besideTarget(other, FileRecovery::kPartName, making) || !FileRecovery::begin(fs, FileRecovery::Step::kCopy, other))
+        return fail("Can't write on the card");
+    path[0] = '>';
+    polystrncpy(path + 1, other, sizeof(path) - 1);
+    copy(from, making, false, 0);
+}
+
+// CRAFTY's user presets and banks that are not here: into free places of the user file, all at once
+bool ProjectJob::installUserFile()
+{
+    using namespace project_engines;
+    bool any = false;
+    for (int i = 0; i < refs; i++)
+        any |= ref[i].here && newPlace[i] < 0 && (ref[i].kind == Kind::kBank || ref[i].kind == Kind::kPreset);
+    if (!any)
+        return true;
+    static_assert(kUserFileBytes % kSectorBytes == 0 && kIoBytes >= 2 * kSectorBytes);
+    FileSystem::FileHandle old = nullptr;
+    if (fs->exists(kUserFile))
+    {
+        auto [isOpen, file] = fs->openFile(kUserFile, FileSystem::kRead);
+        if (!isOpen)
+            return fail("Can't read CRAFTY's user file"), false;
+        old = file;
+    }
+    const uint32_t oldBytes = old != nullptr ? static_cast<uint32_t>(fs->getFileSize(old)) : 0;
+    bool ok = oldBytes <= kUserFileBytes;
+    const auto sector = [&](uint32_t from) // into io
+    {
+        memset(io, 0xFF, kSectorBytes);
+        const uint32_t n = from < oldBytes ? std::min(kSectorBytes, oldBytes - from) : 0;
+        return n == 0 || (fs->seekFile(from, old) && fs->readFile(io, n, old) == static_cast<int32_t>(n));
+    };
+    // which places are free
+    int to[kMaxRefs];
+    bool used[2][kMostPlaces] = {};
+    for (int which = 0; which < 2; which++)
+    {
+        const Kind kind = which ? Kind::kPreset : Kind::kBank;
+        for (int p = 0; p < places(kind) && ok; p++)
+        {
+            const uint32_t a = placeInFile(kind, p);
+            if (which == 0 || a % kSectorBytes == 0)
+                ok = sector(a / kSectorBytes * kSectorBytes);
+            used[which][p] = isContent(kind, io + a % kSectorBytes);
+        }
+    }
+    for (int i = 0; i < refs; i++)
+    {
+        to[i] = -1;
+        if (!ref[i].here || newPlace[i] >= 0 || (ref[i].kind != Kind::kBank && ref[i].kind != Kind::kPreset))
+            continue;
+        for (int k = 0; k < i; k++)
+            if (to[k] >= 0 && ref[k].kind == ref[i].kind && ref[k].value == ref[i].value)
+                to[i] = -2; // already on its way
+        bool* const taken = used[ref[i].kind == Kind::kPreset];
+        if (to[i] == -1 && (to[i] = freePlace(ref[i].kind, taken)) >= 0)
+            taken[to[i]] = true;
+    }
+    char making[kMaxFilePathLen + 1];
+    ok = ok && makeFolders(kUserFile) && FileRecovery::besideTarget(kUserFile, FileRecovery::kPartName, making) && FileRecovery::begin(fs, FileRecovery::Step::kCopy, kUserFile);
+    bool written = ok;
+    if (ok)
+    {
+        auto [isOpen, file] = fs->openFile(making, FileSystem::kWriteCreateNew);
+        ok = isOpen;
+        for (uint32_t a = 0; a < kUserFileBytes && ok; a += kSectorBytes)
+        {
+            ok = sector(a);
+            for (int i = 0; i < refs && ok; i++)
+            {
+                const uint32_t p = to[i] >= 0 ? placeInFile(ref[i].kind, to[i]) : UINT32_MAX, n = contentBytes(ref[i].kind);
+                char below[kMaxFilePathLen + 1];
+                if (p < a || p >= a + kSectorBytes || !assetPath(ref[i], below, sizeof(below)))
+                    continue;
+                ok = FileOpsWorker::joinPath(project, below, other, sizeof(other));
+                auto [isThere, asset] = fs->openFile(other, FileSystem::kRead);
+                ok = ok && isThere && fs->readFile(io + p - a, n, asset) == static_cast<int32_t>(n);
+                if (isThere)
+                    fs->closeFile(asset);
+            }
+            ok = ok && fs->writeFile(io, kSectorBytes, file) == static_cast<int32_t>(kSectorBytes);
+        }
+        if (isOpen)
+            fs->closeFile(file);
+    }
+    if (old != nullptr)
+        fs->closeFile(old);
+    ok = ok && fs->getFileSize(making) == kUserFileBytes && FileRecovery::takePlace(fs, making, kUserFile);
+    if (written)
+    {
+        if (!ok)
+            fs->remove(making);
+        FileRecovery::end(fs, !fs->exists(making));
+    }
+    if (!ok)
+        fail("CRAFTY's user file can't be written", "It is as it was");
+    return ok;
+}
+
+// DX7 voices that are in no bank here: into a bank of our own
+bool ProjectJob::installVoices()
+{
+    using namespace project_engines;
+    for (int i = 0; i < refs; i++)
+    {
+        if (ref[i].kind != Kind::kVoice || !ref[i].here || newPlace[i] >= 0)
+            continue;
+        uint8_t packed[128];
+        static_assert(kIoBytes >= kVoiceFileBytes);
+        char below[kMaxFilePathLen + 1];
+        assetPath(ref[i], below, sizeof(below));
+        FileOpsWorker::joinPath(project, below, other, sizeof(other));
+        auto [isThere, asset] = fs->openFile(other, FileSystem::kRead);
+        bool ok = isThere && fs->readFile(packed, sizeof(packed), asset) == static_cast<int32_t>(sizeof(packed));
+        if (isThere)
+            fs->closeFile(asset);
+        bool done = false;
+        for (int n = 1; n <= 8 && ok && !done; n++)
+        {
+            snprintf(other, sizeof(other), "%s/voices_%d.syx", kVoiceFolder, n);
+            const bool fresh = !fs->exists(other);
+            if (!fresh)
+            {
+                auto [isOpen, file] = fs->openFile(other, FileSystem::kRead);
+                ok = isOpen && fs->readFile(io, kVoiceFileBytes, file) == kVoiceFileBytes;
+                if (isOpen)
+                    fs->closeFile(file);
+            }
+            if (!ok || addVoice(io, fresh, packed) < 0)
+                continue; // full: the next
+            ok = makeFolders(other) && FileRecovery::replaceFile(fs, other, io, kVoiceFileBytes);
+            done = ok;
+        }
+        if (!ok)
+            return fail("Can't write on the card"), false;
+    }
+    return true;
+}
+
+// The project that is being made gets the numbers of this card
+bool ProjectJob::rewritePatches()
+{
+    for (int part3 = 0; part3 < 3; part3++)
+    {
+        bool any = false;
+        for (int i = 0; i < refs; i++)
+            any |= ref[i].part == part3 && newPlace[i] >= 0 && newPlace[i] != ref[i].value;
+        if (!any)
+            continue;
+        snprintf(path, sizeof(path), "%.240s/%d.patch", part, part3);
+        int type, count;
+        if (!readPatch(path, part3, type, count))
+            return fail("A synth patch is damaged"), false;
+        const size_t bytes = fs->getFileSize(path);
+        for (int i = 0; i < refs; i++)
+        {
+            const Ref& r = ref[i];
+            if (r.part != part3 || newPlace[i] < 0 || newPlace[i] == r.value)
+                continue;
+            if (place[r.param] == 0)
+            {
+                newPlace[i] = -1; // told at the end
+                continue;
+            }
+            const float v = project_engines::paramValue(r, newPlace[i]);
+            memcpy(io + place[r.param], &v, 4);
+        }
+        auto [isOpen, file] = fs->openFile(path, FileSystem::kWriteCreateNew);
+        const bool ok = isOpen && fs->writeFile(io, bytes, file) == static_cast<int32_t>(bytes);
+        if (isOpen)
+            fs->closeFile(file);
+        if (!ok || fs->getFileSize(path) != bytes)
+            return fail("Write error (SD full?)"), false;
+    }
+    return true;
+}
+#endif

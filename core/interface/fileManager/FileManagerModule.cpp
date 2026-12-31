@@ -35,7 +35,7 @@ cFileManagerModule fileManagerModule;
 
 __NOINIT(EXTERNAL_RAM) static char s_savedPanePath[2][kMaxFilePathLen + 1];
 // A message stays on the screen after the module has gone, and its scratch memory is used by others then
-__NOINIT(EXTERNAL_RAM) static char s_toastText[64];
+__NOINIT(EXTERNAL_RAM) static char s_toastText[80], s_toastText2[80];
 
 namespace
 {
@@ -52,6 +52,7 @@ static constexpr uint32_t kNamesBufBytes =
   kPaneBrowserScratchBytes - kBrowserPtrsBytes - kSelectionBytes; // 140 KB packed string pool
 
 static constexpr uint32_t kWorkerScratchBytes = 36 * 1024;
+static_assert(sizeof(ProjectJob) <= kWorkerScratchBytes && ProjectJob::kIoBytes <= FileOpsWorker::kCopyIoBufBytes);
 static_assert(sizeof(FileOpsWorker::ScratchLayout) <= kWorkerScratchBytes,
               "FileOpsWorker scratch exceeds 36 KB");
 
@@ -347,6 +348,7 @@ void cFileManagerModule::start(uint32_t options)
     FileSystem* fs = newFileManager.getFileSystem();
     scratchState->worker.init(fs, workerBuf, kWorkerScratchBytes, copyIoBuf);
     scratchState->copyIo = copyIoBuf;
+    scratchState->projectJob = reinterpret_cast<ProjectJob*>(workerBuf);
     static_assert(SystemFolder::kIoBytes <= kCopyIoBytes);
 
     if (!hasSavedPaths)
@@ -411,6 +413,7 @@ void cFileManagerModule::stop()
     if (scratchState != nullptr)
     {
         cancelSystemFolder();
+        cancelProjectJob();
     }
     stopFilePreview();
     if (scratchState != nullptr)
@@ -440,6 +443,11 @@ void cFileManagerModule::update()
     if (isSystemFolderBusy())
     {
         updateSystemFolder();
+        return;
+    }
+    if (isProjectJobBusy())
+    {
+        updateProjectJob();
         return;
     }
 
@@ -516,7 +524,7 @@ void cFileManagerModule::update()
         }
         if (scratchState->backup)
         {
-            mtPopups.show(0, "Project backed up", newFileManager.isProjectChanged() ? "Without what is not saved yet" : kBackupFolder);
+            mtPopups.show(0, "Project backed up", scratchState->backupIsBehind ? "Without what is not saved yet" : kBackupFolder);
         }
         else
         {
@@ -1099,8 +1107,8 @@ void cFileManagerModule::refreshActionButtonLabels()
             display.setControlColors(label[4], display.getTheme().inactiveButtonLabelsColors);
         }
 
-        display.setControlText(label[5], "Back Up");
-        display.setControlText2(label[5], "Project");
+        display.setControlText(label[5], "Project");
+        display.setControlText2(label[5], "Tools");
 
         display.setControlText(label[6], "Swap Panes");
 
@@ -1450,6 +1458,7 @@ void cFileManagerModule::handleActionButtonPress(uint8_t button)
         case ModalState::kKeyboardNewFolder:
         case ModalState::kKeyboardRename: handleKeyboardButton(button); return;
         case ModalState::kInfoPopup: handleInfoPopupButton(button); return;
+        case ModalState::kProjectTools: handleProjectToolsButton(button); return;
         case ModalState::kPreviewVolume:
             if (button == 2 || button == 7)
             {
@@ -1560,8 +1569,8 @@ void cFileManagerModule::handleActionButtonPress(uint8_t button)
                 showInfoPopup();
                 break;
 
-            case 5: // Twisted (TG-005). Clear Sel is on button 2
-                triggerBackup();
+            case 5: // Twisted (TG-157). Clear Sel is on button 2
+                showProjectTools();
                 break;
 
             case 6: // Swap Panes
@@ -1950,13 +1959,166 @@ void cFileManagerModule::triggerDelete()
     showConfirmDeletePopup(scratchState->popupLine1, scratchState->popupLine2);
 }
 
-// Twisted (TG-005): a copy of the open project as it was last saved, beside the earlier ones: Name, Name_1, Name_2 ...
+// Twisted (TG-157 to 163): what can be done with the highlighted project or archive, or else with the open project
+void cFileManagerModule::showProjectTools()
+{
+    FileSystem* fs = newFileManager.getFileSystem();
+    if (fs == nullptr || !fs->isSdCardInserted())
+    {
+        return;
+    }
+    stopFilePreview();
+    char* const path = scratchState->toolsPath;
+    char open[kMaxFilePathLen + 1];
+    getActiveProjectPath(path, kMaxFilePathLen + 1);
+    FileOpsWorker::normalizePath(path, open, sizeof(open));
+    const int pos = panes[activePane].browserData.browserListPosition;
+    if (!isFolderAt(activePane, pos) || !getItemFullPath(activePane, pos, path, kMaxFilePathLen + 1) || !FileOpsWorker::isProject(fs, path))
+    {
+        polystrncpy(path, open, kMaxFilePathLen + 1);
+    }
+    const bool project = path[0] != '\0' && FileOpsWorker::isProject(fs, path);
+    const bool archive = project && ProjectJob::isArchive(fs, path);
+    const bool isOpen = strcasecmp(path, open) == 0;
+    const char* const slash = strrchr(path, '/');
+
+    modalState = ModalState::kProjectTools;
+    display.setControlHide(frameControl);
+    static constexpr const char* kLabels[8][2] = { { "Check", "Project" }, { "Check All", "Projects" }, { "Collect", "All & Save" }, { "Back Up", "Project" },
+                                                   { "Verify", "Archive" }, { "Restore", "Project" }, { "", "" }, { "Cancel", "" } };
+    const bool can[8] = { project, true, project, project, archive, archive, false, true };
+    for (uint8_t i = 0; i < 8; ++i)
+    {
+        display.setControlValue(label[i], 0);
+        display.setControlText(label[i], kLabels[i][0]);
+        display.setControlText2(label[i], kLabels[i][1]);
+        display.setControlData(label[i], nullptr);
+        display.setControlStyle(label[i], controlStyleShow | controlStyleCenterX | controlStyleCenterY | controlStyleFont3);
+        display.setControlColors(label[i], can[i] ? display.getTheme().highlightedButtonLabelsColors : display.getTheme().inactiveButtonLabelsColors);
+        display.setControlShow(label[i]);
+        display.refreshControl(label[i]);
+    }
+    snprintf(scratchState->popupLine1, sizeof(scratchState->popupLine1), "%.42s", !project ? "No saved project" : slash != nullptr ? slash + 1 : path);
+    const char* const about = !project ? "Highlight a project's folder first" : archive ? "An archive" : !isOpen ? "The highlighted project"
+                              : newFileManager.isProjectChanged() ? "The open project, as it was last saved" : "The open project";
+    polystrncpy(scratchState->popupLine2, about, sizeof(scratchState->popupLine2));
+    mtPopups.showInfoPopup(scratchState->popupLine1, scratchState->popupLine2);
+    display.synchronizeRefresh();
+}
+
+void cFileManagerModule::handleProjectToolsButton(uint8_t button)
+{
+    FileSystem* fs = newFileManager.getFileSystem();
+    const char* const path = scratchState->toolsPath;
+    const bool project = path[0] != '\0' && FileOpsWorker::isProject(fs, path);
+    const bool archive = project && ProjectJob::isArchive(fs, path);
+    if (button == 7)
+    {
+        dismissPopupToBrowse(false);
+    }
+    else if (button == 1)
+    {
+        startProjectJob(static_cast<uint8_t>(ProjectJob::Op::kCheckAll), ProjectJob::kProjectFolder);
+    }
+    else if (button == 3 && project)
+    {
+        mtPopups.hideInfoPopup();
+        triggerBackup();
+        if (modalState == ModalState::kProjectTools) // refused
+        {
+            dismissPopupToBrowse(false);
+        }
+    }
+    else if ((button == 0 || button == 2) && project)
+    {
+        startProjectJob(static_cast<uint8_t>(button == 0 ? ProjectJob::Op::kCheck : ProjectJob::Op::kCollect), path);
+    }
+    else if ((button == 4 || button == 5) && archive)
+    {
+        startProjectJob(static_cast<uint8_t>(button == 4 ? ProjectJob::Op::kVerify : ProjectJob::Op::kRestore), path);
+    }
+}
+
+#define TW_TEXT_(x) #x
+#define TW_TEXT(x) TW_TEXT_(x)
+void cFileManagerModule::startProjectJob(uint8_t op, const char* path)
+{
+#if TW_PROJECT_JOB
+    const auto tellPath = [](const char* dir, const char* finalPath) { newFileManager.updateProjectFileMetadata(dir, finalPath); };
+    mtPopups.hideInfoPopup();
+    scratchState->projectJobInUse = true;
+    scratchState->projectJob->start(static_cast<ProjectJob::Op>(op), newFileManager.getFileSystem(), path, scratchState->copyIo, { tellPath, TW_TEXT(FW_VER_MAJOR) "." TW_TEXT(FW_VER_MINOR) "." TW_TEXT(FW_VER_PATCH) });
+    showProgressUI();
+#else
+    (void)op;
+    (void)path;
+#endif
+}
+
+bool cFileManagerModule::isProjectJobBusy() const
+{
+    return scratchState->projectJobInUse;
+}
+
+void cFileManagerModule::cancelProjectJob()
+{
+#if TW_PROJECT_JOB
+    if (scratchState->projectJobInUse)
+    {
+        scratchState->projectJob->cancel();
+        scratchState->projectJobInUse = false;
+    }
+#endif
+}
+
+void cFileManagerModule::updateProjectJob()
+{
+#if TW_PROJECT_JOB
+    ProjectJob& j = *scratchState->projectJob;
+    for (int i = 0; i < (sequencer.isPlay() ? 1 : 2) && j.getState() == ProjectJob::State::kRunning; ++i)
+    {
+        j.step();
+    }
+    if (j.getState() == ProjectJob::State::kRunning)
+    {
+        if (strcmp(scratchState->progressTitleText, j.title()) != 0)
+        {
+            formatProgressTitle();
+            mtPopups.setProgressPopupText(scratchState->progressTitleText);
+        }
+        if (j.getPercent() != lastReportedProgress)
+        {
+            lastReportedProgress = j.getPercent();
+            mtPopups.changePopupProgress(static_cast<int8_t>(lastReportedProgress));
+        }
+        return;
+    }
+    mtPopups.hideProgressPopup();
+    polystrncpy(scratchState->popupLine1, j.line1(), sizeof(scratchState->popupLine1));
+    polystrncpy(scratchState->popupLine2, j.line2(), sizeof(scratchState->popupLine2));
+    if (j.getState() == ProjectJob::State::kAsk)
+    {
+        showConfirmDeletePopup(scratchState->popupLine1, scratchState->popupLine2);
+        return;
+    }
+    if (j.reportPath()[0] != '\0')
+    {
+        showConfirmDeletePopup(scratchState->popupLine1, scratchState->popupLine2, "Close", "Report");
+        return;
+    }
+    polystrncpy(s_toastText, j.line1(), sizeof(s_toastText));
+    polystrncpy(s_toastText2, j.line2(), sizeof(s_toastText2));
+    mtPopups.show(0, s_toastText, s_toastText2);
+    dismissPopupToBrowse(true);
+#endif
+}
+
+// Twisted (TG-005): a copy of a project as it was last saved, beside the earlier ones: Name, Name_1, Name_2 ...
 void cFileManagerModule::triggerBackup()
 {
     FileSystem* fs = newFileManager.getFileSystem();
-    char path[kMaxFilePathLen + 1], dir[kMaxFilePathLen + 1];
-    getActiveProjectPath(dir, sizeof(dir));
-    FileOpsWorker::normalizePath(dir, path, sizeof(path));
+    char path[kMaxFilePathLen + 1];
+    polystrncpy(path, scratchState->toolsPath, sizeof(path));
     if (fs == nullptr || !FileOpsWorker::isProject(fs, path))
     {
         mtPopups.show(0, "Save the project first");
@@ -1984,6 +2146,10 @@ void cFileManagerModule::triggerBackup()
     {
         scratchState->worker.numberAll();
         scratchState->backup = true;
+        char open[kMaxFilePathLen + 1];
+        getActiveProjectPath(open, sizeof(open));
+        FileOpsWorker::normalizePath(open, path, sizeof(path));
+        scratchState->backupIsBehind = newFileManager.isProjectChanged() && strcasecmp(path, scratchState->toolsPath) == 0;
     }
 }
 
@@ -2095,7 +2261,7 @@ void cFileManagerModule::startWorkerBatch(FileOpsWorker::OpType op,
 // Popups: Confirm Delete, Collision, Info, Progress
 // =========================================================================
 
-void cFileManagerModule::showConfirmDeletePopup(const char* line1, const char* line2)
+void cFileManagerModule::showConfirmDeletePopup(const char* line1, const char* line2, const char* no, const char* yes)
 {
     stopFilePreview();
     modalState = ModalState::kConfirmDelete;
@@ -2115,8 +2281,8 @@ void cFileManagerModule::showConfirmDeletePopup(const char* line1, const char* l
     }
 
     // Matches Sample Loader confirmation bar: Btn 7 = Cancel, Btn 8 = Yes
-    display.setControlText(label[6], "Cancel");
-    display.setControlText(label[7], "Yes");
+    display.setControlText(label[6], no);
+    display.setControlText(label[7], yes);
     display.setControlColors(label[6], display.getTheme().highlightedButtonLabelsColors);
     display.setControlColors(label[7], display.getTheme().highlightedButtonLabelsColors);
 
@@ -2134,8 +2300,28 @@ void cFileManagerModule::handleConfirmDeleteButton(uint8_t button)
     if (button == 6) // Cancel
     {
         cancelSystemFolder();
-        dismissPopupToBrowse(false);
+        dismissPopupToBrowse(isProjectJobBusy());
     }
+#if TW_PROJECT_JOB
+    else if (button == 7 && isProjectJobBusy())
+    {
+        ProjectJob& j = *scratchState->projectJob;
+        mtPopups.hideInfoPopup();
+        if (j.getState() == ProjectJob::State::kAsk)
+        {
+            j.go();
+            showProgressUI();
+            return;
+        }
+        // Done, with a report. The viewer leaves this screen, and its memory with it
+        char folder[sizeof(ProjectJob::kReportFolder) + 1];
+        snprintf(folder, sizeof(folder), "%s/", ProjectJob::kReportFolder);
+        polystrncpy(s_toastText, strrchr(j.reportPath(), '/') + 1, sizeof(s_toastText));
+        cancelProjectJob();
+        modalState = ModalState::kBrowse;
+        infoViewer.openFile(folder, s_toastText, this);
+    }
+#endif
     else if (button == 7 && isSystemFolderBusy())
     {
         mtPopups.hideInfoPopup();
@@ -2256,6 +2442,13 @@ void cFileManagerModule::handleCollisionButton(uint8_t button)
 
 void cFileManagerModule::formatProgressTitle()
 {
+#if TW_PROJECT_JOB
+    if (isProjectJobBusy())
+    {
+        polystrncpy(scratchState->progressTitleText, scratchState->projectJob->title(), sizeof(scratchState->progressTitleText));
+        return;
+    }
+#endif
     if (isSystemFolderBusy())
     {
 #if TW_SYSTEM_FOLDER
@@ -2318,7 +2511,7 @@ void cFileManagerModule::showProgressUI()
     lastReportedCurIdx = scratchState->worker.getDisplayCurrentIndex();
     lastReportedTotal = scratchState->worker.getDisplayTotalCount();
     lastReportedScanning = scratchState->worker.isScanning();
-    lastReportedProgress = scratchState->worker.getProgressPercent();
+    lastReportedProgress = isProjectJobBusy() ? 0 : scratchState->worker.getProgressPercent();
     formatProgressTitle();
 
     mtPopups.showProgressPopup(scratchState->progressTitleText);
@@ -2333,6 +2526,13 @@ void cFileManagerModule::handleProgressButton(uint8_t button)
         cancelSystemFolder();
         mtPopups.hideProgressPopup();
         mtPopups.show(0, "Cancelled, nothing changed over");
+        dismissPopupToBrowse(true);
+    }
+    else if (button == 6 && isProjectJobBusy())
+    {
+        cancelProjectJob();
+        mtPopups.hideProgressPopup();
+        mtPopups.show(0, "Cancelled");
         dismissPopupToBrowse(true);
     }
     else if (button == 6)
@@ -2410,6 +2610,7 @@ void cFileManagerModule::handleInfoPopupButton(uint8_t button)
 void cFileManagerModule::dismissPopupToBrowse(bool refreshBothPanes)
 {
     cancelSystemFolder(); // if it was asking
+    cancelProjectJob();
     mtPopups.hideInfoPopup();
     mtPopups.hideProgressPopup();
     if (refreshBothPanes)
