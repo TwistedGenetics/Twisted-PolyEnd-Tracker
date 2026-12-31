@@ -4,6 +4,7 @@
 #include "bank_test.cpp"
 #undef main
 #include <set>
+#include <filesystem>
 #include "fake_patch.h"
 void disableAudioInterrupt() {}
 void enableAudioInterrupt() {}
@@ -95,6 +96,9 @@ int main(int, char** a)
         search("zzqx"); pass(20, banks + 20); EXPECT(at() == "(none)", "nothing found: %s", at().c_str()); E.ip->press(interfaceButton7); E.ip->press(interfaceButton3); EXPECT(E.closed == closed + 1, "nothing to load");
         search("  "); pass(20, 60); EXPECT(bank() == "* Favourites", "nothing typed: the favourites again"); E.ip->press(interfaceButton1); E.ip->press(interfaceButtonLeft); EXPECT(E.keyboardManager.moves > 0 && bank() == "* Favourites", "the arrows are the keyboard's"); E.ip->press(interfaceButton6); EXPECT(!E.keyboardManager.on && bank() == "* Favourites", "Cancel");
     }
+    { // CE-032
+        E.ip->press(interfaceButton6); mtPopups.a.clear(); open(); EXPECT(mtPopups.a.find("missing") == std::string::npos, "a whole library: no message");
+        E.ip->press(interfaceButton6); std::string one; for (auto& f : std::filesystem::directory_iterator(std::string(a[1]) + kLibraryDir)) if (f.path().extension() == ".crbank") one = f.path().string(); EXPECT(!one.empty(), "a bank to take away"); rename(one.c_str(), (one + ".off").c_str()); open(); EXPECT(mtPopups.a == "Part of the CRAFTY library is missing", "a bank less: says so (%s)", mtPopups.a.c_str()); rename((one + ".off").c_str(), one.c_str()); E.ip->press(interfaceButton6); open(); }
     twCraftyLibraryLeft(); fs.reads = 0; pass(500, 5); EXPECT(fs.reads == 0, "left: nothing more is read");
     printf(g_fail ? "library screen: %d FAILED\n" : "library screen: passed\n", g_fail);
     return g_fail != 0;

@@ -190,6 +190,7 @@ constexpr int kNameAt = 3;   // "=* "
 constexpr int kNameLen = kNameAt + 13;
 constexpr int kFavourites = 0; // the first bank of the list: the favourites of all the others, or what a search has found (TG-106)
 constexpr int kMaxFound = 512;
+constexpr int kLibraryBanks = 23; // what this firmware's SD card package has in Crafty/Banks/Library
 struct LibLists
 {
     char bankPathBuf[8 * 1024];
@@ -908,6 +909,8 @@ void libOpen()
     libSetButtons();
     if (s.banks == 1)
         mtPopups.show(0, "No banks in Crafty/Banks");
+    else if (s.libraryBanks - 1 < kLibraryBanks) // CE-032: the card is older than the firmware
+        mtPopups.show(0, "Part of the CRAFTY library is missing", "Copy the Crafty folder of this version");
 }
 
 // One bank a pass of the main loop: is one of its entries the sound the part had (a library preset recalled with a project
