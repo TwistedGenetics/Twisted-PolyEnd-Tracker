@@ -79,6 +79,13 @@ class Interface
     void openStartupProject();
     uint8_t detectProjectLoadState();
     void openNewProject();
+    bool keepWorkspace(); // Twisted (TG-179): puts it aside before a new one is made
+    void startSafeBoot();
+    void processSafeBoot();
+    elapsedMillis startTimer;
+    bool startSettled = false;
+    bool startFinished = false;
+    char keptWorkspace[24]{}; // its new name, told when the pattern screen is there
 
     void initStartScreen();
     void refreshStartScreen();

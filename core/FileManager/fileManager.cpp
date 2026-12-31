@@ -141,8 +141,11 @@ void cFileManager::update()
         saveRetiredPattern();
         autoSaveProjectToWorkspace();
         serviceLinkedVariations();
-        twistedCraftyService(); // Twisted: CRAFTY's wavetable folder
-        twistedDxService();     // Twisted: the DX7 engine's /DX7 banks
+        if (!twSafeBoot)
+        {
+            twistedCraftyService(); // Twisted: CRAFTY's wavetable folder
+            twistedDxService();     // Twisted: the DX7 engine's /DX7 banks
+        }
         twistedPluginNotice();  // Twisted (CE-009)
 
         return;

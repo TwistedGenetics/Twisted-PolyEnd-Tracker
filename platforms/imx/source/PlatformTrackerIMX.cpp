@@ -69,6 +69,8 @@ extern "C"
 {
     void twCrashOutOfMemory(size_t size, void* caller);
     void twCrashInit();
+    int twStartFailures();
+    void twDisplayDirect();
     void twBootStage(uint32_t stage); // IR-013 boot trace; does nothing unless TWISTED_BOOT_TRACE
     void twBootLoopTick(uint32_t nowMs);
     void twCrashHeartbeat();
@@ -193,6 +195,10 @@ int main(void)
 {
     twCrashInit(); // a report from before a restart (TwistedCrash.cpp)
     twBootStage(1); // IR-013: main() reached
+    if (twStartFailures() > 0)
+    {
+        twDisplayDirect(); // the last start failed: this one does without what can be done without
+    }
 
     /* Init board hardware. */
     BOARD_ConfigMPU();

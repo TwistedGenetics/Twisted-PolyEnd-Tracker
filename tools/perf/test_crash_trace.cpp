@@ -34,6 +34,7 @@ extern "C"
     void twBootLoopTick(uint32_t nowMs);
     void twCrashCrumb(uint32_t id);
     void twCrashTestRestart(int keepRam);
+    void twCrashTick(uint32_t* frame);
 }
 
 bool twHeapCheck(uint32_t* freeBytes) // TWP-067: stand-in for the firmware's checked heap walk
@@ -225,6 +226,82 @@ int main()
     CHECK(!twCrashWriteVerified(true, 180, 180, 4000, 4000)); // accepted but not on the card after closing
     CHECK(!twCrashWriteVerified(true, 180, 180, 4000, 4100)); // file grew by the wrong amount
     CHECK(!twCrashWriteVerified(true, 0, 0, 4000, 4000));     // nothing to write
+    // T9 (TG-179): starts that do not finish
+    powerOn();
+    twFakeSnvs.LPGPR[1] = 0x12345678u; // whatever is there at first power
+    restart(false);
+    CHECK(!twStartIsUnsafe() && twStartFailures() == 0);
+    twStartWorked();
+    for (int i = 0; i < 5; i++) // finished starts, a crash long after the start: never Safe Boot
+    {
+        fault(0x60012344u, 1);
+        restart(false);
+        CHECK(!twStartIsUnsafe() && twStartFailures() == 0);
+        twStartWorked();
+    }
+    restart(false);
+    fault(0x60012344u, 1); // while starting
+    restart(false);
+    CHECK(!twStartIsUnsafe() && twStartFailures() == 1);
+    fault(0x60012344u, 1);
+    restart(false);
+    CHECK(twStartIsUnsafe()); // after two crashes, the third start is safe
+    twStartWaits();
+    restart(false); // switched off while it asks: it asks again
+    CHECK(twStartIsUnsafe());
+    twStartGoesOn();
+    twStartWorked();
+    restart(false);
+    CHECK(!twStartIsUnsafe() && twStartFailures() == 0);
+    (void)report();
+    twCrashReportDelivered(1);
+    twStartWaits(); // no card, switched off, many times: no failure
+    for (int i = 0; i < 9; i++)
+    {
+        restart(false);
+        CHECK(!twStartIsUnsafe());
+        twStartWaits();
+    }
+    twStartGoesOn();
+    restart(false);
+    twStartGoesOn();
+    restart(false);
+    CHECK(!twStartIsUnsafe());
+    twStartGoesOn();
+    restart(false);
+    CHECK(twStartIsUnsafe()); // three that hung and were switched off
+    for (int i = 0; i < 300; i++)
+        restart(false);
+    CHECK(twStartIsUnsafe() && twStartFailures() == 10); // stays in its byte
+    // a start that hangs where the file manager is busy: restarted after 60 s, not after 10
+    uint32_t frame[8] = {};
+    twCrashArm(0);
+    twStartGoesOn();
+    const int resets = twFakeResets;
+    for (int t = 0; t < 59000; t += 100)
+    {
+        msTicks = msTicks + 100;
+        if (setjmp(twFakeResetJump) == 0)
+            twCrashTick(frame);
+    }
+    CHECK(twFakeResets == resets);
+    for (int t = 0; t < 2000; t += 100)
+    {
+        msTicks = msTicks + 100;
+        if (setjmp(twFakeResetJump) == 0)
+            twCrashTick(frame);
+    }
+    CHECK(twFakeResets > resets);
+    restart(false);
+    twStartWorked(); // afterwards long loads are not watched, as before
+    const int later = twFakeResets;
+    for (int t = 0; t < 200000; t += 100)
+    {
+        msTicks = msTicks + 100;
+        if (setjmp(twFakeResetJump) == 0)
+            twCrashTick(frame);
+    }
+    CHECK(twFakeResets == later);
 #ifdef TW_SELFTEST_BREAK
     CHECK(!"deliberate failure for the CI self-test");
 #endif
