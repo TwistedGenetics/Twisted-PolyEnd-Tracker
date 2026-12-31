@@ -90,6 +90,17 @@ void FileOpsWorker::normalizePath(const char* inPath, char* outPath, int outSize
     {
         outPath[--len] = '\0';
     }
+    // Twisted (TWP-087): the panes make "Projects//Name". Unless both sides look alike, the checks for the open project and for a
+    // folder that goes into itself don't see it - and the card library then loses that folder
+    int to = 0;
+    for (int from = 0; from < len; ++from)
+    {
+        if (outPath[from] != '/' || to == 0 || outPath[to - 1] != '/')
+        {
+            outPath[to++] = outPath[from];
+        }
+    }
+    outPath[to] = '\0';
 }
 
 bool FileOpsWorker::joinPath(const char* dir, const char* name, char* outPath, int outSize)
