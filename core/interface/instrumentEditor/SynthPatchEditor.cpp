@@ -371,7 +371,16 @@ static void functSynthPatchEditInsert()
         IE->keyboardManager.confirmKey();
         return;
     }
-    IE->twTableFavourite(); // Twisted (TG-156): on a wavetable row, Insert makes a favourite, or no longer
+    // Twisted (TG-156): on a wavetable or preset, Insert makes a favourite, or no longer. With Shift the wheel then stops
+    // only at favourites
+    if (IE->buttons->isButtonPressed(interfaceButtonShift))
+    {
+        IE->twPresetOnlyFavourites();
+    }
+    else if (!IE->twTableFavourite())
+    {
+        IE->twPresetFavourite();
+    }
 }
 
 static void functSynthPatchEditDelete()
@@ -728,6 +737,85 @@ bool cInstrumentEditor::twTableFavourite()
     return true;
 }
 
+// A preset's name for the favourites: its engine and its text in the list. (A DX7 voice's text has its bank's number: when the
+// banks on the card change, a favourite is lost rather than given to another voice.)
+std::string cInstrumentEditor::twPresetKey(int index)
+{
+    const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
+    const auto& patch = getSynth()->getPatch(part);
+    const auto& metadata = patch.getMetadata();
+    std::string name = std::to_string(metadata.instrumentTypeId) + "/";
+    if (twSavedBase >= 0 && index >= twSavedBase)
+    {
+        const size_t saved = static_cast<size_t>(index - twSavedBase);
+        return saved < twSavedNames.size() ? name + "> " + twSavedNames[saved] : std::string();
+    }
+    for (const auto& p : metadata.params)
+    {
+        if (!p.displayName.empty()) // the first one: the Preset list (twIsPresetParam)
+        {
+            return name + (p.valueFormatter ? p.valueFormatter(patch, static_cast<float>(index)) : std::to_string(index));
+        }
+    }
+    return std::string();
+}
+
+bool cInstrumentEditor::twPresetFavourite()
+{
+    if (isMacroSelected() || paramValueMode != kList || !twIsPresetParam(sectionParamsIds[paramListPos]))
+    {
+        return false;
+    }
+    twFlushSaved();
+    const std::string key = twPresetKey(paramValueListPos);
+    if (key.empty())
+    {
+        return false;
+    }
+    FileSystem* fs = Tracker::getInstance()->getPlatform()->getFileSystem();
+    twisted_favourites::load(fs);
+    const bool on = !twisted_favourites::has("synth", key.c_str());
+    switch (twisted_favourites::set(fs, "synth", key.c_str(), on))
+    {
+        case twisted_favourites::Set::kOk: mtPopups.show(0, on ? "Favourite" : "No longer a favourite"); break;
+        case twisted_favourites::Set::kFull: mtPopups.show(0, "Favourites are full"); break;
+        case twisted_favourites::Set::kNotSaved: mtPopups.show(0, "Card error: not saved"); break;
+    }
+    showSynthPatchSectionParamValue(true); // the list again, with its marks
+    return true;
+}
+
+void cInstrumentEditor::twPresetOnlyFavourites()
+{
+    if (isMacroSelected() || paramValueMode != kList || !twIsPresetParam(sectionParamsIds[paramListPos]))
+    {
+        return;
+    }
+    if (!twOnlyFavourites && !twAnyFavourite())
+    {
+        mtPopups.show(0, "No favourites here yet", "Insert makes one");
+        return;
+    }
+    twOnlyFavourites = !twOnlyFavourites;
+    mtPopups.show(0, twOnlyFavourites ? "Only favourites" : "All presets");
+}
+
+// The next favourite that way in the list as it is shown; where it was when there is no more
+int cInstrumentEditor::twStepFavourites(int from, int steps)
+{
+    const int way = steps > 0 ? 1 : -1;
+    int last = from;
+    for (int i = from + way; steps != 0 && i >= 0 && i < modelListData.length; i += way)
+    {
+        if (paramValueListNames[i][0] == '*' && paramValueListNames[i][1] == ' ')
+        {
+            last = i;
+            steps -= way;
+        }
+    }
+    return last;
+}
+
 bool cInstrumentEditor::twTableTexts()
 {
     static constexpr const char* kState[] = { "-",         "Loading",    "Loaded",      "Missing",  "Not a WAV",
@@ -1080,9 +1168,11 @@ void cInstrumentEditor::changeSynthPatchParamValue(int16_t value)
         {
             if (paramValueMode == kList)
             {
-                paramValueListPos = clamp(paramValueListPos + value,
-                                          0,
-                                          modelListData.length ? modelListData.length - 1 : 0);
+                paramValueListPos = twOnlyFavourites && twIsPresetParam(paramIdx) && twAnyFavourite()
+                                      ? twStepFavourites(paramValueListPos, value)
+                                      : clamp(paramValueListPos + value,
+                                              0,
+                                              modelListData.length ? modelListData.length - 1 : 0);
 
                 if (twSavedBase >= 0 && twIsPresetParam(paramIdx) && paramValueListPos >= twSavedBase)
                 {
@@ -1967,8 +2057,10 @@ void cInstrumentEditor::showSynthPatchSectionParamValue(bool refreshList)
 
             twSavedNames.clear();
             twSavedBase = -1;
-            if (twIsPresetParam(paramIdx)) // the saved patches of this model follow the presets
+            const bool isPreset = twIsPresetParam(paramIdx);
+            if (isPreset) // the saved patches of this model follow the presets
             {
+                twisted_favourites::load(Tracker::getInstance()->getPlatform()->getFileSystem()); // once
                 for (auto& name : getSynth()->getPatchList(syntPartIdx))
                     if (name != Synth::kInitPatchName)
                         twSavedNames.emplace_back(name);
@@ -2008,6 +2100,15 @@ void cInstrumentEditor::showSynthPatchSectionParamValue(bool refreshList)
                 else
                 {
                     snprintf(paramValueListNames[idx], kMaxSynthListStringLen, "%3.f", (float)idx);
+                }
+                if (isPreset && twisted_favourites::count() > 0 &&
+                    twisted_favourites::has("synth", twPresetKey(idx).c_str()))
+                {
+                    char* const name = paramValueListNames[idx];
+                    memmove(name + 2, name, kMaxSynthListStringLen - 2);
+                    name[0] = '*';
+                    name[1] = ' ';
+                    name[kMaxSynthListStringLen - 1] = 0;
                 }
             }
 

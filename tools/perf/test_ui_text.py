@@ -204,7 +204,7 @@ TableState rowState = TableState::kLoaded;
 MockFs* card = nullptr;
 struct Tracker { static Tracker* getInstance() { static Tracker t; return &t; } Tracker* getPlatform() { return this; } FileSystem* getFileSystem() { return card; } };
 const char* popup = "";
-struct { void show(int, const char* t) { popup = t; } } mtPopups;
+struct { void show(int, const char* t, const char* = "") { popup = t; } } mtPopups;
 #endif
 struct FakePatch : polysynth::Patch // the engines' texts read the patch they belong to
 {
@@ -277,6 +277,8 @@ struct cInstrumentEditor
     static constexpr int kTableFolderRow = -10, kTableStatusRow = -20;
     TableRow twTableRow(int, int&, int&); bool twTableTurn(int); bool twTableFavourite(); bool twTableTexts();
     int twSteps = 0; bool twFavView[2] = {}; twisted_browse::Rest twSavedRest; uint32_t twNowMs() const { return testMs; }
+    void twFlushSaved() {} std::string twPresetKey(int); bool twPresetFavourite(); void twPresetOnlyFavourites(); int twStepFavourites(int, int);
+    bool twAnyFavourite() { return twStepFavourites(-1, 1) >= 0; } bool twOnlyFavourites = false;
 #endif
     void twLoadSavedFromList(int i) { loaded = i; }
     bool twIsPresetParam(int); void changeSynthPatchParamValue(int16_t); void changeSynthPatchParam(int16_t);
@@ -326,6 +328,9 @@ int main(int argc, char** argv)
 #ifdef TABLE_ROWS
     if (argc > 1) return rows(argv[1]);
 #endif
+#ifdef NEW_ROWS
+    char dir[] = "/tmp/uitextXXXXXX"; MockFs noCard(mkdtemp(dir)); card = &noCard;
+#endif
     Synth s; auto type = polysynth::ENGINE_CREATE(); type->createMetadata(s.p, s.p.m);
     auto open = [&](cInstrumentEditor& e) { e.s = &s; e.showSynthPatchSection(true); e.showSynthPatchSectionParam(true); e.showSynthPatchSectionParamValue(true); };
     { cInstrumentEditor e; open(e); for (int i = 0; i < e.sectionListLen; i++) printf("tile %d|%s|%s|%d\n", i, &e.sectionNamesBufor[24 * i], e.sectionNamesList[i], i < e.firstMacroIdx ? e.sectionImgList[i] : 0); }
@@ -350,6 +355,28 @@ int main(int argc, char** argv)
     s.saved = { "My Bass" }; open(e); // a saved patch follows the built-in presets and does not shift them
     if (e.modelListData.length != n + 1 || std::string(e.modelListData.params[n]) != "> My Bass" || P.valueFormatter(s.p, n - 1) != e.modelListData.params[n - 1]) bad++;
     printf("presets=%d workflow_bad=%d\n", n, bad);
+#ifdef NEW_ROWS
+    // favourites (TG-156): two presets and the saved patch; the wheel stops only at them; the sound is not touched
+    if (!e.twIsPresetParam(0)) return 0; // no presets
+    int wrong = 0;
+    auto at = [&](int i, bool mark) { if ((e.modelListData.params[i][0] == '*') != mark) { wrong++; printf("mark %d\n", i); } };
+    auto go = [&](int i) { e.twOnlyFavourites = false; e.changeSynthPatchParamValue(-2000); e.changeSynthPatchParamValue(i); if (e.paramValueListPos != i) { wrong++; printf("at %d, not %d\n", e.paramValueListPos, i); } };
+    const int a = 1, b = n - 2;
+    e.twPresetOnlyFavourites(); if (e.twOnlyFavourites) { wrong++; puts("only favourites without any"); }
+    for (int i : { a, b }) { go(i); if (!e.twPresetFavourite() || std::string(popup) != "Favourite" || e.paramValueListPos != i) { wrong++; puts("set"); } }
+    at(a, true); at(b, true); at(0, false); at(n, false);
+    if (P.valueFormatter(s.p, a).substr(0, 21) != std::string(e.modelListData.params[a] + 2).substr(0, 21)) { wrong++; puts("name"); }
+    go(0); e.twPresetOnlyFavourites();
+    for (int want : { a, b, b }) { e.changeSynthPatchParamValue(1); if (e.paramValueListPos != want) { wrong++; printf("wheel at %d, not %d\n", e.paramValueListPos, want); } }
+    if ((int)std::lround(*s.p.getParamValue(0)) != b) { wrong++; puts("not chosen"); }
+    e.changeSynthPatchParamValue(-1); if (e.paramValueListPos != a) { wrong++; puts("back"); }
+    { cInstrumentEditor again; again.sectionListPos = sec; again.paramListPos = row; open(again); if (again.modelListData.params[b][0] != '*') { wrong++; puts("re-entered"); } }
+    for (int i : { a, b }) { go(i); e.twPresetFavourite(); at(i, false); }
+    e.twOnlyFavourites = true; e.changeSynthPatchParamValue(-1); if (e.paramValueListPos != b - 1) { wrong++; puts("stuck without favourites"); }
+    e.twOnlyFavourites = false; e.paramValueListPos = n; e.twPresetFavourite(); if (e.twStepFavourites(-1, 1) != n) { wrong++; puts("saved patch"); }
+    printf("fav_bad=%d\n", wrong);
+    system((std::string("rm -rf ") + dir).c_str());
+#endif
 }
 '''
 
@@ -470,7 +497,7 @@ with tempfile.TemporaryDirectory() as tmp:
             chunk = "\n".join("\n".join(f[n]) for n in want)
             rows = which == "new" and "cInstrumentEditor::twTableTurn" in f
             if rows:
-                chunk = "\n".join("\n".join(f["cInstrumentEditor::" + n]) for n in ("twTableTurn", "twTableFavourite", "twTableTexts")) + "\n" + chunk
+                chunk = "\n".join("\n".join(f["cInstrumentEditor::" + n]) for n in ("twTableTurn", "twTableFavourite", "twTableTexts", "twPresetKey", "twPresetFavourite", "twPresetOnlyFavourites", "twStepFavourites")) + "\n" + chunk
                 if "cInstrumentEditor::twTableRow" not in f:
                     chunk = re.search(r"(?ms)^cInstrumentEditor::TableRow cInstrumentEditor::twTableRow.*?^}", text).group(0) + "\n" + chunk
                 else:
@@ -505,6 +532,8 @@ with tempfile.TemporaryDirectory() as tmp:
         check(bool(new) and all(t[2] for t in new), f"{name}: every tile has a label")
         check(len(new) == len(old) and all(a[1] == b[1] and a[3] == b[3] and (a[2] == b[2] or not b[2]) for a, b in zip(new, old)),
               f"{name}: order, icons and the labels that existed are unchanged")
+        if name != "CHIPTUNE":
+            check("fav_bad=0" in res["new"].stdout, f"{name}: favourites are marked, kept on the card, and the wheel can stop only at them (TG-156)")
         m = re.search(r"presets=(\d+) workflow_bad=(\d+)", res["new"].stdout)
         if name in ("SUB2", "SUB", "JUNO", "REESE", "CRAFTY"):
             check(bool(m) and m.group(2) == "0" and (name != "SUB2" or m.group(1) == "128"),

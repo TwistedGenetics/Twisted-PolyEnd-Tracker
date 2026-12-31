@@ -526,6 +526,13 @@ class cInstrumentEditor : public ModuleBase
     TableRow twTableRow(int pos, int& table, int& paramIdx);
     bool twTableTurn(int steps);
     bool twTableFavourite();
+    // Twisted (TG-156): favourites in the Preset list of every engine, saved patches too. A favourite's text begins with '*'
+    std::string twPresetKey(int index);
+    bool twPresetFavourite();
+    void twPresetOnlyFavourites();
+    int twStepFavourites(int from, int steps);
+    bool twAnyFavourite() { return twStepFavourites(-1, 1) >= 0; } // else the wheel goes through all
+    bool twOnlyFavourites = false;
     bool twTableTexts(); // true: one has changed
     void twUpdate();
     int twSteps = 0;     // the turn being handled, in items
