@@ -45,13 +45,15 @@ extern "C" void tw_timer_start(void);
 static volatile uint32_t ticks; 
 extern "C" __attribute__((used)) void tickBody(uint32_t* frame) { ticks = ticks + 1; twpsyn::guardTick(frame); }
 extern "C" __attribute__((naked)) void tickHandler() { __asm volatile("tst lr, #4\nite eq\nmrseq r0, msp\nmrsne r0, psp\nb tickBody\n"); }
+static volatile uint32_t faults; extern "C" __attribute__((used)) uint32_t faultBody(uint32_t* frame) { const uint32_t cause = *(volatile uint32_t*)0xE000ED28; faults = faults + 1; if (!twpsyn::guardFault(frame, cause)) { printf("FAIL  a fault that is not the plugin's: pc %08lx lr %08lx cause %lx\n", (unsigned long)frame[6], (unsigned long)frame[5], (unsigned long)cause); exit(1); } *(volatile uint32_t*)0xE000ED28 = cause; *(volatile uint32_t*)0xE000ED2C = *(volatile uint32_t*)0xE000ED2C; return 1; }
+extern "C" __attribute__((naked)) void faultHandler() { __asm volatile("tst lr, #4\nite eq\nmrseq r0, msp\nmrsne r0, psp\npush {r0, lr}\nbl faultBody\ncmp r0, #0\npop {r0, lr}\nit ne\nbxne lr\nb .\n"); }
 static std::function<void()> audioWork; extern "C" void audioHandler() { audioWork(); }
 extern void (*const vectors[16])(void) asm("vectors");
 alignas(128) static void (*table[16])();
 static void startTimers()
 {
     for (int i = 0; i < 16; i++) table[i] = vectors[i];
-    table[14] = audioHandler; table[15] = tickHandler;
+    table[3] = table[4] = table[5] = table[6] = faultHandler; table[14] = audioHandler; table[15] = tickHandler;
     *(volatile uint32_t*)0xE000ED08 = (uint32_t)table; *(volatile uint32_t*)0xE000ED20 = 0x00F00000; // PendSV lowest, SysTick highest
     *(volatile uint32_t*)0xE000E014 = 25000 - 1; *(volatile uint32_t*)0xE000E018 = 0; *(volatile uint32_t*)0xE000E010 = 7;
     tw_timer_start();
@@ -186,6 +188,17 @@ int main()
       audioWork = [&] { const uint32_t t1 = ticks; twpsyn::Guard g; g.bytes = 0xF0000000u; g.left = kAudioLimitMs; in = twpsyn::guardedCall(g, hang, nullptr); innerTook = ticks - t1; };
       const bool kept = keeps(false, [&] { twpsyn::Guard g; g.bytes = 0xF0000000u; g.left = kLoopLimitMs; out = twpsyn::guardedCall(g, [](void*) { *(volatile uint32_t*)0xE000ED04 = 1u << 28; __asm volatile("dsb\nisb"); for (volatile uint32_t i = 0;; i = i + 1) {} }, nullptr); });
       check(kept && !in && !out && innerTook <= 2 && ticks - t0 <= 24, "main loop and audio interrupt hang at the same time: each is cut at its own limit, registers and stack kept"); }
+    // a crash inside the plugin: it is cut off just the same, in the main loop and in the interrupt, as HardFault or as a fault of its own
+    { bool good = true; int kinds = 0; const auto modeNow = [] { uint32_t m; __asm volatile("vmrs %0, fpscr" : "=r"(m)); return m & 0x07C00000u; }; const uint32_t mode = modeNow();
+      void (*const crash[])(void*) = {
+        [](void*) { __asm volatile("vmrs r3, fpscr\norr r3, r3, #0x00C00000\nvmsr fpscr, r3\nudf #0" ::: "r3"); },                 // no such instruction, with another rounding
+        [](void*) { *(volatile uint32_t*)0xF0000000u = 1; __asm volatile("dsb"); },                                                 // no such memory
+        [](void*) { reinterpret_cast<void (*)()>(0xE0000001u)(); __asm volatile("nop"); },                                          // jumps to where nothing may run
+        [](void*) { reinterpret_cast<void (*)()>(0x00000100u)(); __asm volatile("nop"); } };                                        // or without the Thumb bit
+      for (int own = 0; own < 2; own++) { *(volatile uint32_t*)0xE000ED24 = own ? 0x00070000u : 0; for (auto f : crash) for (int irq = 0; irq < 2; irq++) { static volatile bool back; back = true; const uint32_t was = faults; good &= keeps(irq, [&] { twpsyn::Guard g; g.from = 0; g.bytes = 0xD0000000u; g.left = 20; back = twpsyn::guardedCall(g, f, nullptr); }); good &= !back && faults == was + 1 && modeNow() == mode; kinds++; if (!good) { printf("      own %d irq %d back %d faults %lu mode %lx\n", own, irq, back, (unsigned long)(faults - was), (unsigned long)modeNow()); break; } } }
+      uint32_t frame[8] = { 1, 2, 3, 4, 5, 0x1001, 0x9000, 0x01000000 }; const uint32_t kept = frame[6]; bool ours = false; twpsyn::Guard g; g.from = 0x1000; g.bytes = 0x100; g.left = 20;
+      static uint32_t* fr; fr = frame; static bool any; any = false; twpsyn::guardedCall(g, [](void*) { any |= twpsyn::guardFault(fr, 1u << 9); any |= twpsyn::guardFault(fr, 1u << 16); fr[6] = 0x1010; any |= twpsyn::guardFault(fr, 1u << 12); any |= twpsyn::guardFault(fr, 0); fr[6] = 0x9000; }, nullptr); ours = !any && frame[6] == kept && !twpsyn::guardFault(frame, 1u << 9);
+      check(good && kinds == 16, "a crash inside the plugin (4 kinds, main loop and interrupt): cut off, registers, stack and rounding kept"); check(ours, "a crash in our own code, also when a plugin called it, or without saved registers: still a crash"); }
     // too slow, without hanging: the clock is turned up so that a block seems to take most of the time; then half as much with pauses
     { auto v = all(0); for (auto& x : v) x->setPatch(patch); cyclesPerTick = 2900; int blocks = 0;
             const auto block = [&] { l.fill(0); r.fill(0); v[0]->renderVoiceAudio(ctx, std::nullopt, { polysynth::AudioBufferRef(l), polysynth::AudioBufferRef(r) }, sends); };

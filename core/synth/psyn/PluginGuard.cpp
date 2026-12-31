@@ -33,13 +33,54 @@ extern "C" uint32_t twGuardEnter(Guard*, void (*f)(void*), void* argument) { f(a
 extern "C" void twGuardLeave(Guard*) {}
 #endif
 
+static uint32_t mathMode() // rounding and the like: a plugin that is cut off may have left it changed
+{
+    uint32_t m = 0;
+#if defined(__arm__)
+    __asm volatile("vmrs %0, fpscr" : "=r"(m));
+#endif
+    return m;
+}
+static void setMathMode([[maybe_unused]] uint32_t m)
+{
+#if defined(__arm__)
+    __asm volatile("vmsr fpscr, %0" ::"r"(m) : "cc");
+#endif
+}
+
 bool guardedCall(Guard& guard, void (*f)(void*), void* argument)
 {
+    const uint32_t mode = mathMode();
     guard.outer = innermost;
     innermost = &guard;
     const bool cut = twGuardEnter(&guard, f, argument) != 0;
     innermost = guard.outer;
+    setMathMode(mode);
     return !cut;
+}
+
+static void leave(const Guard* g, uint32_t* frame)
+{
+    frame[0] = (uint32_t)reinterpret_cast<uintptr_t>(g);
+    frame[6] = (uint32_t)reinterpret_cast<uintptr_t>(&twGuardLeave) & ~1u;
+    frame[7] = (frame[7] & ~0x0600FC00u) | 0x01000000u; // not in the middle of an IT block or a multiple load; Thumb
+}
+
+// What stopped the processor (CFSR), as bits
+static constexpr uint32_t kFetch = 1u << 0 | 1u << 8 | 1u << 17;                      // the next instruction: a jump to nowhere
+static constexpr uint32_t kStacking = 3u << 3 | 1u << 5 | 3u << 11 | 1u << 13;        // the registers were not saved: no way back
+
+bool guardFault(uint32_t* frame, uint32_t cause)
+{
+    const Guard* g = innermost;
+    if (g == nullptr || cause == 0 || (cause & kStacking) != 0)
+        return false;
+    const bool inside = frame[6] - g->from < g->bytes;
+    const bool jumped = (cause & kFetch) != 0 && (frame[5] & ~1u) - g->from < g->bytes; // called from inside
+    if (!inside && !jumped)
+        return false; // our own code, also when a plugin has called it: that is a crash as before
+    leave(g, frame);
+    return true;
 }
 
 void guardTick(uint32_t* frame)
@@ -52,8 +93,6 @@ void guardTick(uint32_t* frame)
         g->left--;
         return;
     }
-    frame[0] = (uint32_t)reinterpret_cast<uintptr_t>(g);
-    frame[6] = (uint32_t)reinterpret_cast<uintptr_t>(&twGuardLeave) & ~1u;
-    frame[7] &= ~0x0600FC00u; // not in the middle of an IT block or a multiple load
+    leave(g, frame);
 }
 } // namespace twpsyn

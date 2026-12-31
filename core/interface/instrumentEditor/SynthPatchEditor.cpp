@@ -745,7 +745,7 @@ std::string cInstrumentEditor::twPresetKey(int index)
     const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
     const auto& patch = getSynth()->getPatch(part);
     const auto& metadata = patch.getMetadata();
-    std::string name = std::to_string(metadata.instrumentTypeId) + "/";
+    std::string name = (getSynth()->isPlugin(part) ? std::string("PLUG-") + getSynth()->pluginName(part) : std::to_string(metadata.instrumentTypeId)) + "/"; // a plugin by its name: its number is only the part
     if (twSavedBase >= 0 && index >= twSavedBase)
     {
         const size_t saved = static_cast<size_t>(index - twSavedBase);

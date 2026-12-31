@@ -135,6 +135,11 @@ uint32_t loopStartMs = 0;
 #endif
 } // namespace
 
+namespace twpsyn
+{
+bool guardFault(uint32_t* frame, uint32_t cause); // synth/psyn/PluginGuard.cpp
+}
+
 extern "C"
 {
     // frame: the stacked registers of the code that was running (r0 r1 r2 r3 r12 lr pc xpsr), or 0
@@ -362,46 +367,36 @@ extern "C"
     }
 
 #ifndef TWISTED_HOST_TEST
-    __attribute__((naked)) void HardFault_Handler(void)
+    // Twisted (CE-009): a fault inside a synth plugin ends only the plugin
+    __attribute__((used)) uint32_t twPluginFault(uint32_t* frame)
     {
-        __asm volatile("tst lr, #4\n"
-                       "ite eq\n"
-                       "mrseq r0, msp\n"
-                       "mrsne r0, psp\n"
-                       "movs r1, #1\n"
-                       "movs r2, #0\n"
-                       "b twCrashCapture\n");
+        const uint32_t cause = SCB->CFSR;
+        if (!twpsyn::guardFault(frame, cause))
+            return 0;
+        SCB->CFSR = cause; // both are cleared by writing them back
+        SCB->HFSR = SCB->HFSR;
+        __DSB();
+        return 1;
     }
-    __attribute__((naked)) void MemManage_Handler(void)
-    {
-        __asm volatile("tst lr, #4\n"
-                       "ite eq\n"
-                       "mrseq r0, msp\n"
-                       "mrsne r0, psp\n"
-                       "movs r1, #2\n"
-                       "movs r2, #0\n"
-                       "b twCrashCapture\n");
-    }
-    __attribute__((naked)) void BusFault_Handler(void)
-    {
-        __asm volatile("tst lr, #4\n"
-                       "ite eq\n"
-                       "mrseq r0, msp\n"
-                       "mrsne r0, psp\n"
-                       "movs r1, #3\n"
-                       "movs r2, #0\n"
-                       "b twCrashCapture\n");
-    }
-    __attribute__((naked)) void UsageFault_Handler(void)
-    {
-        __asm volatile("tst lr, #4\n"
-                       "ite eq\n"
-                       "mrseq r0, msp\n"
-                       "mrsne r0, psp\n"
-                       "movs r1, #4\n"
-                       "movs r2, #0\n"
-                       "b twCrashCapture\n");
-    }
+// r0: the registers that were saved. Handled: back to where twPluginFault() points them
+#define TW_FAULT(type)                                                                                                             \
+    __asm volatile("tst lr, #4\n"                                                                                                  \
+                   "ite eq\n"                                                                                                      \
+                   "mrseq r0, msp\n"                                                                                               \
+                   "mrsne r0, psp\n"                                                                                               \
+                   "push {r0, lr}\n"                                                                                               \
+                   "bl twPluginFault\n"                                                                                            \
+                   "cmp r0, #0\n"                                                                                                  \
+                   "pop {r0, lr}\n"                                                                                                \
+                   "it ne\n"                                                                                                       \
+                   "bxne lr\n"                                                                                                     \
+                   "movs r1, #" #type "\n"                                                                                         \
+                   "movs r2, #0\n"                                                                                                 \
+                   "b twCrashCapture\n")
+    __attribute__((naked)) void HardFault_Handler(void) { TW_FAULT(1); }
+    __attribute__((naked)) void MemManage_Handler(void) { TW_FAULT(2); }
+    __attribute__((naked)) void BusFault_Handler(void) { TW_FAULT(3); }
+    __attribute__((naked)) void UsageFault_Handler(void) { TW_FAULT(4); }
 #else
     // host test: what a restart would wipe, and whether the RAM copy of a record survives it
     void twCrashTestRestart(int keepRam)

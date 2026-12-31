@@ -25,4 +25,6 @@ bool guardedCall(Guard& guard, void (*f)(void*), void* argument);
 
 // From the 1 ms interrupt, with the registers that it saved (r0 to r3, r12, lr, pc, xpsr)
 void guardTick(uint32_t* frame);
+// From a fault handler, with CFSR. true: it was the plugin, which is cut off in the same way when the handler returns
+bool guardFault(uint32_t* frame, uint32_t cause);
 } // namespace twpsyn
