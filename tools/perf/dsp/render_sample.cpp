@@ -107,6 +107,14 @@ struct FakeTimer final : Timer
 static std::vector<int16_t> makeSample(uint32_t length, uint32_t seed)
 {
     std::vector<int16_t> s(length + 4096); // slack: the player reads a little past the end in some modes
+    if (const char* path = getenv(seed == 1 ? "TW_SAMPLE_L" : "TW_SAMPLE_R")) // a sample of your own (test_akaizer_editor.py)
+    {
+        FILE* f = fopen(path, "rb");
+        if (f == nullptr || fread(s.data(), sizeof(int16_t), length, f) != length)
+            exit(2);
+        fclose(f);
+        return s;
+    }
     uint32_t r = seed * 2654435761u + 12345u;
     double ph1 = 0, ph2 = 0;
     for (uint32_t i = 0; i < s.size(); i++)

@@ -36,6 +36,8 @@ def scan(axf, tc, tools):
 
 
 def main(a):
+    any_size = "--any-size" in a  # another version: only the calls are judged, memory_check.py judges the size
+    a = [x for x in a if x != "--any-size"]
     if len(a) != 5:
         print(__doc__)
         return 2
@@ -43,7 +45,7 @@ def main(a):
     bad = 0
     itc = [sum(s for s, addr in x[2].values() if addr < 0x20000 and s) for x in (base, cand)]
     print(f"sections at ITC addresses: baseline {itc[0]} B, candidate {itc[1]} B, change {itc[1] - itc[0]:+d} B")
-    bad += itc[0] != itc[1]
+    bad += itc[0] != itc[1] and not any_size
     for name in sorted(set(base[2]) | set(cand[2])):
         b, c = base[2].get(name, (0, 0))[0], cand[2].get(name, (0, 0))[0]
         if b != c:

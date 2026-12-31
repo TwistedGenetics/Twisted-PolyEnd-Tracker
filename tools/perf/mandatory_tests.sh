@@ -126,6 +126,7 @@ host_test() { # source
   g++ -std=c++20 -O2 -Wall -Wextra $SAN -include cstring -include algorithm "$1" -o /tmp/tw_ht && /tmp/tw_ht
 }
 effects_test() { python3 tools/fx/test_effects.py; }
+[[ -f tools/fx/test_akaizer_editor.py ]] && run "Sample Editor Akaizer: what the live play mode plays, each side by itself (TWP-085)" python3 tools/fx/test_akaizer_editor.py
 [[ -f tools/fx/test_effects.py ]] && run "sample effects: vintage samplers, 8 and 12 bit, Analog Kick only changed in its last 5 ms (TG-034, 037 to 039)" effects_test
 [[ -f tools/perf/stereo/run_stereo.sh ]] && run "stereo starts (D6): 70 song cases sample for sample as before, pads and MIDI never late" bash tools/perf/stereo/run_stereo.sh
 [[ -f tools/perf/stereo/test_audio_hold.py ]] && run "stereo starts (D6): the audio interrupt stays off until both sides have started" python3 tools/perf/stereo/test_audio_hold.py
@@ -167,6 +168,7 @@ seq_clock_test() {
 
 dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/dsp_equivalence.txt"; }
 [[ -f tools/perf/dsp/run_dsp_checks.sh ]] && run "deterministic DSP comparisons" dsp_test
+[[ -f tools/perf/test_card_folder.py ]] && run "SD card: a power cut while a file is written leaves its folder readable (TWP-083)" python3 tools/perf/test_card_folder.py
 # The same engines built with the firmware's own compiler and options, run on an emulated Cortex-M7
 # (tools/perf/arm): what the compiler fuses into multiply-adds, and the Tracker's maths library, are then
 # the real ones. Bit-exact means every case's hash is equal. Needs qemu-system-arm (CI installs it).

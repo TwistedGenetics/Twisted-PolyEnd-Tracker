@@ -4,6 +4,16 @@ All notable changes to the **Polyend Tracker Community Edition (CE)** firmware a
 
 ---
 
+## [Twisted 1.22.0] - Tracker+ only
+
+Changes since Twisted 1.21.0; the full text, with the known limits, is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).
+
+* **Added:** Break Lab (slice, lock, reverse and level the hits of a break; tempo; to a pattern); vintage sampler, 8 and 12-bit effects; sample clean-up effects; batch normalise; Sample Cross-Mod, Convolution Reverb and Speech Gen; effect presets; save an instrument as `.pti`; volume OFF in the pattern; note display; pattern choice by MIDI Program Change.
+* **Fixed:** a card folder that became unreadable after a power cut (exFAT, TWP-083); Auto Slice of a streamed sample overwriting other samples (TWP-081); both sides of a stereo note now start together; Song Mode waits for a slow card instead of playing the wrong pattern.
+* **Untested:** Original Tracker and Tracker Mini (no files published).
+
+---
+
 ## [Twisted 1.21.0] - Tracker+ only
 
 Twisted fork. Changes since Twisted 1.20.1; the full text, with the known limits, is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).
