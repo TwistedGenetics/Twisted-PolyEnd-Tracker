@@ -2,7 +2,7 @@
 # Twisted release: the firmware source must be that of the accepted candidate; only the version may differ.
 # Run from the repository root; --after-build leaves out the check for changed files, as a build writes some.
 set -euo pipefail
-ACCEPTED=754f0c3dd396287239365dcf2258be9766327c7f   # 1.24.0: Milestones 10 and 11 on 1.23.0
+ACCEPTED=8b73e13761e37cd302449b36263673df8fec1992   # 1.24.0: Milestones 10 and 11 on 1.23.0, with the repairs of 1.23.1
 fail() { echo "::error::$*"; exit 1; }
 git cat-file -e "$ACCEPTED^{commit}" 2>/dev/null || fail "the accepted commit $ACCEPTED is not here (fetch the whole history)"
 git merge-base --is-ancestor "$ACCEPTED" HEAD || fail "this commit does not follow from the accepted ${ACCEPTED:0:7}"
