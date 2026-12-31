@@ -138,6 +138,7 @@ psyn_test() { local b; b=$(mktemp); g++ -std=gnu++20 -O1 -g -Wno-missing-field-i
 [[ -f tools/psyn/test_psyn_memory.cpp ]] && run "synth plugins: memory only from what no sample uses (CE-009)" psyn_test
 [[ -f tools/fx/test_file_ops.py ]] && run "file manager: copy, move, delete on a card that fails, fills up or is cancelled (CE-026 to 028)" python3 tools/fx/test_file_ops.py
 [[ -f tools/fx/test_file_powercut.py ]] && run "file manager: the power goes after every sector written, FAT32 and exFAT, and again during the next start (CE-026 to 030)" python3 tools/fx/test_file_powercut.py
+[[ -f tools/fx/test_file_powercut.py ]] && run "Back Up Project: any amount of free space, a failing card, a thousand backups (TG-005)" python3 tools/fx/test_file_powercut.py --backup
 [[ -f tools/fx/test_file_screen.py ]] && run "file manager screen: real engine and card library, buttons at random (CE-025)" python3 tools/fx/test_file_screen.py --slow
 [[ -f tools/fx/test_system_folder.py ]] && run "System folder migration: there and back, power cuts, conflicts, Cancel, full card (CE-023, 024)" python3 tools/fx/test_system_folder.py
 [[ -f tools/perf/test_card_folder.py ]] && run "SD card: a power cut while a file is written leaves its folder readable (TWP-083)" python3 tools/perf/test_card_folder.py
@@ -145,6 +146,8 @@ psyn_test() { local b; b=$(mktemp); g++ -std=gnu++20 -O1 -g -Wno-missing-field-i
 [[ -f tools/fx/test_info_viewer.py ]] && run "text viewer: files, scrolling, text pictures, 20,000 damaged files (CE-031)" python3 tools/fx/test_info_viewer.py
 [[ -f tools/fx/test_wav_normalise.cpp ]] && run "batch normalisation: 8 to 32 bit, loop points kept, damaged files, full card (TG-065)" host_test tools/fx/test_wav_normalise.cpp
 [[ -f tools/fx/test_slice_shape.cpp ]] && run "Break Lab: stretch, length, pitch, filter, bits and envelope of single hits (TG-155, 018, 020)" host_test tools/fx/test_slice_shape.cpp
+[[ -f tools/fx/test_break_drums.cpp ]] && run "Break Lab: which drum a slice is, break patterns (TG-014, 030)" host_test tools/fx/test_break_drums.cpp
+[[ -f tools/fx/test_root_finder.cpp ]] && run "The note of a sample (TG-043)" host_test tools/fx/test_root_finder.cpp
 [[ -f tools/fx/test_break_core.cpp ]] && run "Break Lab: hits, grid, locks, rendering, tempo, pattern (TG-011 to 028, 044)" host_test tools/fx/test_break_core.cpp
 [[ -f tools/song/test_handover.cpp ]] && run "Song Mode handover (D2): 2,000 random songs, late loads, read failures" host_test tools/song/test_handover.cpp
 
@@ -154,7 +157,7 @@ song_test() { # source flag
 }
 [[ -f tools/song/compare_seq.py ]] && run "sequencer: 3,000 random projects note for note as Milestone 3 (TG-069)" python3 tools/song/compare_seq.py 80ecf07f 3000
 [[ -f tools/song/test_max_tracks.py ]] && run "projects with 4, 8 or 12 tracks: hidden tracks are silent (CE-047)" python3 tools/song/test_max_tracks.py
-[[ -f tools/song/test_pattern_tools.cpp ]] && run "pattern tools, track lengths and song sections, heard through the real sequencer (TG-022, 023, 069 to 077, 080, 085, 093, 094)" song_test tools/song/test_pattern_tools.cpp -DREAL_SONG
+[[ -f tools/song/test_pattern_tools.cpp ]] && run "pattern tools, track lengths and song sections, heard through the real sequencer (TG-022, 023, 069 to 077, 079 to 082, 085, 093, 094)" song_test tools/song/test_pattern_tools.cpp -DREAL_SONG
 [[ -f tools/song/test_pattern_screen.cpp ]] && run "Pattern Tools screen: buttons at random, Undo, Revert and Keep, while it plays" song_test tools/song/test_pattern_screen.cpp -DPATTERN_SCREEN
 
 seq_clock_test() {

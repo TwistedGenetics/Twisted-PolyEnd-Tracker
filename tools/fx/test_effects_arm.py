@@ -16,6 +16,7 @@ from ptfx_builder import build_ptfx, parse_params_from_source  # noqa: E402
 
 TC = os.environ["TW_ARM_GCC"] + "/arm-none-eabi-"
 own = {"reese_gen": 0, "sub_808_gen": 0, "rave_stab_gen": 0, "drum_bus": 0, "tape_stop": 532480, "tape_machine": 16384, "long_reverb": 378880, "freq_shift": 0, "mid_side": 0, "fm_perc_gen": 0, "multiband_drive": 0, "resonator_bank": 131072,
+       "reverse_reverb": 294912, "granular_cloud": 262144, "spectral_freeze": 229632, "wavetable_maker": 16384, "parallel_comp": 0,
        "amiga_sampler": 0, "eight_bit": 0, "sampler_12bit": 0}
 cpu = "-mcpu=cortex-m7 -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -O2".split()
 seed, a, b = 7, [], []
@@ -41,7 +42,7 @@ for n, scratch in own.items():
         check(f"{n}: runs from any address", False, f"stopped with {run.returncode}")
         continue
     p = Plugin(path, scratch)
-    here = p.run(par, None if n.endswith("_gen") else [a, b], length=None if n.endswith("_gen") else 0)
+    here = p.run(par, None if n.endswith(("_gen", "_maker")) else [a, b], length=None if n.endswith(("_gen", "_maker")) else 0)
     far = max(abs(x - y) for c in (0, 1) for x, y in zip([r[c] for r in rows[1:]], here[c]))
     check(f"{n}: the built file sounds as the source does", far <= (260 if n in ("amiga_sampler", "eight_bit") else 40) and any(any(r) for r in rows[1:]), f"{rows[0][0]} samples, largest difference {far} of 32768")
 print(f"\nbuilt effects: {failed} failed")

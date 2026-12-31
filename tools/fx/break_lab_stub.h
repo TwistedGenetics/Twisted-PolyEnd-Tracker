@@ -27,7 +27,7 @@ enum { eventSwitchModule };
 enum Fm { fmIdle, fmNoOperation = 0, fmWorking, fmImportSampleFromSampleEditorEnd, fmReloadSamplesEnd, fmError, fmImportSampleFromSampleEditorError };
 struct strZoomParams { uint16_t zoomPosition = 0, zoomWidth = 65535; int32_t zoomStart = 0, zoomEnd = 65535; float zoomValue = 1; int32_t zoomResolution = 0; uint8_t lastChangedPoint = 0; };
 struct strSpectrumParams { int16_t* address = nullptr; uint32_t length = 0; uint8_t recordInProgressFlag = 0; };
-struct strSlicePoints { uint8_t sliceCount = 0; int16_t slice[48] = { 0 }; bool isSliceZerocrossed[48]; uint8_t selected = 0; };
+struct strSlicePoints { uint8_t sliceCount = 0; int16_t slice[48] = { 0 }; bool isSliceZerocrossed[48]; uint8_t selected = 0; const uint8_t* kinds = nullptr; };
 struct strFrameData { uint8_t startPlace; uint16_t placesCount; const uint16_t* places[12]; };
 struct strLabelData { struct { uint8_t count, current; } dotIndicator; };
 struct strTrackerSpectrum { enum { k300 }; int pointsLimit; void init() {} };
@@ -68,8 +68,8 @@ struct Engine { bool delayBlocked = false; void blockDelayRefresh() { delayBlock
 struct PadBoard { int v[8] = { -1, -1, -1, -1, -1, -1, -1, -1 }; void startNoteWithoutInstrument(int, std::vector<int16_t*> a, uint32_t n, int, int s) { for (int i = 0; i < 8; i++) if (v[i] < 0) { v[i] = s; instrumentPlayer[i] = { a[0], n }; volatile int sum = a[0][0] + a[1][n - 1]; (void)sum; return; } }
     void stopInstrument(int s) { for (int i = 0; i < 8; i++) if (v[i] == s) { v[i] = -1; instrumentPlayer[i].playing = nullptr; } } int getVoiceTakenByPad(int s) { for (int i = 0; i < 8; i++) if (v[i] == s) return i; return -1; } void releaseAllInstruments() { for (int i = 0; i < 8; i++) { v[i] = -1; instrumentPlayer[i].playing = nullptr; } } } mtPadBoard;
 struct Pads { void setFrontLayer(int, int, int) {} void clearGlobalPads(int, int, int) {} } padsBacklight;
-struct Sequencer { enum { SEQ_STATE_STOP, MAXSTEP = 127 }; int state = 0; int getSeqState() { return state; }
-    struct strPattern { struct strTrack { uint8_t length = 63; struct strStep { int8_t note = -1; uint8_t instrument = 0; int8_t micromove = -1; bool isNoteEmpty() { return note == -1; } } step[128]; } track[16]; } pattern; strPattern* getActualPattern() { return &pattern; } } sequencer;
+struct Sequencer { static constexpr int8_t STEP_NOTE_EMPTY = -1, STEP_VELO_DEFAULT = -1; enum { SEQ_STATE_STOP, MAXSTEP = 127 }; int state = 0; int getSeqState() { return state; }
+    struct strPattern { struct strTrack { uint8_t length = 63; struct strStep { int8_t note = -1; uint8_t instrument = 0; int8_t volume = -1; int8_t micromove = -1; bool isNoteEmpty() { return note == -1; } } step[128]; } track[16]; } pattern; strPattern* getActualPattern() { return &pattern; } } sequencer;
 struct Graphics { void processSpectrum(strSpectrumParams*, strZoomParams* z, strTrackerSpectrum*) { z->zoomWidth = 65535 / z->zoomValue; z->zoomStart = std::max(0, z->zoomPosition - z->zoomWidth / 2); z->zoomEnd = std::min(65535, z->zoomStart + z->zoomWidth); } void spectrumChangeZoom(int16_t v, uint32_t, strZoomParams* z) { z->zoomValue = std::clamp(z->zoomValue + v, 1.0f, 50.0f); } } GP;
 inline std::vector<int16_t> card[48][2];
 struct Streams { bool broken = false; bool readInstrumentFramesBlocking(int i, int c, uint32_t from, uint32_t n, int16_t* d) { if (broken) return false; memcpy(d, card[i][c].data() + from, n * 2); return true; } void refreshInstrumentSliceCache(int) {} } voiceStreamManager;

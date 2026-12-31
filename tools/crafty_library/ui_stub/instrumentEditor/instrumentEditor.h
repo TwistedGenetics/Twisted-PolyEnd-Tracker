@@ -51,8 +51,8 @@ struct Synth
     template <class T> void initSynthPartMacrosValues(int, T&) {}
     void savePatchToWorkspace(int) {} bool isPatchDirty(int) { return false; } void setPatchDirty(int) {}
 };
-struct Keyboard { bool getState() { return false; } void confirmKey() {} void setRandomName() {} const char* getName() { return "X"; } void fillName(const char*) {}
-    void activateKeyboard(int) {} void deactivateKeyboard() {} };
+struct Keyboard { bool on = false; std::string name; int moves = 0; bool getState() { return on; } void confirmKey() {} void setRandomName() {} const char* getName() { return name.c_str(); } void fillName(const char* n) { name = n; }
+    void activateKeyboard(int) { on = true; } void deactivateKeyboard() { on = false; } void makeMove(char) { moves++; } };
 struct TitleBar { void setTitle(const char*) {} };
 struct cInstrumentEditor
 {

@@ -25,7 +25,7 @@ struct Record
 constexpr char kId[4] = { 'T', 'W', 'F', 'O' };
 constexpr uint8_t kVersion = 1;
 bool inStep = false;
-bool leftover = false; // the replaced one could not be deleted: its record stays until recover()
+bool leftover = false; // something could not be deleted: its record stays until recover()
 
 uint32_t sumOf(const Record& r)
 {
@@ -139,9 +139,10 @@ bool begin(FileSystem* fs, Step step, const char* target, const char* source)
     return inStep;
 }
 
-void end(FileSystem* fs)
+void end(FileSystem* fs, bool clean)
 {
     inStep = false;
+    leftover |= !clean;
     if (leftover)
         return;
     Record r{};
@@ -193,7 +194,7 @@ bool replaceFile(FileSystem* fs, const char* path, const void* data, size_t byte
             fs->remove(part);
     }
     if (!inside)
-        end(fs);
+        end(fs, !fs->exists(part));
     return ok;
 }
 
@@ -238,9 +239,8 @@ bool recover(FileSystem* fs)
     {
         if (fs->isSameData(r.target, old))
             fs->dropName(r.target);
-        const bool ok = removeAny(fs, old);
-        if (ok)
-            finish(fs);
+        leftover = !removeAny(fs, old);
+        finish(fs);
         return true;
     }
 
@@ -257,8 +257,8 @@ bool recover(FileSystem* fs)
         ok = ok && fs->dropName(r.target); // a name with no data yet
     if (step == Step::kCopy)
         ok = ok && removeAny(fs, from);
-    if (ok)
-        finish(fs); // else again at the next start
+    leftover = !ok; // then again before the next operation, or at the next start
+    finish(fs);
     return true;
 }
 } // namespace FileRecovery

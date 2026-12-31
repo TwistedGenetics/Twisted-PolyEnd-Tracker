@@ -22,7 +22,7 @@ enum class Step : uint8_t
 
 // false: can't write on the card, don't begin the step. source: for kMove
 bool begin(FileSystem* fs, Step step, const char* target, const char* source = nullptr);
-void end(FileSystem* fs);    // the step is complete, or was undone
+void end(FileSystem* fs, bool clean = true); // the step is complete, or was undone. false: its unfinished copy could not be deleted
 void finish(FileSystem* fs); // no more steps: the journal goes
 // Once after the card is mounted, before anything else uses it. true: something was put right
 bool recover(FileSystem* fs);

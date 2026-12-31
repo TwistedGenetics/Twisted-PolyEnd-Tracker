@@ -105,7 +105,10 @@ void cSlicePoints::update()
             }
             else
             {
-                API_COLOR(colors[0]);
+                // Twisted (TG-015): kick, snare and hat in colours of their own, where the screen knows them
+                static const uint32_t drums[3] = { 0xFF6A3D, 0x4FC3FF, 0xF2E85C };
+                const int kind = points->kinds != nullptr ? points->kinds[i] : 0;
+                API_COLOR(kind >= 1 && kind <= 3 ? drums[kind - 1] : colors[0]);
             }
 
             // point

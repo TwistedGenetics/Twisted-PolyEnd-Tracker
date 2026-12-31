@@ -47,6 +47,7 @@ void FileOpsWorker::reset()
     completedItems = 0;
     skippedItems = 0;
     stickyCollisionAction = CollisionAction::kNone;
+    numbered = false;
     pendingSrcPath[0] = '\0';
     pendingDstPath[0] = '\0';
     pendingItemName[0] = '\0';
@@ -289,6 +290,49 @@ bool FileOpsWorker::makeAutoRenamePath(FileSystem* fs,
     return false;
 }
 
+// "Name", then "Name_1", "Name_2"... A number that was deleted is not used again while there are higher ones
+bool FileOpsWorker::numberedPath()
+{
+    char base[kMaxProjectNameLen + 1], entry[kMaxFilePathLen + 1], name[kMaxProjectNameLen + 16];
+    polystrncpy(base, pendingItemName, kMaxProjectNameLen - 4 + 1);
+    const size_t length = strlen(base);
+    int highest = fs->exists(pendingDstPath) ? 0 : -1;
+    if (!fs->nesDir_open(dstRootDir))
+    {
+        return false;
+    }
+    uint8_t isDir = 0, isHidden = 0;
+    uint32_t size = 0;
+    while (fs->nesDir_readItem(entry, &isDir, &isHidden, &size))
+    {
+        if (strncasecmp(entry, base, length) != 0 || entry[length] != '_')
+        {
+            continue;
+        }
+        int number = 0;
+        const char* c = entry + length + 1;
+        for (; *c >= '0' && *c <= '9' && number <= 999; ++c)
+        {
+            number = number * 10 + *c - '0';
+        }
+        if (*c == '\0' && number <= 999 && number > highest)
+        {
+            highest = number;
+        }
+    }
+    fs->nesDir_close();
+    if (highest < 0)
+    {
+        return true; // the first one has the project's own name
+    }
+    if (highest < 999)
+    {
+        snprintf(name, sizeof(name), "%s_%d", base, highest + 1);
+        return joinPath(dstRootDir, name, pendingDstPath, sizeof(pendingDstPath)) && !fs->exists(pendingDstPath);
+    }
+    return makeAutoRenamePath(fs, dstRootDir, base, false, pendingDstPath, sizeof(pendingDstPath)); // what is free below
+}
+
 bool FileOpsWorker::startBatch(OpType op,
                                const char* srcDir,
                                const char* dstDir,
@@ -442,14 +486,16 @@ void FileOpsWorker::removePart()
         return;
     }
     char part[kMaxFilePathLen + 1];
+    bool clean = true;
     if (FileRecovery::besideTarget(target, FileRecovery::kPartName, part))
     {
         folderTarget[0] != '\0' ? fs->removeDirWithFiles(part) : fs->remove(part);
+        clean = !fs->exists(part);
     }
     copyTarget[0] = '\0';
     folderTarget[0] = '\0';
     folderDepth = 0;
-    FileRecovery::end(fs);
+    FileRecovery::end(fs, clean);
 }
 
 // The part file is complete and closed: it takes the target's place. In a part folder it has its own name already
@@ -486,8 +532,12 @@ bool FileOpsWorker::startFolderCopy(const char* srcPath, const char* dstPath)
     frame.entryIndex = 0;
     if (folderTarget[0] == '\0' && !fs->exists(dstPath))
     {
-        if (!FileRecovery::begin(fs, FileRecovery::Step::kCopy, dstPath) ||
-            !FileRecovery::besideTarget(dstPath, FileRecovery::kPartName, frame.dstDir) ||
+        if (!FileRecovery::begin(fs, FileRecovery::Step::kCopy, dstPath))
+        {
+            failWith("Can't write on the card");
+            return false;
+        }
+        if (!FileRecovery::besideTarget(dstPath, FileRecovery::kPartName, frame.dstDir) ||
             !fs->mkdir(0, frame.dstDir, true))
         {
             FileRecovery::end(fs);
@@ -843,6 +893,17 @@ void FileOpsWorker::beginNextTopItem()
     if (!joinPath(dstRootDir, item.name, pendingDstPath, sizeof(pendingDstPath)))
     {
         failWith("Target path too long");
+        return;
+    }
+
+    if (numbered)
+    {
+        if (!numberedPath())
+        {
+            failWith("No number left: delete old backups");
+            return;
+        }
+        executeResolvedTopItem(pendingSrcPath, pendingDstPath, pendingIsFolder);
         return;
     }
 

@@ -118,7 +118,7 @@ int main()
         }
         if (patternEditor.isToolOpen()) { press(interfaceButton7); reach &= !patternEditor.isToolOpen(); }
     }
-    CHECK("all ten tools were opened", seen == 0xFFCu);
+    CHECK("all twelve tools were opened", seen == 0x3FFCu);
     { memset(used, 0, sizeof(used)); newScreen(16, false); auto& e = cPatternEditor::trackerPattern; e.selectState = 1; e.actualTrack = 2; live() = noisy(16); Sequencer::setPatternLastStep(&live(), 15); for (int t = 1; t < 16; t++) Sequencer::setTrackLastStep(&live(), t, 15);
       for (int i = 0; i < 16; i++) { auto& x = live().track[2].step[i]; x = {}; x.volume = -1; x.micromove = -1; x.note = int8_t(i % 2 ? 60 : 40); if (i % 2) PatternTools::setTicks(x, 9); } const Pattern was = live();
       patternEditor.openTools(); press(interfaceButton6); const bool page = !strcmp(shown[0][0], "Groove") && !strcmp(shown[3][0], "Morph"); press(interfaceButton0); const bool free = !strcmp(shown[4][1], "To Mine 1"); cardFails = false; press(interfaceButton4);

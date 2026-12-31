@@ -525,6 +525,7 @@ class cInstrumentEditor : public ModuleBase
     static constexpr int kTableFolderRow = -10, kTableStatusRow = -20; // sectionParamsIds: less the table's number
     TableRow twTableRow(int pos, int& table, int& paramIdx);
     bool twTableTurn(int steps);
+    void twTuneToRoot(); // TG-042, 043
     bool twTableFavourite();
     // Twisted (TG-156): favourites in the Preset list of every engine, saved patches too. A favourite's text begins with '*'
     std::string twPresetKey(int index);

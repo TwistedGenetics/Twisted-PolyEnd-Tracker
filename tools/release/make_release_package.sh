@@ -54,9 +54,9 @@ check "the file holds this build number ($BUILD)" has_text "$OUT/$FW" "$BUILD" p
 check "no developer profiling in the file" has_text "$OUT/$FW" /TwistedPerf.txt absent
 check "production image: crash recorder, fault vectors, no profiling" python3 -I "$T/check_image.py" "$TC" "$AXF" production
 check "memory exactly as reviewed" python3 -I "$T/memory_check.py" "$AXF" "$TC" $MEMORY
-check "images behind v1.21.0, run $ACCEPTED_RUN" get_accepted
+check "the published v$ACCEPTED_VER" get_accepted
 listed() { python3 -I "$T/image_compare.py" "$@" || true; }   # another version: the differences are for the reader
-check "differences from v1.21.0 listed" listed "$WORK/accepted.axf" "$AXF" "$WORK/accepted.ptf" "$OUT/$FW" "$TC"
+check "differences from v$ACCEPTED_VER listed" listed "$WORK/accepted.axf" "$AXF" "$WORK/accepted.ptf" "$OUT/$FW" "$TC"
 check "fast RAM (ITC): no new call into flash" python3 -I "$T/itc_compare.py" "$WORK/accepted.axf" "$AXF" "$TC" tools/perf --any-size
 check "stack of the CRAFTY library code" stack_ok "$AXF"
 check "CRAFTY library" banks_ok "$BANKS"
@@ -75,7 +75,8 @@ cp -r "tools/impulses/Impulse Responses" "$WORK/sd/"   # TG-154
 ( cd "$WORK/sd" && zip -q -r -X "$WORK/sd.zip" Firmware Crafty "Impulse Responses" ) && cp "$WORK/sd.zip" "$OUT/Twisted_${VER}_SD_Card.zip"
 cp "$OUT/INSTALL_AND_RECOVERY.html" "$WORK/recovery/"
 ( cd "$WORK/recovery" && zip -q -r -X "$WORK/rec.zip" . ) && cp "$WORK/rec.zip" "$OUT/Recovery_Card_v1.20.1.zip"
-mkdir -p "$WORK/sym/symbols" && cp "$AXF" "$WORK/sym/symbols/TrackerPlus_${VER}_${BUILD}.axf"
+mkdir -p "$WORK/sym/symbols" && cp "$AXF" "$WORK/sym/symbols/TrackerPlus_${VER}_${BUILD}.axf" &&
+  cp "${AXF%.axf}.map" "$WORK/sym/symbols/TrackerPlus_${VER}_${BUILD}.map"   # for the comparison with the next release
 ( cd "$WORK/sym" && zip -q -r -X "$WORK/sym.zip" symbols ) && cp "$WORK/sym.zip" "$OUT/Twisted_Symbols.zip"
 ( cd editor-fx-sdk/build && zip -q -r -X "$WORK/fx.zip" Effects README.txt ) && cp "$WORK/fx.zip" "$OUT/PolyendTracker_CE_Effects.zip"
 cp docs/Twisted_Song_Mode_Manual.pdf "$OUT/"
@@ -95,7 +96,8 @@ contents() {
   local h; h=$(ls "$OUT" | LC_ALL=C sort | tr '\n' ' '); echo "$h"
   [[ "$h" == "$(tr ' ' '\n' <<< "$WANT" | LC_ALL=C sort | tr '\n' ' ')" ]] &&
   unzip -p "$OUT/Twisted_${VER}_SD_Card.zip" "Firmware/$FW" | cmp - "$OUT/$FW" &&
-  [[ $(unzip -Z1 "$OUT/Twisted_${VER}_SD_Card.zip" | grep -c '\.crbank$') == 10 ]] &&
+  [[ $(unzip -Z1 "$OUT/Twisted_${VER}_SD_Card.zip" | grep -c '\.crbank$') == 23 ]] &&
+  [[ $(unzip -Z1 "$OUT/Twisted_${VER}_SD_Card.zip" | grep -c '^Impulse Responses/.*\.wav$') == 53 ]] &&
   [[ "$(unzip -p "$OUT/Recovery_Card_v1.20.1.zip" "Firmware/$RECOVERY_FILE" | sha256sum | cut -d' ' -f1)" == "$RECOVERY_SHA" ]]
 }
 check "release files complete" contents

@@ -47,6 +47,7 @@ static constexpr int kFmMaxEntries = 4096;
 static constexpr uint32_t kPaneBrowserScratchBytes = 160 * 1024;
 static constexpr uint32_t kBrowserPtrsBytes = kFmMaxEntries * sizeof(char*); // 16 KB
 static constexpr uint32_t kSelectionBytes = kFmMaxEntries * sizeof(char);    // 4 KB
+static constexpr char kBackupFolder[] = "Project Backups"; // Twisted (TG-005)
 static constexpr uint32_t kNamesBufBytes =
   kPaneBrowserScratchBytes - kBrowserPtrsBytes - kSelectionBytes; // 140 KB packed string pool
 
@@ -513,7 +514,14 @@ void cFileManagerModule::update()
         {
             snprintf(s_toastText, sizeof(s_toastText), "%s %d item(s)", opVerb, doneCnt);
         }
-        mtPopups.show(0, s_toastText);
+        if (scratchState->backup)
+        {
+            mtPopups.show(0, "Project backed up", newFileManager.isProjectChanged() ? "Without what is not saved yet" : kBackupFolder);
+        }
+        else
+        {
+            mtPopups.show(0, s_toastText);
+        }
     }
     else if (st == FileOpsWorker::State::kCancelled)
     {
@@ -1091,11 +1099,8 @@ void cFileManagerModule::refreshActionButtonLabels()
             display.setControlColors(label[4], display.getTheme().inactiveButtonLabelsColors);
         }
 
-        display.setControlText(label[5], "Clear Sel");
-        if (p.selectionCount == 0)
-        {
-            display.setControlColors(label[5], display.getTheme().inactiveButtonLabelsColors);
-        }
+        display.setControlText(label[5], "Back Up");
+        display.setControlText2(label[5], "Project");
 
         display.setControlText(label[6], "Swap Panes");
 
@@ -1555,9 +1560,8 @@ void cFileManagerModule::handleActionButtonPress(uint8_t button)
                 showInfoPopup();
                 break;
 
-            case 5: // Clear Sel
-                clearPaneSelection(activePane);
-                refreshBrowseUI();
+            case 5: // Twisted (TG-005). Clear Sel is on button 2
+                triggerBackup();
                 break;
 
             case 6: // Swap Panes
@@ -1946,6 +1950,43 @@ void cFileManagerModule::triggerDelete()
     showConfirmDeletePopup(scratchState->popupLine1, scratchState->popupLine2);
 }
 
+// Twisted (TG-005): a copy of the open project as it was last saved, beside the earlier ones: Name, Name_1, Name_2 ...
+void cFileManagerModule::triggerBackup()
+{
+    FileSystem* fs = newFileManager.getFileSystem();
+    char path[kMaxFilePathLen + 1], dir[kMaxFilePathLen + 1];
+    getActiveProjectPath(dir, sizeof(dir));
+    FileOpsWorker::normalizePath(dir, path, sizeof(path));
+    if (fs == nullptr || !FileOpsWorker::isProject(fs, path))
+    {
+        mtPopups.show(0, "Save the project first");
+        return;
+    }
+    char* const slash = strrchr(path, '/');
+    const char* const name = slash != nullptr ? slash + 1 : path;
+    if (strncasecmp(path, kBackupFolder, strlen(kBackupFolder)) == 0 && path[strlen(kBackupFolder)] == '/')
+    {
+        mtPopups.show(0, "This project is a backup", "Save it under another name first");
+        return;
+    }
+    polystrncpy(pendingBatchScratch[0].name, name, sizeof(pendingBatchScratch[0].name));
+    pendingBatchScratch[0].isFolder = true;
+    if (slash != nullptr)
+    {
+        *slash = '\0';
+    }
+    if (!fs->exists(kBackupFolder))
+    {
+        fs->mkdir(0, kBackupFolder);
+    }
+    startWorkerBatch(FileOpsWorker::OpType::kCopy, slash != nullptr ? path : "", kBackupFolder, pendingBatchScratch, 1);
+    if (scratchState->worker.getState() == FileOpsWorker::State::kRunning)
+    {
+        scratchState->worker.numberAll();
+        scratchState->backup = true;
+    }
+}
+
 #if TW_SYSTEM_FOLDER
 // Copies the Tracker's own folders into System (CE-024), or back. First it only looks, then it asks
 void cFileManagerModule::triggerSystemFolder()
@@ -2045,6 +2086,7 @@ void cFileManagerModule::startWorkerBatch(FileOpsWorker::OpType op,
     }
 
     applyCollisionToAll = false;
+    scratchState->backup = false;
     lastReportedProgress = -1;
     showProgressUI();
 }

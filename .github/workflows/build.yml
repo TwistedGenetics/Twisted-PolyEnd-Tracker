@@ -40,6 +40,10 @@ on:
         description: 'Production candidate: also build the Tracker+ diagnostic firmware (profiler on, benchmark runner off) from the same source, as TrackerPlus_DIAG_<sha>.ptf. Without perf_build and boot_trace.'
         type: boolean
         default: false
+      measure_too:
+        description: 'With release_version: also build two Tracker+ measuring images (profiler on, benchmark runner off), of this release and of the release it is compared with. Separate artifact, never published.'
+        type: boolean
+        default: false
       boot_trace:
         description: 'IR-013: record the last start-up stage reached, for /TwistedCrash.txt. Never released.'
         type: boolean
@@ -264,7 +268,8 @@ jobs:
       - name: Emulator for the engine checks on the firmware's own compiler (QEMU, Cortex-M7)
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q qemu-system-arm
+          sudo apt-get install -y -q qemu-system-arm python3-numpy   # not with the toolchain: that step is skipped when it is cached
+          python3 -c 'import numpy; print("numpy", numpy.__version__)'
 
       - name: Mandatory host tests - any failure fails the build
         env:
@@ -439,5 +444,32 @@ jobs:
         with:
           name: twisted-release-${{ env.RELEASE_VER }}
           path: build/Release/
+          if-no-files-found: error
+          retention-days: 90
+
+      # Twisted: after the release files are finished and uploaded; it cannot change them. Same profiler, two sources
+      - name: Measuring images of this release and of the one before (measure_too)
+        if: env.RELEASE_VER != '' && inputs.measure_too
+        run: |
+          set -euo pipefail
+          source tools/release/accepted.sh
+          mkdir -p build/Measure
+          for C in "$GITHUB_SHA" "$ACCEPTED"; do
+            W="/tmp/measure_${C:0:7}"
+            git worktree add -q --detach "$W" "$C"
+            ln -s "${{ github.workspace }}/agt" "$W/agt"
+            ( cd "$W" && CUSTOM_DEFINES="-DTWISTED_PERF=1 -DTWISTED_NO_BENCH=1" make plus PLUS_POSTFIX="MEASURE_${C:0:7}" ) > "$W.log" 2>&1 || { tail -60 "$W.log"; exit 1; }
+            grep -E "SRAM_ITC|SRAM_DTC|SRAM_OC" "$W.log"
+            ( cd "$W" && bash tools/perf/startup_audit.sh --strict )
+            cp "$W/build/TrackerPlus_MEASURE_${C:0:7}.ptf" build/Measure/
+          done
+          ( cd build/Measure && sha256sum *.ptf | tee SHA256SUMS.txt )
+
+      - name: Upload the measuring images (not a release)
+        if: env.RELEASE_VER != '' && inputs.measure_too
+        uses: actions/upload-artifact@v4
+        with:
+          name: twisted-measure-${{ env.RELEASE_VER }}
+          path: build/Measure/
           if-no-files-found: error
           retention-days: 90

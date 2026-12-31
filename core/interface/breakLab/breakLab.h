@@ -55,6 +55,9 @@ class cBreakLab : public ModuleBase
     void toPattern();
     void getGroove();
     void applyGroove();
+    void hearDrums();
+    void changeDrum(int value);
+    void writeTemplate();
     void saveAsNew();
     void beginSave();
     void updateSave();
@@ -71,7 +74,7 @@ class cBreakLab : public ModuleBase
     Job job = Job::none;
     bool wantRefresh = false;
     uint8_t page = 0;
-    uint8_t selected[5] = { 0, 0, 0, 0, 0 };
+    uint8_t selected[6] = { 0, 0, 0, 0, 0, 0 };
 
     hControl label[8];
     hControl panel[4];

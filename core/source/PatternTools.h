@@ -81,6 +81,21 @@ enum class Hold : uint8_t { none, one, backbeat }; // what stays: nothing, the f
 void rearrange(Pattern& to, const Pattern& from, const Area& area, int block, int amount, int repeats, uint32_t take, Hold hold);
 // Quiet notes on empty steps beside the hits of the same track (TG-023). level: % of the note they come from
 void ghosts(Pattern& to, const Pattern& from, const Area& area, int amount, int level, int late, uint32_t take, int (*volumeOf)(uint8_t instrument));
+// Other slices for the notes of sliced instruments (TG-081, 082); other notes stay. even: any slice; played: the slices of the
+// area, the more often the likelier; near: up to four places away, the nearer the likelier
+enum class Choice : uint8_t { even, played, near };
+struct Slices
+{
+    int count = 0;     // 0: not sliced
+    bool notes = true; // Beat Slice: the note is the slice. Else (Slice) the step effect is
+    int selected = 0;  // Slice: what plays without the effect
+};
+void slices(Pattern& to, const Pattern& from, const Area& area, int amount, uint32_t take, Choice choice, Hold hold, Slices (*slicesOf)(uint8_t instrument));
+// Single notes become rolls of one step (TG-079): up to `most` hits, a place in kRatchets. where: 0 any note, 1 between the
+// beats, 2 the last beat of a bar
+constexpr int kRatchets = 6;
+extern const char* const kRatchetNames[kRatchets];
+void ratchets(Pattern& to, const Pattern& from, const Area& area, int amount, uint32_t take, int most, int where);
 // From one pattern to another (TG-085): at 100 % the area is the other's. block: steps that change together, on every track
 // by itself or on all alike
 void morph(Pattern& to, const Pattern& from, const Pattern& other, const Area& area, int amount, int block, bool together, uint32_t take);

@@ -9,6 +9,8 @@
 #include "samplePlayback/samplePlayback.h"
 
 #include "VoiceStreamManager.h"
+#include "breakDrums.h"
+#include "breakLayer.h"
 #include "mtEffectAkaizer.h"
 #include "sliceShape.h"
 #include "fileManager.h"
@@ -63,6 +65,11 @@ struct Session
     uint8_t undoButton;   // the button that brings it back (0: none)
     uint8_t cut, sensitivity, fade, beats, slice, quantise;
     float foundBpm;
+    // TG-014, 030
+    DrumSound drum[kMaxSlices];
+    uint32_t drumFrom[kMaxSlices], drumTo[kMaxSlices]; // where each was listened to
+    uint8_t drumKind[kMaxSlices];                      // with those chosen by hand
+    uint8_t beatStyle, beatTake;
     char value[8][16];
     char panel[4][24];
     char message[3][40];
@@ -84,6 +91,28 @@ ShapedBreak& shaped = reinterpret_cast<ShapedBreak&>(shapedMemory);
 constexpr uint32_t kWindowSamples = ShapedBreak::kWindow * sizeof(double) / sizeof(int16_t);
 constexpr uint32_t kMaxShaped = (kMaxLength - kWindowSamples) & ~7u;
 bool sessionValid = false;
+
+// TG-025: the instrument whose hits are laid under these. As the groove below it stays when another sample is opened
+struct Layer
+{
+    LayerHits hits;
+    LayerMix mix;
+    uint32_t hash, markers; // what the hits were found in
+    int8_t instrument;      // below 0: off
+    int8_t listened;        // the instrument the hits are of
+    int8_t level;           // dB
+    bool on[4];             // by drum, as DrumSound
+    bool usable, stereo;
+    int8_t at, last;        // the hit that is being laid under
+    bool mixing, byShaped; // made by `shaped`: it knows the places
+    uint32_t start; // where the slice begins in what was made (UINT32_MAX: the whole break was made)
+    uint32_t outAt; // where this hit goes
+    uint32_t clipped;
+    int16_t block[2][LayerMix::kRead];
+};
+__NOINIT(EXTERNAL_RAM) alignas(Layer) uint8_t layerMemory[sizeof(Layer)];
+Layer& layer = reinterpret_cast<Layer&>(layerMemory);
+bool layerThere = false;
 
 // TG-026, 027: stays when another sample is opened, so the feel of one break can go to any pattern
 Groove groove;
@@ -113,7 +142,126 @@ bool reachesBuffers(int i)
     return false;
 }
 
-void say(const char* a, const char* b = nullptr)
+void say(const char* a, const char* b = nullptr);
+
+bool layerOn() { return layer.instrument >= 0 && layer.instrument != s.instrument; }
+
+// Finds the hits of the other sample, unless they are known. Uses the place where a break is made
+bool layerReady()
+{
+    if (!layerOn())
+        return false;
+    const int i = layer.instrument;
+    const strInstrument& instrument = mtProject.instrument[i];
+    uint32_t markers = instrument.sliceNumber;
+    for (int k = 0; k < instrument.sliceNumber && k < kMaxSlices; k++)
+        markers = markers * 16777619u ^ instrument.slices[k];
+    if (layer.listened == i && layer.hash == mtProject.sampleMemory[i].sampleHash && layer.markers == markers)
+        return layer.usable;
+    layer.listened = (int8_t)i;
+    layer.hash = mtProject.sampleMemory[i].sampleHash;
+    layer.markers = markers;
+    layer.usable = false;
+    layer.hits.count = 0;
+    if (!instrument.isActive || instrument.sample.type != mtSampleTypeWaveFile || instrument.sample.length < 200 || reachesBuffers(i))
+        return false;
+    layer.stereo = SAMPLE_CHANNELS == 2 && newFileManager.isInstrumentStereo(i);
+    const uint32_t length = instrument.sample.length;
+    const int count = std::min<int>(instrument.sliceNumber, kMaxSlices);
+    LayerHits& h = layer.hits;
+    h.any = count == 0;
+    for (int k = 0; k < count; k++)
+    {
+        const uint32_t from = fromInstrument(instrument.slices[k], length);
+        const uint32_t to = k + 1 < count ? fromInstrument(instrument.slices[k + 1], length) : length;
+        if (to <= from + kClosest || to > length)
+            continue;
+        h.from[h.count] = from;
+        h.to[h.count++] = to;
+    }
+    if (h.any)
+    {
+        h.from[0] = 0;
+        h.to[0] = length;
+        h.count = 1;
+    }
+    const float rate = (float)akaizer::SampleRate(AUDIO_SAMPLE_RATE_EXACT, instrument.tuneResample).rate;
+    mtPadBoard.releaseAllInstruments();
+    for (int k = 0; k < h.count; k++)
+    {
+        const uint32_t n = std::min<uint32_t>(h.to[k] - h.from[k], (uint32_t)(rate * 0.08f) + 1);
+        if (!voiceStreamManager.readInstrumentFramesBlocking(i, 0, h.from[k], n, rendered(0)))
+            return false;
+        h.kind[k] = (uint8_t)listenToDrum(rendered(0), n, rate).kind;
+    }
+    return layer.usable = h.count > 0;
+}
+
+// What was made gets its other hits. single: only that slice, which begins at `start`
+void layerBegin(int single, uint32_t start, bool byShaped)
+{
+    layer.byShaped = byShaped;
+    layer.clipped = 0;
+    layer.mixing = false;
+    layer.at = (int8_t)(single < 0 ? 0 : single);
+    layer.last = (int8_t)(single < 0 ? s.slices.count - 1 : single);
+    layer.start = start;
+}
+
+// True: all of them are there
+bool layerStep(int blocks)
+{
+    if (!layerReady())
+        return true;
+    while (blocks > 0 && layer.at <= layer.last)
+    {
+        const int i = layer.at;
+        if (!layer.mixing)
+        {
+            const Drum drum = (Drum)s.drumKind[i];
+            int nth = 0;
+            for (int k = 0; k < i; k++)
+                nth += s.drumKind[k] == s.drumKind[i];
+            const int hit = layer.on[(int)drum] ? layer.hits.pick(drum, nth) : -1;
+            if (hit < 0)
+            {
+                layer.at++;
+                continue;
+            }
+            const uint32_t room = layer.byShaped ? shaped.room(i) : sliceEnd(i) - s.slices.position[i];
+            const uint32_t begin = layer.start != UINT32_MAX ? layer.start : layer.byShaped ? shaped.position(i) : s.slices.position[i];
+            const int tunes = mtProject.instrument[layer.instrument].tuneResample - mtProject.instrument[s.instrument].tuneResample;
+            layer.mix.start(layer.hits.from[hit], layer.hits.to[hit], room, tunes == 0 ? 1.0 : pow(2.0, tunes / 12.0), layer.level);
+            layer.outAt = begin;
+            layer.mixing = true;
+        }
+        if (layer.mix.done())
+        {
+            layer.mixing = false;
+            layer.at++;
+            continue;
+        }
+        uint32_t first, count;
+        layer.mix.needs(first, count);
+        for (int c = 0; c < (layer.stereo ? 2 : 1); c++)
+            if (!voiceStreamManager.readInstrumentFramesBlocking(layer.instrument, c, first, count, layer.block[c]))
+            {
+                say("Can't read the layer's sample");
+                layer.instrument = -1;
+                return true;
+            }
+        if (layer.stereo && !s.stereo)
+            for (uint32_t k = 0; k < count; k++)
+                layer.block[0][k] = (int16_t)((layer.block[0][k] + layer.block[1][k]) / 2);
+        for (int c = 0; c < (s.stereo ? 2 : 1); c++)
+            layer.clipped += layer.mix.mix(rendered(c) + layer.outAt + layer.mix.at, layer.block[layer.stereo ? c : 0], first, count);
+        layer.mix.next();
+        blocks--;
+    }
+    return layer.at > layer.last;
+}
+
+void say(const char* a, const char* b)
 {
     if (b != nullptr)
         mtPopups.show(0, a, b);
@@ -125,18 +273,20 @@ const uint16_t kPlaces[8][4] = {
     { 1, 424, 98, 55 },   { 101, 424, 98, 55 }, { 201, 424, 98, 55 }, { 301, 424, 98, 55 },
     { 401, 424, 98, 55 }, { 501, 424, 98, 55 }, { 601, 424, 98, 55 }, { 701, 424, 98, 55 },
 };
-constexpr int kPages = 5;
-constexpr int kStretchPage = 3, kSoundPage = 4;
+constexpr int kPages = 6;
+constexpr int kStretchPage = 3, kSoundPage = 4, kLayerPage = 5;
 constexpr int kStretch = kStretchPage * 8, kLength = kStretch + 1, kCycle = kStretch + 2, kKeepTime = kStretch + 3, kPlayHit = kStretch + 4,
               kResetHit = kStretch + 5, kResetAll = kStretch + 6;
 constexpr int kPitch = kSoundPage * 8, kFilter = kPitch + 1, kBits = kPitch + 2, kAttack = kPitch + 3, kDecay = kPitch + 4,
               kToAll = kPitch + 5, kPlayHit2 = kPitch + 6;
+const char* const kDrumNames[4] = { "Other", "Kick", "Snare", "Hat" };
 const char* const kNames[kPages][8] = {
     { "Slice", "Move", "Cut By", "Sensitivity", "Gain", "Reverse", "Lock", "More" },
     { "Zoom", "Crossfade", "Tempo", "Timing", "To Pattern", "Keep Slices", "Save New", "More" },
-    { "Get Groove", "Amount", "Tracks", "Apply", "", "", "", "More" },
+    { "Get Groove", "Amount", "Tracks", "Apply", "Drum", "Beat", "Write Beat", "More" },
     { "Stretch", "Length", "Cycle", "Keep Time", "Play Slice", "Reset Slice", "Reset All", "More" },
     { "Pitch", "Filter", "Bits", "Attack", "Decay", "To All", "Play Slice", "More" },
+    { "Layer", "Level", "Kicks", "Snares", "Hats", "Others", "Play Slice", "More" },
 };
 } // namespace
 
@@ -262,6 +412,8 @@ void cBreakLab::start(uint32_t)
         s.before.valid = false;
         s.cycle = kCycleDefault;
         s.keepTime = false;
+        s.beatStyle = 0;
+        s.beatTake = 0;
         s.instrument = i;
         s.length = length;
         s.hash = memory.sampleHash;
@@ -270,7 +422,17 @@ void cBreakLab::start(uint32_t)
             s.slices.insert(fromInstrument(instrument.slices[k], length), kClosest);
         recall();
     }
+    if (!layerThere)
+    {
+        layerThere = true;
+        new (layerMemory) Layer();
+        layer.instrument = layer.listened = -1;
+        layer.on[1] = layer.on[2] = true; // kicks and snares
+    }
     s.points = strSlicePoints();
+    s.points.kinds = s.drumKind;
+    for (int k = 0; k < kMaxSlices; k++)
+        s.drumFrom[k] = s.drumTo[k] = 0; // listen again
     s.renderedTo = 0;
     s.undoButton = 0;
     new (shapedMemory) ShapedBreak();
@@ -415,6 +577,7 @@ void cBreakLab::drawWave()
     GP.processSpectrum(&p, &s.zoom, &cSamplePlayback::spectrum[0]);
     display.refreshControl(wave);
 
+    hearDrums();
     s.points.sliceCount = s.slices.count;
     s.points.selected = s.slice;
     for (int i = 0; i < s.slices.count; i++)
@@ -453,6 +616,18 @@ void cBreakLab::showValues()
         value(5, "%s", any && s.slices.reversed(i) ? "On" : "Off");
         value(6, "%s", any && s.slices.locked(i) ? "On" : "Off");
     }
+    else if (page == kLayerPage)
+    {
+        const bool ready = layerReady();
+        !layerOn() ? value(0, "Off") : value(0, ready ? "Instr. %d" : "%d: can't", layer.instrument + 1);
+        value(1, "%+d dB", layer.level);
+        const int order[4] = { 1, 2, 3, 0 };
+        for (int k = 0; k < 4; k++)
+        {
+            const int found = ready ? layer.hits.of((Drum)order[k]) : 0;
+            !layer.on[order[k]] ? value(2 + k, "Off") : ready ? value(2 + k, "On, %d", found) : value(2 + k, "On");
+        }
+    }
     else if (page >= kStretchPage)
     {
         showShapeValues();
@@ -464,6 +639,9 @@ void cBreakLab::showValues()
         const int track = cPatternEditor::trackerPattern.actualTrack;
         grooveAll ? value(2, "All") : value(2, "Track %d", track + 1);
         value(3, "Pattern %d", mtProject.values.actualPattern);
+        value(4, any && s.slices.drum(i) ? "%s, set" : "%s", any ? kDrumNames[s.drumKind[i]] : "");
+        value(5, "%s", kTemplates[s.beatStyle].name);
+        value(6, "Track %d", track + 1);
     }
     else
     {
@@ -484,7 +662,7 @@ void cBreakLab::showValues()
     auto line = [&](int k, const char* format, auto... args) { snprintf(s.panel[k], sizeof(s.panel[k]), format, args...); };
     line(0, any ? "%d of %d" : "No slices", i + 1, s.slices.count);
     line(1, !any ? "" : s.slices.reversed(i) ? "%+d dB rev" : "%+d dB", any ? s.slices.gain[i] : 0);
-    line(2, "%s", any && s.slices.locked(i) ? "Locked" : "");
+    line(2, any && s.slices.locked(i) ? "%s, locked" : "%s", any ? kDrumNames[s.drumKind[i]] : "");
     if (job == Job::listening)
         line(3, "Listening");
     else if (job != Job::none)
@@ -532,14 +710,18 @@ void cBreakLab::update()
             s.renderedTo += n;
             ready = s.renderedTo >= s.length;
         }
-        if (ready)
+        if (ready && layerStep(8))
         {
             job = Job::none;
             wantRefresh = true;
             if (s.saveNext)
                 beginSave();
             else
+            {
                 playRendered();
+                if (layerOn() && layer.clipped > 0)
+                    say("Too loud in places with the layer", "Turn Level or Gain down");
+            }
         }
     }
     else if (job == Job::saving)
@@ -746,6 +928,26 @@ void cBreakLab::press(int button)
     if (s.length == 0)
         return;
 
+    if (page == kLayerPage)
+    {
+        const int drum = button == 5 ? 0 : button - 1;
+        if (button == 6)
+        {
+            if (s.slices.count > 0)
+                playSlice(s.slice, kAllSource);
+            return;
+        }
+        if (button >= 2)
+            layer.on[drum] = !layer.on[drum];
+        else
+        {
+            selected[page] = (uint8_t)button;
+            display.setControlValue(frame, button);
+            display.refreshControl(frame);
+        }
+        refresh();
+        return;
+    }
     if (page >= kStretchPage)
     {
         if (!pressShape(page * 8 + button))
@@ -757,8 +959,8 @@ void cBreakLab::press(int button)
         refresh();
         return;
     }
-    if (page == 2 && button > 3)
-        return;
+    if (page == 2 && button == 6)
+        return writeTemplate();
     if (page == 2 && button == 0)
         getGroove();
     if (page == 2 && button == 2)
@@ -786,7 +988,7 @@ void cBreakLab::press(int button)
             say("The instrument's own slices are back");
         }
         else if (keepSlices())
-            say("Slices kept", s.slices.edited() ? "Save New for what you did to them" : nullptr);
+            say("Slices kept", s.slices.edited() || layerOn() ? "Save New for what you did to them" : nullptr);
         refresh();
         return;
     }
@@ -806,6 +1008,23 @@ void cBreakLab::turn(int value)
     if (busy() || s.length == 0)
         return;
     const int what = page * 8 + selected[page];
+    if (page == kLayerPage)
+    {
+        if (selected[page] == 1)
+            layer.level = (int8_t)std::clamp(layer.level + value, -24, 12);
+        else // the instruments with a sample of their own, and Off
+        {
+            const int by = value > 0 ? 1 : -1;
+            int i = layer.instrument + by;
+            while (i >= 0 && i < kSampleInstrumentsCount &&
+                   (i == s.instrument || !mtProject.instrument[i].isActive || mtProject.instrument[i].sample.type != mtSampleTypeWaveFile))
+                i += by;
+            if (i < kSampleInstrumentsCount)
+                layer.instrument = (int8_t)std::max(i, -1);
+        }
+        refresh();
+        return;
+    }
     if (page >= kStretchPage)
         return turnShape(what, value);
     switch (what)
@@ -841,6 +1060,12 @@ void cBreakLab::turn(int value)
             break;
         case 18:
             grooveAll = value > 0;
+            refresh();
+            break;
+        case 20: changeDrum(value > 0 ? 1 : -1); break;
+        case 21:
+            s.beatStyle = (uint8_t)std::clamp<int>(s.beatStyle + twBrowseSteps((int16_t)value), 0, kTemplateCount - 1);
+            s.beatTake = 0;
             refresh();
             break;
         default: break;
@@ -971,6 +1196,7 @@ void cBreakLab::playSlice(int slice, int voice)
         return;
     const uint32_t from = s.slices.position[slice], count = sliceEnd(slice) - from;
     int16_t *left = source(0), *right = source(1);
+    const bool layered = layerReady();
     if (s.slices.shaped())
         mtPadBoard.releaseAllInstruments(); // one at a time: they are all made in the same place
     if (!s.slices.shape[slice].plain()) // it takes a moment to make: a short one now, a long one in steps
@@ -985,6 +1211,8 @@ void cBreakLab::playSlice(int slice, int voice)
         {
             while (!shaped.done())
                 shaped.step(44100);
+            while (!layerStep(64))
+                ;
             playRendered();
             return;
         }
@@ -993,13 +1221,16 @@ void cBreakLab::playSlice(int slice, int voice)
         refresh();
         return;
     }
-    if (s.slices.edited()) // hear the slice as it will be saved
+    if (s.slices.edited() || layered) // hear the slice as it will be saved
     {
         for (int c = 0; c < (s.stereo ? 2 : 1); c++)
         {
             renderer[c].start(source(c), s.length, s.slices, fadeSamples());
             renderer[c].process(rendered(c) + from, from, count);
         }
+        layerBegin(slice, from, false);
+        while (!layerStep(64))
+            ;
         left = rendered(0);
         right = rendered(1);
     }
@@ -1040,6 +1271,8 @@ void cBreakLab::beginBreak()
     for (int c = 0; c < 2; c++)
         renderer[c].start(source(c), s.length, s.slices, fadeSamples());
     s.renderedTo = 0;
+    layerReady();
+    layerBegin(-1, UINT32_MAX, s.slices.shaped());
     if (!s.slices.shaped())
         s.outLength = s.length;
 }
@@ -1047,6 +1280,8 @@ void cBreakLab::beginBreak()
 // TG-155: the whole break, or one hit of it, with what is done to each hit
 bool cBreakLab::beginShaped(int only)
 {
+    layerReady();
+    layerBegin(only, only < 0 ? UINT32_MAX : 0, true);
     int16_t* const out[2] = { rendered(0), rendered(1) };
     const ShapedBreak::Source from = { { source(0), source(1) }, s.stereo ? 2 : 1, s.length,    tempo(), sampleRate(),
                                        fadeSamples(),            s.cycle,          s.keepTime && only < 0, mtProject.instrument[s.instrument].tuneResample };
@@ -1138,7 +1373,7 @@ void cBreakLab::toPattern()
 {
     const float bpm = tempo();
     const int track = cPatternEditor::trackerPattern.actualTrack;
-    if (s.slices.edited())
+    if (s.slices.edited() || layerOn())
         return say("Save New first", "What you did to the slices is only here");
     if (bpm <= 0.0f)
         return say("No steady tempo found", "Set Tempo to the number of beats");
@@ -1238,6 +1473,89 @@ void cBreakLab::applyGroove()
     say(s.message[0], grooveAmount == 0 ? "All on the grid" : "Undo in the Pattern screen");
 }
 
+// TG-014: only slices that are new or have moved are listened to
+void cBreakLab::hearDrums()
+{
+    for (int i = 0; i < s.slices.count; i++)
+    {
+        const uint32_t from = s.slices.position[i], to = sliceEnd(i);
+        if (s.drumFrom[i] != from || s.drumTo[i] != to)
+        {
+            s.drum[i] = listenToDrum(source(0) + from, to - from, sampleRate());
+            s.drumFrom[i] = from;
+            s.drumTo[i] = to;
+        }
+        s.drumKind[i] = (uint8_t)(s.slices.drum(i) ? s.slices.drum(i) : (int)s.drum[i].kind);
+    }
+}
+
+// By hand: kick, snare, hat; then as it sounds again
+void cBreakLab::changeDrum(int value)
+{
+    if (s.slices.count == 0)
+        return;
+    s.undoButton = 0;
+    s.slices.setDrum(s.slice, std::clamp(s.slices.drum(s.slice) + value, 0, 3));
+    refresh();
+}
+
+// TG-030: two bars, repeated to the end of the track. The notes this break has there already make way, others stay. Pressed
+// again: the same beat with other kicks, snares and hats of the break
+void cBreakLab::writeTemplate()
+{
+    const int track = cPatternEditor::trackerPattern.actualTrack;
+    if (track < 0 || track >= kSampleTracks)
+        return say("Choose track 1 to 8", "in the Pattern screen first");
+    if (s.slices.edited() || layerOn())
+        return say("Save New first", "What you did to the slices is only here");
+    hearDrums();
+    Kit kit;
+    DrumSound heard[kMaxSlices];
+    for (int i = 0; i < s.slices.count; i++)
+        heard[i] = { (Drum)s.drumKind[i], s.drum[i].level };
+    kit.make(heard, s.slices.count);
+    if (kit.count[0] == 0 || kit.count[1] == 0)
+        return say(kit.count[0] == 0 ? "No kick in these slices" : "No snare in these slices", "Choose one with Drum");
+    if (!keepSlices())
+        return;
+    mtProject.instrument[s.instrument].playMode = playModeBeatSlice; // the notes are Beat Slice notes
+
+    auto& column = sequencer.getActualPattern()->track[track];
+    newFileManager.storePatternUndoRevision();
+    int written = 0, taken = 0;
+    for (int i = 0; i <= column.length; i++)
+    {
+        auto& step = column.step[i];
+        const bool own = !step.isNoteEmpty() && step.note >= 0 && step.instrument == s.instrument;
+        const TemplateNote n = templateNote(kit, s.beatStyle, i, s.beatTake);
+        if (!step.isNoteEmpty() && !own)
+        {
+            taken += n.slice >= 0;
+            continue;
+        }
+        if (own)
+        {
+            step.note = Sequencer::STEP_NOTE_EMPTY;
+            step.volume = Sequencer::STEP_VELO_DEFAULT;
+        }
+        if (n.slice < 0)
+            continue;
+        step.note = (int8_t)(FIRST_BEAT_SLICE_NOTE + n.slice);
+        step.instrument = (uint8_t)s.instrument;
+        step.volume = n.volume;
+        written++;
+    }
+    newFileManager.setPatternStructChanged(mtProject.values.actualPattern);
+    refresh();
+    snprintf(s.message[0], sizeof(s.message[0]), "%s, take %d, on track %d", kTemplates[s.beatStyle].name, s.beatTake + 1, track + 1);
+    if (taken > 0)
+        snprintf(s.message[1], sizeof(s.message[1]), "%d steps had another note: kept", taken);
+    else
+        snprintf(s.message[1], sizeof(s.message[1]), "%d notes. Again: another take", written);
+    say(s.message[0], s.message[1]);
+    s.beatTake++;
+}
+
 // The new break goes to the first empty instrument, the original stays as it is.
 void cBreakLab::saveAsNew()
 {
@@ -1310,7 +1628,8 @@ void cBreakLab::updateSave()
         mtProject.values.lastUsedInstrument = (int8_t)s.renderedTo;
         snprintf(s.message[2], sizeof(s.message[2]), "Saved as instrument %d", (int)s.renderedTo + 1);
         start(0); // now on the new instrument
-        say(s.message[2]);
+        say(s.message[2], layerOn() && layer.clipped > 0 ? "Too loud in places with the layer" : nullptr);
+        layer.instrument = -1; // it is in the new sample now
     }
     else if (status >= fmError)
     {

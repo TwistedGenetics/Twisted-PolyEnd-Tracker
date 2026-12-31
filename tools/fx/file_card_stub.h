@@ -47,5 +47,5 @@ struct FileSystem
     int countContainedFiles(const char* p) { DIR d; FILINFO i; int n = 0; if (f_opendir(&d, p) != FR_OK) return 0; while (f_readdir(&d, &i) == FR_OK && i.fname[0]) n++; f_closedir(&d); return n; }
     void nesDir_close() { if (dirOpen) f_closedir(&dir); dirOpen = false; }
 };
-struct Manager { FileSystem* fs = nullptr; FileSystem* getFileSystem() { return fs; } void getCurrentProjectPathWithName(char* to, int n) { snprintf(to, n, "Projects/Live"); } void updateProjectFileMetadata(const char* dir, const char* finalPath = nullptr); void updatePtiInstrumentName(const char*, const char* = nullptr) {} };
+struct Manager { bool changed = false; bool isProjectChanged() { return changed; } FileSystem* fs = nullptr; FileSystem* getFileSystem() { return fs; } void getCurrentProjectPathWithName(char* to, int n) { snprintf(to, n, "Projects/Live"); } void updateProjectFileMetadata(const char* dir, const char* finalPath = nullptr); void updatePtiInstrumentName(const char*, const char* = nullptr) {} };
 extern Manager newFileManager;

@@ -71,6 +71,7 @@ class FileOpsWorker
 
     void step();
     void resolveCollision(CollisionAction action, bool applyToAll);
+    void numberAll() { numbered = true; } // TG-005, after startBatch: never ask, never replace; the newest copy has the highest number
     void cancel();
     void reset();
     // A new name in the same folder. nullptr: done. Else the reason, for the screen
@@ -105,6 +106,7 @@ class FileOpsWorker
                                    int outSize);
 
   private:
+    bool numberedPath();
     void stepScan();
     void beginNextTopItem();
     void executeResolvedTopItem(const char* srcPath, const char* dstPath, bool isFolder);
@@ -143,6 +145,7 @@ class FileOpsWorker
     char pendingDstPath[kMaxFilePathLen + 1]{};
     char pendingItemName[kMaxFileNameLen + 1]{};
     bool pendingIsFolder = false;
+    bool numbered = false;
 
     int dirDepth = 0;
 
