@@ -9,7 +9,10 @@
 #include "mtPadsBacklight.h"
 
 #include "Platform.h"
+#include "OneCallBuffer.h"
+#include "VoiceStreamManager.h"
 #include "ampLogarythmicValues.h"
+#include "rootFinder.h"
 #include "config.h"
 #include "core/interface.h"
 #include "cr_section_macros.h"
@@ -605,6 +608,11 @@ static void functSelectParams(uint8_t button, uint8_t state)
     {
         if (state == buttonPress) // zmienianie pozycji listy przyciskiem pod ekranem
         {
+            if (button == 3 && !IE->isEffectsWindow && IE->buttons->isButtonPressed(interfaceButtonShift))
+            {
+                IE->twTuneToRoot();
+                return;
+            }
             if (button == 4 && IE->selectedPlace[IE->mode] == 4)
             {
                 IE->rollListOver = true;
@@ -1945,6 +1953,63 @@ void cInstrumentEditor::changeParamsFineTune(int16_t value)
 
     if (isParamVisible)
         IE->showParamsFineTune();
+}
+
+// Twisted (TG-042, 043): Shift + Finetune finds the note of the sample and sets Tune and Finetune so that C plays a C. The sample
+// itself is not touched
+void cInstrumentEditor::twTuneToRoot()
+{
+    const int i = mtProject.values.lastUsedInstrument;
+    if (i >= kSampleInstrumentsCount || !mtProject.instrument[i].isActive)
+    {
+        return;
+    }
+    const strInstrument& instrument = mtProject.instrument[i];
+    if (sequencer.getSeqState() != Sequencer::SEQ_STATE_STOP)
+    {
+        mtPopups.show(0, "Stop playback first");
+        return;
+    }
+    if (instrument.sample.type != mtSampleTypeWaveFile || instrument.sample.length < static_cast<uint32_t>(RootFinder::kPiece))
+    {
+        mtPopups.show(0, "This sample is too short to tune");
+        return;
+    }
+    OneCallUse shared;
+    RootFinder* const finder = shared.as<RootFinder>();
+    if (finder == nullptr)
+    {
+        return;
+    }
+    mtPadBoard.releaseAllInstruments();
+    finder->start(AUDIO_SAMPLE_RATE_EXACT * (instrument.tuneResample <= -12 ? 0.5f : 1.0f));
+    const uint32_t room = instrument.sample.length - RootFinder::kPiece;
+    for (int k = 0; k < RootFinder::kPlaces; k++)
+    {
+        const uint32_t at = static_cast<uint32_t>(static_cast<uint64_t>(room) * (k + 1) / (RootFinder::kPlaces + 2));
+        if (voiceStreamManager.readInstrumentFramesBlocking(i, 0, at, RootFinder::kPiece, finder->in))
+        {
+            finder->listen(RootFinder::kPiece);
+        }
+    }
+    float root = 0.0f;
+    if (!finder->result(root))
+    {
+        mtPopups.show(0, "No steady note found");
+        return;
+    }
+    int semitones = 0, cents = 0;
+    RootFinder::toC(root, semitones, cents);
+    static const char* const kNotes[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+    const int note = static_cast<int>(lroundf(root)), off = static_cast<int>(lroundf((root - note) * 100.0f));
+    __NOINIT(EXTERNAL_RAM) static char lines[2][40]; // stay while they are shown
+    snprintf(lines[0], sizeof(lines[0]), "The note is %s, %+d cents", kNotes[((note % 12) + 12) % 12], off);
+    snprintf(lines[1], sizeof(lines[1]), "Tune was %d, Finetune %d", IE->editorInstrument->tune, IE->editorInstrument->fineTune);
+    IE->editorInstrument->tune = static_cast<int8_t>(semitones);
+    IE->editorInstrument->fineTune = static_cast<int8_t>(cents);
+    changeParamsTune(0);
+    changeParamsFineTune(0);
+    mtPopups.show(0, lines[0], lines[1]);
 }
 
 void cInstrumentEditor::changeParamsPanning(int16_t value)
