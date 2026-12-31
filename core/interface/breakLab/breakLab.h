@@ -74,7 +74,7 @@ class cBreakLab : public ModuleBase
     Job job = Job::none;
     bool wantRefresh = false;
     uint8_t page = 0;
-    uint8_t selected[5] = { 0, 0, 0, 0, 0 };
+    uint8_t selected[6] = { 0, 0, 0, 0, 0, 0 };
 
     hControl label[8];
     hControl panel[4];

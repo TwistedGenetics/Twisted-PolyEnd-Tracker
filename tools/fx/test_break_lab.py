@@ -9,7 +9,7 @@ with tempfile.TemporaryDirectory() as d:
         shutil.copy(os.path.join(ROOT, "core/interface/breakLab", name), d)
     for line in open(os.path.join(d, "breakLab.cpp")).read().splitlines() + open(os.path.join(d, "breakLabMemory.cpp")).read().splitlines() + ['#include "core/modulesBase.h"']:
         name = line.replace("<", '"').replace(">", '"').split('"')[1] if line.startswith("#include") else ""
-        if name.endswith(".h") and name not in ("breakLab.h", "breakLabMemory.h", "sliceShape.h", "breakDrums.h"):
+        if name.endswith(".h") and name not in ("breakLab.h", "breakLabMemory.h", "sliceShape.h", "breakDrums.h", "breakLayer.h"):
             path = os.path.join(d, name)
             os.makedirs(os.path.dirname(path), exist_ok=True)
             open(path, "w").write('#include "break_lab_stub.h"\n')
