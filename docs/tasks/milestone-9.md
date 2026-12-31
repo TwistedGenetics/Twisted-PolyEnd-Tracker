@@ -27,7 +27,7 @@ All show their presets in the same list of the patch editor, so they have the ne
 ## Checks
 | Check | Result |
 |---|---|
-| Mandatory tests, GitHub's compiler version | **49 of 49**, 2 of them new, several extended** |
+| Mandatory tests, GitHub's compiler version | **49 of 49**, 2 of them new, several extended |
 | Wavetable list on a mock card | A re-scan at every step, a read error at every entry, a write stopped at every change, an index cut at each of its last 40 bytes, 4,100 files, another card's index, a file renamed in the middle of a walk |
 | Waves from a file, against v1.22.0's loader | 1,584 kinds of file: identical |
 | CRAFTY library screen itself | All 23 banks and 2,048 names; fast turning reads nothing from the card; favourites across restarts |
