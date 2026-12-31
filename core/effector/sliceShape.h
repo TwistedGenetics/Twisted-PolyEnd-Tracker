@@ -71,6 +71,7 @@ class ShapedBreak
         uint32_t fade;
         int cycle;
         bool keepTime; // every hit stays where it is: longer ones are cut, shorter ones leave a gap
+        int tune = 0;  // tuneResample: -12 for a sample at half the rate (sampleRate is its own)
     };
 
     // only: one slice, written to the start of out (-1: the whole break). False: it would be longer than limit
@@ -253,7 +254,9 @@ class ShapedBreak
             set.stretchPercent = t.percent;
             set.cycleLength = from.cycle;
             set.semitones = h.pitch;
-            core.setup(&x, 1, sliceLength(slice), from.sampleRate, set); // a channel at a time: both get the same places
+            set = akaizer::SampleRate(1.0, from.tune).cycles(set);
+            // Each side by itself, as the approved live play mode, CHOPPAGE and the Sample Editor (TWP-085)
+            core.setup(&x, 1, sliceLength(slice), from.sampleRate, set);
             core.setOutput(&out);
             core.limitOutput(sounding);
             if (grain != nullptr && grainOf != from.cycle)

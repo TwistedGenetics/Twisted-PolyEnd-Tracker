@@ -52,6 +52,12 @@ int main()
         s.shape[3].stretch = 50; const auto gap = make(l, r, s, -1, true); rest = gap.x[0].size() == l.size(); for (uint32_t i = s.position[3] + step + 2; i < s.position[4]; i++) rest &= gap.x[0][i] == 0; CHECK("Keep Time: a shorter hit leaves silence", rest);
         s.shape[3] = Shape();
     }
+    { // TWP-085: each side by itself, at every setting; a sample at half the rate gets grains as long in time
+        const V none(l.size(), 0); bool stays = true; for (int st = 105; st <= 400; st += 5) { s.shape[3].stretch = st; const auto o = make(l, none, s, 3); for (int16_t v : o.x[1]) stays &= v == 0; }
+        CHECK("what is only on the left stays on the left, 105 to 400 %", stays); s.shape[3] = Shape();
+        const V flat(40000, 9000); Slices one; one.insert(0, 1); one.shape[0].stretch = 200; auto count = [&](int tune, uint32_t n, float rate) { V o(3 * n, 0); int16_t* to[2] = { o.data(), o.data() }; ShapedBreak b; b.start({ { flat.data(), flat.data() }, 1, n, 160, rate, 0, 800, false, tune }, one, 0, to, o.size(), window); while (!b.done()) b.step(4000); const auto [lo, hi] = std::minmax_element(o.begin() + n / 4, o.begin() + 2 * n - n / 4); const int mid = (*lo + *hi) / 2; int c = 0; for (uint32_t i = n / 4; i < 2 * n - n / 4; i++) c += o[i] < mid && o[i + 1] >= mid; return c; };
+        const int full = count(0, 40000, 44118), half = count(-12, 20000, 22059); printf("      grains: %d at the full rate, %d at half\n", full, half); CHECK("half-rate imports: as many grains in the same time", std::abs(full - half) <= 1 && full > 40);
+    }
     { // musical lengths
         bool right = true; for (int k = 1; k < kNoteLengthCount; k++) for (float bpm : { 90.f, 160.f, 174.5f }) { s.shape[1] = Shape(); s.shape[1].length = k; const double want = kNoteLengths[k].steps * 15 * 44100 / bpm; const double clamped = std::fmin(std::fmax(want, 2 * step * .25), 2 * step * 20.); right &= fabs(make(l, r, s, 1, false, 5000, bpm).x[0].size() - clamped) <= 1; }
         CHECK("Length: every note value, to the sample, at three tempos", right);

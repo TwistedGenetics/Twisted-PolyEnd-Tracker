@@ -95,7 +95,11 @@ bool grooveAll = false;
 int16_t* source(int channel) { return externalRamEffectsBuff + (s.stereo ? channel : 0) * EDIT_BUFF_SIZE; }
 int16_t* rendered(int channel) { return source(channel) + EDIT_BUFF_SIZE / 2; }
 
-uint32_t fadeSamples() { return s.fade * 44; }
+// of the sample's own values: half, when it was imported so (played an octave down)
+float sampleRate() { return (float)akaizer::SampleRate(AUDIO_SAMPLE_RATE_EXACT, mtProject.instrument[s.instrument].tuneResample).rate; }
+int inMs(uint32_t frames) { return (int)(frames * 1000.0 / (double)sampleRate()); }
+
+uint32_t fadeSamples() { return s.fade * 44 >> (mtProject.instrument[s.instrument].tuneResample <= -12 ? 1 : 0); }
 uint32_t sliceEnd(int i) { return i + 1 < s.slices.count ? s.slices.position[i + 1] : s.length; }
 
 // The sample itself lies where its copy would go
@@ -426,7 +430,7 @@ void cBreakLab::drawWave()
 
 float cBreakLab::tempo() const
 {
-    return s.beats > 0 ? 60.0f * AUDIO_SAMPLE_RATE_EXACT * s.beats / s.length : s.foundBpm;
+    return s.beats > 0 ? 60.0f * sampleRate() * s.beats / s.length : s.foundBpm;
 }
 
 void cBreakLab::showValues()
@@ -442,7 +446,7 @@ void cBreakLab::showValues()
     if (page == 0)
     {
         value(0, "%d", any ? i + 1 : 0);
-        value(1, "%d ms", any ? (int)((uint64_t)s.slices.position[i] * 10 / 441) : 0);
+        value(1, "%d ms", any ? inMs(s.slices.position[i]) : 0);
         s.cut < kCutsCount && kCuts[s.cut] > 0 ? value(2, kCuts[s.cut] > kMaxSlices ? "%d, hits" : "%d parts", kCuts[s.cut]) : value(2, "Hits");
         value(3, "%d", s.sensitivity);
         value(4, "%+d dB", any ? s.slices.gain[i] : 0);
@@ -506,7 +510,7 @@ void cBreakLab::update()
         if (twistedHitFinder.done())
         {
             job = Job::none;
-            s.foundBpm = findTempo(twistedHitFinder, s.length, AUDIO_SAMPLE_RATE_EXACT).bpm;
+            s.foundBpm = findTempo(twistedHitFinder, s.length, sampleRate()).bpm;
             if (s.slices.count == 0)
                 cut();
             wantRefresh = true;
@@ -848,7 +852,7 @@ void cBreakLab::showShapeValues()
 {
     const bool any = s.slices.count > 0;
     const Shape h = any ? s.slices.shape[s.slice] : Shape();
-    const SliceTime t = sliceTime(h, any ? sliceEnd(s.slice) - s.slices.position[s.slice] : 0, tempo(), AUDIO_SAMPLE_RATE_EXACT);
+    const SliceTime t = sliceTime(h, any ? sliceEnd(s.slice) - s.slices.position[s.slice] : 0, tempo(), sampleRate());
     auto value = [&](int k, const char* format, auto... args) { snprintf(s.value[k], sizeof(s.value[k]), format, args...); };
     if (page == kStretchPage)
     {
@@ -856,7 +860,7 @@ void cBreakLab::showShapeValues()
         value(1, "%s", kNoteLengths[h.length].name);
         value(2, "%d", s.cycle);
         value(3, "%s", s.keepTime ? "On" : "Off");
-        value(4, "%d ms", (int)((uint64_t)t.frames * 10 / 441));
+        value(4, "%d ms", inMs(t.frames));
         display.setControlText(label[5], s.undoButton == kResetHit ? "Undo Reset" : kNames[page][5]);
         display.setControlText(label[6], s.undoButton == kResetAll ? "Undo Reset" : kNames[page][6]);
         return;
@@ -866,7 +870,7 @@ void cBreakLab::showShapeValues()
     h.bits == 16 ? value(2, "Off") : value(2, "%d bit", h.bits);
     value(3, "%d ms", h.attack);
     h.decay == 0 ? value(4, "Off") : value(4, "%d %%", h.decay);
-    value(6, "%d ms", (int)((uint64_t)t.frames * 10 / 441));
+    value(6, "%d ms", inMs(t.frames));
     display.setControlText(label[5], s.undoButton == kToAll ? "Undo To All" : kNames[page][5]);
 }
 
@@ -939,7 +943,7 @@ void cBreakLab::turnShape(int what, int value)
     {
         case kStretch:
             if (h.length > 0) // go on from the length that was chosen
-                h.stretch = (uint16_t)std::clamp((int)(sliceTime(h, sliceEnd(s.slice) - s.slices.position[s.slice], tempo(), AUDIO_SAMPLE_RATE_EXACT).percent + 0.5), kStretchMin, kStretchMax);
+                h.stretch = (uint16_t)std::clamp((int)(sliceTime(h, sliceEnd(s.slice) - s.slices.position[s.slice], tempo(), sampleRate()).percent + 0.5), kStretchMin, kStretchMax);
             h.length = 0;
             h.stretch = (uint16_t)std::clamp<int>(h.stretch + value, kStretchMin, kStretchMax);
             break;
@@ -1044,8 +1048,8 @@ void cBreakLab::beginBreak()
 bool cBreakLab::beginShaped(int only)
 {
     int16_t* const out[2] = { rendered(0), rendered(1) };
-    const ShapedBreak::Source from = { { source(0), source(1) }, s.stereo ? 2 : 1, s.length,    tempo(), AUDIO_SAMPLE_RATE_EXACT,
-                                       fadeSamples(),            s.cycle,          s.keepTime && only < 0 };
+    const ShapedBreak::Source from = { { source(0), source(1) }, s.stereo ? 2 : 1, s.length,    tempo(), sampleRate(),
+                                       fadeSamples(),            s.cycle,          s.keepTime && only < 0, mtProject.instrument[s.instrument].tuneResample };
     s.outLength = 0;
     if (!shaped.start(from, s.slices, only, out, kMaxShaped, reinterpret_cast<double*>(rendered(0) + kMaxShaped)))
     {
@@ -1145,7 +1149,7 @@ void cBreakLab::toPattern()
     mtProject.instrument[s.instrument].playMode = playModeBeatSlice; // the notes are Beat Slice notes
 
     auto& column = sequencer.getActualPattern()->track[track];
-    s.plan.make(s.slices, source(0), s.length, bpm, AUDIO_SAMPLE_RATE_EXACT, s.quantise, column.length + 1);
+    s.plan.make(s.slices, source(0), s.length, bpm, sampleRate(), s.quantise, column.length + 1);
     newFileManager.storePatternUndoRevision();
     int written = 0, taken = 0;
     for (int i = 0; i <= column.length; i++)
@@ -1196,7 +1200,7 @@ void cBreakLab::getGroove()
     if (bpm <= 0.0f)
         return say("No steady tempo found", "Set Tempo to the number of beats");
     Groove g;
-    if (!g.make(twistedHitFinder, s.sensitivity, bpm, AUDIO_SAMPLE_RATE_EXACT))
+    if (!g.make(twistedHitFinder, s.sensitivity, bpm, sampleRate()))
         return say("Too few hits for a groove", "Turn Sensitivity up");
     groove = g;
     grooveValid = true;
