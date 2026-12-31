@@ -200,3 +200,4 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **31 Dec, 19:41 to 19:44 (Jamie):** the first answers to the six checks came from **v1.22.0**, the update had not been installed. They say nothing about v1.23.1. Its real results follow.
 - **TWP-088**, `fix/1.23.1-shift-start`: found on the computer only, in a model of the button chip: a Shift held at power-on *may* be missed. **Not seen on a Tracker.** Whether it goes into v1.24.0 waits for checks 4 and 5. Merged locally, not pushed: release/1.24.0, feature/project-archive, feature/psyn-prototype.
 - **31 Dec, 19:52 (Jamie):** v1.23.1 installed, 6 of 6 checks passed. TWP-088 is not needed and in no release branch; the local merges are undone.
+- **31 Dec, 21:23 (Jamie):** v1.23.1 passes all twelve steps of docs/tasks/release-1.23.0.md on the Tracker+. Wish from step 6: hits missed in an Amun Re break (Slice Auto or Break Lab not yet known).
