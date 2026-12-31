@@ -17,6 +17,7 @@ Firmware for the **Polyend Tracker+ only**. Build `__BUILD__`.
 Firmware SHA-256: `__FW_SHA__`
 
 ## New
+- **Safe Boot:** hold **Shift** while switching on until the message comes. The Tracker asks before it opens the last project: screen button 1 opens it, 8 starts a new one. After two starts that failed it asks by itself. Your last state is never deleted: with button 8 it stays on the card as `Workspace_kept_01`. In Safe Boot your own wavetables and DX7 banks are not read; start again normally to have them back.
 - **File Manager:** two folders side by side. Copy, move, rename, delete, and look at texts and pictures. A power cut during a copy is tidied up at the next start.
 - **System folder (optional):** copies the Tracker's own folders to where Polyend's CE 1.1.1 keeps them, and back.
 - **Pattern Tools:** Rotate, Shift Time, Humanise, Mutate, Roll, Groove, Cut Up, Ghost Notes and Morph, while the pattern plays.
@@ -39,6 +40,7 @@ Firmware SHA-256: `__FW_SHA__`
 - Patterns, songs and patches without the new functions are meant to sound exactly as in v1.22.0.
 
 ## Known limits
+- 1.23.0 was never published: it froze at the start. The screen code behind that is repaired and tested on a computer.
 - An instrument holds 48 slices. The changes of slices are heard in the instrument only after **Save New**.
 - Long Reverb leaves out the treble above 10 or 5 kHz in its reverb.
 - The new CRAFTY presets were chosen by measurement, not by ear.
