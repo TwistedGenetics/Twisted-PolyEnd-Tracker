@@ -8,8 +8,8 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Status | Items |
 |---|---|
 | Released | 48 |
-| Implemented, locally tested | 56 |
-| Partly implemented | 15 |
+| Implemented, locally tested | 57 |
+| Partly implemented | 14 |
 | In progress | 1 |
 | Approved, not started | 1 |
 | Needs a decision | 14 |
@@ -17,7 +17,7 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 48 of 212 (23 %). Implemented and locally tested: 56 more (26 %).** Partly implemented items are not counted.
+**Released or closed: 48 of 212 (23 %). Implemented and locally tested: 57 more (27 %).** Partly implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -169,7 +169,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | TG-046 | Drum Bus | Implemented, locally tested | D | CE-046 | feature/milestone-8: Drum Bus; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-047 | Break Enhancer | Partly implemented | D | CE-046 | Punch, Low and High in Drum Bus; no effect of its own; docs/tasks/milestone-8.md | Agreed when approved |
-| TG-048 | Parallel Compressor | Partly implemented | D | CE-046 | Glue and Mix in Drum Bus; no effect of its own; docs/tasks/milestone-8.md | Agreed when approved |
+| TG-048 | Parallel Compressor | Implemented, locally tested | D | CE-046 | feature/creative-effects: Parallel Compressor; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-049 | Multiband Saturator | Implemented, locally tested | D | CE-046 | feature/milestone-8: Multiband Drive; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-050 | Reese Builder | Implemented, locally tested | D | CE-046 | feature/milestone-8: Reese Builder; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-051 | Sub Generator | Implemented, locally tested | D | CE-046 | feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md | Agreed when approved |

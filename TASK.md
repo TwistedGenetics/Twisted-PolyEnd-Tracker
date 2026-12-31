@@ -171,3 +171,5 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Give Jamie the package, results and the 12 steps; the optional measurements stay separate from them.
 - All other approved work goes on, above all the plugin synth host and the remaining creative features. No new approval gates, no repeats of accepted checks.
 - **Result:** the run stopped at a missing test tool on GitHub (numpy), firmware not concerned; no package was made. Repair `fix/release-1.23.0-numpy` `29d76f2c`; another build needs Jamie's approval: docs/tasks/release-1.23.0.md.
+- **31 Dec, 03:43 (Jamie, "Yes"):** `release/1.23.0` moved to `29d76f2c`; one more build of 1.23.0 with the measuring images; no publication, no merge.
+- **Result:** run 52896063492, all checks passed; docs/tasks/release-1.23.0.md. Waits for the 12 steps.

@@ -1,5 +1,19 @@
 # Release 1.23.0: package for independent review (31 Dec 2026)
-**State: provisionally approved for hardware acceptance (31 Dec, 02:56). First GitHub build failed on a missing test tool; repair ready, waits for approval of another build. Nothing merged or published; no part of it has run on a Tracker.** Tracker+ only.
+**State: provisionally approved for hardware acceptance (31 Dec, 02:56). Built on GitHub: all checks passed. Waits for Jamie's 12 steps. Nothing merged or published; not yet run on a Tracker.** Tracker+ only.
+
+## The build to test: run 52896063492, `29d76f2c`, 31 Dec
+| Step | Result |
+|---|---|
+| Mandatory tests | **52 of 52** |
+| Release checks | **14 of 14** |
+| Memory | ITC 129,792, DTC 358,444, OC 28,840, external RAM 67,076,708 B: as reviewed |
+| Against v1.22.0's published image | No new call from fast RAM into flash; deepest stack chain 7,264 B (was 7,272) |
+| Firmware | `TrackerPlus_Twisted_1.23.0.ptf`, SHA-256 `ec247366129d11dd3ee40c13b826e20e2fe2da8390b9363bf7238853eab0052b` |
+| SD card files | `Twisted_1.23.0_SD_Card.zip`, SHA-256 `b110f98a92e920915fe87e103dad34335615409caab3fc706cd2612e75f0a921` |
+
+Package: https://github.com/TwistedGenetics/Twisted-PolyEnd-Tracker/actions/runs/52896063492/artifacts/18303935648 (kept until 31 March 2027).
+Optional measuring images: https://github.com/TwistedGenetics/Twisted-PolyEnd-Tracker/actions/runs/52896063492/artifacts/18304340258 (`MEASURE_29d76f2` is 1.23.0, SHA-256 `dcdc5114…`; `MEASURE_33a6eb6` is 1.22.0, `0930f74a…`).
+Neither can be downloaded in Claude's session; figures and hashes are from the build's log.
 
 ## First build, 31 Dec: run 52890045417, `88639317`: failed, no firmware package
 | Step | Result |
@@ -12,11 +26,11 @@
 **Cause, Claude's mistake:** numpy was installed in the step that fetches the compiler. GitHub skips that step when the compiler is in its cache, as it was. **The firmware is not concerned.**
 **Repair:** `fix/release-1.23.0-numpy` `29d76f2c`, one commit on `88639317`, only `.github/workflows/build.yml`: numpy is installed in a step that always runs.
 **Checked for the second build:** the failed test passes with GitHub's versions (Python 3.10, numpy 1.21.5), also with other processor types; the whole packaging step with that Python: 14 of 14 checks passed.
-**Needed:** Jamie's approval to move `release/1.23.0` to `29d76f2c` and to build once more, `release_version` 1.23.0, `measure_too` on.
+Approved by Jamie, 31 Dec, 03:43; used for the build above.
 
 | | |
 |---|---|
-| Branch | `release/1.23.0` `88639317` |
+| Branch | `release/1.23.0` `29d76f2c` |
 | Firmware source | `5c9e5cad` (`feature/milestone-9`). On top only version number, texts, manual, release tools, workflow |
 | Built on | v1.22.0 `33a6eb68`, which Jamie tested 10 of 10 |
 
