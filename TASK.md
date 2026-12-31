@@ -196,3 +196,4 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Find the cause with the exact image; add Safe Boot and automatic recovery from repeated failed starts; keep all projects, wavetable numbers and user data. **The cause is fixed before the next firmware package.** Other work goes on in parallel.
 - **Result:** TWP-086, TG-179, docs/tasks/twp-086-start-freeze.md. A GitHub build needs Jamie's approval.
 - **31 Dec, 17:51 (Jamie, "yes"):** one GitHub build of `release/1.23.1` `5f3e8eb1`, for his hardware test only; no publication, no merge. **Used: run 53011807764.**
+- **Result:** every check passed (54 of 54 tests, 14 release checks, memory as reviewed). `TrackerPlus_Twisted_1.23.1.ptf` SHA-256 `e2fd9595a161b9109f0c053df01ba0b982e23685b016dc6d46068c9674ebf4c7`. Read from the build log: the workspace can't reach GitHub's artifact storage. Waits for the six checks in docs/tasks/twp-086-start-freeze.md.
