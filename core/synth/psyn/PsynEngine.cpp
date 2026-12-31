@@ -44,6 +44,7 @@ struct Slot
     int voices;
     uint32_t room, roomBytes;  // where its code and data lie
     volatile Stop stopped;     // cut off or switched off: silent until it is closed
+    bool told;                 // the message about it was given (main loop only)
     uint32_t windowStart, busy; // processor cycles, for the load
     uint8_t load, tooHigh;     // percent of the time, windows in a row over the limit
 };
@@ -318,6 +319,7 @@ static Result loadInto(Slot& s, const char* path, void* room, uint32_t roomBytes
     s.room = (uint32_t)reinterpret_cast<uintptr_t>(room);
     s.roomBytes = roomBytes;
     s.stopped = Stop::kNo;
+    s.told = false;
     s.busy = s.load = s.tooHigh = 0;
     s.windowStart = cycles();
     s.choice.reset();
@@ -465,6 +467,20 @@ void closePlugin(int part)
 bool isOpen(int part) { return part >= 0 && part < kParts && slot(part).plugin.api != nullptr; }
 const Info& info(int part) { return slot(part).info; }
 Stop stopped(int part) { return isOpen(part) ? slot(part).stopped : Stop::kNo; }
+
+Stop takeStopped(int& part)
+{
+    for (part = 0; part < kParts; part++)
+    {
+        const Stop why = stopped(part);
+        if (why != Stop::kNo && !slot(part).told)
+        {
+            slot(part).told = true;
+            return why;
+        }
+    }
+    return Stop::kNo;
+}
 int loadPercent(int part) { return isOpen(part) ? slot(part).load : 0; }
 
 // ---- a voice ------------------------------------------------------------------------------------------------------

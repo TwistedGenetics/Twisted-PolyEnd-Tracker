@@ -18,6 +18,7 @@
 #include "engines/CraftyUser.h"
 #include "engines/DxBanks.h"
 #include "fileManager.h"
+#include "psyn/PsynEngine.h"
 #include "fileTransfer.h"
 #include "instrumentFileValidation.h"
 
@@ -108,6 +109,20 @@ static void twistedWriteCrashReport()
     mtPopups.show(0, "Restarted after a freeze", "Details: TwistedCrash.txt");
 }
 
+// Twisted (CE-009): a plugin that hung or was too slow is silent from then on. Say so once, on whatever screen is open
+static void twistedPluginNotice()
+{
+#ifdef FEATURE_SYNTH
+    static char text[48]; // stays while the message is shown
+    int part = 0;
+    const twpsyn::Stop why = twpsyn::takeStopped(part);
+    if (why == twpsyn::Stop::kNo)
+        return;
+    snprintf(text, sizeof(text), "Synth %d: plugin %s", part + 1, why == twpsyn::Stop::kHung ? "stopped responding" : "used too much CPU");
+    mtPopups.show(1, text, "Silent now. Load it again: PLUG, Model");
+#endif
+}
+
 void cFileManager::update()
 {
     twistedCraftyBuildTables(); // Twisted: CRAFTY banks, built here and not in the audio interrupt
@@ -128,6 +143,7 @@ void cFileManager::update()
         serviceLinkedVariations();
         twistedCraftyService(); // Twisted: CRAFTY's wavetable folder
         twistedDxService();     // Twisted: the DX7 engine's /DX7 banks
+        twistedPluginNotice();  // Twisted (CE-009)
 
         return;
     }

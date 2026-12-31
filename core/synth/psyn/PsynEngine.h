@@ -43,6 +43,8 @@ enum class Stop : uint8_t
     kTooSlow, // it came back, but used too much of the processor
 };
 Stop stopped(int part);
+// Once for each time a plugin was stopped: which part, and why (for a message). kNo: nothing new
+Stop takeStopped(int& part);
 int loadPercent(int part); // percent of the processor over the last tenth of a second
 
 void registerTypes(polysynth::InstrumentTypeRegistry& registry);

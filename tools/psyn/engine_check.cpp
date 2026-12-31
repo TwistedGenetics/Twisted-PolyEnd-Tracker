@@ -170,7 +170,7 @@ int main()
         {
             hung += stopped(0) == Stop::kHung;
             const uint32_t t0 = ticks; for (int q = 0; q < 200; q++) for (auto& x : v) { x->renderVoiceAudio(ctx, std::nullopt, { polysynth::AudioBufferRef(l), polysynth::AudioBufferRef(r) }, sends); silent &= l[5] == 0 && !x->isActive() && !x->handlesAnyNote(); }
-            once &= ticks - t0 < 60; loudest = 0; play(*third[0]); others &= loudest > 0.001f && stopped(2) == Stop::kNo;
+            once &= ticks - t0 < 60; { int who = -1; once &= takeStopped(who) == stopped(0) && who == 0 && takeStopped(who) == Stop::kNo; } /* told once */ loudest = 0; play(*third[0]); others &= loudest > 0.001f && stopped(2) == Stop::kNo;
             v.clear(); closePlugin(0); once &= openPlugin(0, "x") == Result::kOk && stopped(0) == Stop::kNo;
         }
       } }
