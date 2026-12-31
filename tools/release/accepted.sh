@@ -6,8 +6,8 @@ ACCEPTED_VER=1.22.0                                   # published 30 Dec 2026, t
 ACCEPTED_RUN=52828914988                              # the run that built it
 ACCEPTED_SHA=bcb699c519eddc132ac7caab7580414b4e29ebbf9425883f42c7010bcdfcd810   # its firmware file, all 64 characters
 STACK_ACCEPTED=7272                                   # documented exception for the CRAFTY library chain; the limit stays 6144
-SOURCE=5c9e5cad5afadd090ef47b8b848349a6df540914          # 1.23.0: Milestones 3 to 9 with TWP-085
-MEMORY="ITC=129792 DTC=358440..358456 OC=28840 EXT=67076708"   # of that source, as the linker counts it. DTC is a range: the C library in
+SOURCE=754f0c3dd396287239365dcf2258be9766327c7f          # 1.24.0: Milestones 10 and 11 on 1.23.0
+MEMORY="ITC=129792 DTC=358440..358456 OC=28840 EXT=67086484"   # of that source, as the linker counts it. DTC is a range: the C library in
 # GitHub's compiler package takes 4 bytes more than the one used for the review (docs/tasks/release-1.22.0.md)
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 one() { # folder path-ending: the one file whose path ends like that

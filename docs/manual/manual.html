@@ -200,9 +200,9 @@
   </div>
   <div class="meta">
     <b>Firmware:</b> Twisted PolyEnd Tracker, based on Polyend Tracker Community Edition 1.0.0<br>
-    <b>Version:</b> 1.23.0, for the Tracker+ only<br>
+    <b>Version:</b> 1.24.0, for the Tracker+ only<br>
     <b>Repository:</b> github.com/TwistedGenetics/Twisted-PolyEnd-Tracker<br>
-    <b>Manual version:</b> 5.0 · December 2026
+    <b>Manual version:</b> 5.1 · December 2026
   </div>
 </div>
 
@@ -237,12 +237,23 @@
     <li><span class="n">25</span> Break Lab: single slices and groove</li>
     <li><span class="n">26</span> More sample effects and reverb spaces</li>
     <li><span class="n">27</span> Synth lists and favourites</li>
+    <li><span class="n">28</span> Drums, layers, search, tuning and backup</li>
+    <li><span class="n">29</span> Sample effects and Pattern Tools of 1.24.0</li>
   </ol>
 </section>
 
 <!-- ============================================================ 1 -->
 <section class="page-break">
   <h2>1 · What's new</h2>
+  <h3>New in 1.24.0</h3>
+  <table>
+    <tr><th>Feature</th><th>What it does</th></tr>
+    <tr><td><b>Break Lab</b></td><td>Hears kicks, snares and hats, writes beats with them, and lays a second break or drum under them. See section 28.</td></tr>
+    <tr><td><b>CRAFTY library</b></td><td>Search by a part of the name. See section 28.</td></tr>
+    <tr><td><b>Samples</b></td><td>Shift + Finetune tunes a sample to its note. Five new effects. See sections 28 and 29.</td></tr>
+    <tr><td><b>Projects</b></td><td>Back Up Project in the File Manager. See section 28.</td></tr>
+    <tr><td><b>Pattern Tools</b></td><td>Random Slices and Ratchets. See section 29.</td></tr>
+  </table>
   <h3>New in 1.23.0</h3>
   <table>
     <tr><th>Feature</th><th>What it does</th></tr>
@@ -308,17 +319,17 @@
   </ol>
   <h3>Install</h3>
   <ol class="steps">
-    <li>From the repository's <b>Releases</b> page, download <code>Twisted_1.23.0_SD_Card.zip</code>. It holds the firmware, the 2,048 CRAFTY presets and the reverb spaces.</li>
+    <li>From the repository's <b>Releases</b> page, download <code>Twisted_1.24.0_SD_Card.zip</code>. It holds the firmware, the 2,048 CRAFTY presets and the reverb spaces.</li>
     <li>Unpack it onto the card, so its <code>Firmware</code>, <code>Crafty</code> and <code>Impulse Responses</code> folders join the ones already there. On a Mac choose <b>Merge</b>, never Replace: Replace deletes what is in the folder.</li>
     <li>Put the card in the Tracker+ and switch it on.</li>
-    <li>Go to <b>Config › Firmware › Firmware update</b>, pick <code>TrackerPlus_Twisted_1.23.0.ptf</code> and confirm.</li>
+    <li>Go to <b>Config › Firmware › Firmware update</b>, pick <code>TrackerPlus_Twisted_1.24.0.ptf</code> and confirm.</li>
     <li>Let the update finish. Don't switch off while it runs. The Tracker restarts on its own. "Restarted after a freeze" can appear once after an update: that's normal.</li>
   </ol>
   <h3>Make a recovery card</h3>
   <p>Unpack <code>Recovery_Card_v1.20.1.zip</code> onto a <b>second</b> SD card and keep it with the Tracker. If the Tracker ever doesn't start: switch off, unplug, put that card in, power on, and press the recessed reset button. It installs v1.20.1 by itself.</p>
   <div class="warn"><b>Going back to v1.20.1</b>v1.20.1 doesn't have SUB2, and what it does with a project that uses SUB2 hasn't been tested. Open the copy of that project from your backup, or change those parts to another synth first. It also still has the synth-choosing fault that 1.21.0 fixed.</div>
   <div class="note"><b>Going back to stock</b>Flash the stock Polyend <code>.ptf</code> the same way. The update loader is separate from the firmware, so you can always re-flash.</div>
-  <div class="note"><b>Not tested in 1.23.0</b><b style="display:inline">MIDI clock in and out is untested</b> in this version. If you need it, try it with your gear before a gig. This version has been tested on the Tracker+ only, and there are no Original Tracker or Mini files.</div>
+  <div class="note"><b>Not tested in 1.24.0</b><b style="display:inline">MIDI clock in and out is untested</b> in this version. If you need it, try it with your gear before a gig. This version has been tested on the Tracker+ only, and there are no Original Tracker or Mini files.</div>
 </section>
 
 <!-- ============================================================ 3 -->
@@ -854,7 +865,7 @@
   <p>2,048 presets made for CRAFTY, in 23 banks. The first ten: Reese and Dark DnB Basses, Jungle and Atmospheric Basses, Sub and Deep Basses, Neuro and Distorted Basses, UK Garage and Speed Garage, Pads and Atmospheres, Chords and Stabs, Leads, Plucks and Arpeggios, and Experimental and FX. The other 13 are listed in section 27, with favourites. The bank files belong in <code>/Crafty/Banks/Library</code> on the SD card.</p>
   <ol class="steps">
     <li>On a CRAFTY part, open <b>Load</b> and press <b>Library CRAFTY</b> (1st button).</li>
-    <li>Choose a bank with <b>Bank -</b> and <b>Bank +</b> (2nd and 3rd buttons), and a preset with the encoder. Each preset is put on the part at once: play a pattern, or hold the 5th or 6th button, to hear it.</li>
+    <li>Choose a bank with <b>Bank +</b> (3rd button; with <b>Shift</b> the one before) or <b>Left</b> and <b>Right</b>, and a preset with the encoder. Each preset is put on the part at once: play a pattern, or hold the 5th or 6th button, to hear it.</li>
     <li>Press <b>Load</b> (8th button) to keep it. <b>Cancel</b> (7th) puts back the sound you had. <b>Patches</b> (1st) returns to the usual patch list.</li>
   </ol>
   <ul>
@@ -972,7 +983,7 @@
     <li>They're saved and opened with the project as usual. You don't need to do anything extra.</li>
     <li>A new or older project with no <code>twistedSong</code> file simply starts with no sections, variations or colours. Projects saved before block colours existed open fine and gain colours the next time they're saved.</li>
   </ul>
-  <h3>Opening a 1.23.0 project on v1.22.0</h3>
+  <h3>Opening a 1.24.0 project on v1.22.0</h3>
   <ul>
     <li>It opens and plays. All tracks run at track 1's length and all 16 tracks are heard.</li>
     <li>If you save a pattern there, its own track lengths are gone. The Tracker tells you when you open it here again.</li>
@@ -1023,7 +1034,7 @@
     <tr><td>A faint click from SUB between notes (before v1.19.2)</td><td>Fixed: SUB's accent and velocity now glide to each new note's values over a few milliseconds instead of jumping.</td></tr>
     <tr><td>The audio-load box is yellow with nothing playing, orange or red on a key, and the screen pauses (before v1.19.3)</td><td>Fixed in v1.19.3: a CRAFTY instrument whose AMP EG wasn't at full (two factory presets, and random patches made before v1.14.0) counted as playing for ever, so the whole CRAFTY engine and its effects ran all the time. CRAFTY (and REESE / SUB) now stop working out sound 2 seconds after they go silent.</td></tr>
     <tr><td>CRAFTY pushes the audio load to red</td><td>v1.19.4 makes CRAFTY about 40% lighter (its modulation is worked out every 16 samples instead of 4, its effects' settings only when they change, and its sound code runs from the fast memory the stock synths use). The heaviest parts that are left: <b>Reverb</b>, <b>OTT</b>, <b>Spread</b> (up to 8 oscillators), Chorus and Phaser. Turning those down on a patch lightens it most.</td></tr>
-    <tr><td>The CRAFTY Library is empty (<b>No banks in Crafty/Banks</b>)</td><td>The bank files aren't on the card. Unpack <code>Twisted_1.23.0_SD_Card.zip</code> onto it again (Merge, not Replace).</td></tr>
+    <tr><td>The CRAFTY Library is empty (<b>No banks in Crafty/Banks</b>)</td><td>The bank files aren't on the card. Unpack <code>Twisted_1.24.0_SD_Card.zip</code> onto it again (Merge, not Replace).</td></tr>
     <tr><td>A wavetable file shows <b>Missing</b> for a moment</td><td>The Tracker is reading the wavetable folders again. Wait a few seconds and choose the file again.</td></tr>
     <tr><td>A project plays the wrong wavetable</td><td><code>/Crafty/TableIndex.txt</code> may have been changed or damaged, for example by a full card. Put back the copy from your backup, and keep free space on the card.</td></tr>
     <tr><td>A long sample drops out while saving or using Mutate</td><td>Samples streamed from the card have to wait while the card or the screen is busy. Avoid saving, Mutate and loading patches during a performance that uses them.</td></tr>
@@ -1733,6 +1744,53 @@
 <li>the bank with your part's sound opens by itself a moment later, marked <code>=</code>, unless you have already started to turn</li>
 </ul>
 <p>Copy the bank files to <code>Crafty/Banks/Library</code>.</p>
+</section>
+
+<section class="page-break">
+  <h2>28 · Drums, layers, search, tuning and backup</h2>
+<h3>Break Lab, page 3: Drum, Beat, Write Beat</h3>
+<ul>
+<li>Each slice is heard as a <strong>kick, snare or hat</strong>; its marker has the colour. It compares the slices of the break with each other, so it works best on a whole break. <strong>Drum</strong> and the jog change it by hand; the choice is kept with the project.</li>
+<li><strong>Beat</strong> chooses a pattern. <strong>Write Beat</strong> writes it with this break's slices on the track you were on in the Pattern screen (1 to 8), from the first step to the last. Press again for another take; every second take ends each four bars with a fill (patterns of 64 steps or more). Notes of other instruments stay. Undo in the Pattern screen.</li>
+</ul>
+<h3>Break Lab, page 6: Layer</h3>
+<p>Lays the hits of another instrument under this break: kick under kick, snare under snare.</p>
+<table>
+<tr><th>Button</th><th></th></tr>
+<tr><td><strong>Layer</strong></td><td>Jog: the other instrument, or Off. One without slices, such as a single kick, is used for every hit</td></tr>
+<tr><td><strong>Level</strong></td><td>Jog: -24 to +12 dB</td></tr>
+<tr><td><strong>Kicks, Snares, Hats, Others</strong></td><td>Which hits get a layer. The number says how many the other sample has; they are used in turn</td></tr>
+<tr><td><strong>Play Slice</strong></td><td>The slice with its layer. Play plays the whole break</td></tr>
+</table>
+<p><strong>Save New</strong> writes it to a new instrument; the original stays. The layer is not kept with the project. "Can't" means that the other sample lies in the memory that Break Lab works in: load it as Stream.</p>
+<h3>CRAFTY library: Search</h3>
+<p><strong>Search</strong>, type a part of the name (small or capital letters), <strong>Search</strong> again. The found presets are in the first bank of the list and work like any other: they play, load and become favourites. More than 1,024 results come in pages: turn on past the end of the list for the next, back over the start for the one before. Search with nothing typed brings the favourites back. Bank back: <strong>Shift + Bank +</strong>, or Left.</p>
+<p>If the screen says that part of the library is missing, copy the <code>Crafty</code> folder of this version to the card.</p>
+<h3>Tune a sample</h3>
+<p>Instrument Parameters, playback stopped: <strong>Shift + Finetune</strong> finds the sample's note and sets Tune and Finetune so that C plays a C.</p>
+<h3>Back up the project</h3>
+<p>File Manager, hold Shift: <strong>Back Up Project</strong> copies the project, as last saved, to <code>Project Backups</code>: first under its own name, then <code>Name_1</code>, <code>Name_2</code> and so on. The highest number is the newest. Nothing is ever replaced. If the card is too full, nothing is copied and it says so.</p>
+</section>
+
+<section class="page-break">
+  <h2>29 · Sample effects and Pattern Tools of 1.24.0</h2>
+<h3>Five more sample effects</h3>
+<p>Copy the <code>.ptfx</code> files to the <code>Effects</code> folder.</p>
+<table>
+<tr><th>Effect</th><th>For</th></tr>
+<tr><td><strong>Reverse Reverb</strong></td><td>A reverb that swells up to each hit. The sample gets longer by <strong>Time</strong>, and the sound itself comes that much later. <strong>Dry</strong> 0 leaves only the swell</td></tr>
+<tr><td><strong>Granular Cloud</strong></td><td>Strews short pieces of the sound over time, pitch and the two sides. <strong>Octaves</strong> sends some an octave away, <strong>Reverse</strong> plays some backwards, <strong>Take</strong> gives another cloud, <strong>Tail</strong> lets it go on after the end</td></tr>
+<tr><td><strong>Spectral Freeze</strong></td><td>Holds one moment as long as you like: a pad out of a stab, a drone out of a break. <strong>The end</strong> holds the last sound; <strong>At a time</strong> holds that moment, under the rest of the sample</td></tr>
+<tr><td><strong>Parallel Compressor</strong></td><td>A hard squeezed copy under the untouched sound: weight for breaks. <strong>Squeeze</strong> how hard, <strong>Squash</strong> how much of it, <strong>LowCut</strong> keeps the bass out of it</td></tr>
+<tr><td><strong>Wavetable Maker</strong></td><td>Makes a wavetable of 16, 32 or 64 waves that turns from one wave into another, and switches the instrument to Wavetable. <strong>Brt</strong> opens or closes the top, <strong>Scatter</strong> and <strong>Take</strong> change the look and feel of the wave without changing its tones much</td></tr>
+</table>
+<h3>Two more Pattern Tools</h3>
+<p><strong>Pattern Tools, More.</strong> They work like the others: turn while it plays, then <strong>Keep</strong> or <strong>Revert</strong>.</p>
+<table>
+<tr><th>Tool</th><th>Settings</th></tr>
+<tr><td><strong>Random Slices</strong></td><td>Gives the notes of Slice and Beat Slice instruments other slices. Timing, volume and other notes stay. <strong>Amount</strong>, <strong>Take</strong>, <strong>Choose:</strong> Any, As played (only slices this track uses, the frequent ones more often) or Near (the slices next to it). <strong>Keep</strong> nothing, beat 1, or beats 1, 2 and 4</td></tr>
+<tr><td><strong>Ratchets</strong></td><td>Turns single notes into rolls that last one step. <strong>Amount</strong>, <strong>Take</strong>, <strong>Most</strong> hits (2 to 12), <strong>Where:</strong> all notes, off beats, or the last beat of the bar</td></tr>
+</table>
   <p class="footer-note">Twisted PolyEnd Tracker is an unofficial community fork of Polyend Tracker Community Edition. It is not made or supported by Polyend. Polyend and Tracker are trademarks of their owners. Use at your own risk and keep backups of your projects.</p>
 </section>
 

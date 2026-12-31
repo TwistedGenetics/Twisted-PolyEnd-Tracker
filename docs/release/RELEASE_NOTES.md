@@ -8,7 +8,7 @@ Firmware for the **Polyend Tracker+ only**. Build `__BUILD__`.
 |---|---|
 | `TrackerPlus_Twisted___VER__.ptf` | The firmware |
 | `Twisted___VER___SD_Card.zip` | The same firmware, the 2,048 CRAFTY presets and the reverb spaces, ready to unpack onto the SD card |
-| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 12 of them new. Copy its `Effects` folder to the card |
+| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 17 of them new since v1.22.0. Copy its `Effects` folder to the card |
 | `INSTALL_AND_RECOVERY.html` | Backup, install, going back, recovery |
 | `Twisted_Song_Mode_Manual.pdf` | The manual |
 | `Recovery_Card_v1.20.1.zip` | The older v1.20.1, for a second, emergency SD card. Don't unpack it onto your normal card |
@@ -16,7 +16,17 @@ Firmware for the **Polyend Tracker+ only**. Build `__BUILD__`.
 
 Firmware SHA-256: `__FW_SHA__`
 
-## New
+## New in 1.24.0
+- **Break Lab hears the drums:** kicks, snares and hats get their own colours. You can change a slice by hand.
+- **Write Beat:** eight jungle, roller, half-time and garage beats from the slices of your break. Press again for another take.
+- **Layer:** the hits of a second break, or one drum sample, under the same drums of the first.
+- **CRAFTY library, Search:** find presets by a part of their name. Bank back is now Shift + Bank, or Left.
+- **Tune a sample:** Shift + Finetune finds its note and makes C play a C.
+- **Back Up Project:** one button in the File Manager (hold Shift).
+- **Pattern Tools:** Random Slices and Ratchets.
+- **5 new sample effects:** Reverse Reverb, Granular Cloud, Spectral Freeze, Parallel Compressor and Wavetable Maker.
+
+## New since 1.22.0, first in 1.23.0
 - **File Manager:** two folders side by side. Copy, move, rename, delete, and look at texts and pictures. A power cut during a copy is tidied up at the next start.
 - **System folder (optional):** copies the Tracker's own folders to where Polyend's CE 1.1.1 keeps them, and back.
 - **Pattern Tools:** Rotate, Shift Time, Humanise, Mutate, Roll, Groove, Cut Up, Ghost Notes and Morph, while the pattern plays.
@@ -30,6 +40,7 @@ Firmware SHA-256: `__FW_SHA__`
 - **Subfolders** for effects, themes, fonts and DX7 banks.
 
 ## Fixed
+- File Manager: when the card failed for a moment during a copy, a folder `~COPYING.TMP` could stay behind. Pattern Mutate could let a roll run on after the selection.
 - **Akaizer in the Sample Editor, stereo samples:** at about half of all settings, 150 % and 200 % among them, left and right swapped from grain to grain. It now sounds like the Akaizer play mode. Mono samples were right. **All earlier versions with this effect have the fault.** Samples you have already stretched don't change.
 - The same effect on samples imported at half rate used grains twice too long.
 - The wavetable list no longer shows files as missing while the card is read again, and a full or failing card can no longer mix up its numbers.
@@ -39,6 +50,8 @@ Firmware SHA-256: `__FW_SHA__`
 - Patterns, songs and patches without the new functions are meant to sound exactly as in v1.22.0.
 
 ## Known limits
+- Break Lab's drums were tested on made-up breaks only. Check the colours on yours.
+- A layer is not kept with the project; **Save New** writes it into the new sample.
 - An instrument holds 48 slices. The changes of slices are heard in the instrument only after **Save New**.
 - Long Reverb leaves out the treble above 10 or 5 kHz in its reverb.
 - The new CRAFTY presets were chosen by measurement, not by ear.
