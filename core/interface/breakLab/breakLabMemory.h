@@ -2,7 +2,7 @@
 #define INTERFACE_BREAKLABMEMORY_H_
 
 // Twisted (TG-012, 016, 017, 019): what Break Lab knows about a sample beyond the instrument's markers: exact positions,
-// gain, reverse, lock and the settings of the screen. It is kept in a file of its own beside the patterns, one place per
+// gain, reverse, lock, what is done to each hit and the settings of the screen. It is kept in a file of its own beside the patterns, one place per
 // instrument, so instrument and project files stay as they are and other firmware ignores it.
 // Each place says which sample it is for and has a check sum: one that was half written is as good as none.
 
@@ -21,14 +21,16 @@
 
 struct BreakLabMemory
 {
-    static constexpr uint32_t kId = 0x31424C54; // "TLB1"
+    static constexpr uint32_t kId = 0x32424C54; // "TLB2"
     uint32_t id;
     uint32_t hash, length; // of the sample
     uint32_t markers;      // the instrument's own markers at that time
-    uint8_t cut, sensitivity, fade, beats, quantise, slice, count, reserved;
+    uint8_t cut, sensitivity, fade, beats, quantise, slice, count, keepTime;
     uint32_t position[breaklab::kMaxSlices];
     int8_t gain[breaklab::kMaxSlices];
     uint8_t flags[breaklab::kMaxSlices];
+    breaklab::Shape shape[breaklab::kMaxSlices]; // TG-155
+    uint32_t cycle;
     uint32_t check;
 
     static uint32_t sum(const void* data, size_t size)
@@ -44,9 +46,10 @@ struct BreakLabMemory
         if (id != kId || check != sum(this, offsetof(BreakLabMemory, check)) || count > breaklab::kMaxSlices)
             return false;
         for (int i = 0; i < count; i++)
-            if (position[i] >= length || (i > 0 && position[i] <= position[i - 1]) || gain[i] < -24 || gain[i] > 12)
+            if (position[i] >= length || (i > 0 && position[i] <= position[i - 1]) || gain[i] < -24 || gain[i] > 12 ||
+                !shape[i].valid())
                 return false;
-        return sensitivity <= 100 && fade <= 20 && beats <= 128;
+        return keepTime <= 1 && cycle >= 20 && cycle <= 2000 && sensitivity <= 100 && fade <= 20 && beats <= 128;
     }
 
     bool read(int instrument); // false: nothing kept for this instrument

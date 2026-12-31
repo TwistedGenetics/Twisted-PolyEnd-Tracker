@@ -10,6 +10,7 @@
 
 #include "VoiceStreamManager.h"
 #include "mtEffectAkaizer.h"
+#include "sliceShape.h"
 #include "fileManager.h"
 #include "mtAudioEngine.h"
 #include "mtPadBoard.h"
@@ -20,6 +21,7 @@
 #include <cr_section_macros.h>
 #include <cstdio>
 #include <cstring>
+#include <new>
 
 using namespace breaklab;
 
@@ -51,6 +53,14 @@ struct Session
     uint32_t length, hash, renderedTo;
     int16_t instrument;
     bool stereo, saveNext;
+    // TG-155
+    uint16_t cycle;       // of the stretch, in samples
+    bool keepTime;        // every hit stays in its place
+    int8_t only;          // the hit that is being made to be heard (-1: the whole break)
+    uint8_t voice;        // that will play it
+    uint32_t outLength;   // of what was made
+    Slices undo;          // before Reset or To All
+    uint8_t undoButton;   // the button that brings it back (0: none)
     uint8_t cut, sensitivity, fade, beats, slice, quantise;
     float foundBpm;
     char value[8][16];
@@ -68,6 +78,11 @@ struct Session
 __NOINIT(EXTERNAL_RAM) alignas(Session) uint8_t sessionMemory[sizeof(Session)];
 Session& s = reinterpret_cast<Session&>(sessionMemory);
 Renderer renderer[strSampleMemory::Channel::kCount];
+__NOINIT(EXTERNAL_RAM) alignas(ShapedBreak) uint8_t shapedMemory[sizeof(ShapedBreak)]; // as the session above
+ShapedBreak& shaped = reinterpret_cast<ShapedBreak&>(shapedMemory);
+// The shape of the stretch's grains lies behind the longest break that can be made, which is shorter by as much
+constexpr uint32_t kWindowSamples = ShapedBreak::kWindow * sizeof(double) / sizeof(int16_t);
+constexpr uint32_t kMaxShaped = (kMaxLength - kWindowSamples) & ~7u;
 bool sessionValid = false;
 
 // TG-026, 027: stays when another sample is opened, so the feel of one break can go to any pattern
@@ -106,11 +121,18 @@ const uint16_t kPlaces[8][4] = {
     { 1, 424, 98, 55 },   { 101, 424, 98, 55 }, { 201, 424, 98, 55 }, { 301, 424, 98, 55 },
     { 401, 424, 98, 55 }, { 501, 424, 98, 55 }, { 601, 424, 98, 55 }, { 701, 424, 98, 55 },
 };
-constexpr int kPages = 3;
+constexpr int kPages = 5;
+constexpr int kStretchPage = 3, kSoundPage = 4;
+constexpr int kStretch = kStretchPage * 8, kLength = kStretch + 1, kCycle = kStretch + 2, kKeepTime = kStretch + 3, kPlayHit = kStretch + 4,
+              kResetHit = kStretch + 5, kResetAll = kStretch + 6;
+constexpr int kPitch = kSoundPage * 8, kFilter = kPitch + 1, kBits = kPitch + 2, kAttack = kPitch + 3, kDecay = kPitch + 4,
+              kToAll = kPitch + 5, kPlayHit2 = kPitch + 6;
 const char* const kNames[kPages][8] = {
     { "Slice", "Move", "Cut By", "Sensitivity", "Gain", "Reverse", "Lock", "More" },
     { "Zoom", "Crossfade", "Tempo", "Timing", "To Pattern", "Keep Slices", "Save New", "More" },
     { "Get Groove", "Amount", "Tracks", "Apply", "", "", "", "More" },
+    { "Stretch", "Length", "Cycle", "Keep Time", "Play Slice", "Reset Slice", "Reset All", "More" },
+    { "Pitch", "Filter", "Bits", "Attack", "Decay", "To All", "Play Slice", "More" },
 };
 } // namespace
 
@@ -121,8 +143,8 @@ static void functButton(uint8_t button, uint8_t state)
         breakLab.press(button - interfaceButton0);
 }
 static void functJog(int16_t value) { breakLab.turn(value); }
-static void functLeft() { breakLab.selectSlice(s.slice - 1); }
-static void functRight() { breakLab.selectSlice(s.slice + 1); }
+static void functLeft() { breakLab.selectSliceBy(-1); }
+static void functRight() { breakLab.selectSliceBy(1); }
 static void functAdd() { breakLab.addSlice(); }
 static void functRemove() { breakLab.removeSlice(); }
 static void functPlay() { breakLab.playAll(); }
@@ -234,6 +256,8 @@ void cBreakLab::start(uint32_t)
         s.slice = 0;
         s.quantise = 0;
         s.before.valid = false;
+        s.cycle = kCycleDefault;
+        s.keepTime = false;
         s.instrument = i;
         s.length = length;
         s.hash = memory.sampleHash;
@@ -244,6 +268,8 @@ void cBreakLab::start(uint32_t)
     }
     s.points = strSlicePoints();
     s.renderedTo = 0;
+    s.undoButton = 0;
+    new (shapedMemory) ShapedBreak();
     s.foundBpm = 0.0f;
     s.saveNext = false;
     s.stereo = SAMPLE_CHANNELS == 2 && newFileManager.isInstrumentStereo(i);
@@ -295,7 +321,7 @@ void cBreakLab::initDisplayControls()
     frame = display.createControl<cFrame>(&p);
 
     s.more = strLabelData();
-    s.more.dotIndicator.count = 2;
+    s.more.dotIndicator.count = kPages;
 
     strControlProperties l;
     for (int i = 0; i < 8; i++)
@@ -423,6 +449,10 @@ void cBreakLab::showValues()
         value(5, "%s", any && s.slices.reversed(i) ? "On" : "Off");
         value(6, "%s", any && s.slices.locked(i) ? "On" : "Off");
     }
+    else if (page >= kStretchPage)
+    {
+        showShapeValues();
+    }
     else if (page == 2)
     {
         grooveValid ? value(0, "%d hits", groove.hits) : value(0, "None");
@@ -484,22 +514,28 @@ void cBreakLab::update()
     }
     else if (job == Job::rendering)
     {
-        const uint32_t n = std::min<uint32_t>(8192, s.length - s.renderedTo);
-        for (int c = 0; c < (s.stereo ? 2 : 1); c++)
-            renderer[c].process(rendered(c) + s.renderedTo, s.renderedTo, n);
-        s.renderedTo += n;
-        if (s.renderedTo >= s.length)
+        bool ready;
+        if (s.slices.shaped())
+        {
+            shaped.step(4096);
+            ready = shaped.done();
+        }
+        else
+        {
+            const uint32_t n = std::min<uint32_t>(8192, s.length - s.renderedTo);
+            for (int c = 0; c < (s.stereo ? 2 : 1); c++)
+                renderer[c].process(rendered(c) + s.renderedTo, s.renderedTo, n);
+            s.renderedTo += n;
+            ready = s.renderedTo >= s.length;
+        }
+        if (ready)
         {
             job = Job::none;
             wantRefresh = true;
             if (s.saveNext)
                 beginSave();
             else
-                mtPadBoard.startNoteWithoutInstrument(kC5Note + mtProject.instrument[s.instrument].tuneResample,
-                                                      { rendered(0), rendered(1) },
-                                                      s.length,
-                                                      DEFAULT_INSTRUMENT_VOLUME,
-                                                      kAllSource);
+                playRendered();
         }
     }
     else if (job == Job::saving)
@@ -555,11 +591,14 @@ void cBreakLab::remember()
     now.quantise = s.quantise;
     now.slice = s.slice;
     now.count = s.slices.count;
+    now.cycle = s.cycle;
+    now.keepTime = s.keepTime;
     for (int i = 0; i < s.slices.count; i++)
     {
         now.position[i] = s.slices.position[i];
         now.gain[i] = s.slices.gain[i];
         now.flags[i] = s.slices.flags[i];
+        now.shape[i] = s.slices.shape[i];
     }
     now.seal();
     if (before.read(s.instrument) && memcmp(&before, &now, sizeof(now)) == 0)
@@ -579,12 +618,15 @@ void cBreakLab::recall()
     s.fade = was.fade;
     s.beats = was.beats;
     s.quantise = was.quantise != 0;
+    s.cycle = (uint16_t)was.cycle;
+    s.keepTime = was.keepTime != 0;
     if (was.markers == instrumentMarkers())
     {
         s.slices.count = was.count;
         memcpy(s.slices.position, was.position, sizeof(was.position));
         memcpy(s.slices.gain, was.gain, sizeof(was.gain));
         memcpy(s.slices.flags, was.flags, sizeof(was.flags));
+        std::copy_n(was.shape, was.count, s.slices.shape);
         s.slice = was.slice < was.count ? was.slice : 0;
         return;
     }
@@ -594,6 +636,7 @@ void cBreakLab::recall()
             {
                 s.slices.gain[i] = was.gain[k];
                 s.slices.flags[i] = was.flags[k];
+                s.slices.shape[i] = was.shape[k];
             }
 }
 #else
@@ -606,6 +649,7 @@ void cBreakLab::cut()
 {
     if (busy() || s.length == 0)
         return;
+    s.undoButton = 0;
     if (kCuts[s.cut] == 0)
         sliceHits(s.slices, twistedHitFinder, s.sensitivity);
     else
@@ -613,6 +657,9 @@ void cBreakLab::cut()
     s.slice = std::min<int>(s.slice, std::max(s.slices.count - 1, 0));
     refresh();
 }
+
+// one click of the jog, one hit; ten with Shift (TG-156)
+void cBreakLab::selectSliceBy(int steps) { selectSlice(s.slice + steps); }
 
 void cBreakLab::selectSlice(int slice)
 {
@@ -624,6 +671,7 @@ void cBreakLab::moveSlice(int value)
 {
     if (s.slices.count == 0)
         return;
+    s.undoButton = 0;
     const int i = s.slice;
     const int32_t step = std::max<int32_t>(1, (int32_t)(s.length / (600.0f * std::max(s.zoom.zoomValue, 1.0f))));
     const int64_t low = i > 0 ? (int64_t)s.slices.position[i - 1] + kClosest : 0;
@@ -639,6 +687,7 @@ void cBreakLab::addSlice()
 {
     if (busy() || s.length == 0)
         return;
+    s.undoButton = 0;
     if (s.slices.count >= kMaxSlices)
     {
         say("48 slices is the most");
@@ -659,6 +708,7 @@ void cBreakLab::removeSlice()
 {
     if (busy() || s.slices.count == 0)
         return;
+    s.undoButton = 0;
     s.slices.remove(s.slice);
     selectSlice(s.slice > 0 ? s.slice - 1 : 0);
 }
@@ -667,6 +717,7 @@ void cBreakLab::changeGain(int value)
 {
     if (s.slices.count == 0)
         return;
+    s.undoButton = 0;
     s.slices.gain[s.slice] = (int8_t)std::clamp(s.slices.gain[s.slice] + value, -24, 12);
     refresh();
 }
@@ -691,6 +742,17 @@ void cBreakLab::press(int button)
     if (s.length == 0)
         return;
 
+    if (page >= kStretchPage)
+    {
+        if (!pressShape(page * 8 + button))
+        {
+            selected[page] = (uint8_t)button;
+            display.setControlValue(frame, button);
+            display.refreshControl(frame);
+        }
+        refresh();
+        return;
+    }
     if (page == 2 && button > 3)
         return;
     if (page == 2 && button == 0)
@@ -704,6 +766,7 @@ void cBreakLab::press(int button)
     const uint8_t flag = button == 5 ? Slices::kReversed : Slices::kLocked;
     if (page == 0 && button >= 5)
     {
+        s.undoButton = 0;
         if (any)
             s.slices.flags[s.slice] ^= flag;
         refresh();
@@ -719,7 +782,7 @@ void cBreakLab::press(int button)
             say("The instrument's own slices are back");
         }
         else if (keepSlices())
-            say("Slices kept", s.slices.edited() ? "Save New for gain and reverse" : nullptr);
+            say("Slices kept", s.slices.edited() ? "Save New for what you did to them" : nullptr);
         refresh();
         return;
     }
@@ -739,9 +802,11 @@ void cBreakLab::turn(int value)
     if (busy() || s.length == 0)
         return;
     const int what = page * 8 + selected[page];
+    if (page >= kStretchPage)
+        return turnShape(what, value);
     switch (what)
     {
-        case 0: selectSlice(s.slice + value); break;
+        case 0: selectSliceBy(twBrowseSteps((int16_t)value)); break;
         case 1: moveSlice(value); break;
         case 2:
             s.cut = (uint8_t)std::clamp(s.cut + (value > 0 ? 1 : -1), 0, kCutsCount - 1);
@@ -778,6 +843,123 @@ void cBreakLab::turn(int value)
     }
 }
 
+//======================================================================================================== TG-155 single hits
+void cBreakLab::showShapeValues()
+{
+    const bool any = s.slices.count > 0;
+    const Shape h = any ? s.slices.shape[s.slice] : Shape();
+    const SliceTime t = sliceTime(h, any ? sliceEnd(s.slice) - s.slices.position[s.slice] : 0, tempo(), AUDIO_SAMPLE_RATE_EXACT);
+    auto value = [&](int k, const char* format, auto... args) { snprintf(s.value[k], sizeof(s.value[k]), format, args...); };
+    if (page == kStretchPage)
+    {
+        value(0, "%d %%", (int)(t.percent + 0.5));
+        value(1, "%s", kNoteLengths[h.length].name);
+        value(2, "%d", s.cycle);
+        value(3, "%s", s.keepTime ? "On" : "Off");
+        value(4, "%d ms", (int)((uint64_t)t.frames * 10 / 441));
+        display.setControlText(label[5], s.undoButton == kResetHit ? "Undo Reset" : kNames[page][5]);
+        display.setControlText(label[6], s.undoButton == kResetAll ? "Undo Reset" : kNames[page][6]);
+        return;
+    }
+    value(0, h.pitch ? "%+d" : "%d", h.pitch);
+    h.filter == 0 ? value(1, "Off") : value(1, "%s %d", h.filter < 0 ? "Low" : "High", h.filter < 0 ? -h.filter : h.filter);
+    h.bits == 16 ? value(2, "Off") : value(2, "%d bit", h.bits);
+    value(3, "%d ms", h.attack);
+    h.decay == 0 ? value(4, "Off") : value(4, "%d %%", h.decay);
+    value(6, "%d ms", (int)((uint64_t)t.frames * 10 / 441));
+    display.setControlText(label[5], s.undoButton == kToAll ? "Undo To All" : kNames[page][5]);
+}
+
+// True: the button did something. False: the jog now turns its value
+bool cBreakLab::pressShape(int what)
+{
+    const bool any = s.slices.count > 0;
+    if (what == kKeepTime)
+    {
+        s.keepTime = !s.keepTime;
+        return true;
+    }
+    if (what == kPlayHit || what == kPlayHit2)
+    {
+        if (any)
+            playSlice(s.slice, kAllSource);
+        return true;
+    }
+    if (what != kResetHit && what != kResetAll && what != kToAll)
+        return false;
+    if (s.undoButton == what)
+    {
+        s.slices = s.undo;
+        s.undoButton = 0;
+        s.slice = std::min<int>(s.slice, std::max(s.slices.count - 1, 0));
+        say("Back as it was");
+        return true;
+    }
+    if (!any)
+        return true;
+    s.undo = s.slices;
+    s.undoButton = (uint8_t)what;
+    if (what == kToAll) // the sound, not the length: a hat rarely wants a snare's stretch
+    {
+        const Shape& h = s.slices.shape[s.slice];
+        for (int i = 0; i < s.slices.count; i++)
+        {
+            Shape& to = s.slices.shape[i];
+            to.pitch = h.pitch;
+            to.filter = h.filter;
+            to.bits = h.bits;
+            to.attack = h.attack;
+            to.decay = h.decay;
+        }
+        say("Pitch, filter, bits, attack and decay", "copied to every slice");
+        return true;
+    }
+    for (int i = what == kResetAll ? 0 : s.slice; i < (what == kResetAll ? s.slices.count : s.slice + 1); i++)
+    {
+        s.slices.shape[i] = Shape();
+        s.slices.gain[i] = 0;
+        s.slices.flags[i] &= (uint8_t)~Slices::kReversed;
+    }
+    say(what == kResetAll ? "Every slice sounds as recorded" : "This slice sounds as recorded");
+    return true;
+}
+
+void cBreakLab::turnShape(int what, int value)
+{
+    if (what == kCycle)
+    {
+        s.cycle = (uint16_t)std::clamp<int>(s.cycle + value * 10, kCycleMin, kCycleMax);
+        return refresh();
+    }
+    if (s.slices.count == 0)
+        return;
+    Shape& h = s.slices.shape[s.slice];
+    const Shape was = h;
+    switch (what)
+    {
+        case kStretch:
+            if (h.length > 0) // go on from the length that was chosen
+                h.stretch = (uint16_t)std::clamp((int)(sliceTime(h, sliceEnd(s.slice) - s.slices.position[s.slice], tempo(), AUDIO_SAMPLE_RATE_EXACT).percent + 0.5), kStretchMin, kStretchMax);
+            h.length = 0;
+            h.stretch = (uint16_t)std::clamp<int>(h.stretch + value, kStretchMin, kStretchMax);
+            break;
+        case kLength:
+            if (tempo() <= 0.0f)
+                return say("No steady tempo found", "Set Tempo to the number of beats");
+            h.length = (uint8_t)std::clamp<int>(h.length + twBrowseSteps((int16_t)value), 0, kNoteLengthCount - 1);
+            break;
+        case kPitch: h.pitch = (int8_t)std::clamp<int>(h.pitch + value, -24, 24); break;
+        case kFilter: h.filter = (int8_t)std::clamp<int>(h.filter + value, -100, 100); break;
+        case kBits: h.bits = (uint8_t)std::clamp<int>(h.bits + value, 4, 16); break;
+        case kAttack: h.attack = (uint8_t)std::clamp<int>(h.attack + value, 0, 100); break;
+        case kDecay: h.decay = (uint8_t)std::clamp<int>(h.decay + value, 0, 100); break;
+        default: return;
+    }
+    if (memcmp(&was, &h, sizeof(h)) != 0)
+        s.undoButton = 0;
+    refresh();
+}
+
 //======================================================================================================== sound
 void cBreakLab::playSlice(int slice, int voice)
 {
@@ -785,6 +967,28 @@ void cBreakLab::playSlice(int slice, int voice)
         return;
     const uint32_t from = s.slices.position[slice], count = sliceEnd(slice) - from;
     int16_t *left = source(0), *right = source(1);
+    if (s.slices.shaped())
+        mtPadBoard.releaseAllInstruments(); // one at a time: they are all made in the same place
+    if (!s.slices.shape[slice].plain()) // it takes a moment to make: a short one now, a long one in steps
+    {
+        mtPadBoard.stopInstrument(voice);
+        if (slice != s.slice)
+            selectSlice(slice);
+        s.voice = (uint8_t)voice;
+        if (!beginShaped(slice))
+            return;
+        if (shaped.length() < 44100)
+        {
+            while (!shaped.done())
+                shaped.step(44100);
+            playRendered();
+            return;
+        }
+        s.saveNext = false;
+        job = Job::rendering;
+        refresh();
+        return;
+    }
     if (s.slices.edited()) // hear the slice as it will be saved
     {
         for (int c = 0; c < (s.stereo ? 2 : 1); c++)
@@ -818,12 +1022,47 @@ void cBreakLab::playAll()
         return;
     }
     mtPadBoard.releaseAllInstruments();
-    for (int c = 0; c < 2; c++)
-        renderer[c].start(source(c), s.length, s.slices, fadeSamples());
-    s.renderedTo = 0;
+    s.voice = kAllSource;
+    if (s.slices.shaped() && !beginShaped(-1))
+        return;
+    beginBreak();
     s.saveNext = false;
     job = Job::rendering;
     refresh();
+}
+
+void cBreakLab::beginBreak()
+{
+    for (int c = 0; c < 2; c++)
+        renderer[c].start(source(c), s.length, s.slices, fadeSamples());
+    s.renderedTo = 0;
+    if (!s.slices.shaped())
+        s.outLength = s.length;
+}
+
+// TG-155: the whole break, or one hit of it, with what is done to each hit
+bool cBreakLab::beginShaped(int only)
+{
+    int16_t* const out[2] = { rendered(0), rendered(1) };
+    const ShapedBreak::Source from = { { source(0), source(1) }, s.stereo ? 2 : 1, s.length,    tempo(), AUDIO_SAMPLE_RATE_EXACT,
+                                       fadeSamples(),            s.cycle,          s.keepTime && only < 0 };
+    s.outLength = 0;
+    if (!shaped.start(from, s.slices, only, out, kMaxShaped, reinterpret_cast<double*>(rendered(0) + kMaxShaped)))
+    {
+        say("The new break would be too long", "44 seconds at most");
+        return false;
+    }
+    s.outLength = shaped.length();
+    return s.outLength > 0;
+}
+
+void cBreakLab::playRendered()
+{
+    mtPadBoard.startNoteWithoutInstrument(kC5Note + mtProject.instrument[s.instrument].tuneResample,
+                                          { rendered(0), rendered(1) },
+                                          s.outLength,
+                                          DEFAULT_INSTRUMENT_VOLUME,
+                                          s.voice);
 }
 
 //======================================================================================================== results
@@ -896,7 +1135,7 @@ void cBreakLab::toPattern()
     const float bpm = tempo();
     const int track = cPatternEditor::trackerPattern.actualTrack;
     if (s.slices.edited())
-        return say("Save New first", "Gain and reverse are not in this sample");
+        return say("Save New first", "What you did to the slices is only here");
     if (bpm <= 0.0f)
         return say("No steady tempo found", "Set Tempo to the number of beats");
     if (track < 0 || track >= kSampleTracks)
@@ -1007,13 +1246,13 @@ void cBreakLab::saveAsNew()
         slot++;
     if (slot == kSampleInstrumentsCount)
         return say("No empty instrument slot");
-    if (mtProject.used_memory + s.length * 2 * (s.stereo ? 2 : 1) > mtProject.max_memory)
+    if (s.slices.shaped() && !beginShaped(-1))
+        return;
+    beginBreak();
+    if (mtProject.used_memory + s.outLength * 2 * (s.stereo ? 2 : 1) > mtProject.max_memory)
         return say("Not enough sample memory");
 
     mtPadBoard.releaseAllInstruments();
-    for (int c = 0; c < 2; c++)
-        renderer[c].start(source(c), s.length, s.slices, fadeSamples());
-    s.renderedTo = 0;
     s.saveNext = true;
     job = Job::rendering;
     ip->blockAllInputs();
@@ -1033,14 +1272,14 @@ void cBreakLab::beginSave()
         newFileManager.setDefaultActiveInstrument(&dst);
         snprintf(dst.sample.file_name, SAMPLE_NAME_SIZE, "%.24s lab", old.sample.file_name);
         for (int i = 0; i < s.slices.count; i++)
-            dst.slices[i] = toInstrument(s.slices.position[i], s.length);
+            dst.slices[i] = toInstrument(s.slices.shaped() ? shaped.position(i) : s.slices.position[i], s.outLength);
         dst.sliceNumber = s.slices.count;
         dst.selectedSlice = s.slice;
         dst.playMode = playModeBeatSlice;
         dst.tuneResample = old.tuneResample;
         dst.isActive = 1;
         if (newFileManager.importSampleFromSampleEditor(
-              rendered(0), rendered(1), s.length, (uint8_t)slot))
+              rendered(0), rendered(1), s.outLength, (uint8_t)slot))
         {
             s.renderedTo = slot;
             job = Job::saving;

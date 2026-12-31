@@ -141,6 +141,7 @@ effects_test() { python3 tools/fx/test_effects.py; }
 [[ -f tools/fx/test_card_files.py ]] && run "presets, second samples and .pti files on a card that fails (CE-041, 043, 046, 050)" python3 tools/fx/test_card_files.py
 [[ -f tools/fx/test_info_viewer.py ]] && run "text viewer: files, scrolling, text pictures, 20,000 damaged files (CE-031)" python3 tools/fx/test_info_viewer.py
 [[ -f tools/fx/test_wav_normalise.cpp ]] && run "batch normalisation: 8 to 32 bit, loop points kept, damaged files, full card (TG-065)" host_test tools/fx/test_wav_normalise.cpp
+[[ -f tools/fx/test_slice_shape.cpp ]] && run "Break Lab: stretch, length, pitch, filter, bits and envelope of single hits (TG-155, 018, 020)" host_test tools/fx/test_slice_shape.cpp
 [[ -f tools/fx/test_break_core.cpp ]] && run "Break Lab: hits, grid, locks, rendering, tempo, pattern (TG-011 to 028, 044)" host_test tools/fx/test_break_core.cpp
 [[ -f tools/song/test_handover.cpp ]] && run "Song Mode handover (D2): 2,000 random songs, late loads, read failures" host_test tools/song/test_handover.cpp
 
@@ -160,8 +161,9 @@ seq_clock_test() {
 [[ -f tools/perf/test_seq_clock.cpp ]] && run "sequencer internal clock (OD-010): micro-steps and MIDI clock offsets as before" seq_clock_test
 
 [[ -f tools/perf/test_menu_counts.py ]] && run "Config menus have a place for every item, all three Trackers" python3 tools/perf/test_menu_counts.py
+[[ -f tools/impulses/test_impulses.py ]] && run "impulse responses: format, levels, decay, no two alike; through both reverbs (TG-154)" bash -c "python3 tools/impulses/test_impulses.py --same && python3 tools/impulses/test_with_effects.py"
 [[ -f tools/perf/test_ui_text.py ]] && run "CRAFTY and patch editor texts (TWP-070 to 074), SUB2's 128 presets" python3 tools/perf/test_ui_text.py
-[[ -f tools/crafty_library/run_bank_tests.sh ]] && run "CRAFTY banks: versions 1 and 2, wavetable files, power cuts, 9254890's reader (TWP-074)" tools/crafty_library/run_bank_tests.sh
+[[ -f tools/crafty_library/run_bank_tests.sh ]] && run "CRAFTY banks, wavetable browser, library screen, favourites; file waves as in v1.22.0 (TWP-074, 078, 079, TG-111, 153, 156)" tools/crafty_library/run_bank_tests.sh
 
 dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/dsp_equivalence.txt"; }
 [[ -f tools/perf/dsp/run_dsp_checks.sh ]] && run "deterministic DSP comparisons" dsp_test

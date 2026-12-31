@@ -39,7 +39,7 @@ import sys; sys.path.insert(0, sys.argv[1]); import image_compare as i
 m = i.hexfile(sys.argv[2]); b = bytes(m.get(a, 255) for a in range(min(m), max(m) + 1))
 found = sys.argv[3].encode() in b; print(sys.argv[3], "found" if found else "not found"); sys.exit(found != (sys.argv[4] == "present"))' "$T" "$@"
 }
-banks_ok() { local r; r=$(python3 -I tools/crafty_library/bank_check.py "$1"/*.crbank | tail -1); echo "$r"; [[ "$r" == "10 banks, 512 presets, 0 faults" ]]; }
+banks_ok() { local r; r=$(python3 -I tools/crafty_library/bank_check.py "$1"/*.crbank | tail -1); echo "$r"; [[ "$r" == "23 banks, 2048 presets, 0 faults" ]]; }
 sub2_ok() { local n; n=$(grep -c '^  { "' core/synth/engines/Sub2Presets.inc); echo "SUB2 presets: $n"; [[ "$n" == 128 ]]; }
 recovery_ok() {
   git cat-file -e "$RECOVERY_COMMIT" 2>/dev/null || git fetch -q --depth 1 origin "$RECOVERY_COMMIT" || return 1
@@ -69,7 +69,8 @@ fill docs/release/RELEASE_NOTES.md > "$OUT/RELEASE_NOTES.md"
 mkdir -p "$WORK/sd/Firmware" "$WORK/sd/Crafty/Banks/Library"
 cp "$OUT/$FW" "$WORK/sd/Firmware/"
 cp "$BANKS"/*.crbank "$WORK/sd/Crafty/Banks/Library/"
-( cd "$WORK/sd" && zip -q -r -X "$WORK/sd.zip" Firmware Crafty ) && cp "$WORK/sd.zip" "$OUT/Twisted_${VER}_SD_Card.zip"
+cp -r "tools/impulses/Impulse Responses" "$WORK/sd/"   # TG-154
+( cd "$WORK/sd" && zip -q -r -X "$WORK/sd.zip" Firmware Crafty "Impulse Responses" ) && cp "$WORK/sd.zip" "$OUT/Twisted_${VER}_SD_Card.zip"
 cp "$OUT/INSTALL_AND_RECOVERY.html" "$WORK/recovery/"
 ( cd "$WORK/recovery" && zip -q -r -X "$WORK/rec.zip" . ) && cp "$WORK/rec.zip" "$OUT/Recovery_Card_v1.20.1.zip"
 mkdir -p "$WORK/sym/symbols" && cp "$AXF" "$WORK/sym/symbols/TrackerPlus_${VER}_${BUILD}.axf"

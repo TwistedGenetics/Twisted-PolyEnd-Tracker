@@ -92,6 +92,7 @@ class Core
     {
         done = true;
         outFrameCount = 0;
+        window = nullptr;
 
         if (channels < 1 || channels > kMaxChannels || inFrames == 0 || sampleRate <= 0.0 ||
             s.cycleLength <= 0 || s.stretchPercent <= 0.0)
@@ -165,6 +166,31 @@ class Core
         }
     }
 
+    // Twisted (TG-155): the grain's shape from a table, L values, the same numbers that step() works out itself
+    void makeWindow(double* table) const
+    {
+        for (int64_t j = 0; j < L; j++)
+        {
+            table[j] = sin((double)(j + 1) * 3.141592654 / (double)L);
+        }
+    }
+    void setWindow(const double* table)
+    {
+        window = table;
+    }
+    // no more than this many frames of the output are wanted
+    void limitOutput(uint32_t frames)
+    {
+        if (frames < outFrameCount)
+        {
+            outFrameCount = frames;
+            const int64_t words = (int64_t)frames * ch;
+            nOut = words < nOut ? words : nOut;
+            const int64_t last = C > 0 ? (nOut - 1) / C : 0;
+            kMax = last < kMax ? last : kMax;
+        }
+    }
+
     // Lay down grains until at least maxWords output words have been covered.
     // Returns the number of output frames finished in this call; done() says when it's over.
     uint32_t step(int64_t maxWords)
@@ -195,7 +221,7 @@ class Core
                 {
                     break;
                 }
-                const double g = sin((double)(j + 1) * piVB / (double)L);
+                const double g = window != nullptr ? window[j] : sin((double)(j + 1) * piVB / (double)L);
                 const int64_t ow = ob + j;
                 const int oc = (int)(ow % ch);
                 const int64_t of = ow / ch;
@@ -286,6 +312,7 @@ class Core
     int64_t pitchedFrames = 0;
     int64_t nIn = 0, nOut = 0, L = 0, C = 0, S = 0, kMax = 0, k = 0;
     uint32_t outFrameCount = 0;
+    const double* window = nullptr;
     bool done = true;
 };
 } // namespace akaizer

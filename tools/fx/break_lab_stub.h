@@ -94,5 +94,6 @@ struct FileManager { FileSystem fs; FileSystem* getFileSystem() { return &fs; } 
     bool importSampleFromSampleEditor(int16_t* a, int16_t* b, uint32_t len, uint8_t s) { if (fail) { status = fmError; return true; } card[s][0].assign(a, a + len); card[s][1].assign(b, b + len); mtProject.instrument[s].sample.length = len; mtProject.sampleMemory[s].isStereo = a != b; mtProject.sampleMemory[s].sampleHash = rand(); status = fmImportSampleFromSampleEditorEnd; return true; }
     bool reloadSamplesFromWorkspace() { if (status) return false; status = fmReloadSamplesEnd; return true; } } newFileManager;
 #include "breakCore.h"
+static bool shiftHeld = false; inline int twBrowseSteps(int16_t v) { return (v > 0) - (v < 0) == 0 ? 0 : (v > 0 ? 1 : -1) * (shiftHeld ? 10 : 1); }
 inline breaklab::HitFinder finder;
 inline breaklab::HitFinder& twistedHitFinder = finder;

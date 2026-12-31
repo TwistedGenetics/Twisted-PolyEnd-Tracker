@@ -218,6 +218,26 @@ p.sample = [noise * 6, noise * 6]
 x = p.run([1, 100, 60, 100, 500], [noise, noise])
 check("convolution: the longest file, repeatable", x == p.run([1, 100, 60, 100, 500], [noise, noise]) and any(x[0]))
 
+p = Plugin("editor-fx-sdk/effects/long_reverb.c", 378880)
+check("long reverb: without a file nothing changes", p.run([0, 100, 0, 50, 20000, 0], [noise])[0] == noise)
+for length, rate, delay in ((0, 2, 32), (1, 4, 64)):  # the delay of its two filters: under 1.5 ms
+    p.sample = [[32767] * 3 + [0] * 3000]
+    x = p.run([1, 100, 0, 100, 20000, length], [sine(441, .3), sine(882, .3)])
+    g = [db(level(p.run([1, 100, 0, 100, 20000, length], [sine(f, .3)])[0], f, 8820) / .3) for f in (100, 1000, 3500)]
+    check(f"long reverb /{rate}: a click as the room gives the sound back, level up to 3.5 kHz", max(g) - min(g) < 2 and level(x[1], 882) > 0, " ".join(f"{v:+.1f}" for v in g) + " dB")
+    leak = max(level(p.run([1, 100, 0, 100, 20000, length], [sine(f, .3)])[0], abs(f - 44100 // rate * k)) for f in (15000, 19000) for k in (1, 2))
+    check(f"long reverb /{rate}: nothing folds back", db(leak / .3) < -40, f"{db(leak / .3):.0f} dB")
+    far = 40000 * rate // 2
+    p.sample = [[0] * far + [32767] * 4 + [0] * 999]
+    x = p.run([1, 100, 0, 100, 20000, length], [[0] * 100 + [20000] * 4 + [0] * 100000])[0]
+    at = max(range(len(x)), key=lambda i: abs(x[i]))
+    check(f"long reverb /{rate}: an echo {far / 44100:.2f} s late is there", abs(at - far - 100 - delay) <= 8, f"{at - far - 100} samples more")
+p.sample = [noise * 6, noise * 6]
+a, b = p.run([1, 100, 60, 40, 5000, 0], [noise, noise]), p.run([1, 100, 60, 40, 5000, 0], [noise, noise], block=777)
+off = max(abs(u - v) for c in (0, 1) for u, v in zip(a[c], b[c]))
+check("long reverb: the longest file; block size does not matter", off <= 16 and len(a[0]) == len(b[0]) and any(a[0]), f"{off} of 32768")
+check("long reverb: Mix 0 is the original", p.run([1, 100, 0, 0, 20000, 1], [noise])[0][:len(noise)] == noise)
+
 p = Plugin("editor-fx-sdk/effects/speech_gen.c", 16384)
 par = [1, 0, 0, 110, 150, 100, 100, 0]
 seen = []

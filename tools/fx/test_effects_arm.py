@@ -15,7 +15,7 @@ sys.path.insert(0, "editor-fx-sdk")
 from ptfx_builder import build_ptfx, parse_params_from_source  # noqa: E402
 
 TC = os.environ["TW_ARM_GCC"] + "/arm-none-eabi-"
-own = {"reese_gen": 0, "sub_808_gen": 0, "rave_stab_gen": 0, "drum_bus": 0, "tape_stop": 532480, "tape_machine": 16384, "freq_shift": 0, "mid_side": 0, "fm_perc_gen": 0, "multiband_drive": 0, "resonator_bank": 131072,
+own = {"reese_gen": 0, "sub_808_gen": 0, "rave_stab_gen": 0, "drum_bus": 0, "tape_stop": 532480, "tape_machine": 16384, "long_reverb": 378880, "freq_shift": 0, "mid_side": 0, "fm_perc_gen": 0, "multiband_drive": 0, "resonator_bank": 131072,
        "amiga_sampler": 0, "eight_bit": 0, "sampler_12bit": 0}
 cpu = "-mcpu=cortex-m7 -mfpu=fpv5-sp-d16 -mfloat-abi=hard -mthumb -O2".split()
 seed, a, b = 7, [], []

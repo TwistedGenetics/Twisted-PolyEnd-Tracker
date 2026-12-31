@@ -26,6 +26,7 @@ class cBreakLab : public ModuleBase
     void addSlice();
     void removeSlice();
     void playSlice(int slice, int source);
+    void selectSliceBy(int steps);
     void playAll();
     void stopSound(int source);
     void leave(uint8_t button);
@@ -59,12 +60,18 @@ class cBreakLab : public ModuleBase
     void updateSave();
     float tempo() const;
     void showValues();
+    void showShapeValues();
+    bool pressShape(int button);
+    void turnShape(int what, int value);
+    void beginBreak();
+    bool beginShaped(int only);
+    void playRendered();
     void drawWave();
 
     Job job = Job::none;
     bool wantRefresh = false;
     uint8_t page = 0;
-    uint8_t selected[3] = { 0, 0, 0 };
+    uint8_t selected[5] = { 0, 0, 0, 0, 0 };
 
     hControl label[8];
     hControl panel[4];
