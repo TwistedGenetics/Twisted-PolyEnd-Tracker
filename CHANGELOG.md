@@ -4,7 +4,16 @@ All notable changes to the **Polyend Tracker Community Edition (CE)** firmware a
 
 ---
 
+## [Twisted 1.23.1] - Tracker+ only
+
+* **Fixed:** 1.23.0 froze at "Opening last project..." at every start (TWP-086). In its File Manager, moving a folder while the other side was inside that same folder lost the folder (TWP-087).
+* **Added:** Safe Boot (hold **Shift** while switching on, or by itself after two failed starts). A last project that can't be read is kept, not deleted.
+
+---
+
 ## [Twisted 1.23.0] - Tracker+ only
+
+**Never published: it did not start on the Tracker+ (TWP-086). Everything below is in 1.23.1.**
 
 Changes since Twisted 1.22.0; the full text, with the known limits, is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).
 
