@@ -1,7 +1,6 @@
 #include "FileOpsWorker.h"
 #include "FileRecovery.h"
 
-#include "engines/CraftyUser.h"
 #include "fileManager.h"
 #include "util_string.h"
 
@@ -623,7 +622,6 @@ void FileOpsWorker::step()
     {
         return;
     }
-    twistedCraftyPauseScan(); // Twisted: no folder is held open by the wavetable scan meanwhile
 
     if (scanActive)
     {

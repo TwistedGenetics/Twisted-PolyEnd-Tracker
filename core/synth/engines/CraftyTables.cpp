@@ -31,7 +31,6 @@ constexpr int kHash = 8192;
 constexpr int kMaxFolders = 512;
 constexpr uint32_t kFolderPoolBytes = 32 * 1024;
 constexpr uint32_t kRewalkMs = 20000;
-constexpr uint32_t kPauseMs = 1000;
 // one step of the scan, at most
 constexpr uint32_t kStepUs = 2000;
 constexpr int kStepItems = 24;  // folder entries
@@ -76,8 +75,6 @@ bool walkedOnce = false;
 bool full = false; // more files, folders or names than fit
 const char* failed = nullptr;
 uint32_t lastWalkMs = 0;
-uint32_t pausedMs = 0;
-bool paused = false;
 
 enum class Stage : uint8_t
 {
@@ -376,7 +373,9 @@ void walk(FileSystem* fs)
         char path[300];
         bool isDir = false, isHid = false;
         const FileSystem::DirRead got = fs->scanDir_next(name, isDir, isHid);
-        if (got == FileSystem::DirRead::kError) // not the same as its end: the rest is still there
+        // Not the same as its end: the rest is still there. (Also when a file was renamed or deleted meanwhile: the card's
+        // side then closes the folder, as an open one could not be.)
+        if (got == FileSystem::DirRead::kError)
         {
             giveUp(fs, "Read error");
             return;
@@ -510,13 +509,6 @@ void requestScan()
 
 void service(FileSystem* fs)
 {
-    if (paused)
-    {
-        closeFolder(fs);
-        if (nowMs() - pausedMs < kPauseMs)
-            return;
-        paused = false; // a folder that was open is read again from its start
-    }
     switch (stage)
     {
         case Stage::kIdle:
@@ -533,12 +525,6 @@ void service(FileSystem* fs)
         case Stage::kSave: saveNew(fs); return;
         case Stage::kSort: sort(); return;
     }
-}
-
-void pause()
-{
-    paused = true;
-    pausedMs = nowMs();
 }
 
 const char* path(int id)
@@ -731,7 +717,7 @@ void restart() // a power cycle
 {
     stage = Stage::kIdle;
     requested = true;
-    indexLoaded = walkedOnce = writeFailed = full = folderOpen = paused = indexCut = false;
+    indexLoaded = walkedOnce = writeFailed = full = folderOpen = indexCut = false;
     failed = nullptr;
     indexBytes = 0;
     reset();

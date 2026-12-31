@@ -1,5 +1,5 @@
 // Twisted (TG-155): Break Lab's work on single hits (core/effector/sliceShape.h), on a computer.
-#include "sliceShape.h"
+#include "../../core/effector/sliceShape.h"
 #include <cstdio>
 #include <cstdlib>
 #include <vector>

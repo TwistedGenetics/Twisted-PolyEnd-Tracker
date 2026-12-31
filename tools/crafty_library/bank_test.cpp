@@ -235,7 +235,7 @@ int main(int argc, char** argv)
         char buf[8192];
         char* paths[64];
         const int n = listBanks(&fs, "", buf, sizeof buf, paths, 64);
-        EXPECT(n == 10, "library banks %d", n);
+        EXPECT(n == 23, "library banks %d", n);
         int total = 0;
         for (int i = 0; i < n; i++)
         {
@@ -257,7 +257,7 @@ int main(int argc, char** argv)
             if (i > 0)
                 EXPECT(std::strcmp(paths[i - 1], paths[i]) < 0, "sorted");
         }
-        EXPECT(total == 512, "library presets %d", total);
+        EXPECT(total == 2048, "library presets %d", total);
         std::printf("library: %d banks, %d presets\n", n, total);
     }
 

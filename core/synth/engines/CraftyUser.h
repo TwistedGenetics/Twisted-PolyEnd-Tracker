@@ -26,11 +26,9 @@ void twistedCraftyService();     // call from the main loop when the file manage
 void twistedCraftyRequestScan(); // read the folder again (a CRAFTY instrument was made)
 void twistedCraftyBuildTables(); // every main-loop pass: build the wavetable banks the voices are waiting for
 TableState twistedCraftyTableState(int id, int table); // table 0 or 1
-void twistedCraftyPauseScan();   // files are being moved or deleted
 int twistedCraftyRandomTable();                               // any wavetable file on the card (0: none)
 #else
 inline TableState twistedCraftyTableState(int, int) { return TableState::kOff; }
-inline void twistedCraftyPauseScan() {}
 inline int twistedCraftyRandomTable() { return 0; }
 inline void twistedCraftyBuildTables() {}
 inline void twistedCraftyService() {}

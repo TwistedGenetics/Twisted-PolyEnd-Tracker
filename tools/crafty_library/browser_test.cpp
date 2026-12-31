@@ -140,17 +140,20 @@ int main(int, char** a)
     }
     scan(fs);
     EXPECT(t::isPresent(t::idOf("New/late.wav")) && !t::trouble(), "after the errors");
-    // file operations: the folder is let go of at once, and the scan goes on afterwards
+    // a file is renamed or deleted: the card's side closes the folder; the list stays, and the next walk is complete
     file("Ten/T99.wav");
-    testMs += 60000;
-    t::requestScan();
-    for (int i = 0; i < 4; i++) t::service(&fs);
-    t::pause();
-    t::service(&fs);
-    EXPECT(fs.openScans == 0, "paused");
-    testMs += 5000;
-    while (t::scanning()) t::service(&fs);
-    EXPECT(t::place(t0).count == 26, "after the pause");
+    for (int k = 1; k < 40; k++) // at every step of the walk
+    {
+        const auto had = numbers();
+        testMs += 60000;
+        t::requestScan();
+        for (int i = 0; i < k; i++) t::service(&fs);
+        fs.scanDir_close();
+        for (int i = 0; i < 100; i++) t::service(&fs);
+        for (auto& [p, id] : had) EXPECT(t::isPresent(id), "%s missing: the folder was closed at step %d", p.c_str(), k);
+    }
+    scan(fs);
+    EXPECT(t::place(t0).count == 26, "the walk after it");
 
     // ---- the index (TWP-079): the numbers survive a restart, and any interrupted write
     auto now = numbers();

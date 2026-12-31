@@ -1210,10 +1210,6 @@ TableState twistedCraftyTableState(int id, int table)
         return twisted_tables::known() && !twisted_tables::scanning() ? TableState::kMissing : TableState::kScanning;
     return there ? TableState::kLoading : TableState::kNoVoice;
 }
-void twistedCraftyPauseScan()
-{
-    twisted_tables::pause();
-}
 int twistedCraftyRandomTable()
 {
     return twisted_tables::random();

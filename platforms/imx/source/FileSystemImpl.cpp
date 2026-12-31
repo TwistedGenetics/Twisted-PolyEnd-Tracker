@@ -209,6 +209,7 @@ bool FileSystemImpl::exists(const char* path)
 
 bool FileSystemImpl::rename(const char* oldPath, const char* newPath)
 {
+    scanDir.close(); // Twisted: a folder that is open can be neither renamed nor deleted
     return SD.rename(oldPath, newPath);
 }
 
@@ -219,16 +220,19 @@ bool FileSystemImpl::mkdir(uint8_t hidden, const char* path, bool pFlag)
 
 bool FileSystemImpl::remove(const char* path)
 {
+    scanDir.close(); // Twisted: a folder that is open can be neither renamed nor deleted
     return SD.remove(path);
 }
 
 bool FileSystemImpl::removeDirWithFiles(const char* path)
 {
+    scanDir.close(); // Twisted: a folder that is open can be neither renamed nor deleted
     return SD.removeDirWithFiles(path);
 }
 
 bool FileSystemImpl::removeOnlyDirFiles(const char* path)
 {
+    scanDir.close(); // Twisted: a folder that is open can be neither renamed nor deleted
     return SD.removeOnlyDirFiles(path);
 }
 
@@ -725,7 +729,7 @@ bool FileSystemImpl::scanDir_open(const char* path)
 FileSystem::DirRead FileSystemImpl::scanDir_next(char* name, bool& isDir, bool& isHidden)
 {
     FILINFO info;
-    if (scanDir.readNextInOpenedDir(&info) != FR_OK)
+    if (!scanDir.isOpen() || scanDir.readNextInOpenedDir(&info) != FR_OK)
         return DirRead::kError;
     if (info.fname[0] == 0)
         return DirRead::kEnd;

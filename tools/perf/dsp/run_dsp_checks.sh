@@ -43,6 +43,9 @@ build_crafty() { # tree outBinary [extra flag]
   ( cd "$t/core" || exit 1
     for c in synth/crafty/*.c; do gcc $F -c "$c" -o "$d/$(basename "$c" .c).o" || exit 1; done
     g++ -std=gnu++20 $F -c synth/engines/CraftyTables.cpp -o "$d/tables.o" || exit 1
+    if [[ -f synth/engines/Favourites.cpp ]]; then # with the wavetable list, in one object: older trees do not have it
+      g++ -std=gnu++20 $F -c synth/engines/Favourites.cpp -o "$d/favourites.o" && ld -r "$d/tables.o" "$d/favourites.o" -o "$d/both.o" && mv "$d/both.o" "$d/tables.o" && rm "$d/favourites.o" || exit 1
+    fi
     g++ -std=gnu++20 $F -c synth/engines/CraftySynthVoice.cpp -o "$d/voice.o" || exit 1
     g++ -std=gnu++20 $F -c "$ROOT/tools/perf/dsp/crafty_host_stub.cpp" -o "$d/stub.o" || exit 1
     g++ -std=gnu++20 $F $extra '-DENGINE_HEADER="CraftySynthVoice.h"' -DENGINE_CREATE=createCraftySynth -c "$ROOT/tools/perf/dsp/render_engine.cpp" -o "$d/render.o" || exit 1

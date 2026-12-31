@@ -11,7 +11,6 @@ constexpr int kMaxTables = 4000;
 
 void requestScan();               // walk /Crafty/Wavetables again (at most every 20 s)
 void service(FileSystem* fs);     // file manager idle time: one short step
-void pause();                     // files are being moved or deleted: let go of the folder, go on later
 const char* path(int id);         // "Basses/Growl.wav", relative to /Crafty/Wavetables (nullptr: no such number)
 bool isPresent(int id);           // on the card at the last complete walk
 int idOf(const char* path);       // the number of a path (any case), 0: none. Only when known()
