@@ -1,6 +1,6 @@
 # `.psyn` prototype (CE-009, D8): 30 Dec 2026
 
-For ChatGPT's review. Branch `feature/psyn-prototype` `457896eb`, level with v1.23.0's firmware source. **A plugin can now be chosen on the screen, edited, and saved with the project. Tested on the emulated processor; nothing has run on a Tracker.**
+For ChatGPT's review. Branch `feature/psyn-prototype` `c13ec2eb`, level with v1.24.0's firmware source. **A plugin can now be chosen on the screen, edited, and saved with the project. Tested on the emulated processor; nothing has run on a Tracker.**
 
 ## Use
 Synth screen: the model list ends with **PLUG**. Press Model there to choose a `.psyn` file from `System/Synths` (or `Synths`). The message gives its memory and what is left for samples. Editing, macros, voices and presets work as for the other synths; presets are in `Patches/PLUG-<name>`. Playback must be stopped to choose.
@@ -57,6 +57,25 @@ Fixed cost of the host, with or without a plugin: 1.2 KB external RAM, 256 B DTC
 
 Sound with the guard: still bit for bit as the plugin called directly. ITC unchanged, DTC +8 B, start-up audit passes.
 A cut can leave a click, and the part is silent until its plugin is loaded again. A plugin that writes over other memory is not stopped by this.
+
+## 31 Dec: my own second check of guard, memory and compatibility
+**This is not the independent review: I wrote the code.** I went through it line by line for what could still go wrong.
+
+| Looked at | Result |
+|---|---|
+| **A plugin that crashes** instead of hanging (jump to nowhere, forbidden address, unknown instruction) | **Gap, closed.** It stopped the whole Tracker. The four fault handlers now ask the guard first: if the fault is inside the plugin, or the plugin jumped away, only the plugin ends. A fault in our own code is a crash as before, also when a plugin called it. Emulator: 4 kinds, main loop and interrupt, with and without separate fault handlers; registers and stack kept |
+| Rounding mode of the processor after a cut | **Gap, closed.** A plugin could leave it changed; it is now put back |
+| Favourites of plugin presets | **Fault, corrected.** The mark went by the part's number, so it moved to another plugin. Now by the plugin's name |
+| Nested calls, cut during a call into our code, stack frame, interrupts above the audio | Nothing found |
+| Plugin memory | The end of the sample memory may run code (MPU region 8). Everything that fills the sample memory asks for the lowered limit (read in the source); Break Lab, its new Layer and the Sample Editor move down with it |
+| Built-in and Twisted synths | Numbers 200 to 202 only; CRAFTY keeps 10. Synth check with VAP + WTFM and PHZ + ACD: 0 failed. All seven plugins: 0 failed |
+
+**Open, please judge:**
+1. **The 1 to 2 ms limit could cut a healthy plugin** if one call really lasts over 1 ms. PERC needs up to 181,000 instructions a block; from external RAM that may be 0.5 ms or more. Measure on hardware before relying on it.
+2. **Memory protection:** a plugin that writes into other memory is still not stopped.
+3. A crash costs the same as a hang: the part is silent until the plugin is loaded again. The message says "stopped responding" for both.
+
+Size now: DTC 358,752 B (1,696 B free), ITC unchanged, external RAM +1.2 KB.
 
 ## Still open
 - Review of the freeze guard, before any hardware test.

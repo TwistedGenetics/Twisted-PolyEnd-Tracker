@@ -9,10 +9,10 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 |---|---|
 | Released | 50 |
 | Implemented, locally tested | 66 |
-| Partly implemented | 16 |
+| Partly implemented | 17 |
 | In progress | 1 |
 | Approved, not started | 0 |
-| Needs a decision | 14 |
+| Needs a decision | 13 |
 | Proposed | 65 |
 | Deferred | 0 |
 | Rejected | 0 |
@@ -39,7 +39,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-009 | Integrate .psyn plugin host | In progress | B | D1 | feature/psyn-prototype: chosen on the screen, edited, saved with the project, presets, missing plugins; the freeze guard waits for independent review; no hardware; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
+| CE-009 | Integrate .psyn plugin host | In progress | B | D1 | feature/psyn-prototype c13ec2eb: chosen on the screen, edited, saved, presets, missing plugins; hangs and crashes inside a plugin end only the plugin; waits for independent review; no hardware; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
 | CE-010 | Investigate CRAFTY .psyn port | Needs a decision | B | D1 | CRAFTY's project number (10) is the number of Polyend's PHZ | Old projects open with the right synth and sound; sample memory kept |
 | CE-011 | Port SUB2 | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
 | CE-012 | Port REESE | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
@@ -48,7 +48,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | CE-015 | Support PHZ phase-distortion synthesis | Needs a decision | B | D1 | PHZ uses number 10, which is CRAFTY in every Twisted project | Old projects open with the right synth and sound; sample memory kept |
 | CE-016 | Support OXIDE sample-based synthesis | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
 | CE-017 | Synth plugin version management | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
-| CE-018 | Detect missing synth plugins on project open | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-018 | Detect missing synth plugins on project open | Partly implemented | B | D1 | feature/psyn-prototype: a missing plugin leaves its part silent, says so and keeps its patch and name; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
 | CE-019 | Plugin compatibility and CPU profiling tools | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
 | CE-020 | Independent plugin updates and recovery | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
 | CE-021 | Shared preset browser across engines | Partly implemented | B | D1 | CRAFTY Library (v1.21.0 source); other engines have their own lists | Old projects open with the right synth and sound; sample memory kept |
@@ -111,7 +111,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-002 | Recently used samples | Proposed | B |  |  | Agreed when approved |
 | TG-003 | Sample tags | Proposed | B |  |  | Agreed when approved |
 | TG-004 | Automatic project backups | Proposed | B |  |  | Agreed when approved |
-| TG-005 | Project snapshots | Implemented, locally tested | B |  | feature/milestone-10: File Manager, Shift + button 6 copies the saved open project to Project Backups; docs/tasks/milestone-10.md | Agreed when approved |
+| TG-005 | Project snapshots | Implemented, locally tested | B |  | release/1.24.0: File Manager, Shift + button 6; tested with power cuts at every sector, full and failing cards, 1,000 backups; docs/tasks/release-1.24.0.md | Agreed when approved |
 | TG-006 | Project Collect All & Save | Proposed | B |  |  | Agreed when approved |
 | TG-007 | Missing sample recovery | Proposed | B |  |  | Agreed when approved |
 | TG-008 | Sample library duplicate detection | Proposed | B |  |  | Agreed when approved |
@@ -125,7 +125,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-011 | Break Lab | Released | C | TG-011 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More | Agreed when approved |
 | TG-012 | Intelligent transient slicing | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only | Agreed when approved |
 | TG-013 | Beat-grid slicing | Partly implemented | C | TG-011 | feature/milestone-1. 4 to 32 divisions complete; at 64 only parts with a hit are kept, as an instrument holds 48 markers | Agreed when approved |
-| TG-014 | Drum classification | Implemented, locally tested | C | TG-011 | feature/milestone-10: kick, snare or hat by ear, or chosen by hand; ghost notes by their level in the beat patterns. Made-up drums only: 16 of 400 wrong; docs/tasks/milestone-10.md | Agreed when approved |
+| TG-014 | Drum classification | Implemented, locally tested | C | TG-011 | release/1.24.0: compares a break's slices with each other; 99 % of slices right on made-up breaks, no real break tried; docs/tasks/release-1.24.0.md | Agreed when approved |
 | TG-015 | Slice colours | Implemented, locally tested | C | TG-011 | feature/milestone-10: coloured markers in Break Lab; docs/tasks/milestone-10.md | Agreed when approved |
 | TG-016 | Slice lock | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project | Agreed when approved |
 | TG-017 | Slice reverse | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. Written into the sound by Save New | Agreed when approved |
@@ -141,7 +141,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-027 | Groove application | Implemented, locally tested | C | TG-011 | feature/milestone-3: one track or all, 0 to 100 %, undo; not saved to the card (TG-074) | Agreed when approved |
 | TG-028 | Break-to-pattern | Released | C | TG-011 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo | Agreed when approved |
 | TG-029 | Pattern-to-break | Partly implemented | C | TG-011 | The Pattern screen's Render Selection makes a sample of rearranged drums (stock function). Slicing it again at the steps: not yet | Agreed when approved |
-| TG-030 | Breakbeat templates | Implemented, locally tested | C | TG-011 | feature/milestone-10: 8 beats in Break Lab, each press another take; docs/tasks/milestone-10.md | Agreed when approved |
+| TG-030 | Breakbeat templates | Implemented, locally tested | C | TG-011 | release/1.24.0: 8 beats in Break Lab, every second take with a fill; docs/tasks/release-1.24.0.md | Agreed when approved |
 
 ## TG — Vintage sampling
 
@@ -242,7 +242,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-103 | Universal synth Mutate | Partly implemented | B |  | CRAFTY only (accepted on fc60c05); other engines have Random Patch | Agreed when approved |
 | TG-104 | Synth preset favourites | Implemented, locally tested | B |  | With TG-156: favourites in every built-in synth (release/1.23.0); plugin synths with their host | Agreed when approved |
 | TG-105 | Preset categories | Partly implemented | B |  | CRAFTY banks and SUB2 groups; not shared by all engines | Agreed when approved |
-| TG-106 | Preset search | Implemented, locally tested | B |  | feature/milestone-10: Search in the CRAFTY library, all 2,048 presets; other synths: not yet; docs/tasks/milestone-10.md | Agreed when approved |
+| TG-106 | Preset search | Implemented, locally tested | B |  | release/1.24.0: Search in the CRAFTY library, any number of results in pages; other synths: not yet; docs/tasks/release-1.24.0.md | Agreed when approved |
 | TG-107 | Previous/next preset shortcuts | Proposed | B |  |  | Agreed when approved |
 | TG-108 | Preset A/B comparison | Proposed | B |  |  | Agreed when approved |
 | TG-109 | Preset morphing | Proposed | B |  |  | Agreed when approved |

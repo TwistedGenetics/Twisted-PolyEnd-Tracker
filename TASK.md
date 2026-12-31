@@ -179,3 +179,8 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Protect the Twisted adaptations, above all the live Akaizer; sample memory and real-time performance first. Local builds and tests continuously. Risks are reported as warnings, not turned into restrictions.
 - Hardware tests only per consolidated milestone. The register is the authoritative roadmap.
 - **Prepare the next consolidated candidate for engineering review.** Paid GitHub builds, publishing and merging into `main` each need separate approval.
+
+## Ruling of 31 Dec 2026, 12:19 (sent by Jamie): Milestone 10
+- Milestone 10 `69a2d7a9` **provisionally approved** for continued development. Go on in parallel; don't wait for Jamie's results. v1.23.0 stays unchanged.
+- CRAFTY search: more than 512 results (pages). Backup: interrupted writes, full card, repeated backups. Plugin host: go on with the review of guard, memory and compatibility. Break Lab: drums, layering, beats. Correct STATUS.md.
+- **Prepare a consolidated v1.24.0 candidate**, with whatever Jamie finds in v1.23.0. No paid GitHub build and no publication from this review alone.
