@@ -143,6 +143,7 @@ effects_test() { python3 tools/fx/test_effects.py; }
 [[ -f tools/fx/test_info_viewer.py ]] && run "text viewer: files, scrolling, text pictures, 20,000 damaged files (CE-031)" python3 tools/fx/test_info_viewer.py
 [[ -f tools/fx/test_wav_normalise.cpp ]] && run "batch normalisation: 8 to 32 bit, loop points kept, damaged files, full card (TG-065)" host_test tools/fx/test_wav_normalise.cpp
 [[ -f tools/fx/test_slice_shape.cpp ]] && run "Break Lab: stretch, length, pitch, filter, bits and envelope of single hits (TG-155, 018, 020)" host_test tools/fx/test_slice_shape.cpp
+[[ -f tools/fx/test_break_drums.cpp ]] && run "Break Lab: which drum a slice is, break patterns (TG-014, 030)" host_test tools/fx/test_break_drums.cpp
 [[ -f tools/fx/test_break_core.cpp ]] && run "Break Lab: hits, grid, locks, rendering, tempo, pattern (TG-011 to 028, 044)" host_test tools/fx/test_break_core.cpp
 [[ -f tools/song/test_handover.cpp ]] && run "Song Mode handover (D2): 2,000 random songs, late loads, read failures" host_test tools/song/test_handover.cpp
 

@@ -191,7 +191,10 @@ struct Slices
     {
         kLocked = 1,
         kReversed = 2,
+        kDrumBits = 12, // TG-014: a drum chosen by hand (breakDrums.h); 0: as it sounds
     };
+    int drum(int i) const { return (flags[i] & kDrumBits) >> 2; }
+    void setDrum(int i, int drum) { flags[i] = (uint8_t)((flags[i] & ~kDrumBits) | drum << 2); }
     bool locked(int i) const { return flags[i] & kLocked; }
     bool reversed(int i) const { return flags[i] & kReversed; }
     bool edited() const

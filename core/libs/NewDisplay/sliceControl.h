@@ -10,6 +10,7 @@ struct strSlicePoints
     int16_t slice[MAX_SLICE_NUMBER] = { 0 };
     bool isSliceZerocrossed[MAX_SLICE_NUMBER];
     uint8_t selected = 0;
+    const uint8_t* kinds = nullptr; // Twisted (TG-015): 1 kick, 2 snare, 3 hat, for the colours; may be missing
 };
 
 //--------------------------------------------------------------------

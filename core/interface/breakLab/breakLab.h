@@ -55,6 +55,9 @@ class cBreakLab : public ModuleBase
     void toPattern();
     void getGroove();
     void applyGroove();
+    void hearDrums();
+    void changeDrum(int value);
+    void writeTemplate();
     void saveAsNew();
     void beginSave();
     void updateSave();

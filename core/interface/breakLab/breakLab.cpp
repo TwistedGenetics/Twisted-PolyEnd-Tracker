@@ -9,6 +9,7 @@
 #include "samplePlayback/samplePlayback.h"
 
 #include "VoiceStreamManager.h"
+#include "breakDrums.h"
 #include "mtEffectAkaizer.h"
 #include "sliceShape.h"
 #include "fileManager.h"
@@ -63,6 +64,11 @@ struct Session
     uint8_t undoButton;   // the button that brings it back (0: none)
     uint8_t cut, sensitivity, fade, beats, slice, quantise;
     float foundBpm;
+    // TG-014, 030
+    DrumSound drum[kMaxSlices];
+    uint32_t drumFrom[kMaxSlices], drumTo[kMaxSlices]; // where each was listened to
+    uint8_t drumKind[kMaxSlices];                      // with those chosen by hand
+    uint8_t beatStyle, beatTake;
     char value[8][16];
     char panel[4][24];
     char message[3][40];
@@ -131,10 +137,11 @@ constexpr int kStretch = kStretchPage * 8, kLength = kStretch + 1, kCycle = kStr
               kResetHit = kStretch + 5, kResetAll = kStretch + 6;
 constexpr int kPitch = kSoundPage * 8, kFilter = kPitch + 1, kBits = kPitch + 2, kAttack = kPitch + 3, kDecay = kPitch + 4,
               kToAll = kPitch + 5, kPlayHit2 = kPitch + 6;
+const char* const kDrumNames[4] = { "Other", "Kick", "Snare", "Hat" };
 const char* const kNames[kPages][8] = {
     { "Slice", "Move", "Cut By", "Sensitivity", "Gain", "Reverse", "Lock", "More" },
     { "Zoom", "Crossfade", "Tempo", "Timing", "To Pattern", "Keep Slices", "Save New", "More" },
-    { "Get Groove", "Amount", "Tracks", "Apply", "", "", "", "More" },
+    { "Get Groove", "Amount", "Tracks", "Apply", "Drum", "Beat", "Write Beat", "More" },
     { "Stretch", "Length", "Cycle", "Keep Time", "Play Slice", "Reset Slice", "Reset All", "More" },
     { "Pitch", "Filter", "Bits", "Attack", "Decay", "To All", "Play Slice", "More" },
 };
@@ -262,6 +269,8 @@ void cBreakLab::start(uint32_t)
         s.before.valid = false;
         s.cycle = kCycleDefault;
         s.keepTime = false;
+        s.beatStyle = 0;
+        s.beatTake = 0;
         s.instrument = i;
         s.length = length;
         s.hash = memory.sampleHash;
@@ -271,6 +280,9 @@ void cBreakLab::start(uint32_t)
         recall();
     }
     s.points = strSlicePoints();
+    s.points.kinds = s.drumKind;
+    for (int k = 0; k < kMaxSlices; k++)
+        s.drumFrom[k] = s.drumTo[k] = 0; // listen again
     s.renderedTo = 0;
     s.undoButton = 0;
     new (shapedMemory) ShapedBreak();
@@ -415,6 +427,7 @@ void cBreakLab::drawWave()
     GP.processSpectrum(&p, &s.zoom, &cSamplePlayback::spectrum[0]);
     display.refreshControl(wave);
 
+    hearDrums();
     s.points.sliceCount = s.slices.count;
     s.points.selected = s.slice;
     for (int i = 0; i < s.slices.count; i++)
@@ -464,6 +477,9 @@ void cBreakLab::showValues()
         const int track = cPatternEditor::trackerPattern.actualTrack;
         grooveAll ? value(2, "All") : value(2, "Track %d", track + 1);
         value(3, "Pattern %d", mtProject.values.actualPattern);
+        value(4, any && s.slices.drum(i) ? "%s, set" : "%s", any ? kDrumNames[s.drumKind[i]] : "");
+        value(5, "%s", kTemplates[s.beatStyle].name);
+        value(6, "Track %d", track + 1);
     }
     else
     {
@@ -484,7 +500,7 @@ void cBreakLab::showValues()
     auto line = [&](int k, const char* format, auto... args) { snprintf(s.panel[k], sizeof(s.panel[k]), format, args...); };
     line(0, any ? "%d of %d" : "No slices", i + 1, s.slices.count);
     line(1, !any ? "" : s.slices.reversed(i) ? "%+d dB rev" : "%+d dB", any ? s.slices.gain[i] : 0);
-    line(2, "%s", any && s.slices.locked(i) ? "Locked" : "");
+    line(2, any && s.slices.locked(i) ? "%s, locked" : "%s", any ? kDrumNames[s.drumKind[i]] : "");
     if (job == Job::listening)
         line(3, "Listening");
     else if (job != Job::none)
@@ -757,8 +773,8 @@ void cBreakLab::press(int button)
         refresh();
         return;
     }
-    if (page == 2 && button > 3)
-        return;
+    if (page == 2 && button == 6)
+        return writeTemplate();
     if (page == 2 && button == 0)
         getGroove();
     if (page == 2 && button == 2)
@@ -841,6 +857,12 @@ void cBreakLab::turn(int value)
             break;
         case 18:
             grooveAll = value > 0;
+            refresh();
+            break;
+        case 20: changeDrum(value > 0 ? 1 : -1); break;
+        case 21:
+            s.beatStyle = (uint8_t)std::clamp<int>(s.beatStyle + twBrowseSteps((int16_t)value), 0, kTemplateCount - 1);
+            s.beatTake = 0;
             refresh();
             break;
         default: break;
@@ -1236,6 +1258,89 @@ void cBreakLab::applyGroove()
     refresh();
     snprintf(s.message[0], sizeof(s.message[0]), "%d notes in pattern %d", moved, mtProject.values.actualPattern);
     say(s.message[0], grooveAmount == 0 ? "All on the grid" : "Undo in the Pattern screen");
+}
+
+// TG-014: only slices that are new or have moved are listened to
+void cBreakLab::hearDrums()
+{
+    for (int i = 0; i < s.slices.count; i++)
+    {
+        const uint32_t from = s.slices.position[i], to = sliceEnd(i);
+        if (s.drumFrom[i] != from || s.drumTo[i] != to)
+        {
+            s.drum[i] = listenToDrum(source(0) + from, to - from, sampleRate());
+            s.drumFrom[i] = from;
+            s.drumTo[i] = to;
+        }
+        s.drumKind[i] = (uint8_t)(s.slices.drum(i) ? s.slices.drum(i) : (int)s.drum[i].kind);
+    }
+}
+
+// By hand: kick, snare, hat; then as it sounds again
+void cBreakLab::changeDrum(int value)
+{
+    if (s.slices.count == 0)
+        return;
+    s.undoButton = 0;
+    s.slices.setDrum(s.slice, std::clamp(s.slices.drum(s.slice) + value, 0, 3));
+    refresh();
+}
+
+// TG-030: two bars, repeated to the end of the track. The notes this break has there already make way, others stay. Pressed
+// again: the same beat with other kicks, snares and hats of the break
+void cBreakLab::writeTemplate()
+{
+    const int track = cPatternEditor::trackerPattern.actualTrack;
+    if (track < 0 || track >= kSampleTracks)
+        return say("Choose track 1 to 8", "in the Pattern screen first");
+    if (s.slices.edited())
+        return say("Save New first", "What you did to the slices is only here");
+    hearDrums();
+    Kit kit;
+    DrumSound heard[kMaxSlices];
+    for (int i = 0; i < s.slices.count; i++)
+        heard[i] = { (Drum)s.drumKind[i], s.drum[i].level };
+    kit.make(heard, s.slices.count);
+    if (kit.count[0] == 0 || kit.count[1] == 0)
+        return say(kit.count[0] == 0 ? "No kick in these slices" : "No snare in these slices", "Choose one with Drum");
+    if (!keepSlices())
+        return;
+    mtProject.instrument[s.instrument].playMode = playModeBeatSlice; // the notes are Beat Slice notes
+
+    auto& column = sequencer.getActualPattern()->track[track];
+    newFileManager.storePatternUndoRevision();
+    int written = 0, taken = 0;
+    for (int i = 0; i <= column.length; i++)
+    {
+        auto& step = column.step[i];
+        const bool own = !step.isNoteEmpty() && step.note >= 0 && step.instrument == s.instrument;
+        const TemplateNote n = templateNote(kit, s.beatStyle, i, s.beatTake);
+        if (!step.isNoteEmpty() && !own)
+        {
+            taken += n.slice >= 0;
+            continue;
+        }
+        if (own)
+        {
+            step.note = Sequencer::STEP_NOTE_EMPTY;
+            step.volume = Sequencer::STEP_VELO_DEFAULT;
+        }
+        if (n.slice < 0)
+            continue;
+        step.note = (int8_t)(FIRST_BEAT_SLICE_NOTE + n.slice);
+        step.instrument = (uint8_t)s.instrument;
+        step.volume = n.volume;
+        written++;
+    }
+    newFileManager.setPatternStructChanged(mtProject.values.actualPattern);
+    refresh();
+    snprintf(s.message[0], sizeof(s.message[0]), "%s, take %d, on track %d", kTemplates[s.beatStyle].name, s.beatTake + 1, track + 1);
+    if (taken > 0)
+        snprintf(s.message[1], sizeof(s.message[1]), "%d steps had another note: kept", taken);
+    else
+        snprintf(s.message[1], sizeof(s.message[1]), "%d notes. Again: another take", written);
+    say(s.message[0], s.message[1]);
+    s.beatTake++;
 }
 
 // The new break goes to the first empty instrument, the original stays as it is.
