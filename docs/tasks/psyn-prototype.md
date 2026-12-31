@@ -1,6 +1,6 @@
 # `.psyn` prototype (CE-009, D8): 30 Dec 2026
 
-For ChatGPT's review. Branch `feature/psyn-prototype` `466c1dd0` only, on `feature/milestone-3`. **A plugin can now be chosen on the screen, edited, and saved with the project. Tested on the emulated processor; nothing has run on a Tracker.**
+For ChatGPT's review. Branch `feature/psyn-prototype` `457896eb`, level with v1.23.0's firmware source. **A plugin can now be chosen on the screen, edited, and saved with the project. Tested on the emulated processor; nothing has run on a Tracker.**
 
 ## Use
 Synth screen: the model list ends with **PLUG**. Press Model there to choose a `.psyn` file from `System/Synths` (or `Synths`). The message gives its memory and what is left for samples. Editing, macros, voices and presets work as for the other synths; presets are in `Patches/PLUG-<name>`. Playback must be stopped to choose.
@@ -61,7 +61,7 @@ A cut can leave a click, and the part is silent until its plugin is loaded again
 ## Still open
 - Review of the freeze guard, before any hardware test.
 - **Processor load on a Tracker.** Emulator: 36,000 to 54,000 instructions for one voice and block, up to 181,000 (PERC). A block has 2.09 million clock cycles. Instructions are not cycles, so this is an estimate only.
-- A plugin that was cut off is named "stopped" beside the instrument; there is no pop-up yet.
+- Done 31 Dec: when a plugin is stopped, a message says once which part and why (stopped responding, or used too much CPU), on any screen. All seven plugins checked again after the merge. DTC with the host: 358,752 B, 1,696 B left.
 - Plugins with their own samples are refused. Polyend's own plugin presets cannot be read, as they carry other synth numbers.
 - The Original and the Mini have no built-in synths and no plugins.
 

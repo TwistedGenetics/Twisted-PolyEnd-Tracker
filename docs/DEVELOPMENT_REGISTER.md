@@ -8,16 +8,16 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Status | Items |
 |---|---|
 | Released | 48 |
-| Implemented, locally tested | 49 |
-| Partly implemented | 14 |
+| Implemented, locally tested | 56 |
+| Partly implemented | 15 |
 | In progress | 1 |
 | Approved, not started | 1 |
 | Needs a decision | 14 |
-| Proposed | 85 |
+| Proposed | 77 |
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 48 of 212 (23 %). Implemented and locally tested: 49 more (23 %).** Partly implemented items are not counted.
+**Released or closed: 48 of 212 (23 %). Implemented and locally tested: 56 more (26 %).** Partly implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -176,15 +176,15 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-052 | 808 Generator | Implemented, locally tested | D | CE-046 | feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-053 | FM Percussion Generator | Implemented, locally tested | D | CE-046 | feature/milestone-8: FM Percussion; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-054 | Rave Chord Generator | Implemented, locally tested | D | CE-046 | feature/milestone-8: Rave Stab; docs/tasks/milestone-8.md | Agreed when approved |
-| TG-055 | Wavetable Generator | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-056 | Wavetable Morph | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-057 | Spectral Freeze | Proposed | D | CE-046 |  | Agreed when approved |
-| TG-058 | Granular Cloud | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-055 | Wavetable Generator | Implemented, locally tested | D | CE-046 | feature/creative-effects: Wavetable Maker; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-056 | Wavetable Morph | Partly implemented | D | CE-046 | feature/creative-effects: from one built-in wave to another (Wavetable Maker). Two wavetable files: not yet; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-057 | Spectral Freeze | Implemented, locally tested | D | CE-046 | feature/creative-effects: Spectral Freeze; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-058 | Granular Cloud | Implemented, locally tested | D | CE-046 | feature/creative-effects: Granular Cloud; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-059 | Frequency Shifter | Implemented, locally tested | D | CE-046 | feature/milestone-8: Frequency Shifter; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-060 | Resonator Bank | Implemented, locally tested | D | CE-046 | feature/milestone-8: Resonator Bank; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-061 | Stereo Mid/Side | Implemented, locally tested | D | CE-046 | feature/milestone-8: Mid Side; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-062 | Tape Stop | Implemented, locally tested | D | CE-046 | feature/milestone-8: Tape Stop; docs/tasks/milestone-8.md | Agreed when approved |
-| TG-063 | Reverse Reverb | Proposed | D | CE-046 |  | Agreed when approved |
+| TG-063 | Reverse Reverb | Implemented, locally tested | D | CE-046 | feature/creative-effects: Reverse Reverb; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-064 | Loop Crossfade | Released | D | CE-046 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Loop Crossfade in the Sample Editor | Agreed when approved |
 | TG-065 | Batch Normalisation | Released | D | CE-046 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Sample Loader: several WAV files selected, Import becomes Normalise; copies only | Agreed when approved |
 | TG-066 | De-click | Released | D | CE-046 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. De-click in the Sample Editor | Agreed when approved |
@@ -205,10 +205,10 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-076 | Pattern variation generator | Implemented, locally tested | E |  | feature/milestone-4: Mutate, Take gives another variation | Agreed when approved |
 | TG-077 | Pattern mutation with parameter locks | Implemented, locally tested | E |  | feature/milestone-4: Mutate, Notes, Rhythm, Volume and Effects can be locked | Agreed when approved |
 | TG-078 | Conditional note triggering expansion | Proposed | E |  |  | Agreed when approved |
-| TG-079 | Advanced ratchets and retriggers | Proposed | E |  |  | Agreed when approved |
+| TG-079 | Advanced ratchets and retriggers | Implemented, locally tested | E |  | feature/creative-effects: Ratchets in Pattern Tools; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-080 | Accelerating and decelerating rolls | Implemented, locally tested | E |  | feature/milestone-4: Pattern Tools, Roll, from 1 hit in 4 steps to 16 in a step | Agreed when approved |
-| TG-081 | Random slice selection | Proposed | E |  |  | Agreed when approved |
-| TG-082 | Weighted slice probabilities | Proposed | E |  |  | Agreed when approved |
+| TG-081 | Random slice selection | Implemented, locally tested | E |  | feature/creative-effects: Random Slices in Pattern Tools, written into the pattern, not new on every pass; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-082 | Weighted slice probabilities | Implemented, locally tested | E |  | feature/creative-effects: As played and Near in Random Slices; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-083 | Per-step synth preset selection | Proposed | E |  |  | Agreed when approved |
 | TG-084 | Per-track MIDI input filtering | Proposed | E |  |  | Agreed when approved |
 | TG-085 | Pattern morphing | Implemented, locally tested | E |  | feature/milestone-8: Morph; docs/tasks/milestone-8.md | Agreed when approved |

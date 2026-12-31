@@ -117,3 +117,11 @@ TG-153	Built, not tried on a Tracker			feature/milestone-9: 13 new banks, the fi
 TG-154	Built, not tried on a Tracker			feature/milestone-9: 53 files, calculated; new effect Long Reverb for the long ones; docs/tasks/milestone-9.md	
 TG-155	Built, not tried on a Tracker			feature/milestone-9: percent, note values, Keep Time, undo; docs/tasks/milestone-9.md	
 TG-156	Built, not tried on a Tracker			release/1.23.0: every built-in synth: one click one item, waiting, favourites, wheel over favourites only; plugin synths get it with their host; docs/tasks/release-1.23.0.md	
+TG-063	Built, not tried on a Tracker			feature/creative-effects: Reverse Reverb; docs/tasks/creative-additions.md	
+TG-058	Built, not tried on a Tracker			feature/creative-effects: Granular Cloud; docs/tasks/creative-additions.md	
+TG-057	Built, not tried on a Tracker			feature/creative-effects: Spectral Freeze; docs/tasks/creative-additions.md	
+TG-055	Built, not tried on a Tracker			feature/creative-effects: Wavetable Maker; docs/tasks/creative-additions.md	
+TG-056	Partly done			feature/creative-effects: from one built-in wave to another (Wavetable Maker). Two wavetable files: not yet; docs/tasks/creative-additions.md	
+TG-079	Built, not tried on a Tracker			feature/creative-effects: Ratchets in Pattern Tools; docs/tasks/creative-additions.md	
+TG-081	Built, not tried on a Tracker			feature/creative-effects: Random Slices in Pattern Tools, written into the pattern, not new on every pass; docs/tasks/creative-additions.md	
+TG-082	Built, not tried on a Tracker			feature/creative-effects: As played and Near in Random Slices; docs/tasks/creative-additions.md	

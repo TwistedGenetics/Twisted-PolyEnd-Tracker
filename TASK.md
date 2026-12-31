@@ -165,3 +165,9 @@ The priority is completing Phase 2 safely, not adding new functionality.
 ## Ruling of 31 Dec 2026, 01:26 (sent by Jamie): v1.23.0
 - **Prepare v1.23.0 first**, within 24 to 48 hours if ready: everything finished from Milestones 3 to 9. Don't wait for the `.psyn` host or unfinished features. Local build, regression and memory checks, one short review package, one hardware checklist; then ask for **one** GitHub build. Other roadmap work goes on in parallel.
 - Work: `release/1.23.0`, docs/tasks/release-1.23.0.md. **No build, merge or publication is authorised yet.**
+
+## Ruling of 31 Dec 2026, 02:56 (sent by Jamie): v1.23.0 build
+- Candidate, Milestones 3 to 9, TWP-085 and the release tools reviewed and **provisionally approved** for hardware acceptance. **One GitHub build** of `release/1.23.0` `88639317`, `measure_too` on. **Used: run 52890045417.** No publication, no merge into `main`.
+- Give Jamie the package, results and the 12 steps; the optional measurements stay separate from them.
+- All other approved work goes on, above all the plugin synth host and the remaining creative features. No new approval gates, no repeats of accepted checks.
+- **Result:** the run stopped at a missing test tool on GitHub (numpy), firmware not concerned; no package was made. Repair `fix/release-1.23.0-numpy` `29d76f2c`; another build needs Jamie's approval: docs/tasks/release-1.23.0.md.

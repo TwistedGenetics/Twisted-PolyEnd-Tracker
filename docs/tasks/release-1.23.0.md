@@ -1,5 +1,18 @@
 # Release 1.23.0: package for independent review (31 Dec 2026)
-**State: candidate, not built on GitHub, nothing merged or published. No part of it has run on a Tracker.** Tracker+ only.
+**State: provisionally approved for hardware acceptance (31 Dec, 02:56). First GitHub build failed on a missing test tool; repair ready, waits for approval of another build. Nothing merged or published; no part of it has run on a Tracker.** Tracker+ only.
+
+## First build, 31 Dec: run 52890045417, `88639317`: failed, no firmware package
+| Step | Result |
+|---|---|
+| Three compiles, start-up gate | Passed |
+| Memory on GitHub | ITC 129,792, DTC 358,444, OC 28,840, external RAM 67,076,708 B: **as reviewed** (DTC the expected 4 B more) |
+| Mandatory tests | 51 of 52. The impulse response test could not start: `No module named 'numpy'` |
+| Release files, measuring images | Not made: the run stops at a failed test |
+
+**Cause, Claude's mistake:** numpy was installed in the step that fetches the compiler. GitHub skips that step when the compiler is in its cache, as it was. **The firmware is not concerned.**
+**Repair:** `fix/release-1.23.0-numpy` `29d76f2c`, one commit on `88639317`, only `.github/workflows/build.yml`: numpy is installed in a step that always runs.
+**Checked for the second build:** the failed test passes with GitHub's versions (Python 3.10, numpy 1.21.5), also with other processor types; the whole packaging step with that Python: 14 of 14 checks passed.
+**Needed:** Jamie's approval to move `release/1.23.0` to `29d76f2c` and to build once more, `release_version` 1.23.0, `measure_too` on.
 
 | | |
 |---|---|
@@ -53,8 +66,7 @@ Break Lab's single slices use the same solution. **The live engine and Paula's R
    - The check of the card's contents still expected 10 preset banks; it now expects 23, and the 53 impulse responses. It would have failed the build.
 4. **The new option `measure_too`:** in the same run, after the release files are finished, it builds two measuring images: this source and v1.22.0's, both with the performance log. They never enter the release.
 
-## Approval asked for: one GitHub build
-Run "Build Tracker CE Firmware" on `release/1.23.0`, `release_version` = `1.23.0`, `measure_too` = on. It publishes nothing. Publishing and moving `main` get their own approval after Jamie's test.
+Publishing and moving `main` get their own approval after Jamie's test.
 
 ## Not known until it runs on a Tracker
 CPU load, the display's real speed, SD card behaviour during large copies while a sample streams, how long stretching and Long Reverb take, the feel of the wheel, and how the new presets and effects sound. No CPU saving is claimed.
@@ -77,5 +89,9 @@ Copy the whole SD card to the computer first. Accepted things (CRAFTY, SUB2 and 
 | 10 | **CRAFTY:** load three presets from banks 11 to 23. Turn quickly through a bank | One click, one preset; it loads when you stop |
 | 11 | **Favourites:** Insert on a wavetable, a SUB2 preset and a DX7 voice. Restart. SHIFT + Insert in the SUB2 list | The `*` are still there; the wheel stops only at them |
 | 12 | One new effect (Reese Builder or Drum Bus), then **Long Reverb** with a hall | They finish and sound right |
+
+---
+# Optional and separate: measuring
+Not part of the acceptance.
 
 **Optional, for the figures** (two more installations; the numbers for mono samples and the display come only from here): install each file from `twisted-measure-1.23.0`. On each: project M (8 tracks of mono samples, no synths), 2 minutes; then a busy project with a streamed sample, 3 minutes, scrolling now and then. After each, send `/TwistedPerf.txt`, then delete it from the card. Finish by installing 1.23.0 again. If you moved to the System folder in step 4, press **Old Folders** before the v1.22.0 image.
