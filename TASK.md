@@ -184,3 +184,9 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Milestone 10 `69a2d7a9` **provisionally approved** for continued development. Go on in parallel; don't wait for Jamie's results. v1.23.0 stays unchanged.
 - CRAFTY search: more than 512 results (pages). Backup: interrupted writes, full card, repeated backups. Plugin host: go on with the review of guard, memory and compatibility. Break Lab: drums, layering, beats. Correct STATUS.md.
 - **Prepare a consolidated v1.24.0 candidate**, with whatever Jamie finds in v1.23.0. No paid GitHub build and no publication from this review alone.
+
+## Ruling of 31 Dec 2026, 14:12 (sent by Jamie): combined instruction
+- Full text: docs/specs/COMBINED_INSTRUCTION_2026-12-31.md. v1.24.0 `8863259d` **provisionally approved** for continued development. v1.23.0 `29d76f2c` stays unchanged; the leftover backup folder needs no build of its own.
+- **New, high priority: Project Archive & Recovery** (TG-157 to 178), docs/specs/PROJECT_ARCHIVE_AND_RECOVERY.md. Order: scanner, integrity, Collect All, restore, relink, incremental, plugins, batch. First useful part in v1.24.0 or v1.25.0.
+- `.psyn` host goes on as a prototype. Don't call the freeze guard a guaranteed deadline. Production and hardware tests wait for the independent review.
+- Register statuses: Proposed, Approved, In development, Partially implemented, Implemented, Computer-tested, Hardware-verified, Released. GitHub builds, publishing and `main` need separate approval. Report: section 8.

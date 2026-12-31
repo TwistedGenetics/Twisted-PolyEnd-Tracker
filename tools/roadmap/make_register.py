@@ -7,7 +7,7 @@ their group's default need a line. Every ID of the roadmap appears once; an unkn
 import re
 import sys
 
-STATUS = ["Done", "Built, not tried on a Tracker", "Partly done", "In progress", "Approved, not started", "Needs a decision", "Proposed", "Deferred", "Rejected"]
+STATUS = ["Done", "Hardware-verified", "Built, not tried on a Tracker", "Implemented", "Partly done", "In progress", "Approved, not started", "Needs a decision", "Proposed", "Deferred", "Rejected"]
 # first ID, last ID, status, workstream, depends on, acceptance
 GROUPS = [
     ("CE", 1, 8, "Approved, not started", "A", "D1", "Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory"),
@@ -42,8 +42,9 @@ for pre, a, b, *rest in GROUPS:
     for n in range(a, b + 1):
         rows[f"{pre}-{n:03d}"] += [rest[0], rest[1], rest[2], "", rest[3]]
 for i, idea, ws, acc, asked in ADDED:
+    # TG-157 to 178 were approved with the specification
     assert i not in rows, i
-    rows[i] = ["Added after the roadmap", f"{idea} ({asked})", "Proposed", ws, "", "", acc]
+    rows[i] = ["Added after the roadmap", f"{idea} ({asked})", "Approved, not started" if 157 <= int(i[3:]) <= 178 else "Proposed", ws, "", "", acc]
 TOTAL = len(rows)
 assert all(len(r) == 7 for r in rows.values())
 for line in open("tools/roadmap/status.tsv", encoding="utf-8"):
@@ -54,17 +55,17 @@ for line in open("tools/roadmap/status.tsv", encoding="utf-8"):
         r[3], r[4], r[5], r[6] = ws or r[3], dep or r[4], ev, acc or r[6]
 for i, r in rows.items():
     assert r[2] in STATUS, (i, r[2])
-    if r[2] in ("Done", "Built, not tried on a Tracker", "Partly done", "In progress"):
+    if r[2] in ("Done", "Hardware-verified", "Implemented", "Built, not tried on a Tracker", "Partly done", "In progress"):
         assert r[5], f"{i}: no evidence"
-LABEL = {"Done": "Released", "Built, not tried on a Tracker": "Implemented, locally tested", "Partly done": "Partly implemented"}
+LABEL = {"Done": "Released", "Built, not tried on a Tracker": "Computer-tested", "Partly done": "Partially implemented", "In progress": "In development", "Approved, not started": "Approved"}  # the owner's words, 31 Dec 2026
 count = {s: sum(r[2] == s for r in rows.values()) for s in STATUS}
 closed = count["Done"] + count["Deferred"] + count["Rejected"]
 out = ["# Development register", "",
        f"All 208 roadmap IDs and {len(ADDED)} added later (`tools/roadmap/additions.tsv`). Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)",
        "and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read this file whole.**", "",
-       "**Released** = in the published firmware, or a finished document. **Implemented, locally tested** = on a feature branch, tested on a computer only. **Partly implemented** = something named is missing. **Proposed** = not approved to build. Hardware verified items say so in the evidence; none of the feature-branch work is.", "",
+       "**Released** = in the published firmware, or a finished document. **Hardware-verified** = tried by Jamie on a Tracker, not published yet. **Computer-tested** = on a branch, automated or emulated tests only: never a proof for the hardware. **Implemented** = written, tests missing. **Partially implemented** = something named is missing. **Proposed** = not approved to build.", "",
        "| Status | Items |", "|---|---|"] + [f"| {LABEL.get(s, s)} | {n} |" for s, n in count.items()]
-out += ["", f"**Released or closed: {closed} of {TOTAL} ({100 * closed / TOTAL:.0f} %). Implemented and locally tested: {count['Built, not tried on a Tracker']} more ({100 * count['Built, not tried on a Tracker'] / TOTAL:.0f} %).** Partly implemented items are not counted.", "",
+out += ["", f"**Released or closed: {closed} of {TOTAL} ({100 * closed / TOTAL:.0f} %). Computer-tested: {count['Built, not tried on a Tracker']} more ({100 * count['Built, not tried on a Tracker'] / TOTAL:.0f} %).** Partially implemented items are not counted.", "",
         "Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.",
         "Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md"]
 last = None

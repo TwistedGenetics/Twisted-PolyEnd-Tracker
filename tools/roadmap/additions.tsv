@@ -3,3 +3,25 @@ TG-153	CRAFTY library of 2,048 original presets	B	The first 512 keep their IDs a
 TG-154	Impulse response library for Convolution Reverb	D	Original or suitably licensed WAV files in folders; each loads and sounds as named	Jamie, 30 Dec 2026, 23:21
 TG-155	Break Lab: vintage timestretch and processing of single slices	C	Percent and musical length, audition, reset; the original sample is never changed	Jamie, 30 Dec 2026, 23:21
 TG-156	One browser for presets and wavetables of all synths	B	One click one item, SHIFT ten, favourites, categories, loading waits while you turn	Jamie, 30 Dec 2026, 23:21
+TG-157	Project dependency scanner, read-only, one project	B	Spec 2.1: old and Twisted projects, embedded and external files, streamed audio, wavetables, engines; nothing opened or resaved	Jamie, 31 Dec 2026, 14:12
+TG-158	Scan of all projects on the card	B	Spec 2.1: progress and cancel; bounded memory on a card of about 600 GB	Jamie, 31 Dec 2026, 14:12
+TG-159	Project integrity and portability report	B	Spec 2.1: missing, damaged, incomplete, unreadable and incompatible parts, in plain words	Jamie, 31 Dec 2026, 14:12
+TG-160	Collect All & Save	B	Spec 2.2: a self-contained copy with only what the project needs; the original and its files unchanged	Jamie, 31 Dec 2026, 14:12
+TG-161	Versioned archive manifest with sizes and checksums	B	Spec 2.6: identity, firmware, dependencies, relative paths, sizes, checksums, plugins, format version	Jamie, 31 Dec 2026, 14:12
+TG-162	Restore a project from its archive, on this or another card	B	Spec 2.6: nothing is overwritten silently; conflicts, full card, damaged archive and power cuts are safe	Jamie, 31 Dec 2026, 14:12
+TG-163	Verify Archive	B	Spec 2.5, 2.7: every byte against the manifest	Jamie, 31 Dec 2026, 14:12
+TG-164	Relink missing files	B	Spec 2.1: only when the owner asks	Jamie, 31 Dec 2026, 14:12
+TG-165	Dependency registry: each engine or plugin declares what it needs	B	Spec 2.3: a new engine needs one entry, not a new archive system	Jamie, 31 Dec 2026, 14:12
+TG-166	Plugin identity, version and checksum in the archive; the plugin itself where its licence allows	B	Spec 2.3	Jamie, 31 Dec 2026, 14:12
+TG-167	Restoring projects with missing or other plugin versions	B	Spec 2.3: patch kept, no silent substitute, no overwritten plugin	Jamie, 31 Dec 2026, 14:12
+TG-168	Detecting what changed since the last archive or backup	B	Spec 2.4: added, edited, removed and replaced parts	Jamie, 31 Dec 2026, 14:12
+TG-169	Incremental backups that keep earlier versions	B	Spec 2.4, 2.5: only changed files are written	Jamie, 31 Dec 2026, 14:12
+TG-170	Backup on Save	B	Spec 2.5: optional; no loss of audio or long stalls	Jamie, 31 Dec 2026, 14:12
+TG-171	Timed backups (5, 10, 15, 30 minutes)	B	Spec 2.5: waits for playback to stop if it can't be done safely	Jamie, 31 Dec 2026, 14:12
+TG-172	Backup history, retention and storage usage	B	Spec 2.5	Jamie, 31 Dec 2026, 14:12
+TG-173	Restoring an earlier version from the history	B	Spec 2.5	Jamie, 31 Dec 2026, 14:12
+TG-174	Batch backup and batch archive of several projects	B	Spec 2.5, priority 8	Jamie, 31 Dec 2026, 14:12
+TG-175	Same-card backups clearly told apart from independent ones	B	Spec 2.5	Jamie, 31 Dec 2026, 14:12
+TG-176	ZIP archives: study, then creation and extraction if practical	B	Spec 2.6: streamed, never whole in memory	Jamie, 31 Dec 2026, 14:12
+TG-177	Projects keep their DX7 voices and CRAFTY user banks by content, not by place	B	Found while building the scanner: a bank added to the card changes older projects	Jamie, 31 Dec 2026, 14:12 (spec 2.3: never silently change the sound)
+TG-178	Clean-card acceptance test of a complete archive	F	Spec 2.8: restored on a card without the sample library, loads and sounds the same	Jamie, 31 Dec 2026, 14:12
