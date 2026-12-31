@@ -84,6 +84,7 @@ class Interface
     void processSafeBoot();
     elapsedMillis startTimer;
     bool startSettled = false;
+    bool shiftAtStart = false;
     bool startFinished = false;
     char keptWorkspace[24]{}; // its new name, told when the pattern screen is there
 

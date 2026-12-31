@@ -62,10 +62,12 @@ class Keys : public I2cDevice
     uint8_t isButtonPressed(uint8_t n);
     inline uint8_t isButtonHold(uint8_t n) { return buttonPush[n] && holdFactor[n] > 0; }
 
-    uint8_t keyInt = 0;
+    volatile uint8_t keyInt = 0;
 
   private:
     static constexpr int kI2cTimeout = 100;
+    static constexpr uint32_t kLookAfterStartMs = 10000, kLookEveryMs = 50;
+    uint32_t beganMs = 0, lastLookMs = 0;
     static constexpr int kMaxRowsCount = 8;
     static constexpr int kMaxColumnsCount = 10;
     static constexpr uint8_t holdTimeStepsCount = 6;

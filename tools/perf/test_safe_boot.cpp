@@ -25,7 +25,7 @@ static uint32_t now = 0; struct elapsedMillis { uint32_t from = 0; elapsedMillis
 bool twSafeBoot = false; static int unsafe = 0, waits = 0, direct = 0; static bool open = true; static int twStartIsUnsafe() { return unsafe; } static void twStartWaits() { waits++; open = false; } static void twStartGoesOn() { open = true; } static void twStartWorked() { unsafe = 0; open = false; } static void twDisplayDirect() { direct++; }
 struct Interface
 {
-    FileSystem fsys; FileSystem* fileSystem = &fsys; Platform pf; Platform* platform = &pf; int operatingMode = mtOperatingModeStartup, startScreenControl = 0, startProjectLoadingProgress = 100, fileManagerPopupEnabled = 0; elapsedMillis startTimer; bool startSettled = false, startFinished = false; char keptWorkspace[24]{};
+    FileSystem fsys; FileSystem* fileSystem = &fsys; Platform pf; Platform* platform = &pf; int operatingMode = mtOperatingModeStartup, startScreenControl = 0, startProjectLoadingProgress = 100, fileManagerPopupEnabled = 0; elapsedMillis startTimer; bool startSettled = false, shiftAtStart = false, startFinished = false; char keptWorkspace[24]{};
     void doStartTasks() { startTimer = 0; newFileManager.setWorkspaceSaveSuspended(true); } void hideDisplayNoSdCard() {} void showDisplayNoSdCard() {} void hideStartScreen() {} void processPowerOffSequence() {} bool isAudioOutMuted() { return false; } void unmuteAudioOutByKey() {} void updateConfig(bool) {}
     void processStartScreen() { if (detectProjectLoadState()) { operatingMode = mtOperatingModeRun; startTimer = 0; } }
     uint8_t detectProjectLoadState(); void openStartupProject(); bool keepWorkspace(); void openNewProject(); void startSafeBoot(); void processSafeBoot(); void processOperatingMode();

@@ -198,10 +198,11 @@ void Interface::processOperatingMode()
             if (!startSettled)
             {
                 // Twisted (TG-179): time for Shift to be noticed
-                if (startTimer < 400)
+                shiftAtStart |= platform->getButtons()->isButtonPressed(interfaceButtonShift);
+                if (startTimer < 700 && !shiftAtStart)
                     break;
                 startSettled = true;
-                twSafeBoot = twStartIsUnsafe() || platform->getButtons()->isButtonPressed(interfaceButtonShift);
+                twSafeBoot = twStartIsUnsafe() || shiftAtStart;
             }
             hideDisplayNoSdCard();
             if (twSafeBoot)

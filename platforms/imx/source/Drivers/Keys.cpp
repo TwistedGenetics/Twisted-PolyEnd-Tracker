@@ -53,6 +53,8 @@ void Keys::begin(uint8_t rows, uint16_t cols, uint8_t config, uint8_t* table)
     this->cols = cols;
     this->config = config;
     setupKeys(rows, cols, config, false);
+    beganMs = lastLookMs = millis();
+    keyInt = 1; // what is in the chip already
 }
 
 void Keys::setupKeys(uint8_t rows, uint16_t cols, uint8_t config, bool ignoreErrors)
@@ -163,6 +165,14 @@ bool Keys::update()
 #endif
 
     bool result = false;
+
+    // Twisted (TWP-088): a key that is held while the Tracker starts gives its only signal before anyone listens; the chip then
+    // keeps the event until the next key. So in the first seconds it is asked
+    if (millis() - beganMs < kLookAfterStartMs && millis() - lastLookMs >= kLookEveryMs)
+    {
+        lastLookMs = millis();
+        keyInt = 1;
+    }
 
     if (keyInt)
     {
