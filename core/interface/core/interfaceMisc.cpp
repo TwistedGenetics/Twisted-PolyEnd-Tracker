@@ -4,6 +4,8 @@
 
 #include "fileManager.h"
 #include "fileManager/FileRecovery.h"
+#include "TwistedCrash.h"
+#include "fileManagerDefs.h"
 #include "songTimer.h"
 
 #include "Platform.h"
@@ -29,6 +31,7 @@ static const char* usbStorageModeDisclaimer = {
 //==================================================================================================
 void Interface::openStartupProject()
 {
+    newFileManager.setWorkspaceSaveSuspended(false);
     FileRecovery::recover(fileSystem); // Twisted: a file operation that was cut off by a power loss
     if (!newFileManager.openProjectFromWorkspace())
     {
@@ -64,8 +67,77 @@ uint8_t Interface::detectProjectLoadState()
     return 1;
 }
 
+// Twisted (TG-179). Safe Boot: Shift held while the Tracker starts, or two starts in a row that crashed. The last project stays
+// closed until the owner chooses; the card's wavetable and voice banks are not read, and the screen does without DMA. Nothing on
+// the card is changed before the choice, and nothing is ever deleted.
+void Interface::startSafeBoot()
+{
+    twStartWaits();
+    twDisplayDirect();
+    FileRecovery::recover(fileSystem);
+    hideStartScreen();
+    mtPopups.showInfoPopup(twStartIsUnsafe() ? "Safe Boot: the last starts failed" : "Safe Boot",
+                           "Screen button 1: last project.  8: new project");
+}
+
+void Interface::processSafeBoot()
+{
+    if (!fileSystem->isSdCardInserted())
+    {
+        mtPopups.hideInfoPopup();
+        showDisplayNoSdCard();
+        operatingMode = mtOperatingModeOpenProject;
+        return;
+    }
+    const bool last = platform->getButtons()->isButtonPressed(interfaceButton0);
+    if (!last && !platform->getButtons()->isButtonPressed(interfaceButton7))
+    {
+        return;
+    }
+    if (!last && !keepWorkspace())
+    {
+        mtPopups.showInfoPopup("The last project can't be put aside", "Nothing was changed. Button 1 opens it");
+        return;
+    }
+    mtPopups.hideInfoPopup();
+    display.setControlShow(startScreenControl);
+    twStartGoesOn();
+    openStartupProject(); // without a workspace this makes a new project
+    operatingMode = mtOperatingModeShowStartScreen;
+}
+
+// The workspace holds what was not saved yet. Nothing may take its place: it gets a name of its own
+bool Interface::keepWorkspace()
+{
+    if (!fileSystem->exists(cWorkspacePath))
+    {
+        return true;
+    }
+    for (int i = 1; i < 100; i++)
+    {
+        snprintf(keptWorkspace, sizeof(keptWorkspace), "%s_kept_%02d", cWorkspacePath, i);
+        if (fileSystem->exists(keptWorkspace))
+        {
+            continue;
+        }
+        if (fileSystem->rename(cWorkspacePath, keptWorkspace) && !fileSystem->exists(cWorkspacePath))
+        {
+            return true;
+        }
+        break;
+    }
+    keptWorkspace[0] = '\0';
+    return false;
+}
+
 void Interface::openNewProject()
 {
+    // Only at the start. When the last project can't be read, it is not deleted: the owner may still save something of it
+    if (!keepWorkspace())
+    {
+        mtPopups.show(0, "The last project can't be read", "It is still in Workspace");
+        return;
+    }
     newFileManager.createNewProjectInWorkspace();
     newFileManager.openProjectFromWorkspace();
 }
