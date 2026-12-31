@@ -200,9 +200,9 @@
   </div>
   <div class="meta">
     <b>Firmware:</b> Twisted PolyEnd Tracker, based on Polyend Tracker Community Edition 1.0.0<br>
-    <b>Version:</b> 1.22.0, for the Tracker+ only<br>
+    <b>Version:</b> 1.23.0, for the Tracker+ only<br>
     <b>Repository:</b> github.com/TwistedGenetics/Twisted-PolyEnd-Tracker<br>
-    <b>Manual version:</b> 4.0 · December 2026
+    <b>Manual version:</b> 5.0 · December 2026
   </div>
 </div>
 
@@ -232,12 +232,29 @@
     <li><span class="n">20</span> Quick reference</li>
     <li><span class="n">21</span> Break Lab and sample tools</li>
     <li><span class="n">22</span> Files, effects and pattern additions</li>
+    <li><span class="n">23</span> File Manager, viewer and System folder</li>
+    <li><span class="n">24</span> Pattern Tools, track lengths and number of tracks</li>
+    <li><span class="n">25</span> Break Lab: single slices and groove</li>
+    <li><span class="n">26</span> More sample effects and reverb spaces</li>
+    <li><span class="n">27</span> Synth lists and favourites</li>
   </ol>
 </section>
 
 <!-- ============================================================ 1 -->
 <section class="page-break">
   <h2>1 · What's new</h2>
+  <h3>New in 1.23.0</h3>
+  <table>
+    <tr><th>Feature</th><th>What it does</th></tr>
+    <tr><td><b>File Manager</b></td><td>Two folders side by side: copy, move, rename, delete, look at texts and pictures. See section 23.</td></tr>
+    <tr><td><b>Pattern Tools</b></td><td>Rotate, Shift Time, Humanise, Mutate, Roll, Groove, Cut Up, Ghost Notes and Morph, while the pattern plays. See section 24.</td></tr>
+    <tr><td><b>Tracks</b></td><td>Each track can have its own length, and a project can use 4, 8, 12 or 16 tracks. See section 24.</td></tr>
+    <tr><td><b>Break Lab</b></td><td>Stretch, pitch, filter and shape single slices, take the groove of a break, and find your settings again after a restart. See section 25.</td></tr>
+    <tr><td><b>Sounds</b></td><td>2,048 CRAFTY presets, 11 new sample effects, Long Reverb and 53 reverb spaces. See sections 26 and 27.</td></tr>
+    <tr><td><b>Browsing</b></td><td>One click of the wheel moves one item. Favourites in every synth. A new wavetable browser. See section 27.</td></tr>
+    <tr><td><b>Akaizer in the Sample Editor</b></td><td>Fixed: stereo samples could swap left and right from grain to grain, and half-rate imports were stretched in grains twice too long. It now matches the play mode.</td></tr>
+    <tr><td><b>Speed</b></td><td>The screen is sent in the background, and mono samples need less work. Not yet measured on a Tracker.</td></tr>
+  </table>
   <h3>New in 1.22.0</h3>
   <table>
     <tr><th>Feature</th><th>What it does</th></tr>
@@ -291,17 +308,17 @@
   </ol>
   <h3>Install</h3>
   <ol class="steps">
-    <li>From the repository's <b>Releases</b> page, download <code>Twisted_1.22.0_SD_Card.zip</code>. It holds the firmware and the 512 CRAFTY presets.</li>
-    <li>Unpack it onto the card, so its <code>Firmware</code> and <code>Crafty</code> folders join the ones already there. On a Mac choose <b>Merge</b>, never Replace: Replace deletes what is in the folder.</li>
+    <li>From the repository's <b>Releases</b> page, download <code>Twisted_1.23.0_SD_Card.zip</code>. It holds the firmware, the 2,048 CRAFTY presets and the reverb spaces.</li>
+    <li>Unpack it onto the card, so its <code>Firmware</code>, <code>Crafty</code> and <code>Impulse Responses</code> folders join the ones already there. On a Mac choose <b>Merge</b>, never Replace: Replace deletes what is in the folder.</li>
     <li>Put the card in the Tracker+ and switch it on.</li>
-    <li>Go to <b>Config › Firmware › Firmware update</b>, pick <code>TrackerPlus_Twisted_1.22.0.ptf</code> and confirm.</li>
+    <li>Go to <b>Config › Firmware › Firmware update</b>, pick <code>TrackerPlus_Twisted_1.23.0.ptf</code> and confirm.</li>
     <li>Let the update finish. Don't switch off while it runs. The Tracker restarts on its own. "Restarted after a freeze" can appear once after an update: that's normal.</li>
   </ol>
   <h3>Make a recovery card</h3>
   <p>Unpack <code>Recovery_Card_v1.20.1.zip</code> onto a <b>second</b> SD card and keep it with the Tracker. If the Tracker ever doesn't start: switch off, unplug, put that card in, power on, and press the recessed reset button. It installs v1.20.1 by itself.</p>
   <div class="warn"><b>Going back to v1.20.1</b>v1.20.1 doesn't have SUB2, and what it does with a project that uses SUB2 hasn't been tested. Open the copy of that project from your backup, or change those parts to another synth first. It also still has the synth-choosing fault that 1.21.0 fixed.</div>
   <div class="note"><b>Going back to stock</b>Flash the stock Polyend <code>.ptf</code> the same way. The update loader is separate from the firmware, so you can always re-flash.</div>
-  <div class="note"><b>Not tested in 1.22.0</b><b style="display:inline">MIDI clock in and out is untested</b> in this version. If you need it, try it with your gear before a gig. This version has been tested on the Tracker+ only, and there are no Original Tracker or Mini files.</div>
+  <div class="note"><b>Not tested in 1.23.0</b><b style="display:inline">MIDI clock in and out is untested</b> in this version. If you need it, try it with your gear before a gig. This version has been tested on the Tracker+ only, and there are no Original Tracker or Mini files.</div>
 </section>
 
 <!-- ============================================================ 3 -->
@@ -825,8 +842,7 @@
   <p>Instead of a USER bank, each oscillator can play a wavetable file straight from the card, and you can keep up to 4,000 of them.</p>
   <ul>
     <li>Put WAV wavetables anywhere under <code>/Crafty/Wavetables</code>. Sub-folders are fine and a good idea (<code>Basses</code>, <code>Pads</code>, <code>Vocal</code>…).</li>
-    <li>On the <b>Oscillators</b> page, turn <b>Table 1 File</b> (under Bank 1) or <b>Table 2 File</b> (under Bank 2). It steps through your files in folder and name order, shown as <i>Folder/Name</i>. Stop on one and it loads in a moment, so you can scroll and listen. <b>Off (Bank)</b> plays Bank 1 / Bank 2 as before.</li>
-    <li>Hold <b>Shift</b> while turning to jump a whole folder at a time.</li>
+    <li>On the <b>Oscillators</b> page, choose a folder with <b>Table 1 Folder</b> and a file with <b>Table 1 File</b> (Table 2 likewise). <b>Status</b> says whether it is loaded. The folder <b>Off</b> plays Bank 1 / Bank 2 as before. See section 27.</li>
     <li>The file is saved with the patch and the project. Each file gets a number the first time the Tracker sees it, kept in <code>/Crafty/TableIndex.txt</code>; don't delete that file. Adding and deleting wavetables is fine; <b>renaming or moving</b> one makes it a new file, and patches using the old name show <b>Missing</b> and play the bank instead.</li>
     <li>New files are found the next time you choose CRAFTY or load a project with it (the folders are looked at again at most every 20 seconds).</li>
     <li>While a file plays on an oscillator, the mod matrix can't move that oscillator's bank.</li>
@@ -835,7 +851,7 @@
   <div class="note"><b>Memory</b>The file list and the loaded files take 320 KB more from the sample memory (now about 58.6 MB).</div>
 
   <h3>The CRAFTY Library</h3>
-  <p>512 presets made for CRAFTY, in 10 banks: Reese and Dark DnB Basses, Jungle and Atmospheric Basses, Sub and Deep Basses, Neuro and Distorted Basses, UK Garage and Speed Garage, Pads and Atmospheres, Chords and Stabs, Leads, Plucks and Arpeggios, and Experimental and FX. The bank files belong in <code>/Crafty/Banks/Library</code> on the SD card.</p>
+  <p>2,048 presets made for CRAFTY, in 23 banks. The first ten: Reese and Dark DnB Basses, Jungle and Atmospheric Basses, Sub and Deep Basses, Neuro and Distorted Basses, UK Garage and Speed Garage, Pads and Atmospheres, Chords and Stabs, Leads, Plucks and Arpeggios, and Experimental and FX. The other 13 are listed in section 27, with favourites. The bank files belong in <code>/Crafty/Banks/Library</code> on the SD card.</p>
   <ol class="steps">
     <li>On a CRAFTY part, open <b>Load</b> and press <b>Library CRAFTY</b> (1st button).</li>
     <li>Choose a bank with <b>Bank -</b> and <b>Bank +</b> (2nd and 3rd buttons), and a preset with the encoder. Each preset is put on the part at once: play a pattern, or hold the 5th or 6th button, to hear it.</li>
@@ -923,6 +939,7 @@
     <li><b>Voice</b> picks the sound: DREADNOUGHT's 10 factory voices first (Dub FM Bass, FM Reese, Hollow Stab, Dark Bell, Metal Hit, FM Pluck, Dark Pad, Growl Bass, Sine Sub, Init Voice), then your banks.</li>
     <li><b>Your DX7 banks:</b> put 32-voice DX7 sysex banks (<code>.syx</code>, 4104 bytes) in the folder <code>/DX7</code> on the SD card. The Tracker makes the folder the first time you use DX7. Up to 8 banks, in name order: <b>B1-01</b> to <b>B8-32</b>, with each voice's own name.</li>
     <li>The knobs move the chosen voice: <b>Bright</b> (the modulators' levels), <b>Env Time</b> (every envelope), <b>Attack</b> and <b>Release</b> (the carriers'), <b>Algorithm</b> (starts on the voice's own), <b>Feedback</b>, the LFO's speed, delay and depths, <b>Transpose</b> and <b>Gain</b>.</li>
+    <li>Banks may lie in folders inside <code>/DX7</code>. Banks directly in <code>/DX7</code> come first and keep their numbers; eight fit in all.</li>
     <li>Banks you add show up the next time you choose DX7 or load a project that uses it.</li>
   </ul>
   <div class="note"><b>Memory</b>The DX7 voices and banks take 64 KB more from the sample memory (now 1 MB less than stock firmware, about 58.9 MB).</div>
@@ -954,6 +971,12 @@
     <li>Sections, variation links and block colours are saved in the file <code>patterns/twistedSong</code> inside each project, next to the pattern files.</li>
     <li>They're saved and opened with the project as usual. You don't need to do anything extra.</li>
     <li>A new or older project with no <code>twistedSong</code> file simply starts with no sections, variations or colours. Projects saved before block colours existed open fine and gain colours the next time they're saved.</li>
+  </ul>
+  <h3>Opening a 1.23.0 project on v1.22.0</h3>
+  <ul>
+    <li>It opens and plays. All tracks run at track 1's length and all 16 tracks are heard.</li>
+    <li>If you save a pattern there, its own track lengths are gone. The Tracker tells you when you open it here again.</li>
+    <li>If you moved to the System folder, v1.22.0 goes on using the old folders. What you made since is only in <code>System</code>: use <b>Old Folders</b> before you go back.</li>
   </ul>
   <h3>Opening a project on stock firmware</h3>
   <p>Stock firmware ignores <code>twistedSong</code>, so the project opens and plays normally.</p>
@@ -1000,13 +1023,13 @@
     <tr><td>A faint click from SUB between notes (before v1.19.2)</td><td>Fixed: SUB's accent and velocity now glide to each new note's values over a few milliseconds instead of jumping.</td></tr>
     <tr><td>The audio-load box is yellow with nothing playing, orange or red on a key, and the screen pauses (before v1.19.3)</td><td>Fixed in v1.19.3: a CRAFTY instrument whose AMP EG wasn't at full (two factory presets, and random patches made before v1.14.0) counted as playing for ever, so the whole CRAFTY engine and its effects ran all the time. CRAFTY (and REESE / SUB) now stop working out sound 2 seconds after they go silent.</td></tr>
     <tr><td>CRAFTY pushes the audio load to red</td><td>v1.19.4 makes CRAFTY about 40% lighter (its modulation is worked out every 16 samples instead of 4, its effects' settings only when they change, and its sound code runs from the fast memory the stock synths use). The heaviest parts that are left: <b>Reverb</b>, <b>OTT</b>, <b>Spread</b> (up to 8 oscillators), Chorus and Phaser. Turning those down on a patch lightens it most.</td></tr>
-    <tr><td>The CRAFTY Library is empty (<b>No banks in Crafty/Banks</b>)</td><td>The bank files aren't on the card. Unpack <code>Twisted_1.22.0_SD_Card.zip</code> onto it again (Merge, not Replace).</td></tr>
+    <tr><td>The CRAFTY Library is empty (<b>No banks in Crafty/Banks</b>)</td><td>The bank files aren't on the card. Unpack <code>Twisted_1.23.0_SD_Card.zip</code> onto it again (Merge, not Replace).</td></tr>
     <tr><td>A wavetable file shows <b>Missing</b> for a moment</td><td>The Tracker is reading the wavetable folders again. Wait a few seconds and choose the file again.</td></tr>
     <tr><td>A project plays the wrong wavetable</td><td><code>/Crafty/TableIndex.txt</code> may have been changed or damaged, for example by a full card. Put back the copy from your backup, and keep free space on the card.</td></tr>
     <tr><td>A long sample drops out while saving or using Mutate</td><td>Samples streamed from the card have to wait while the card or the screen is busy. Avoid saving, Mutate and loading patches during a performance that uses them.</td></tr>
     <tr><td>A click when loading a synth patch during playback</td><td>A known limit. Load patches while stopped if it matters.</td></tr>
     <tr><td><b>DC would rise: try again</b></td><td>Mutate refused a result that would push the sound off centre. Press Mutate again.</td></tr>
-    <tr><td>My DX7 banks don't show</td><td>Check they're 32-voice banks (4104-byte <code>.syx</code>) directly in <code>/DX7</code>, then choose DX7 again or reload the project. Single-voice sysex files aren't read.</td></tr>
+    <tr><td>My DX7 banks don't show</td><td>Check they're 32-voice banks (4104-byte <code>.syx</code>) in <code>/DX7</code> or a folder in it, then choose DX7 again or reload the project. Single-voice sysex files aren't read.</td></tr>
     <tr><td>My wavetables don't show as USER banks</td><td>Check they're WAV files in <code>/Crafty/Wavetables</code> (not a sub-folder), then choose CRAFTY again or reload the project. Files with frames longer than 4096 samples, or unreadable WAVs, are skipped.</td></tr>
     <tr><td>A CRAFTY instrument is silent</td><td>Up to four CRAFTY instruments can play at once (there are only three SYN slots, so this shouldn't happen). Choose the model again or reload the project.</td></tr>
     <tr><td>Insert doesn't open the tools</td><td>Check that you're running the Twisted firmware and are on the Song screen. The Tracker Mini has no song tools.</td></tr>
@@ -1037,7 +1060,7 @@
     <tr><td>Remove colour</td><td>Select blocks, <kbd>Insert</kbd>, <kbd>F7</kbd>, <kbd>Delete</kbd></td></tr>
     <tr><td>Colour a track in the pattern editor</td><td><kbd>F8</kbd> (More) to the Name page, <kbd>F3</kbd>, pick <kbd>F1</kbd>–<kbd>F8</kbd></td></tr>
     <tr><td>Load a saved patch while editing</td><td>Patch editor, <b>Preset</b> (DX7: <b>Voice</b>): scroll past the built-in presets to the <b>&gt;</b> names</td></tr>
-    <tr><td>CRAFTY: play a wavetable file</td><td>Oscillators page, <b>Table 1 File</b> / <b>Table 2 File</b> (Shift + turn: a folder at a time)</td></tr>
+    <tr><td>CRAFTY: play a wavetable file</td><td>Oscillators page, <b>Table 1 Folder</b> and <b>Table 1 File</b> (Table 2 likewise)</td></tr>
     <tr><td>CRAFTY Library preset</td><td><b>Load</b>, 1st button <b>Library</b>, choose, 8th button <b>Load</b></td></tr>
     <tr><td>Vary a CRAFTY patch</td><td>Patch editor, <b>Random</b> (4th button), then <b>Mutate</b></td></tr>
     <tr><td>Change octave or key while editing a pattern</td><td>Hold <kbd>Note</kbd>, then the 1st, 2nd, 7th or 8th screen button</td></tr>
@@ -1131,7 +1154,7 @@
 <p><strong>Limits</strong></p>
 <ul>
 <li>An instrument holds 48 slices. At 64 parts ("64, hits") only the parts with a hit are kept, so 64 even slices are not possible.</li>
-<li>Gain, reverse and lock are not stored in the project. Save New writes gain and reverse into the new sample; lock lasts until you open another sample.</li>
+<li>Gain, reverse, lock and the changes of single slices are remembered with the project (section 25). The instrument sounds different only after Save New, which writes them into the new sample.</li>
 </ul>
 <h3>Sample Editor</h3>
 <table>
@@ -1212,6 +1235,504 @@
 <li><strong>Note display</strong> and <strong>MIDI Program Change selects the pattern</strong>: both in Config, both as before until you change them.</li>
 </ul>
 
+</section>
+
+<!-- ============================================================ 23 -->
+<section class="page-break">
+  <h2>23 · File Manager, viewer and System folder</h2>
+<p><strong>File &gt; File Manager</strong> (button 8). Two lists side by side: what you copy or move goes from the active side to the other.</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Does</th>
+<th>With Shift</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Enter a folder, or select a file</td>
+<td>Select (folders too)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>New folder</td>
+<td>Select all / clear</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Preview a WAV (hold)</td>
+<td>Preview volume</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Copy to the other side</td>
+<td>Other side goes to this folder</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Move to the other side</td>
+<td>Info</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Delete</td>
+<td>Clear selection</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Rename</td>
+<td>Swap sides</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Back</td>
+<td>System Folder</td>
+</tr>
+</tbody>
+</table>
+<p>Left and Right change sides. Shift with the wheel or Up/Down selects a range. Copy, then Shift + Copy, pastes. Up to 256 items at a time.</p>
+<p><strong>Every copy, move and delete asks first.</strong> Cancel stops a running copy; what was not finished is removed.</p>
+<p><strong>If a name is already there:</strong> Keep both, Skip, Overwrite or Cancel. Overwrite is not offered for a project, or when moving a folder onto another. Copying a folder onto one with the same name adds to it; a project already in there stays, and the copy gets a number.</p>
+<p><strong>Protected:</strong> the project that is open, Workspace, System, Firmware.</p>
+<p><strong>If the power goes during a copy, move, rename or delete:</strong> switch on again with the same card. The Tracker tidies up before it opens your project. Don't delete <code>TWFILEOP.TMP</code> on a computer before that. <strong>Deleting is permanent.</strong></p>
+<h3>System folder</h3>
+<p><strong>Shift + System Folder</strong> copies the Tracker's own folders (Effects, Envelopes, Fonts, Images, Snapshots, Themes, Patches) into <strong>System</strong>, where Polyend's CE 1.1.1 keeps them. It looks first and tells you how many files and how much space; nothing happens until you press Yes.</p>
+<ul>
+<li>The old folders stay on the card, unchanged. Older firmware goes on using them.</li>
+<li>If a file in System has the same name but other contents, yours gets the name and the other one a number (<code>_1</code>).</li>
+<li>Cancel, a power cut or a full card: the old folders stay in use. Start it again and it goes on.</li>
+<li><strong>Back:</strong> the same button now says Old Folders. It copies what you made since then back, and the Tracker uses the old folders again.</li>
+<li>
+<p>/Crafty, /DX7, your samples and your projects are not moved.</p>
+</li>
+<li>
+<p>New effects, themes and fonts then belong in <code>System/Effects</code>, <code>System/Themes</code> and <code>System/Fonts</code>.</p>
+</li>
+</ul><h3>Texts and pictures</h3>
+<p><strong>File &gt; File Manager:</strong> put the cursor on a file. For a text file, a text picture or a JPEG, button 3 says <strong>View</strong> instead of Preview.</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wheel, Up, Down</td>
+<td>Scroll by a line (on a picture the wheel goes to the next file)</td>
+</tr>
+<tr>
+<td>Buttons 3 and 4</td>
+<td>Ten lines up, ten lines down</td>
+</tr>
+<tr>
+<td>Button 1, button 7, Left, Right</td>
+<td>Previous or next file in the folder</td>
+</tr>
+<tr>
+<td>Button 8</td>
+<td>Back to the File Manager</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Text: <code>.txt .md .json .ini .cfg .log</code>, the first 128 KB. Accented letters show as <code>?</code>.</li>
+<li>Text pictures: <code>.ans .ansi .nfo .asc .diz</code>, up to 100 columns and 1,000 rows, in colour. Nothing has to be copied to the card.</li>
+<li>JPEG: up to 800 x 390 dots, not "progressive".</li>
+<li>The viewer only reads; it changes no file. Files marked in the File Manager are no longer marked when you come back.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 24 -->
+<section class="page-break">
+  <h2>24 · Pattern Tools, track lengths and number of tracks</h2>
+<h3>Pattern Tools</h3>
+<p><strong>Pattern screen, Rec on (red), More twice, Pattern Tools.</strong> Select steps first; without a selection the tools work on the whole track the cursor is on.</p>
+<p>Choose a tool, then a setting with its screen button or <strong>Left / Right</strong>, and turn the jog wheel. The pattern changes as you turn, so you can listen while it plays.</p>
+<ul>
+<li><strong>Revert</strong> puts the pattern back as it was. <strong>Keep</strong> leaves it. <strong>Undo</strong> works afterwards.</li>
+<li>Leaving the screen, or another pattern coming up in a song, keeps the changes.</li>
+<li>Pads, MIDI notes and recording don't write into the pattern while a tool is open.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rotate</strong></td>
+<td>Moves everything round inside the selection, by steps. <strong>What:</strong> all, notes, or effects only</td>
+</tr>
+<tr>
+<td><strong>Shift Time</strong></td>
+<td>Moves the notes earlier or later by 1/48 of a step, up to 8 steps. A note that leaves one end comes back at the other. No note is lost: if two would meet, the first waits at the end of its own step</td>
+</tr>
+<tr>
+<td><strong>Humanise</strong></td>
+<td><strong>Amount</strong> 0 to 100 %, on <strong>Timing</strong>, <strong>Volume</strong> or both. <strong>Take</strong> gives another variation. A pattern can only play a note later than its step, so notes on the grid drift later, by a third of a step at most</td>
+</tr>
+<tr>
+<td><strong>Mutate</strong></td>
+<td><strong>Intensity</strong> 0 to 100 % and <strong>Take</strong>. Each of <strong>Notes</strong>, <strong>Rhythm</strong>, <strong>Volume</strong> and <strong>Effects</strong> can be locked. New notes come from the same track in the selection: slices stay slices, a line stays in its key</td>
+</tr>
+<tr>
+<td><strong>Roll</strong></td>
+<td>Repeats the first note of the selection from one rate to another: speeds up or slows down, from 1 hit in 4 steps to 16 in a step. <strong>Volume</strong> flat, rising or falling</td>
+</tr>
+<tr>
+<td><strong>Track Length</strong></td>
+<td>See below</td>
+</tr>
+</tbody>
+</table>
+<h3>Track Length</h3>
+<p>Gives a track its own length, from 1 step up to the pattern's. It then goes round by itself, against the others. Turn it to the top for <strong>Pattern</strong> again.</p>
+<ul>
+<li><strong>Track 1 is the pattern's length.</strong> The pattern ends when track 1 does. In a song, all tracks start together with the next pattern.</li>
+<li>Steps after the end of a shorter track are not shown and not played, but they are still there when you make it longer.</li>
+<li>Each track with its own length has its own grey play line.</li>
+<li>A looped selection plays the steps as selected.</li>
+</ul>
+<p><strong>Older firmware (v1.22.0 and before, and Polyend's) plays every track at track 1's length.</strong> Your notes are not changed. If you save the pattern there, the track lengths are gone, and the Tracker tells you when you open it here again.</p>
+<h3>Song sections</h3>
+<p>Song screen, <strong>Insert</strong> for the tools, <strong>Rec</strong> on, hold <strong>Shift</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shift + 2</td>
+<td>Section Earlier: changes places with the section before</td>
+</tr>
+<tr>
+<td>Shift + 3</td>
+<td>Section Later: changes places with the one after</td>
+</tr>
+<tr>
+<td>Shift + 5</td>
+<td>Section Copy: the same slots again, right after it</td>
+</tr>
+</tbody>
+</table>
+<p>They work on the section the selected slot is in. Only the order in the song changes, not the patterns. While the song plays, it goes on from the slot that is playing. There is no Undo in the song list: move the section back, or delete the copied slots.</p><h3>Four more Pattern Tools</h3>
+<p><strong>Pattern screen, Rec on (red), More twice, Pattern Tools, then More.</strong> They work like the others: select steps first (or the whole track is used), turn the jog wheel and listen while it plays. <strong>Revert</strong>, <strong>Keep</strong> and <strong>Undo</strong> as before.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Groove</strong></td>
+<td><strong>Groove:</strong> Straight, Swing 54 to 66, 2-Step, Lazy Snare, Roller, Drag, Bounce, the groove last taken in Break Lab, or one of your own four. <strong>Amount</strong> 0 to 100 %: at 100 every note is exactly where the groove has it, so <strong>Straight</strong> puts notes back on the grid. <strong>Timing</strong> and <strong>Volume</strong> on or off. <strong>Take Groove</strong> keeps the timing and volume of the selected notes as one of your own</td>
+</tr>
+<tr>
+<td><strong>Cut Up</strong></td>
+<td>Rearranges a break. <strong>Amount</strong>, <strong>Take</strong> (another version), <strong>Block</strong> 1, 2, 4 or 8 steps, <strong>Repeats</strong> (stutters), <strong>Keep</strong> nothing, beat 1, or beats 1, 2 and 4. All selected tracks are cut alike, so layers stay together</td>
+</tr>
+<tr>
+<td><strong>Ghost Notes</strong></td>
+<td>Adds quiet copies of the hits beside them on empty steps, mostly between the 1/8s. <strong>Amount</strong>, <strong>Take</strong>, <strong>Level</strong> against the hit, <strong>Late</strong> up to so many 1/48 of a step</td>
+</tr>
+<tr>
+<td><strong>Morph</strong></td>
+<td>Turns this pattern into another one, step by step. <strong>With</strong> which pattern, <strong>Amount</strong>, <strong>Take</strong>, <strong>Block</strong> (steps that change together), <strong>Tracks</strong> each by itself or together</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Your four grooves are kept in <code>Grooves</code> on the card, for all projects. The button shows where the next one goes. When all four are used, turn <strong>Groove</strong> to the one to replace first.</li>
+<li>To give the hats the feel of a break: select the break's track, <strong>Take Groove</strong>, <strong>Revert</strong>, go to the hats, <strong>Groove</strong>, choose <strong>Mine 1</strong>, turn <strong>Amount</strong> up.</li>
+<li>A ghost note on the same track cuts off the slice before it, as in any tracker. Use another track if you want both to ring.</li>
+<li><strong>Morph</strong> reads the other pattern from the card. Your changes to it are included once you have left it.</li>
+</ul><h3>Number of tracks</h3>
+<p><strong>Config &gt; Project Settings &gt; Max tracks:</strong> 4, 8, 12 or 16. It belongs to the project; 16 is the normal setting.</p>
+<ul>
+<li>With fewer tracks the others are hidden and silent, in the Pattern and Song screens, Performance mode, the mixer, stems and .it export. The Song screen's columns get wider.</li>
+<li><strong>Nothing is deleted.</strong> Set it back to 16 and the hidden tracks are there and play again.</li>
+<li>Older firmware opens such a project as usual, with all 16 tracks: the hidden ones are heard there.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 25 -->
+<section class="page-break">
+  <h2>25 · Break Lab: single slices and groove</h2>
+<h3>Break Lab: work on single slices</h3>
+<p><strong>More</strong> now leads to five pages. The two new ones change only the slice that is selected. Nothing touches your sample: <strong>Save New</strong> writes the result to a new instrument.</p>
+<table>
+<thead>
+<tr>
+<th>Page 4</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Stretch</strong></td>
+<td>The Akaizer's vintage timestretch, 25 to 2,000 %</td>
+</tr>
+<tr>
+<td><strong>Length</strong></td>
+<td>Makes the hit last a note value, 1/32 to 2 bars, triplets and dotted, at the break's tempo</td>
+</tr>
+<tr>
+<td><strong>Cycle</strong></td>
+<td>The size of the stretch's grains, for the whole break: small buzzes, large stutters</td>
+</tr>
+<tr>
+<td><strong>Keep Time</strong></td>
+<td>Off: a longer hit makes the break longer. On: every hit stays in its place and longer ones are cut off</td>
+</tr>
+<tr>
+<td><strong>Play Slice</strong></td>
+<td>Hear it. The pads play slices with their changes too, one at a time</td>
+</tr>
+<tr>
+<td><strong>Reset Slice, Reset All</strong></td>
+<td>As recorded. Press again to undo</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Page 5</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pitch</strong></td>
+<td>24 semitones up or down. Alone it works like a sampler: higher is shorter. With Stretch or Length the hit keeps the length you chose</td>
+</tr>
+<tr>
+<td><strong>Filter</strong></td>
+<td>Left: low-pass. Right: high-pass</td>
+</tr>
+<tr>
+<td><strong>Bits</strong></td>
+<td>16 down to 4</td>
+</tr>
+<tr>
+<td><strong>Attack, Decay</strong></td>
+<td>Softer start; dies away sooner</td>
+</tr>
+<tr>
+<td><strong>To All</strong></td>
+<td>Copies pitch, filter, bits, attack and decay to every slice. Press again to undo</td>
+</tr>
+</tbody>
+</table>
+<p>The changes are remembered with the project, like gain and reverse.</p><h3>Break Lab: the feel of a break on your patterns</h3>
+<p>Open a break in Break Lab and press <strong>More</strong> twice.</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Get Groove</td>
+<td>Measures how late each 1/16 of the break is played, as a mean over all its bars. Uses Tempo and Sensitivity from the other pages</td>
+</tr>
+<tr>
+<td>Amount</td>
+<td>0 to 100 %. At 0 % Apply puts every note on the grid</td>
+</tr>
+<tr>
+<td>Tracks</td>
+<td>The track you were on in the Pattern screen, or All</td>
+</tr>
+<tr>
+<td>Apply</td>
+<td>Gives every note in the pattern the micro-move of its 1/16. Undo in the Pattern screen</td>
+</tr>
+</tbody>
+</table>
+<p>The groove stays while the Tracker is on, so you can take it from one break and use it on any pattern. It replaces the micro-moves that the notes have. A pattern can only play notes later, never earlier, so the whole groove starts at its earliest 1/16. It is timing only: volumes are not taken from the break. To keep it, use <strong>Take Groove</strong> in Pattern Tools on a pattern it was applied to.</p><h3>Break Lab remembers its settings</h3>
+<p>Slice places, gain, reverse, lock, tempo and the settings of a sample come back when you open it in Break Lab again, also after a restart. They are saved with the project, in a file of their own that other firmware ignores. The sound of the instrument still only changes with <strong>Save New</strong>. If you move the slice markers in Sample Playback meanwhile, those markers win, and the slices that are still there keep their gain and lock.</p>
+</section>
+
+<!-- ============================================================ 26 -->
+<section class="page-break">
+  <h2>26 · More sample effects and reverb spaces</h2>
+<h3>Eleven new effects for the Sample Editor</h3>
+<p>Copy the <code>.ptfx</code> files to the <code>Effects</code> folder. They use no memory unless you open them.</p>
+<table>
+<thead>
+<tr>
+<th>Effect</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Reese Builder</strong></td>
+<td>Detuned saws or squares through a moving filter, with a clean sub. The whole sample loops without a click: switch the loop on over its full length. <strong>Turns</strong> is how often the filter goes round in the loop</td>
+</tr>
+<tr>
+<td><strong>808 and Sub</strong></td>
+<td>A sine that drops to its note. Drive 0 and Click 0 for a clean sub, more for an 808. <strong>Slide</strong> bends it over its whole length</td>
+</tr>
+<tr>
+<td><strong>Rave Stab</strong></td>
+<td>Ten chords in four waves behind a falling filter, sampled as one note to play up and down</td>
+</tr>
+<tr>
+<td><strong>Drum Bus</strong></td>
+<td>Punch, Glue, Drive, Low, High, Mix for a whole break. Everything at 0 leaves it untouched</td>
+</tr>
+<tr>
+<td><strong>Tape Machine</strong></td>
+<td>Wow, flutter, saturation, lost treble, a bass bump and hiss; <strong>Copies</strong> sends it round up to four times. The sound starts up to 5 ms later, depending on Wow</td>
+</tr>
+<tr>
+<td><strong>Tape Stop</strong></td>
+<td>Stops or starts the turntable anywhere in the sample</td>
+</tr>
+<tr>
+<td><strong>Frequency Shifter</strong></td>
+<td>Moves everything by the same Hz: metal, bells, wide Reeses with <strong>Sides</strong> on Opposite</td>
+</tr>
+<tr>
+<td><strong>FM Percussion</strong></td>
+<td>Toms, zaps, bells, rims and hats from two sines and noise</td>
+</tr>
+<tr>
+<td><strong>Multiband Drive</strong></td>
+<td>Drives low, mid and high by themselves: grit on a Reese while the sub stays clean. Soft, hard or folded</td>
+</tr>
+<tr>
+<td><strong>Resonator Bank</strong></td>
+<td>Tuned strings that ring when the sound hits them: chords out of breaks and voices. Add silence first to hear them die away</td>
+</tr>
+<tr>
+<td><strong>Mid Side</strong></td>
+<td>Level of middle and sides, and a mono bass below <strong>MonoLo</strong></td>
+</tr>
+</tbody>
+</table>
+<h3>Subfolders</h3>
+<p>Effects, themes and fonts may lie one folder deeper, for example <code>Effects/Drums</code>. Presets still find an effect you have moved.</p><h3>Reverb spaces</h3>
+<p>Copy the folder <code>Impulse Responses</code> to the card: 53 rooms, halls, plates, springs, gates, dub spaces, speakers and stranger things, all made for this firmware and free to use. In the Sample Editor choose <strong>Convolution Reverb</strong> or the new <strong>Long Reverb</strong> and pick a file.</p>
+<ul>
+<li><strong>Convolution Reverb</strong> is the brighter one and uses the first 0.56 seconds of a file: rooms, plates, gates, speakers</li>
+<li><strong>Long Reverb</strong> uses 1.1 or 2.2 seconds, without the top end: halls, dub. Files marked <strong>(Long)</strong> are made for it</li>
+</ul>
+<p>Dark files are louder than bright ones in Convolution Reverb: turn <strong>Mix</strong> down for those.</p>
+</section>
+
+<!-- ============================================================ 27 -->
+<section class="page-break">
+  <h2>27 · Synth lists and favourites</h2>
+<h3>Lists: one click, one item</h3>
+<p>The jog wheel used to speed up in lists, so three quick clicks could jump 14 places. In all synth lists (wavetables, CRAFTY library, SUB2, DX7 and every other Preset list, saved patches) and for slices in Break Lab:</p>
+<ul>
+<li>one click moves <strong>one</strong> item; with <strong>SHIFT</strong> held, <strong>ten</strong></li>
+<li>while you turn fast only the list moves. The sound loads when you stop</li>
+<li><strong>Insert</strong> makes a preset, a saved patch or a wavetable a <strong>favourite</strong>, in every synth, and again to undo it. A favourite has a <code>*</code></li>
+<li><strong>SHIFT + Insert</strong> in a synth's Preset list: the wheel stops only at favourites. Again for all presets</li>
+<li>DX7 banks may lie in folders inside <code>DX7</code>. A favourite DX7 voice is known by its bank number and name: if you change the banks on the card, it may lose its mark</li>
+</ul>
+<h3>CRAFTY wavetables</h3>
+<p><strong>Edit, Oscillators.</strong> Each table now has three rows:</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Table 1 Folder</strong></td>
+<td>Off, <strong>Favourites</strong> (once you have some), then your folders</td>
+</tr>
+<tr>
+<td><strong>Table 1 File</strong></td>
+<td>The files of that folder, stopping at both ends</td>
+</tr>
+<tr>
+<td><strong>Table 1 Status</strong></td>
+<td><code>12/128 Loaded</code>. Also Loading, Missing, Not a WAV, Bad format, Read error, Silent file</td>
+</tr>
+</tbody>
+</table>
+<h3>CRAFTY library: 2,048 presets</h3>
+<p><strong>Load, Library.</strong> The 512 you know are unchanged. 13 new banks:</p>
+<table>
+<thead>
+<tr>
+<th>Bank</th>
+<th>Presets</th>
+<th>Bank</th>
+<th>Presets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11 Reese Vol 2</td>
+<td>208</td>
+<td>18 Rave and Hardcore</td>
+<td>96</td>
+</tr>
+<tr>
+<td>12 Jungle Basses Vol 2</td>
+<td>144</td>
+<td>19 Jungle Pads and Strings</td>
+<td>128</td>
+</tr>
+<tr>
+<td>13 Rollers and Techstep</td>
+<td>160</td>
+<td>20 Atmospheres Vol 2</td>
+<td>128</td>
+</tr>
+<tr>
+<td>14 Speed Garage Vol 2</td>
+<td>128</td>
+<td>21 Leads Vol 2</td>
+<td>64</td>
+</tr>
+<tr>
+<td>15 UK Garage Basses</td>
+<td>128</td>
+<td>22 Plucks and Bells Vol 2</td>
+<td>80</td>
+</tr>
+<tr>
+<td>16 House Basses</td>
+<td>112</td>
+<td>23 Dub Sirens and Space</td>
+<td>48</td>
+</tr>
+<tr>
+<td>17 House Keys and Stabs</td>
+<td>112</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Favourites</strong> is the first bank in the list; <strong>Load</strong> puts a preset from it on the part like any other</li>
+<li>the bank with your part's sound opens by itself a moment later, marked <code>=</code>, unless you have already started to turn</li>
+</ul>
+<p>Copy the bank files to <code>Crafty/Banks/Library</code>.</p>
   <p class="footer-note">Twisted PolyEnd Tracker is an unofficial community fork of Polyend Tracker Community Edition. It is not made or supported by Polyend. Polyend and Tracker are trademarks of their owners. Use at your own risk and keep backups of your projects.</p>
 </section>
 

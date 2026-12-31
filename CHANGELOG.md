@@ -4,6 +4,17 @@ All notable changes to the **Polyend Tracker Community Edition (CE)** firmware a
 
 ---
 
+## [Twisted 1.23.0] - Tracker+ only
+
+Changes since Twisted 1.22.0; the full text, with the known limits, is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).
+
+* **Added:** File Manager with viewer; optional move to the System folder; Pattern Tools; own track lengths; 4, 8, 12 or 16 tracks; moving and copying song sections; Break Lab on single slices, with groove and remembered settings; 2,048 CRAFTY presets; wavetable browser and favourites in every synth; 12 sample effects; 53 impulse responses; subfolders for effects, themes, fonts and DX7 banks.
+* **Fixed:** Sample Editor's Akaizer swapped left and right in stereo samples at about half of its settings and stretched half-rate imports in grains twice too long (TWP-085); wavetable list during a re-scan and after card errors (TWP-078, TWP-079).
+* **Changed:** screen data is sent in the background; mono samples take less work (not measured on a Tracker).
+* **Untested:** MIDI clock in and out; Tracker Mini (no files published).
+
+---
+
 ## [Twisted 1.22.0] - Tracker+ only
 
 Changes since Twisted 1.21.0; the full text, with the known limits, is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).
