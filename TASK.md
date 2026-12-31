@@ -195,3 +195,4 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - `29d76f2c` froze at "Opening last project..." in a loop. **Not approved for publication.** v1.22.0 is back on the Tracker.
 - Find the cause with the exact image; add Safe Boot and automatic recovery from repeated failed starts; keep all projects, wavetable numbers and user data. **The cause is fixed before the next firmware package.** Other work goes on in parallel.
 - **Result:** TWP-086, TG-179, docs/tasks/twp-086-start-freeze.md. A GitHub build needs Jamie's approval.
+- **31 Dec, 17:51 (Jamie, "yes"):** one GitHub build of `release/1.23.1` `5f3e8eb1`, for his hardware test only; no publication, no merge. **Used: run 53011807764.**
