@@ -12,6 +12,9 @@
 #include "breakLab/breakLab.h"
 #include "fileManager/FileManagerModule.h"
 #include "imageViewer/imageViewer.h"
+#ifdef PLATFORM_IMX
+#include "infoViewer/infoViewer.h"
+#endif
 #include "instrumentEditor/instrumentEditor.h"
 #include "masterParams/masterParams.h"
 #include "patternEditor/patternEditor.h"
@@ -55,7 +58,7 @@ extern uint8_t isAudioOutMuted();
 //=======================================================================
 //=======================================================================
 
-const uint8_t Interface::modulesCount = 14;
+const uint8_t Interface::modulesCount = 15;
 const hModule Interface::modules[modulesCount] = {
     &projectEditor,    // 0
     &sampleImporter,   // 1
@@ -71,6 +74,11 @@ const hModule Interface::modules[modulesCount] = {
     nullptr,           // 11
     &masterParams,     // 12
     &fileManagerModule, // 13
+#ifdef PLATFORM_IMX
+    &infoViewer, // 14
+#else
+    nullptr, // 14
+#endif
 };
 
 const uint8_t Interface::modulesButtonsCount = 11;

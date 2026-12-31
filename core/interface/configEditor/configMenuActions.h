@@ -18,6 +18,9 @@ void setLimiterMode();
 void setSendsMode();
 void setHeadroomMode();
 void setSnapToZeroMode();
+extern uint8_t maxTracksMenu; // the menu's choice: 4, 8, 12, 16 tracks
+void applyProjectMaxTracks();
+void setMaxTracks();
 
 void setMetronomValues();
 void setSlaveClockCompValue();

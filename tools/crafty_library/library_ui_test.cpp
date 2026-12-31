@@ -1,0 +1,85 @@
+// Twisted (TG-153, TG-156): the CRAFTY library screen (CraftyLibraryUi.cpp itself) on the library's own banks, as it is turned.
+//   library_ui_test <scratch folder with Crafty/Banks/Library>
+#define main bank_test_main
+#include "bank_test.cpp"
+#undef main
+#include "fake_patch.h"
+void disableAudioInterrupt() {}
+void enableAudioInterrupt() {}
+namespace twisted_favourites { void restart(); }
+#include "Favourites.h"
+#include "CraftyLibraryUi.cpp"
+Display display; Popups mtPopups; Project mtProject; Files newFileManager; Globals interfaceGlobals; Seq sequencer; Engine engine; cInstrumentEditor instrumentEditor;
+uint8_t externalRamScratchBuff[1024 * 1024] __attribute__((aligned(8)));
+FileSystem* testCard;
+bool Buttons::isButtonPressed(int b) { return b == interfaceButtonShift ? shift : b == interfaceButton5 && note; }
+uint32_t cInstrumentEditor::twNowMs() const { return testMs; }
+static int clicks = 0;
+int twBrowseSteps(int16_t v) { return twisted_browse::step(v, clicks, instrumentEditor.b.shift); }
+static cInstrumentEditor& E = instrumentEditor;
+static std::string at() { return E.list2Data.data[E.list2Data.start]; }
+static std::string bank() { return E.list1Data.data[E.list1Data.start]; }
+static void turn(int n, int accelerated) { clicks = n; E.ip->pot(accelerated); }
+static void pass(int ms = 5, int n = 1) { while (n--) { testMs += ms; twCraftyLibraryUpdate(testMs); } }
+int main(int, char** a)
+{
+    MockFs fs(a[1]); testCard = &fs;
+    FakePatch patch; E.synth.patch = &patch;
+    patch.m.instrumentTypeId = static_cast<int>(polysynth::InstrumentTypeId::kCraftySynth);
+    auto open = [&] { twCraftyLoadBegin(); twCraftyLoadExtras([] {}); E.ip->press(interfaceButton0); };
+    open();
+    const int banks = E.list1Data.length, first = E.list2Data.length;
+    printf("%d banks on the screen, the first with %d presets: %s, %s\n", banks, first, bank().c_str(), at().c_str());
+    EXPECT(E.list1Data.data[0] == std::string("* Favourites") && bank().substr(0, 2) == "01", "opens on the first bank");
+    // the names of the bank
+    Entry e; std::string path = std::string(kLibraryDir) + "/" + bank() + ".crbank";
+    for (int i = 0; i < first; i++) { readEntry(&fs, path.c_str(), i, e); EXPECT(std::string(E.list2Data.data[i]) == e.patch.name, "name %d", i); }
+    // turning fast: every click is one preset, nothing is read until it rests
+    fs.reads = 0;
+    const int applied = patch.v.size();
+    for (int i = 0; i < 6; i++) { turn(3, 14); testMs += 100; twCraftyLibraryUpdate(testMs); }
+    EXPECT(E.list2Data.start == 18 && fs.reads == 0 && (int)patch.v.size() == applied, "18 clicks: at %d, %ld reads", E.list2Data.start, fs.reads);
+    E.b.note = true;
+    pass(151);
+    readEntry(&fs, path.c_str(), 18, e);
+    cr_patch_t now; crafty_library::effectivePatch(patch, now);
+    EXPECT(crafty_library::sameSound(now, e.patch) && E.synth.notes == 1, "the preset it rests on plays");
+    E.b.note = false;
+    E.b.shift = true; turn(1, 1); EXPECT(E.list2Data.start == 28, "SHIFT: ten"); turn(-9, -200); EXPECT(E.list2Data.start == 0, "the start"); E.b.shift = false;
+    turn(-1, -1); EXPECT(E.list2Data.start == 0, "stays at the start");
+    turn(5, 43); E.ip->press(interfaceButton5); // Preview before it has rested: plays what is highlighted
+    readEntry(&fs, path.c_str(), 5, e); crafty_library::effectivePatch(patch, now);
+    EXPECT(crafty_library::sameSound(now, e.patch), "Preview at once");
+    // favourites: three of them, in two banks
+    pass(200, 60);
+    E.ip->press(interfaceButtonInsert); EXPECT(at() == std::string("* ") + e.patch.name && mtPopups.a == "Favourite", "marked: %s", at().c_str());
+    turn(4, 26); E.ip->press(interfaceButtonInsert); const std::string second = at().substr(2);
+    E.ip->press(interfaceButtonRight); EXPECT(bank().substr(0, 2) == "02" && E.list2Data.start == 0, "next bank");
+    turn(2, 1); E.ip->press(interfaceButtonInsert); const std::string third = at().substr(2);
+    E.ip->press(interfaceButtonLeft); E.ip->press(interfaceButtonLeft);
+    EXPECT(bank() == "* Favourites" && E.list2Data.length == 3 && at() == e.patch.name && std::string(E.list2Data.data[1]) == second && std::string(E.list2Data.data[2]) == third, "the favourites");
+    turn(2, 1); pass(200); fs.reads = 0;
+    E.ip->press(interfaceButton7); EXPECT(E.closed == 1 && E.synth.name == third, "a favourite loads: %s", E.synth.name.c_str());
+    // open again (after a restart of the favourites): on that preset in its own bank, marked as the part's sound and a favourite
+    twisted_favourites::restart();
+    open(); pass(5, 100);
+    EXPECT(bank().substr(0, 2) == "02" && at() == "=* " + third, "found again: %s %s", bank().c_str(), at().c_str());
+    turn(1, 1); pass(200); E.ip->press(interfaceButtonLeft); E.ip->press(interfaceButtonLeft);
+    EXPECT(E.list2Data.length == 3 && std::string(E.list2Data.data[0]) == e.patch.name, "favourites after a restart");
+    E.ip->press(interfaceButtonInsert); EXPECT(E.list2Data.length == 2 && at() == second && mtPopups.a == "No longer a favourite", "one less");
+    E.ip->press(interfaceButtonInsert); E.ip->press(interfaceButtonInsert); EXPECT(at() == "(none: Insert)", "none: %s", at().c_str());
+    E.ip->press(interfaceButton7); E.ip->press(interfaceButtonInsert); turn(1, 1); EXPECT(E.closed == 1, "nothing to load");
+    E.ip->press(interfaceButton6); EXPECT(E.closed == 2 && E.reverted == 1, "Cancel");
+    pass(500, 3); EXPECT(!E.ip->f0[interfaceButtonInsert], "Insert is free again");
+    // a part's sound far from where the list opens is found in the background, unless the list is being used
+    fs.reads = 0; open(); const long opening = fs.reads; int passes = 0; long most = 0;
+    for (; passes < banks + 2; passes++) { fs.reads = 0; pass(); most = std::max(most, fs.reads); }
+    printf("opening reads the card %ld times; the search, one bank a pass, at most %ld times\n", opening, most);
+    // every bank opens and every name is whole
+    int presets = 0;
+    for (int b = 0; b < banks; b++) { E.ip->press(interfaceButtonRight); for (int i = 0; i < E.list2Data.length; i++) EXPECT(std::strlen(E.list2Data.data[i]) >= 2 && std::strlen(E.list2Data.data[i]) <= 14, "name"); if (bank()[0] != '*') presets += E.list2Data.length; }
+    printf("%d presets listed\n", presets);
+    twCraftyLibraryLeft(); fs.reads = 0; pass(500, 5); EXPECT(fs.reads == 0, "left: nothing more is read");
+    printf(g_fail ? "library screen: %d FAILED\n" : "library screen: passed\n", g_fail);
+    return g_fail != 0;
+}

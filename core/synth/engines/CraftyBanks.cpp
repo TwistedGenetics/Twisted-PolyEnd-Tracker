@@ -233,7 +233,9 @@ int findEntry(FileSystem* fs, const char* path, bool (*match)(const Entry&, cons
         Record r;
         if (!readRecord(f, h, r))
             return -1;
-        if (recordOk(r) && match(r.e, r.refs, ctx))
+        if (!recordOk(r))
+            return -1; // a damaged bank
+        if (match(r.e, r.refs, ctx))
             return i;
     }
     return -1;

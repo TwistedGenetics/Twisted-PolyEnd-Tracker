@@ -126,9 +126,11 @@ host_test() { # source
   g++ -std=c++20 -O2 -Wall -Wextra $SAN -include cstring -include algorithm "$1" -o /tmp/tw_ht && /tmp/tw_ht
 }
 effects_test() { python3 tools/fx/test_effects.py; }
+[[ -f tools/fx/test_akaizer_editor.py ]] && run "Sample Editor Akaizer: what the live play mode plays, each side by itself (TWP-085)" python3 tools/fx/test_akaizer_editor.py
 [[ -f tools/fx/test_effects.py ]] && run "sample effects: vintage samplers, 8 and 12 bit, Analog Kick only changed in its last 5 ms (TG-034, 037 to 039)" effects_test
 [[ -f tools/perf/stereo/run_stereo.sh ]] && run "stereo starts (D6): 70 song cases sample for sample as before, pads and MIDI never late" bash tools/perf/stereo/run_stereo.sh
 [[ -f tools/perf/stereo/test_audio_hold.py ]] && run "stereo starts (D6): the audio interrupt stays off until both sides have started" python3 tools/perf/stereo/test_audio_hold.py
+[[ -f tools/perf/mono/compare_mono.sh ]] && run "sample voices: mono worked out once, sound as before (CE-003); streamed stereo treated alike (TWP-084)" bash tools/perf/mono/compare_mono.sh 2dc59f37
 [[ -f tools/fx/test_sample_tools.cpp ]] && run "sample clean-up tools (TG-064, 066 to 068)" host_test tools/fx/test_sample_tools.cpp
 [[ -f tools/fx/test_break_lab.py ]] && run "Break Lab screen against stand-ins: buttons, saving, pattern, card errors, random use" python3 tools/fx/test_break_lab.py
 [[ -f tools/fx/test_auto_slice.py ]] && run "Auto Slice of a streamed sample: same slices, no use of the edit buffers (TWP-081)" python3 tools/fx/test_auto_slice.py
@@ -140,9 +142,20 @@ psyn_test() { local b; b=$(mktemp); g++ -std=gnu++20 -O1 -g -Wno-missing-field-i
 [[ -f tools/fx/test_system_folder.py ]] && run "System folder migration: there and back, power cuts, conflicts, Cancel, full card (CE-023, 024)" python3 tools/fx/test_system_folder.py
 [[ -f tools/perf/test_card_folder.py ]] && run "SD card: a power cut while a file is written leaves its folder readable (TWP-083)" python3 tools/perf/test_card_folder.py
 [[ -f tools/fx/test_card_files.py ]] && run "presets, second samples and .pti files on a card that fails (CE-041, 043, 046, 050)" python3 tools/fx/test_card_files.py
+[[ -f tools/fx/test_info_viewer.py ]] && run "text viewer: files, scrolling, text pictures, 20,000 damaged files (CE-031)" python3 tools/fx/test_info_viewer.py
 [[ -f tools/fx/test_wav_normalise.cpp ]] && run "batch normalisation: 8 to 32 bit, loop points kept, damaged files, full card (TG-065)" host_test tools/fx/test_wav_normalise.cpp
+[[ -f tools/fx/test_slice_shape.cpp ]] && run "Break Lab: stretch, length, pitch, filter, bits and envelope of single hits (TG-155, 018, 020)" host_test tools/fx/test_slice_shape.cpp
 [[ -f tools/fx/test_break_core.cpp ]] && run "Break Lab: hits, grid, locks, rendering, tempo, pattern (TG-011 to 028, 044)" host_test tools/fx/test_break_core.cpp
 [[ -f tools/song/test_handover.cpp ]] && run "Song Mode handover (D2): 2,000 random songs, late loads, read failures" host_test tools/song/test_handover.cpp
+
+song_test() { # source flag
+  rm -f /tmp/tw_song
+  bash tools/song/build_seq.sh . /tmp/tw_song "$1" "$2" && /tmp/tw_song
+}
+[[ -f tools/song/compare_seq.py ]] && run "sequencer: 3,000 random projects note for note as Milestone 3 (TG-069)" python3 tools/song/compare_seq.py 80ecf07f 3000
+[[ -f tools/song/test_max_tracks.py ]] && run "projects with 4, 8 or 12 tracks: hidden tracks are silent (CE-047)" python3 tools/song/test_max_tracks.py
+[[ -f tools/song/test_pattern_tools.cpp ]] && run "pattern tools, track lengths and song sections, heard through the real sequencer (TG-022, 023, 069 to 077, 080, 085, 093, 094)" song_test tools/song/test_pattern_tools.cpp -DREAL_SONG
+[[ -f tools/song/test_pattern_screen.cpp ]] && run "Pattern Tools screen: buttons at random, Undo, Revert and Keep, while it plays" song_test tools/song/test_pattern_screen.cpp -DPATTERN_SCREEN
 
 seq_clock_test() {
   rm -f /tmp/tw_sc
@@ -151,16 +164,23 @@ seq_clock_test() {
 [[ -f tools/perf/test_seq_clock.cpp ]] && run "sequencer internal clock (OD-010): micro-steps and MIDI clock offsets as before" seq_clock_test
 
 [[ -f tools/perf/test_menu_counts.py ]] && run "Config menus have a place for every item, all three Trackers" python3 tools/perf/test_menu_counts.py
+[[ -f tools/impulses/test_impulses.py ]] && run "impulse responses: format, levels, decay, no two alike; through both reverbs (TG-154)" bash -c "python3 tools/impulses/test_impulses.py --same && python3 tools/impulses/test_with_effects.py"
 [[ -f tools/perf/test_ui_text.py ]] && run "CRAFTY and patch editor texts (TWP-070 to 074), SUB2's 128 presets" python3 tools/perf/test_ui_text.py
-[[ -f tools/crafty_library/run_bank_tests.sh ]] && run "CRAFTY banks: versions 1 and 2, wavetable files, power cuts, 9254890's reader (TWP-074)" tools/crafty_library/run_bank_tests.sh
+[[ -f tools/crafty_library/run_bank_tests.sh ]] && run "CRAFTY banks, wavetable browser, library screen, favourites; file waves as in v1.22.0 (TWP-074, 078, 079, TG-111, 153, 156)" tools/crafty_library/run_bank_tests.sh
 
 dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/dsp_equivalence.txt"; }
 [[ -f tools/perf/dsp/run_dsp_checks.sh ]] && run "deterministic DSP comparisons" dsp_test
+[[ -f tools/perf/test_card_folder.py ]] && run "SD card: a power cut while a file is written leaves its folder readable (TWP-083)" python3 tools/perf/test_card_folder.py
 # The same engines built with the firmware's own compiler and options, run on an emulated Cortex-M7
 # (tools/perf/arm): what the compiler fuses into multiply-adds, and the Tracker's maths library, are then
 # the real ones. Bit-exact means every case's hash is equal. Needs qemu-system-arm (CI installs it).
 arm_test() { bash tools/perf/arm/compare_arm.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/arm_equivalence.txt"; }
 [[ -f tools/perf/arm/compare_arm.sh ]] && command -v qemu-system-arm >/dev/null && run "engines on the firmware's compiler (emulated Cortex-M7): baseline against candidate" arm_test
+[[ -f tools/song/test_groove_store.py ]] && run "your own grooves on the card: power cuts, full card, damaged file (TG-074)" python3 tools/song/test_groove_store.py
+[[ -f tools/fx/test_effects_arm.py ]] && command -v qemu-system-arm >/dev/null && run "built effect files (.ptfx) on an emulated Cortex-M7, from any address" python3 tools/fx/test_effects_arm.py
+[[ -f tools/fx/test_subfolders.py ]] && run "effects, themes and fonts in subfolders (CE-029)" python3 tools/fx/test_subfolders.py
+[[ -f tools/fx/test_dx_banks.py ]] && run "DX7 banks in subfolders (CE-029)" python3 tools/fx/test_dx_banks.py
+[[ -f tools/perf/display/test_display.sh ]] && command -v qemu-system-arm >/dev/null && run "display lists: 400 random screen actions, failing transfers, little memory (CE-001)" bash tools/perf/display/test_display.sh
 
 {
   echo

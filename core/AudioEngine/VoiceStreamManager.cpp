@@ -992,7 +992,8 @@ void VoiceStreamManager::notifyNoteOn(int voiceIdx,
     v.loopWrapReady = false;
     v.loopWrapStartFrame = 0;
     v.loopWrapEndFrame = 0;
-    v.fadeInCounter = (initialFrame < effectivePreCache) ? 32 : 0;
+    v.startFade = (initialFrame < effectivePreCache) ? 32 : 0;
+    v.fadeInCounter[0] = v.startFade; // the right side sets its own when it starts
     v.active = true;
 }
 
@@ -1055,26 +1056,31 @@ AUDIO_CORE_RAM int16_t VoiceStreamManager::getSample(int voiceIdx,
         return 0;
     }
     auto& v = voices[voiceIdx];
-    if (!v.active)
+    const int side = channel > 0 ? 1 : 0;
+    if (side == 1 && rightVoice != voiceIdx)
+    {
+        keepForRight(voiceIdx);
+    }
+    if (!(side == 1 ? rightView.active : v.active))
     {
         return 0;
     }
 
-    int ch = (channel > 0 && v.isStereo) ? 1 : 0;
+    const int ch = (side == 1 && rightView.isStereo) ? 1 : 0;
     int16_t sampleVal = 0;
     bool hit = false;
 
-    uint32_t vStart = v.validStartFrame;
-    uint32_t vEnd = v.validEndFrame;
+    uint32_t vStart = side == 1 ? rightView.validStartFrame : v.validStartFrame;
+    uint32_t vEnd = side == 1 ? rightView.validEndFrame : v.validEndFrame;
     if (absFrame >= vStart && absFrame < vEnd)
     {
         sampleVal = s_voiceRingBuffers[voiceIdx][ch][absFrame & kRingMask];
         hit = true;
     }
-    else if (v.loopWrapReady)
+    else if (side == 1 ? rightView.loopWrapReady : v.loopWrapReady)
     {
-        uint32_t lwStart = v.loopWrapStartFrame;
-        uint32_t lwEnd = v.loopWrapEndFrame;
+        uint32_t lwStart = side == 1 ? rightView.loopWrapStartFrame : v.loopWrapStartFrame;
+        uint32_t lwEnd = side == 1 ? rightView.loopWrapEndFrame : v.loopWrapEndFrame;
         if (absFrame >= lwStart && absFrame < lwEnd)
         {
             sampleVal = s_voiceLoopWrapBuffers[voiceIdx][ch][absFrame - lwStart];
@@ -1084,22 +1090,19 @@ AUDIO_CORE_RAM int16_t VoiceStreamManager::getSample(int voiceIdx,
 
     if (!hit)
     {
-        if (channel == 0)
+        v.fadeInCounter[side] = 0;
+        if (side == 0)
         {
-            v.fadeInCounter = 0;
             TW_PERF_COUNT(streamMissSamples); // Twisted: a streaming underrun, counted for the profiler
         }
         return 0;
     }
 
-    uint16_t fade = v.fadeInCounter;
+    uint16_t fade = v.fadeInCounter[side];
     if (fade < 32)
     {
         sampleVal = (int16_t)(((int32_t)sampleVal * (int32_t)fade) >> 5);
-        if (channel == 0)
-        {
-            v.fadeInCounter = fade + 1;
-        }
+        v.fadeInCounter[side] = fade + 1;
     }
 
     return sampleVal;

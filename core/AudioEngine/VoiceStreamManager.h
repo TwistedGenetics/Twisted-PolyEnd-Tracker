@@ -60,6 +60,33 @@ class VoiceStreamManager
                                             int8_t direction,
                                             float pitchSpeed);
 
+    // Twisted (TWP-084): the left side drives the stream, and may end it or start the next note within its block. The right
+    // side is worked out straight after it, in the same interrupt, and still has the old note's last samples to play: it
+    // reads the stream as the left side found it at the start of the block. Each side fades in by itself after a gap.
+    void startBlock(int voiceIdx) // the left side's block begins; -1: no stream
+    {
+        rightVoice = -1;
+        if ((uint32_t)voiceIdx < kVoiceCount)
+            keepForRight(voiceIdx);
+    }
+    void startRight(int voiceIdx) // the right side starts a note, after the left side has
+    {
+        if ((uint32_t)voiceIdx < kVoiceCount)
+        {
+            keepForRight(voiceIdx);
+            voices[voiceIdx].fadeInCounter[1] = voices[voiceIdx].startFade;
+        }
+    }
+    // Twisted (CE-003): the right side of a mono sample is in the left side's state / takes it over
+    bool sidesEqual(int voiceIdx) const
+    {
+        return (uint32_t)voiceIdx < kVoiceCount && voices[voiceIdx].fadeInCounter[0] == voices[voiceIdx].fadeInCounter[1];
+    }
+    void rightTakesLeft(int voiceIdx)
+    {
+        if ((uint32_t)voiceIdx < kVoiceCount)
+            voices[voiceIdx].fadeInCounter[1] = voices[voiceIdx].fadeInCounter[0];
+    }
     AUDIO_CORE_RAM int16_t getSample(int voiceIdx,
                                      int channel,
                                      uint32_t absFrame,
@@ -133,8 +160,24 @@ class VoiceStreamManager
         volatile uint32_t loopWrapEndFrame = 0;
 
         volatile uint32_t generation = 0;
-        volatile uint16_t fadeInCounter = 32;
+        volatile uint16_t fadeInCounter[2] = { 32, 32 }; // left, right
+        uint16_t startFade = 32;                         // what the note started with
     };
+
+    struct RightView
+    {
+        bool active, isStereo, loopWrapReady;
+        uint32_t validStartFrame, validEndFrame, loopWrapStartFrame, loopWrapEndFrame;
+    };
+    void keepForRight(int voiceIdx)
+    {
+        const auto& v = voices[voiceIdx];
+        rightView = { v.active,        v.isStereo,           v.loopWrapReady,   v.validStartFrame,
+                      v.validEndFrame, v.loopWrapStartFrame, v.loopWrapEndFrame };
+        rightVoice = voiceIdx;
+    }
+    RightView rightView{};
+    int rightVoice = -1; // the voice that rightView belongs to
 
     enum class AsyncTargetType : uint8_t
     {

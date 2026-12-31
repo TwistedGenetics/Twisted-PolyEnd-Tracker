@@ -44,6 +44,13 @@ class AudioAmplifier : public AudioStream
     {
     }
     virtual void update(void);
+    // Twisted (CE-003), the right side: is it in the left side's state? See AudioPlayMemory::setMonoPath()
+    bool followLeft()
+    {
+        const AudioAmplifier* left = this - 1;
+        follow = multiplier == left->multiplier && previousMultiplier == left->previousMultiplier;
+        return follow;
+    }
     void gain(float gain)
     {
         gain = clamp<float>(gain, kMinGain, kMaxGain);

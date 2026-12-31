@@ -10,6 +10,7 @@
 #include "engines/CraftyLibrary.h"
 #include "engines/CraftyMutate.h"
 #include "engines/CraftySynthVoice.h"
+#include "engines/Favourites.h"
 #include "cr_section_macros.h"
 #include "fileManager.h"
 #include "mtAudioEngine.h"
@@ -185,15 +186,22 @@ void freePath(const char* folder, const char* name, char* out, size_t n)
 // The lists live in the shared scratch buffer above the stock patch list (the browser owns it while it is open).
 constexpr uint32_t kScratchOffset = 32 * 1024;
 constexpr int kMaxBanks = 64;
-constexpr int kNameLen = 16; // "= " + 12 + terminator, rounded
+constexpr int kNameAt = 3;   // "=* "
+constexpr int kNameLen = kNameAt + 13;
+constexpr int kFavourites = 0; // the first bank of the list: the favourites of all the others
 struct LibLists
 {
     char bankPathBuf[8 * 1024];
     char* bankPath[kMaxBanks];
     char bankLabel[kMaxBanks][40];
     char* bankLabelPtr[kMaxBanks];
-    char name[kMaxEntries][kNameLen];
+    char name[kMaxEntries][kNameLen]; // the name from kNameAt on, its marks in front of it
     char* namePtr[kMaxEntries];
+    uint32_t favourite[kMaxEntries]; // the favourites found so far, in order: bank << 16 | index
+    struct Name
+    {
+        char text[kNameLen - kNameAt];
+    } favouriteName[kMaxEntries];
 };
 static_assert(kScratchOffset + sizeof(LibLists) < 128 * 1024, "the library lists stay in the scratch buffer's first 128 KB");
 LibLists& L()
@@ -213,6 +221,11 @@ struct LibState
     bool beforeValid;
     void (*patches)();
     int lastBank, lastEntry; // where the library was left
+    twisted_browse::Rest rest; // the highlighted preset is read and played once the list rests (TG-156)
+    int search;                // banks still to look through for the part's sound and the favourites, one a pass
+    bool touched;              // the list has been moved: finding the part's sound does not move it any more
+    bool asking;               // a question covers the lists
+    int favourites;
     char line[64], line2[96]; // a question's text
 };
 __NOINIT(EXTERNAL_RAM) alignas(8) uint8_t libBytes[sizeof(LibState)]; // as the Mutate state below (IR-013)
@@ -229,6 +242,44 @@ LibState& st()
 }
 
 void libShowLists();
+
+// the highlighted preset: its bank file and place there
+bool libAt(int& bank, int& index)
+{
+    const LibState& s = st();
+    if (!s.bankOk || s.count == 0)
+        return false;
+    bank = s.bank == kFavourites ? static_cast<int>(L().favourite[s.entry] >> 16) : s.bank;
+    index = s.bank == kFavourites ? static_cast<int>(L().favourite[s.entry] & 0xFFFFu) : s.entry;
+    return true;
+}
+Status libRead(Entry& e, TableRefs& refs)
+{
+    int bank, index;
+    return libAt(bank, index) ? readEntry(fs(), L().bankPath[bank], index, e, &refs) : Status::kMissing;
+}
+void idText(uint32_t id, char* out)
+{
+    std::snprintf(out, 9, "%08X", static_cast<unsigned>(id));
+}
+// the marks in front of the names: = the part's sound, * a favourite
+void libMarks()
+{
+    const LibState& s = st();
+    LibLists& l = L();
+    for (int i = 0, f = 0; i < s.count; i++)
+    {
+        const uint32_t at = s.bank == kFavourites ? l.favourite[i] : static_cast<uint32_t>(s.bank) << 16 | static_cast<uint32_t>(i);
+        while (f < s.favourites && l.favourite[f] < at)
+            f++;
+        const bool same = s.matchBank >= 0 && at == (static_cast<uint32_t>(s.matchBank) << 16 | static_cast<uint32_t>(s.matchEntry));
+        const bool favourite = s.bank != kFavourites && f < s.favourites && l.favourite[f] == at;
+        const char* mark = same && favourite ? "=* " : same ? "= " : favourite ? "* " : "";
+        const int n = static_cast<int>(std::strlen(mark));
+        std::memcpy(l.name[i] + kNameAt - n, mark, static_cast<size_t>(n));
+        l.namePtr[i] = l.name[i] + kNameAt - n;
+    }
+}
 
 int listBankFolder(const char* folder, int at, bool user)
 {
@@ -302,29 +353,33 @@ void libLoadBankNames()
 {
     LibState& s = st();
     LibLists& l = L();
-    Header h{};
-    s.bankOk = s.banks > 0 && check(fs(), l.bankPath[s.bank], &h) == Status::kOk;
     s.count = 0;
-    if (s.bankOk)
+    if (s.bank == kFavourites)
     {
+        s.bankOk = true;
+        s.count = s.favourites;
+        for (int i = 0; i < s.count; i++)
+            std::memcpy(l.name[i] + kNameAt, l.favouriteName[i].text, kNameLen - kNameAt);
+    }
+    else
+    {
+        Header h{};
+        s.bankOk = s.bank < s.banks && check(fs(), l.bankPath[s.bank], &h) == Status::kOk;
         char names[32][13];
-        for (int first = 0; first < h.count; first += 32)
+        for (int first = 0; s.bankOk && first < h.count; first += 32)
         {
             const int got = readNames(fs(), l.bankPath[s.bank], first, 32, names);
             for (int i = 0; i < got; i++)
-            {
-                const bool cur = s.bank == s.matchBank && first + i == s.matchEntry;
-                std::snprintf(l.name[first + i], kNameLen, "%s%s", cur ? "= " : "", names[i]);
-                l.namePtr[first + i] = l.name[first + i];
-            }
+                std::snprintf(l.name[first + i] + kNameAt, kNameLen - kNameAt, "%s", names[i]);
             s.count = first + got;
             if (got < 32)
                 break;
         }
     }
-    if (!s.bankOk)
+    libMarks();
+    if (s.count == 0)
     {
-        std::snprintf(l.name[0], kNameLen, s.banks ? "(damaged)" : "(no banks)");
+        std::snprintf(l.name[0], kNameLen, s.bank != kFavourites ? "(damaged)" : s.search ? "(looking)" : "(none: Insert)");
         l.namePtr[0] = l.name[0];
     }
     s.entry = std::clamp(s.entry, 0, std::max(0, s.count - 1));
@@ -335,11 +390,12 @@ lib::Fit libPreview()
 {
     LibState& s = st();
     lib::Fit f;
+    s.rest.now(); // nothing waits any more
     if (!s.bankOk || s.count == 0)
         return f;
     Entry e;
     TableRefs refs;
-    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e, &refs) != Status::kOk)
+    if (libRead(e, refs) != Status::kOk)
     {
         mtPopups.show(0, "Error reading preset");
         return f;
@@ -379,9 +435,9 @@ void libMoveEntry(int d)
     if (e == s.entry)
         return;
     s.entry = e;
+    s.touched = true;
     libShowLists();
-    libPreview();
-    retriggerPreview();
+    s.rest.moved(IE->twNowMs());
 }
 
 void libMoveBank(int d)
@@ -391,10 +447,57 @@ void libMoveBank(int d)
         return;
     s.bank = (s.bank + d + s.banks) % s.banks;
     s.entry = 0;
+    s.touched = true;
     libLoadBankNames();
     libShowLists();
-    libPreview();
-    retriggerPreview();
+    s.rest.moved(IE->twNowMs());
+}
+
+// Insert: the highlighted preset is a favourite, or no longer (TG-156)
+void libFavourite()
+{
+    LibState& s = st();
+    LibLists& l = L();
+    int bank, index;
+    Entry e;
+    TableRefs refs;
+    if (!libAt(bank, index) || libRead(e, refs) != Status::kOk)
+        return;
+    char id[9];
+    idText(e.id, id);
+    const bool on = !twisted_favourites::has("preset", id);
+    const auto done = twisted_favourites::set(fs(), "preset", id, on);
+    if (done != twisted_favourites::Set::kOk)
+    {
+        mtPopups.show(0, done == twisted_favourites::Set::kFull ? "Favourites are full" : "Card error: not saved");
+        return;
+    }
+    const uint32_t at = static_cast<uint32_t>(bank) << 16 | static_cast<uint32_t>(index);
+    int f = 0;
+    while (f < s.favourites && l.favourite[f] < at)
+        f++;
+    const bool there = f < s.favourites && l.favourite[f] == at;
+    const size_t after = static_cast<size_t>(s.favourites - f);
+    if (on && !there && s.favourites < kMaxEntries)
+    {
+        std::memmove(&l.favourite[f + 1], &l.favourite[f], after * sizeof l.favourite[0]);
+        std::memmove(&l.favouriteName[f + 1], &l.favouriteName[f], after * sizeof l.favouriteName[0]);
+        l.favourite[f] = at;
+        std::snprintf(l.favouriteName[f].text, sizeof l.favouriteName[0], "%.12s", e.patch.name);
+        s.favourites++;
+    }
+    else if (!on && there)
+    {
+        std::memmove(&l.favourite[f], &l.favourite[f + 1], (after - 1) * sizeof l.favourite[0]);
+        std::memmove(&l.favouriteName[f], &l.favouriteName[f + 1], (after - 1) * sizeof l.favouriteName[0]);
+        s.favourites--;
+    }
+    if (s.bank == kFavourites)
+        libLoadBankNames();
+    else
+        libMarks();
+    libShowLists();
+    mtPopups.show(0, on ? "Favourite" : "No longer a favourite");
 }
 
 void libExport()
@@ -404,7 +507,7 @@ void libExport()
         return;
     Entry e;
     TableRefs refs;
-    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e, &refs) != Status::kOk)
+    if (libRead(e, refs) != Status::kOk)
         return;
     char to[128];
     makeFolders(fs());
@@ -421,7 +524,7 @@ void libLoadNow()
     IE->getSynth()->triggerTestNote(part, cInstrumentEditor::kSynthPreviewNote2, false);
     Entry e;
     TableRefs refs;
-    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e, &refs) != Status::kOk)
+    if (libRead(e, refs) != Status::kOk)
     {
         mtPopups.show(0, "Error reading preset");
         return;
@@ -439,9 +542,10 @@ void libLoadNow()
     engine.refreshSynthInstrumentParams(mtProject.values.synthPart[part], part);
     IE->getSynth()->savePatchToWorkspace(part);
     newFileManager.setProjectStructChanged();
-    s.lastBank = s.bank;
-    s.lastEntry = s.entry;
-    s.open = false;
+    libAt(s.lastBank, s.lastEntry); // a favourite: where it is
+    IE->ip->clearButton(interfaceButtonInsert);
+    s.rest.now();
+    s.open = s.asking = false;
     IE->showSynthParamsScreen();
     IE->setSynthParamsScreenFunct();
 }
@@ -456,7 +560,7 @@ void libConfirm()
         return;
     Entry e;
     TableRefs refs;
-    if (readEntry(fs(), L().bankPath[s.bank], s.entry, e, &refs) != Status::kOk)
+    if (libRead(e, refs) != Status::kOk)
         return;
     float knobs[CR_NP];
     int tables[2];
@@ -468,9 +572,11 @@ void libConfirm()
     }
     // not silently: a preset that cannot load exactly is loaded only when you say so
     fitQuestion(f, "Load anyway?", s.line, sizeof s.line, s.line2, sizeof s.line2);
+    s.asking = true;
     ask(s.line, s.line2, &libLoadNow,
         []()
         {
+            st().asking = false;
             if (st().open)
             {
                 libShowScreen();
@@ -542,6 +648,7 @@ void libButtons(uint8_t button)
         {
             void (*back)() = st().patches;
             st().open = false;
+            IE->ip->clearButton(interfaceButtonInsert);
             IE->revertPatch(); // the sound before the library's previews
             display.setControlHide(IE->list1Control);
             display.refreshControl(IE->list1Control);
@@ -577,6 +684,7 @@ void libArrows(uint8_t button, uint8_t state)
 void libCancel() // as the stock Cancel: the sound before the Load screen
 {
     st().open = false;
+    IE->ip->clearButton(interfaceButtonInsert);
     IE->revertPatch();
     const int part = partIdx();
     IE->getSynth()->triggerTestNote(part, cInstrumentEditor::kSynthPreviewNote1, false);
@@ -592,7 +700,11 @@ void libPreviewNote(uint8_t button, uint8_t state) // as the stock Preview: held
         return;
     const int note = button == interfaceButton5 ? cInstrumentEditor::kSynthPreviewNote2 : cInstrumentEditor::kSynthPreviewNote1;
     if (state == buttonPress)
+    {
+        if (st().rest.now())
+            libPreview(); // what is highlighted, even if the list has only just stopped
         IE->getSynth()->triggerTestNote(partIdx(), note, true);
+    }
     else if (state == buttonRelease)
         IE->getSynth()->triggerTestNote(partIdx(), note, false);
 }
@@ -607,7 +719,13 @@ void libSetButtons()
     IE->ip->setButtonObj(interfaceButton6, buttonPress, libCancel);
     for (uint8_t b : { interfaceButtonUp, interfaceButtonDown, interfaceButtonLeft, interfaceButtonRight })
         IE->ip->setButtonObj(b, libArrows);
-    IE->ip->setPotObj(interfacePot0, [](int16_t v) { libMoveEntry(interfaceGlobals.invertValForList ? -v : v); });
+    IE->ip->setPotObj(interfacePot0,
+                          [](int16_t v)
+                          {
+                              const int steps = twBrowseSteps(v); // one click, one preset; SHIFT: ten (TG-156)
+                              libMoveEntry(interfaceGlobals.invertValForList ? -steps : steps);
+                          });
+    IE->ip->setButtonObj(interfaceButtonInsert, buttonPress, libFavourite);
     IE->ip->setButtonObj(interfaceButtonMiniMiddle, buttonPress, libConfirm);
 }
 
@@ -617,47 +735,111 @@ void libOpen()
     makeFolders(fs());
     recover(fs(), kMyPresets);
     importBanks();
-    s.libraryBanks = listBankFolder(kLibraryDir, 0, false);
+    LibLists& l = L();
+    l.bankPathBuf[0] = 0; // the favourites have no file of their own
+    l.bankPath[kFavourites] = l.bankPathBuf;
+    std::snprintf(l.bankLabel[kFavourites], sizeof l.bankLabel[0], "* Favourites");
+    l.bankLabelPtr[kFavourites] = l.bankLabel[kFavourites];
+    s.libraryBanks = 1 + listBankFolder(kLibraryDir, 1, false);
     s.banks = s.libraryBanks + listBankFolder(kUserDir, s.libraryBanks, true);
-    // the sound the part had: which bank entry is it? (a library preset recalled with a project shows "= ")
+    twisted_favourites::load(fs());
+    IE->twPatchRest.now(); // the stock list's (this screen uses its control)
+    s.rest.now();
     s.matchBank = s.matchEntry = -1;
-    for (int b = 0; s.beforeValid && b < s.banks && s.matchBank < 0; b++)
-    {
-        if (check(fs(), L().bankPath[b], nullptr) != Status::kOk)
-            continue;
-        const int i = findEntry(
-          fs(), L().bankPath[b],
-          [](const Entry& e, const TableRefs& refs, const void* want)
-          {
-              const LibState& w = *static_cast<const LibState*>(want);
-              return lib::sameSound(e.patch, w.before) && lib::tableNames(refs.t[0], w.beforeTables[0]) &&
-                     lib::tableNames(refs.t[1], w.beforeTables[1]);
-          },
-          &s);
-        if (i >= 0)
-        {
-            s.matchBank = b;
-            s.matchEntry = i;
-        }
-    }
-    if (s.matchBank >= 0)
-    {
-        s.bank = s.matchBank;
-        s.entry = s.matchEntry;
-    }
-    else
-    {
-        s.bank = s.lastBank < s.banks ? s.lastBank : 0;
-        s.entry = s.lastEntry;
-    }
+    s.favourites = 0;
+    s.search = s.banks - 1; // which entry is the part's sound, and where the favourites are: libSearch, from here on
+    s.touched = s.asking = false;
+    s.bank = s.lastBank > 0 && s.lastBank < s.banks ? s.lastBank : std::min(1, s.banks - 1);
+    s.entry = s.lastEntry;
     s.open = true;
     libLoadBankNames();
     libShowScreen();
     libSetButtons();
-    if (s.matchBank >= 0)
-        mtPopups.show(0, "= the part's sound");
-    else if (s.banks == 0)
+    if (s.banks == 1)
         mtPopups.show(0, "No banks in Crafty/Banks");
+}
+
+// One bank a pass of the main loop: is one of its entries the sound the part had (a library preset recalled with a project
+// shows "= "), and which are favourites? With thousands of presets this no longer holds up the screen (TG-153).
+void libSearch()
+{
+    LibState& s = st();
+    LibLists& l = L();
+    // from the bank on the screen onwards, so that what is seen is marked first; the favourites are kept in bank order
+    static int start;
+    if (s.search == s.banks - 1)
+        start = std::max(1, s.bank);
+    const int b = 1 + (start - 1 + (s.banks - 1 - s.search)) % (s.banks - 1);
+    s.search--;
+    struct Look
+    {
+        LibState* s;
+        LibLists* l;
+        int bank, index, favourites;
+    };
+    static Look look;
+    look = { &s, &l, b, 0, s.favourites };
+    findEntry(
+      fs(), l.bankPath[b],
+      [](const Entry& e, const TableRefs& refs, const void*)
+      {
+          LibState& w = *look.s;
+          const int i = look.index++;
+          if (w.beforeValid && w.matchBank < 0 && lib::sameSound(e.patch, w.before) &&
+              lib::tableNames(refs.t[0], w.beforeTables[0]) && lib::tableNames(refs.t[1], w.beforeTables[1]))
+          {
+              w.matchBank = look.bank;
+              w.matchEntry = i;
+          }
+          char id[9];
+          idText(e.id, id);
+          if (w.favourites < kMaxEntries && twisted_favourites::has("preset", id))
+          {
+              look.l->favourite[w.favourites] = static_cast<uint32_t>(look.bank) << 16 | static_cast<uint32_t>(i);
+              std::snprintf(look.l->favouriteName[w.favourites].text, sizeof look.l->favouriteName[0], "%.12s", e.patch.name);
+              w.favourites++;
+          }
+          return false; // on to the next
+      },
+      nullptr);
+    const int found = s.favourites - look.favourites;
+    int at = look.favourites; // these belong before the banks after b
+    while (at > 0 && static_cast<int>(l.favourite[at - 1] >> 16) > b)
+        at--;
+    if (found > 0 && at < look.favourites)
+    {
+        std::rotate(l.favourite + at, l.favourite + look.favourites, l.favourite + s.favourites);
+        std::rotate(l.favouriteName + at, l.favouriteName + look.favourites, l.favouriteName + s.favourites);
+    }
+    if (s.matchBank == b && !s.touched)
+    {
+        s.bank = s.matchBank;
+        s.entry = s.matchEntry;
+        libLoadBankNames();
+        libShowLists();
+        display.synchronizeRefresh();
+        mtPopups.show(0, "= the part's sound");
+    }
+    else if ((s.bank == kFavourites && (found > 0 || s.search == 0)) || s.bank == b)
+    {
+        libLoadBankNames();
+        libShowLists();
+        display.synchronizeRefresh();
+    }
+}
+
+void libUpdate(uint32_t ms)
+{
+    LibState& s = st();
+    if (!s.open || s.asking || fs()->isAsyncReadBusy())
+        return;
+    if (s.rest.due(ms))
+    {
+        libPreview();
+        retriggerPreview();
+    }
+    else if (s.search > 0 && !s.rest.waiting)
+        libSearch();
 }
 
 // ================================================================== Mutate
@@ -973,6 +1155,17 @@ void mutSetButtons()
     IE->ip->setPotObj(interfacePot0, mutEncoder);
 }
 } // namespace
+
+void twCraftyLibraryUpdate(uint32_t ms)
+{
+    libUpdate(ms);
+}
+
+void twCraftyLibraryLeft()
+{
+    st().open = st().asking = false;
+    st().rest.now();
+}
 
 void twCraftyLoadBegin()
 {

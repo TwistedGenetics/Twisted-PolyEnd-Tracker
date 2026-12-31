@@ -51,7 +51,7 @@ akaizer::Settings mtEffectAkaizer::makeSettings()
     if (fitBars > 0.0f && mtProject.values.globalTempo > 0.0f && confirmed[0].selection.length > 0)
     {
         // TG-034: fitBars quarter bars, that is so many beats, at the project tempo
-        const double wanted = fitBars * 60.0 * AUDIO_SAMPLE_RATE_EXACT / (double)mtProject.values.globalTempo;
+        const double wanted = fitBars * 60.0 * sampleRate().rate / (double)mtProject.values.globalTempo;
         s.stretchPercent = 100.0 * wanted / confirmed[0].selection.length;
     }
     else if (loopTempo > 0.0f && mtProject.values.globalTempo > 0.0f)
@@ -63,7 +63,7 @@ akaizer::Settings mtEffectAkaizer::makeSettings()
     s.cycleLength = (int)cycleLength;
     s.cycleFrequency = (int)cycleFrequency; // 0 = linked
     s.semitones = pitch;
-    return s;
+    return sampleRate().cycles(s);
 }
 
 float mtEffectAkaizer::detectedBpm()
@@ -94,55 +94,55 @@ float mtEffectAkaizer::detectedBpm()
         twistedHitFinder.start(x, length);
         while (!twistedHitFinder.done())
             twistedHitFinder.step(1024);
-        foundBpm = breaklab::findTempo(twistedHitFinder, length, AUDIO_SAMPLE_RATE_EXACT).bpm;
+        foundBpm = breaklab::findTempo(twistedHitFinder, length, (float)sampleRate().rate).bpm;
     }
     return foundBpm;
 }
 
-int mtEffectAkaizer::channelsToProcess()
+akaizer::SampleRate mtEffectAkaizer::sampleRate() const
+{
+    const uint8_t i = mtProject.values.lastUsedInstrument;
+    return { AUDIO_SAMPLE_RATE_EXACT, i < kSampleInstrumentsCount ? mtProject.instrument[i].tuneResample : 0 };
+}
+
+// What is in the editor now decides, not the instrument: another effect may have made a mono sample wide since
+bool mtEffectAkaizer::sidesDiffer() const
 {
 #ifdef PLATFORM_IMX
-    return newFileManager.isInstrumentStereo(mtProject.values.lastUsedInstrument) ? 2 : 1;
+    return memcmp(confirmed[kLeft].selection.addr,
+                  confirmed[kRight].selection.addr,
+                  confirmed[kLeft].selection.length * sizeof(int16_t)) != 0;
 #else
-    return 1;
+    return false;
 #endif
 }
 
-uint32_t mtEffectAkaizer::setupCore(akaizer::Core& target)
+// One side at a time (akaizerCore.h, SampleRate). Both have the same length and settings, so their grains lie alike.
+uint32_t mtEffectAkaizer::setupCore(akaizer::Core& target, int c, const akaizer::Settings& s)
 {
-    uint32_t inFrames = confirmed[0].selection.length;
-    if (inFrames == 0)
-    {
-        return 0;
-    }
+    const int16_t* src = confirmed[c].selection.addr;
+    return target.setup(&src, 1, confirmed[0].selection.length, sampleRate().rate, s);
+}
 
-    channels = channelsToProcess();
-
-    const int16_t* src[akaizer::Core::kMaxChannels] = { confirmed[0].selection.addr,
-                                                        confirmed[0].selection.addr };
-#ifdef PLATFORM_IMX
-    src[1] = confirmed[kRight].selection.addr;
-#endif
-
-    return target.setup(src, channels, inFrames, AUDIO_SAMPLE_RATE_EXACT, makeSettings());
+void mtEffectAkaizer::startSide(int c)
+{
+    side = c;
+    setupCore(core, c, settings);
+    int16_t* dst = processed[c].selection.addr;
+    core.setOutput(&dst);
 }
 
 uint32_t mtEffectAkaizer::getExpectedProcessLength()
 {
     // a scratch core, so asking for the length never disturbs a render in progress
     akaizer::Core sizing;
-    int keepChannels = channels;
-    uint32_t len = setupCore(sizing);
-    if (!finished)
-    {
-        channels = keepChannels;
-    }
-    return len;
+    return setupCore(sizing, 0, makeSettings());
 }
 
 bool mtEffectAkaizer::startProcess()
 {
-    outFrames = setupCore(core);
+    settings = makeSettings();
+    outFrames = setupCore(core, 0, settings);
     finished = true;
 
     if (outFrames == 0)
@@ -162,12 +162,8 @@ bool mtEffectAkaizer::startProcess()
         memset(processed[c].selection.addr, 0, outFrames * sizeof(int16_t));
     }
 
-    int16_t* dst[akaizer::Core::kMaxChannels] = { processed[0].selection.addr,
-                                                  processed[0].selection.addr };
-#ifdef PLATFORM_IMX
-    dst[1] = processed[kRight].selection.addr;
-#endif
-    core.setOutput(dst);
+    sides = sidesDiffer() ? kChannels : 1;
+    startSide(0);
 
     finished = false;
     return true;
@@ -185,19 +181,26 @@ int32_t mtEffectAkaizer::processBlock()
 
     if (core.isDone())
     {
-#ifdef PLATFORM_IMX
-        // mono instrument: the right channel is a copy of the left
-        if (channels == 1)
+        if (side + 1 < sides)
         {
-            memcpy(processed[kRight].selection.addr,
-                   processed[kLeft].selection.addr,
-                   outFrames * sizeof(int16_t));
+            startSide(side + 1);
         }
+        else
+        {
+#ifdef PLATFORM_IMX
+            // both sides alike: the right one is a copy of the left
+            if (sides == 1)
+            {
+                memcpy(processed[kRight].selection.addr,
+                       processed[kLeft].selection.addr,
+                       outFrames * sizeof(int16_t));
+            }
 #endif
-        finished = true;
+            finished = true;
+        }
     }
 
-    return (int32_t)frames;
+    return (int32_t)(frames / (uint32_t)sides); // progress, in frames of the result
 }
 
 bool mtEffectAkaizer::getProcessState()

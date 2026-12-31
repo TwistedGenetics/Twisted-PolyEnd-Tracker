@@ -1446,11 +1446,14 @@ void cFileManager::exportItFile_ProcessPatterns()
 
     uint16_t length = 0;
 
+    const uint8_t maxTracks = getProjectMaxTracks();
     for (uint8_t stepIdx = 0; stepIdx <= patt->track[0].length; stepIdx++)
     {
-        for (uint8_t tr = 0; tr < kAllTracks; tr++)
+        for (uint8_t tr = 0; tr < maxTracks; tr++)
         {
-            Sequencer::strPattern::strTrack::strStep* step = &patt->track[tr].step[stepIdx];
+            // TG-069: a shorter track is written out as often as it is heard
+            Sequencer::strPattern::strTrack::strStep* step =
+              &patt->track[tr].step[stepIdx % (Sequencer::trackLastStep(patt, tr) + 1)];
 
             if (step->note != Sequencer::STEP_NOTE_EMPTY)
             {
@@ -1559,7 +1562,7 @@ void cFileManager::exportItFile_ProcessPatterns()
                 }
             }
 
-            if (tr == kAllTracks - 1)
+            if (tr == maxTracks - 1)
             {
                 uint8_t tempZero = 0;
                 fileSystem->writeFile(&tempZero, sizeof(tempZero), exportedFile); // END OF ROW

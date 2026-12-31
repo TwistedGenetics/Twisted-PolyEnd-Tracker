@@ -77,6 +77,7 @@ void EncoderImpl::update()
             {
                 lastClickTime = timeControl.millis();
 
+                lastClicks = difClicks; // Twisted (TG-156): lists move by these, not by the accelerated value
                 changeCallback(0, accelerate(difPulses) / kPulsesOnClick);
                 accumulatedPositionPulses += difClicks * kPulsesOnClick;
             }

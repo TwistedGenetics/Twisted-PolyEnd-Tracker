@@ -1,9 +1,11 @@
 #include "TwistedSong.h"
 
 #include "fileManager.h"
+#include "PatternTools.h"
 #include "fileManagerDefs.h"
 #include "mtStructs.h"
 
+#include <algorithm>
 #include <cr_section_macros.h>
 #include <stddef.h>
 #include <string.h>
@@ -48,6 +50,7 @@ constexpr size_t kFileSizeV1 = offsetof(TwistedSongFile, blockColour);
 __NOINIT(EXTERNAL_RAM) TwistedSongFile songData;
 
 const char kEmptyText[] = "";
+[[maybe_unused]] const char kUnnamedSection[] = "SECTION";
 } // namespace
 
 void TwistedSong::init(FileSystem* fileSystem)
@@ -297,6 +300,111 @@ void TwistedSong::removeSection(uint8_t pos)
     songData.header.sectionCount--;
     save();
 }
+
+#if TW_PATTERN_TOOLS // the original Tracker's flash is full
+bool TwistedSong::duplicateSection(uint8_t& selected, uint16_t& songLength)
+{
+    uint8_t start, end;
+    getSectionRange(selected, songLength, &start, &end);
+    const int size = end - start + 1;
+    if (songLength + size > SONG_MAX || songData.header.sectionCount >= kMaxSections)
+    {
+        return false;
+    }
+
+    const int divider = findSectionStartingAt(start);
+    for (uint8_t i = 0; i < songData.header.sectionCount; i++)
+    {
+        if (songData.section[i].startPos > end)
+        {
+            songData.section[i].startPos += size;
+        }
+    }
+    TwistedSongFile::Section& copy = songData.section[songData.header.sectionCount++];
+    memset(&copy, 0, sizeof(copy));
+    strcpy(copy.name, divider >= 0 ? songData.section[divider].name : kUnnamedSection);
+    copy.startPos = end + 1;
+    sortSections();
+
+    uint8_t* playlist = mtProject.song.playlist;
+    DISABLE_GLOBAL_INTERRUPTS();
+    memmove(&playlist[end + 1 + size], &playlist[end + 1], songLength - end - 1);
+    memmove(&playlist[end + 1], &playlist[start], size);
+    songLength += size;
+    if (songLength < SONG_MAX)
+    {
+        playlist[songLength] = 0;
+    }
+    if (mtProject.song.playlistPos > end)
+    {
+        newFileManager.setSongPos(mtProject.song.playlistPos + size);
+    }
+    else
+    {
+        newFileManager.setSongPos(mtProject.song.playlistPos); // what comes next may be another slot now
+    }
+    ENABLE_GLOBAL_INTERRUPTS();
+
+    selected += size;
+    save();
+    return true;
+}
+
+bool TwistedSong::moveSection(bool later, uint8_t& selected, uint16_t songLength)
+{
+    // the section and the next one change places
+    uint8_t first, middle, last;
+    getSectionRange(selected, songLength, &first, &middle);
+    if (!later)
+    {
+        if (first == 0)
+        {
+            return false;
+        }
+        getSectionRange(first - 1, songLength, &first, &middle);
+    }
+    if (middle + 1 >= songLength)
+    {
+        return false;
+    }
+    uint8_t next;
+    getSectionRange(middle + 1, songLength, &next, &last);
+    const int size = middle - first + 1, sizeNext = last - next + 1;
+
+    int a = findSectionStartingAt(first);
+    const int b = findSectionStartingAt(next);
+    if (b < 0)
+    {
+        return false;
+    }
+    if (a < 0) // the slots before the first divider need one when they are no longer first
+    {
+        if (songData.header.sectionCount >= kMaxSections)
+        {
+            return false;
+        }
+        a = songData.header.sectionCount++;
+        memset(&songData.section[a], 0, sizeof(songData.section[a]));
+        strcpy(songData.section[a].name, kUnnamedSection);
+    }
+    songData.section[a].startPos = first + sizeNext;
+    songData.section[b].startPos = first;
+    sortSections();
+
+    auto moved = [&](uint8_t pos) -> uint8_t
+    { return pos < first || pos > last ? pos : pos <= middle ? pos + sizeNext : pos - size; };
+    uint8_t* playlist = mtProject.song.playlist;
+    DISABLE_GLOBAL_INTERRUPTS();
+    std::rotate(&playlist[first], &playlist[next], &playlist[last + 1]);
+    newFileManager.setSongPos(moved(mtProject.song.playlistPos));
+    ENABLE_GLOBAL_INTERRUPTS();
+
+    selected = moved(selected);
+    save();
+    return true;
+}
+
+#endif
 
 void TwistedSong::onSlotInserted(uint8_t newPos)
 {

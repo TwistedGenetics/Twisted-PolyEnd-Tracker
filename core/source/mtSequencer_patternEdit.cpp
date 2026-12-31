@@ -552,11 +552,11 @@ bool Sequencer::duplicatePattern()
         return false;
 
     int newPatternLength = ((oldPatternMaxStep + 1) * 2) - 1;
+    setPatternLastStep(currentPattern, newPatternLength); // a track with its own length keeps it
 
     for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
         int trackLen = oldPatternMaxStep + 1;
-        currentPattern->track[trackIdx].length = newPatternLength;
 
         for (int stepIdx = 0; stepIdx < trackLen; stepIdx++)
         {
@@ -566,6 +566,22 @@ bool Sequencer::duplicatePattern()
     }
 
     return true;
+}
+
+// TG-069: expand and shrink: a track with its own length keeps its share of the pattern
+static void scaleTrackLengths(Sequencer::strPattern* p, int last)
+{
+    const int before = p->track[0].length + 1;
+    uint8_t own[kAllTracks];
+    for (int t = 0; t < kAllTracks; t++)
+    {
+        own[t] = std::max(1, (Sequencer::trackLastStep(p, t) + 1) * (last + 1) / before) - 1;
+    }
+    Sequencer::setPatternLastStep(p, last);
+    for (int t = 1; t < kAllTracks; t++)
+    {
+        Sequencer::setTrackLastStep(p, t, own[t]);
+    }
 }
 
 // podwajanie dlugosci patternu z wstawieniem pustch stepów co 1 step
@@ -578,11 +594,10 @@ bool Sequencer::expandPattern()
         return false;
 
     patternLength = ((patternLength + 1) * 2) - 1;
+    scaleTrackLengths(currentPattern, patternLength);
 
     for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
-        currentPattern->track[trackIdx].length = patternLength;
-
         for (int stepIdx = 0; stepIdx < patternLength; stepIdx += 2)
         {
             int srcStepIdx = (patternLength - stepIdx - 1) / 2;
@@ -606,6 +621,7 @@ bool Sequencer::shrinkPattern()
         return false;
 
     int newPatternMaxStep = patternMaxStep / 2;
+    scaleTrackLengths(currentPattern, newPatternMaxStep);
 
     for (int trackIdx = 0; trackIdx < kAllTracks; trackIdx++)
     {
@@ -622,8 +638,6 @@ bool Sequencer::shrinkPattern()
         {
             clearStep(&currentPattern->track[trackIdx].step[s]);
         }
-
-        currentPattern->track[trackIdx].length = newPatternMaxStep;
     }
 
     return true;
@@ -1612,7 +1626,8 @@ void Sequencer::pasteSelectionFromBuffer(strSelection* from, strSelection* to, u
 
             // czy step istnieje?
             if (srcStepIdx <= MAXSTEP && srcTrackIdx < kAllTracks && destStepIdx <= MAXSTEP &&
-                destTrackIdx < kAllTracks && destStepIdx <= currentPattern->track[0].length)
+                destTrackIdx < getProjectMaxTracks() &&
+                destStepIdx <= currentPattern->track[0].length)
             {
                 Sequencer::strPattern::strTrack::strStep *srcStep, *destStep;
 
@@ -2092,7 +2107,7 @@ char Sequencer::getRollTypeChar(uint8_t val)
 }
 AUDIO_CORE_RAM uint8_t Sequencer::calcStepLength(uint8_t track, uint8_t step)
 {
-    uint8_t trackLen = getActualPattern()->track[0].length;
+    uint8_t trackLen = trackLastStep(getActualPattern(), track);
 
     uint8_t b = 1;
     for (uint8_t a = step + 1; a <= trackLen; a++, b++)
@@ -2108,6 +2123,10 @@ AUDIO_CORE_RAM uint8_t Sequencer::calcStepLength(uint8_t track, uint8_t step)
 
 AUDIO_CORE_RAM uint8_t Sequencer::isTrackEngineMuted(uint8_t track)
 {
+    if (track >= getProjectMaxTracks())
+    {
+        return 1;
+    }
     return isSampleTrack(track) ? mtProject.values.trackMute[track]
                                 : mtProject.values.midiTrackMute[track % 8];
 }

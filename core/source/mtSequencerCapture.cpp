@@ -10,6 +10,7 @@
 // on that track ends it first. After a capture it starts listening afresh.
 
 #include "mtSequencer.h"
+#include "OneCallBuffer.h"
 
 #include "Platform.h"
 #include "Tracker.h"
@@ -53,9 +54,13 @@ constexpr int kCapEvents = 1024;
 constexpr uint32_t kPauseMs = 4000;
 
 __NOINIT(EXTERNAL_RAM) CapEvent capLog[kCapEvents];
-__NOINIT(EXTERNAL_RAM) CapEvent ev[kCapEvents];
-__NOINIT(EXTERNAL_RAM) Placed notes[kCapEvents];
-__NOINIT(EXTERNAL_RAM) Written written[kCapEvents];
+// only used inside twCapture()
+struct CapWork
+{
+    CapEvent ev[kCapEvents];
+    Placed notes[kCapEvents];
+    Written written[kCapEvents];
+};
 volatile uint32_t capHead = 0; // events written (the ring holds the last kCapEvents)
 volatile uint16_t capPass = 0;
 uint32_t capLastPos = 0; // the poll's last position (steps x 48 + micro step)
@@ -113,6 +118,16 @@ void Sequencer::twCapturePoll()
 Sequencer::CaptureResult Sequencer::twCapture(uint8_t cursorTrack, uint8_t cursorStep)
 {
     CaptureResult r;
+    OneCallUse shared;
+    CapWork* const work = shared.as<CapWork>();
+    if (work == nullptr)
+    {
+        r.nothing = true; // what was played is still in the record: press Capture again
+        return r;
+    }
+    CapEvent* const ev = work->ev;
+    Placed* const notes = work->notes;
+    Written* const written = work->written;
     if (cursorTrack >= 16)
         cursorTrack = 0;
 
@@ -139,7 +154,7 @@ Sequencer::CaptureResult Sequencer::twCapture(uint8_t cursorTrack, uint8_t curso
     int n = 0;
 
     strPattern* pattern = currentPattern;
-    const int length = pattern->track[cursorTrack].length + 1;
+    const int length = trackLastStep(pattern, cursorTrack) + 1;
 
     // the note-off for event i: the next release of that note after it
     auto releaseOf = [&](int i) -> int
@@ -240,7 +255,7 @@ Sequencer::CaptureResult Sequencer::twCapture(uint8_t cursorTrack, uint8_t curso
         for (int ti = 0; ti < trackCount && !placed; ti++)
         {
             const uint8_t t = tracks[ti];
-            if (p.step >= pattern->track[t].length + 1)
+            if (p.step >= trackLastStep(pattern, t) + 1)
                 continue;
             auto* step = &pattern->track[t].step[p.step];
             if (!step->isNoteEmpty() && !step->isNoteOff())
@@ -276,7 +291,7 @@ Sequencer::CaptureResult Sequencer::twCapture(uint8_t cursorTrack, uint8_t curso
     for (int q = 0; q < w; q++)
     {
         const Written& x = written[q];
-        if (x.offStep < 0 || x.offStep >= pattern->track[x.track].length + 1)
+        if (x.offStep < 0 || x.offStep >= trackLastStep(pattern, x.track) + 1)
             continue;
         bool nextFirst = false;
         for (int q2 = 0; q2 < w; q2++)
@@ -290,7 +305,7 @@ Sequencer::CaptureResult Sequencer::twCapture(uint8_t cursorTrack, uint8_t curso
                 nextFirst = true;
         }
         // a note already in the pattern between them ends this one too: no OFF (it would cut that note)
-        const int len = pattern->track[x.track].length + 1;
+        const int len = trackLastStep(pattern, x.track) + 1;
         for (int s = (x.step + 1) % len; s != x.offStep && !nextFirst; s = (s + 1) % len)
         {
             auto& st = pattern->track[x.track].step[s];

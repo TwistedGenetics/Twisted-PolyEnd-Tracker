@@ -15,6 +15,12 @@
 
 #include "Tracker.h"
 #include "core/interface.h"
+#include "masterParams/masterParams.h"
+#include "mtSequencer.h"
+#include "patternEditor/patternEditor.h"
+#include "performanceMode/performanceEngine.h"
+#include "performanceMode/performanceMode.h"
+#include "songEditor/songEditor.h"
 
 // device startup actions after Config read
 void initConfigValuesAfterReadConfig()
@@ -135,6 +141,38 @@ void setHeadroomMode()
 void setSnapToZeroMode()
 {
     engine.setSnapToZeroEnable((bool)mtProject.values.isSnapToZeroEnabled);
+    newFileManager.setProjectStructChanged();
+}
+
+uint8_t maxTracksMenu = kMaxTracksModeDefault;
+
+void applyProjectMaxTracks()
+{
+    const uint8_t maxTracks = getProjectMaxTracks();
+    maxTracksMenu = maxTracks / 4 - 1;
+
+    sequencer.onMaxTracksChanged(maxTracks);
+
+    for (uint8_t tr = 0; tr < kSampleTracks; tr++)
+    {
+        engine.muteTrack(tr, isSampleTrackMutedOrHidden(tr) ? 1 : 0);
+        if (tr >= maxTracks)
+        {
+            instrumentPlayer[tr].noteOff();
+        }
+    }
+
+    performance.disarmHiddenTracks(maxTracks);
+    performanceMode.onMaxTracksChanged(maxTracks);
+    patternEditor.onMaxTracksChanged(maxTracks);
+    songEditor.onMaxTracksChanged(maxTracks);
+    masterParams.onMaxTracksChanged(maxTracks);
+}
+
+void setMaxTracks()
+{
+    mtProject.values.maxTracksMark = maxTracksMenu < kMaxTracks16 ? 0xA4 + 4 * maxTracksMenu : 0;
+    applyProjectMaxTracks();
     newFileManager.setProjectStructChanged();
 }
 

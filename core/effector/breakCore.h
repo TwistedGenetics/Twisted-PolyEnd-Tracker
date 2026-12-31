@@ -159,12 +159,34 @@ class HitFinder
 };
 
 //------------------------------------------------------------------------------ the slices
+// TG-155, 018, 020: what is done to the sound of one hit (sliceShape.h)
+struct Shape
+{
+    uint16_t stretch = 100; // %, 25 to 2000
+    uint8_t length = 0;     // kNoteLengths; 0: by the percentage
+    int8_t pitch = 0;       // semitones, -24 to 24
+    int8_t filter = 0;      // below 0: low-pass, above: high-pass, to 100
+    uint8_t bits = 16;      // 16 to 4
+    uint8_t attack = 0;     // ms, 0 to 100
+    uint8_t decay = 0;      // 0 to 100: how fast it dies away
+    bool plain() const
+    {
+        return stretch == 100 && length == 0 && pitch == 0 && filter == 0 && bits == 16 && attack == 0 && decay == 0;
+    }
+    bool valid() const
+    {
+        return stretch >= 25 && stretch <= 2000 && length < 15 && pitch >= -24 && pitch <= 24 && filter >= -100 && filter <= 100 &&
+               bits >= 4 && bits <= 16 && attack <= 100 && decay <= 100;
+    }
+};
+
 struct Slices
 {
     uint8_t count = 0;
     uint32_t position[kMaxSlices] = {};
     int8_t gain[kMaxSlices] = {};      // dB, -24 to 12
     uint8_t flags[kMaxSlices] = {};
+    Shape shape[kMaxSlices] = {};
     enum Flags : uint8_t
     {
         kLocked = 1,
@@ -175,7 +197,14 @@ struct Slices
     bool edited() const
     {
         for (int i = 0; i < count; i++)
-            if (gain[i] != 0 || reversed(i))
+            if (gain[i] != 0 || reversed(i) || !shape[i].plain())
+                return true;
+        return false;
+    }
+    bool shaped() const
+    {
+        for (int i = 0; i < count; i++)
+            if (!shape[i].plain())
                 return true;
         return false;
     }
@@ -190,6 +219,7 @@ struct Slices
         position[to] = position[from];
         gain[to] = gain[from];
         flags[to] = flags[from];
+        shape[to] = shape[from];
     }
     // Keeps the order. A slice nearer than gap to one that is there already is not added.
     bool insert(uint32_t p, uint32_t gap)
@@ -204,6 +234,7 @@ struct Slices
         position[i] = p;
         gain[i] = 0;
         flags[i] = 0;
+        shape[i] = Shape();
         count++;
         return true;
     }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Twisted (TWP-F02, TWP-074): the CRAFTY bank tests on the host.
 #   tools/crafty_library/run_bank_tests.sh
-# bank_test (the firmware's bank and wavetable-file code), the 512 library presets' recall, the desktop validator on
+# bank_test (the firmware's bank and wavetable-file code), the library presets' recall, the desktop validator on
 # the same banks, and the reader of 9254890 (version 1 only): it must read version 1 as before and refuse version 2.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); T="$ROOT/tools/crafty_library"; OLD=9254890
@@ -46,8 +46,24 @@ s += """int main(int, char** a)
 """
 open(sys.argv[2], 'w').write(s)
 PY
-F="-O2 -w -DFEATURE_SYNTH -DTWISTED_HOST_TEST -I$W/old -I$C/synth/crafty -I$C/synth -I$C/include -I$C/config"
+F="-O2 -w -DFEATURE_SYNTH -DTWISTED_HOST_TEST -I$W/old -I$T -I$C/synth/crafty -I$C/synth -I$C/include -I$C/config"
 O=(); for c in "$C"/synth/crafty/*.c; do gcc $F -c "$c" -o "$W/old/$(basename "$c").o"; O+=("$W/old/$(basename "$c").o"); done
 g++ -std=gnu++20 $F "$W/old/old_test.cpp" "$W/old/CraftyBanks.cpp" "${O[@]}" -lm -o "$W/old/old_test"
 "$W/old/old_test" "$W/card"
+# the wavetable browser, and the waves of a file against v1.22.0's loader (TG-111)
+"$W/bin/browser_test" "$W/browser"
+mkdir -p "$W/screen/Crafty/Banks/Library"; cp "$LIB"/*.crbank "$W/screen/Crafty/Banks/Library/"
+"$W/bin/library_ui_test" "$W/screen"
+REL=33a6eb68; mkdir "$W/rel" "$W/waves"
+for f in CraftySynthVoice.cpp CraftySynthVoice.h CraftyTables.h CraftyUser.h CraftyDc.h CraftyPatchModel.h; do git -C "$ROOT" show "$REL:core/synth/engines/$f" > "$W/rel/$f"; done
+V="-w -O2 -ffp-contract=off -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX -I$C/include -I$C/config -I$C/source -I$C/synth -I$C/synth/crafty -I$C/libs -I$C/libs/crafty -I$ROOT/util/include -I$ROOT/util/3rdparty -I$ROOT/synth/include -I$ROOT/tools/crafty_library"
+for c in "$C"/synth/crafty/*.c; do gcc $V -c "$c" -o "$W/waves/$(basename "$c").o"; done
+g++ -std=gnu++20 $V -c "$ROOT/tools/perf/dsp/crafty_host_stub.cpp" -o "$W/waves/stub.o"
+for v in "rel $W/rel" "new $C/synth/engines"; do
+  set -- $v
+  g++ -std=gnu++20 $V "-I$2" "-DVOICE=\"$2/CraftySynthVoice.cpp\"" -ffunction-sections -Wl,--gc-sections,--unresolved-symbols=ignore-all "$T/wave_test.cpp" "$W"/waves/*.o -lm -o "$W/$1.waves"
+  "$W/$1.waves" "$W/waves" > "$W/$1.txt"
+done
+cmp "$W/rel.txt" "$W/new.txt"
+echo "the waves of every file are those of v1.22.0"
 echo "crafty bank tests: all passed"

@@ -5,6 +5,7 @@
 #include "malloc.h"
 #include <polyassert.h>
 
+#include "DisplayTelemetry.h"
 #include "Platform.h"
 #include "Tracker.h"
 #include "math.h"
@@ -1256,6 +1257,11 @@ void Profiler::formatReport(const Window& w, char* text, int cap, int& length)
         PERF_LINE("  %s %.1f %.1f %lu\r\n", kSlotNames[i], (double)m.maxCycles / cpu,
                   (double)(m.sumCycles / m.count) / cpu, (unsigned long)m.count);
     }
+    // since start-up
+    PERF_LINE("display: frames %lu, list_bytes_max %lu, lists_left_out %lu, commands_dropped %lu, send_failures %lu\r\n",
+              (unsigned long)displayTelemetry.frames, (unsigned long)displayTelemetry.listBytes,
+              (unsigned long)displayTelemetry.listsLeftOut, (unsigned long)displayTelemetry.commandsDropped,
+              (unsigned long)displayTelemetry.sendFailures);
     const ReportTelemetry& t = reportTelemetry;
     PERF_LINE("report_telemetry: closed %lu, written %lu, dropped %lu, write_failures %lu, "
               "lost %lu, merged_boundaries %lu, forced_handoffs %lu\r\n",

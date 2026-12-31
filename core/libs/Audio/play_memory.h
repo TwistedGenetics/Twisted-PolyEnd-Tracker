@@ -225,6 +225,13 @@ class AudioPlayMemory : public AudioStream
 
     void setSlidePitch(bool upOrDown, uint8_t dstValue, float time);
     void setSamplePointsSource(AudioPlayMemory* sourceObject);
+
+    // Twisted (CE-003): a mono sample is worked out once. Called on the left side's player.
+    // The right side's objects follow directly after the left side's, in memory and in the update order (AudioVoice). When
+    // both have the same input and the same state, the right one would come to the same result: it takes the left's block
+    // and state instead. Nothing is assumed about what plays: the states are compared at every block, so stereo samples,
+    // the tail of one under a mono note, and settings changed on one side first are all worked out as before.
+    void setMonoPath() { hasRight = true; }
     //******************************************************************ENVELOPE PUBLIC BLOCK
     // END****************************************************************************//
   private:
@@ -316,7 +323,6 @@ class AudioPlayMemory : public AudioStream
     uint8_t loopBackwardFlag; // kierunek playhead'a w loopie
     int8_t lastNote = -1;     // ostatnia nuta - potrzebne przy glidach i slidach
     volatile int16_t* currentStartAddress;
-    int channel;
     int8_t voiceIndex = -1;
     bool currentIsStreamed = false;
     uint32_t currentPreCacheFrames = 0;
@@ -454,7 +460,6 @@ class AudioPlayMemory : public AudioStream
         uint32_t len; // grain length (2 x cycle length)
         bool active;
     };
-    AkaizerGrain akaizerGrain[kAkaizerMaxGrains];
     uint64_t akaizerNextSrc = 0;        // next grain's source start, Q32.32
     uint64_t akaizerSrcHop = 0;         // source distance between grains, Q32.32
     uint32_t akaizerOutPos = 0;         // output frames since the note started
@@ -567,9 +572,16 @@ class AudioPlayMemory : public AudioStream
         uint16_t periodTime = 0;
     } envelope;
 
+    // Up to here, from wt_notes: the state that followLeft() compares. The grains only change and count in Akaizer mode.
+    AkaizerGrain akaizerGrain[kAkaizerMaxGrains];
     Timer* timer;
+    int channel;
 
     AudioPlayMemory* samplePointsSource = nullptr;
+    bool hasRight = false;
+    unsigned int stateBytes() const { return reinterpret_cast<const char*>(akaizerGrain) - reinterpret_cast<const char*>(&wt_notes); }
+    void letRightFollow();
+    void takeLeft();
     //******************************************************************ENVELOPE PRIVATE BLOCK
     // END****************************************************************************//
 };

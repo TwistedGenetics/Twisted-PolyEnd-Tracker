@@ -5,6 +5,7 @@
 #include "core/modulesBase.h"
 
 #include "mtKeyboardManager.h"
+#include "PatternTools.h"
 #include "mtSequencer.h"
 
 uint8_t isMultiSelection();
@@ -59,6 +60,7 @@ class cPatternEditor : public ModuleBase
 
     void refreshPatternFromOutsideModule();
     void refreshPattern();
+    void onMaxTracksChanged(uint8_t maxTracks);
     void readPatternState();
     void setPlayheadRangeFromSelection();
 
@@ -367,6 +369,39 @@ class cPatternEditor : public ModuleBase
     void showTrackColourPickerLabels();
     void applyTrackColour(uint8_t colour);
     void cancelTrackColourPicker();
+
+#if TW_PATTERN_TOOLS
+    // Twisted (TG-069 to 072, 075 to 077, 080): More > Pattern Tools (tPatternTools.cpp). The pattern changes while a
+    // setting is turned, and can be heard; Revert puts it back, Keep leaves it, Undo works afterwards as usual.
+    enum class Tool : uint8_t { none, menu, rotate, shift, humanise, mutate, roll, length, groove, cut, ghosts, morph };
+    void openTools();
+    void openTool(Tool which);
+    void closeTools(bool keep);
+    void toolButton(uint8_t place);
+    void toolTurn(int value);
+    void toolMove(int value);
+    void showToolLabels();
+    void updateTools();
+    bool isToolOpen() const { return tool != Tool::none; }
+
+    Tool tool = Tool::none;
+    uint8_t toolPlace = 0;
+    uint8_t toolPage = 0; // of the menu
+    bool toolTouched = false; // the pattern was changed: Revert has something to do
+    uint8_t toolPattern = 0;
+    int16_t toolValue[6] = {};
+    char toolText[6][12] = {};
+    PatternTools::Area toolArea = {};
+
+  private:
+    void applyTool();
+    void takeToolGroove();
+    void endTools(bool keep);
+
+  public:
+#else
+    static constexpr bool isToolOpen() { return false; }
+#endif
 
     //--------------------------------------------------------
     // title bar

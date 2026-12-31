@@ -1,6 +1,7 @@
 #ifndef INTERFACE_SONGEDITOR_H_
 #define INTERFACE_SONGEDITOR_H_
 
+#include "PatternTools.h"
 #include "core/modulesBase.h"
 
 #include "mtStructs.h"
@@ -119,6 +120,7 @@ class cSongEditor : public ModuleBase
     void startSongPlayer();
     void stopSongPlayer();
     void refreshSongPlayer(uint8_t source);
+    void onMaxTracksChanged(uint8_t maxTracks);
 
     void stopPlayingSelection();
 
@@ -186,6 +188,9 @@ class cSongEditor : public ModuleBase
     void showSectionKeyboard();
 
     void toggleLoopSection();
+    void copySection();            // TG-093
+    void moveSection(bool later);  // TG-094
+    void sectionsChanged(const char* message);
     void toggleLoopSelection();
     void applySectionLoopForSelection();
     void clearSongLoop();

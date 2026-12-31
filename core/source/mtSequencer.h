@@ -353,6 +353,21 @@ class Sequencer
     // 16 tracks
     static_assert(sizeof(strPattern) == k16TracksPatternSize);
 
+    // Twisted (TG-069, 070): a length of its own for a track. Only track 1's length counts unless the pattern carries this
+    // mark in four bytes that every firmware writes as 0 and keeps: the length bytes of the other tracks are out of date
+    // in patterns made before. A track is never longer than track 1, which is the length of the pattern.
+    static bool hasTrackLengths(const strPattern* p)
+    {
+        return p->rezerwa1 == 'T' && p->rezerwa2 == 'L' && p->rezerwa3 == 1;
+    }
+    static uint8_t trackLastStep(const strPattern* p, int track)
+    {
+        const uint8_t all = p->track[0].length;
+        return hasTrackLengths(p) && p->track[track].length < all ? p->track[track].length : all;
+    }
+    static void setTrackLastStep(strPattern* p, int track, uint8_t last); // last = track 1's: it follows the pattern again
+    static void setPatternLastStep(strPattern* p, uint8_t last);          // tracks with their own length keep it
+
     struct strPlayer
     {
         bool songMode = 0;
@@ -380,6 +395,10 @@ class Sequencer
 
         bool breakPattern = 0; // stops pattern after current step
         bool endOfPattern = false;
+
+        // TG-069: steps since the tracks last started together, while a pattern with track lengths plays
+        bool ownLengths = false;
+        uint32_t ownSteps = 0;
 
         uint8_t midiInVoiceMode = midiInVoiceMode_sequencer;
 
@@ -789,6 +808,7 @@ class Sequencer
     void recEnable(bool enable);
     void stop(void);
     void stopManualNotes(void);
+    void onMaxTracksChanged(uint8_t maxTracks);
     void continueSong(uint8_t songPos);
     void loopCurrentPattern(uint8_t songPos);
     int16_t findSlotWithPattern();
@@ -922,7 +942,9 @@ class Sequencer
 
     void handleNoteOn(byte channel, byte pitch, int8_t volume, int16_t source);
     void handleNoteOff(byte channel, byte pitch, byte volume, int16_t source);
-    void updateTrackLengths(strPattern* pattern);
+    uint8_t trackPos(int track, uint16_t pos);
+    void replacePattern(const strPattern* with, int firstTrack, int lastTrack); // steps of these tracks, all lengths
+    uint8_t getTrackPos(int track) { return player.track[track].actual_pos; }
 
     uint8_t noMoreRecOpen();
 

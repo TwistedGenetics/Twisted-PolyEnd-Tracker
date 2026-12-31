@@ -8,6 +8,8 @@
 
 #include <stdint.h>
 
+int twBrowseSteps(int16_t value); // Twisted: a list's move for one turn of the jog wheel
+
 class InputProcessor;
 class Platform;
 class Buttons;

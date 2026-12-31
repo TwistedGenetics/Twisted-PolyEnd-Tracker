@@ -1,5 +1,6 @@
 
 #include <display.h>
+#include "OneCallBuffer.h"
 
 //#include "mtStructs.h"
 #include "interfaceDefs.h"
@@ -10,7 +11,6 @@
 #include <algorithm>
 #include <cr_section_macros.h>
 
-__NOINIT(EXTERNAL_RAM) static int16_t s_zoomReadBuf[4096];
 
 cGraphicProcessing GP;
 
@@ -177,6 +177,16 @@ void cGraphicProcessing::processSpectrum(strSampleMemory* sampleMemory,
     }
 
     int16_t* sampleData;
+
+    // Twisted: a streamed sample is read from the card for the picture
+    using Window = int16_t[4096];
+    OneCallUse shared;
+    Window* const window = shared.as<Window>();
+    if (window == nullptr)
+    {
+        return; // the picture stays as it is
+    }
+    int16_t* const s_zoomReadBuf = *window;
 
     if (instrument->sample.type == mtSampleTypeWavetable)
     {

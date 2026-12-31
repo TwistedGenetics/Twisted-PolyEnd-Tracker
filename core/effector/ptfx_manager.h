@@ -13,7 +13,8 @@ static constexpr uint16_t kBuiltInEffectsCount = editorEffectModular;
 
 struct PtfxEntry
 {
-    char       filename[42];
+    char       filename[48];
+    char       folder[42]; // Twisted (CE-029): its subfolder with a slash at the end, or empty
     char       displayName[32];
     uint16_t   flags;
 };

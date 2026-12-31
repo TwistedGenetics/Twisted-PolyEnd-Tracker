@@ -1,0 +1,89 @@
+#ifndef SOURCE_PATTERNTOOLS_H_
+#define SOURCE_PATTERNTOOLS_H_
+
+// Twisted (TG-022, 023, 071 to 077, 080, 085): changes to the selected part of a pattern. Each one is made from an untouched
+// copy, so that a setting can be turned back and forth without losing anything. Nothing here runs in the audio interrupt.
+// tools/song/test_pattern_tools.cpp runs the same source on a computer.
+
+#include "mtSequencer.h"
+
+#include <stdint.h>
+
+// The original Tracker's flash is full
+#ifndef TW_PATTERN_TOOLS
+#ifdef PLATFORM_IMX
+#define TW_PATTERN_TOOLS 1
+#else
+#define TW_PATTERN_TOOLS 0
+#endif
+#endif
+
+namespace PatternTools
+{
+using Pattern = Sequencer::strPattern;
+using Step = Pattern::strTrack::strStep;
+
+struct Area
+{
+    uint8_t firstTrack, lastTrack, firstStep, lastStep;
+};
+
+enum Part : uint8_t
+{
+    kNotes = 1, // note and instrument
+    kVolume = 2,
+    kEffects = 4,
+    kTiming = 8,
+    kRhythm = 16, // mutate: which steps have a note
+    kAll = 15,
+};
+
+constexpr int kTicks = 48; // in a step
+
+// Later in its step by so many 1/48, whether set as the step's micro-move or as the effect
+int ticksOf(const Step& step);
+void setTicks(Step& step, int ticks);
+
+// In all of these `to` is a copy of `from` when they begin. Only the area changes; a track with its own length is
+// worked on up to its end.
+void rotate(Pattern& to, const Pattern& from, const Area& area, int steps, uint8_t parts);
+void shift(Pattern& to, const Pattern& from, const Area& area, int ticks);
+// amount 0 to 100 %, take: another roll of the dice. volumeOf: how loud an instrument plays without a volume, 0 to 100
+void humanise(Pattern& to, const Pattern& from, const Area& area, int amount, uint32_t take, uint8_t parts, int (*volumeOf)(uint8_t instrument));
+void mutate(Pattern& to, const Pattern& from, const Area& area, int amount, uint32_t take, uint8_t locked, int (*volumeOf)(uint8_t instrument));
+
+// Hits per step at the start and at the end of the roll, as places in this list
+constexpr int kRates = 10;
+extern const char* const kRateNames[kRates];
+enum class Fade : uint8_t { none, in, out };
+// Returns the tracks written: a track needs a note in the area to repeat
+int roll(Pattern& to, const Pattern& from, const Area& area, int startRate, int endRate, Fade fade, int (*volumeOf)(uint8_t instrument));
+
+// ---- groove (TG-073, 074): for each 1/16 of a bar, how late a note is and how loud. Places without a note say nothing.
+struct Groove
+{
+    static constexpr int kPlaces = 16;
+    static constexpr uint8_t kNothing = 255;
+    uint8_t late[kPlaces];   // 0 to 47: 1/48 of a step
+    uint8_t accent[kPlaces]; // 1 to 200 %: 100 leaves the volume alone
+};
+constexpr int kGrooves = 10;
+extern const char* const kGrooveNames[kGrooves];
+void readyGroove(Groove& groove, int which);
+// From the notes of the area, all its tracks together. Returns the notes used; under 2 there is no groove
+int takeGroove(Groove& groove, const Pattern& from, const Area& area, int (*volumeOf)(uint8_t instrument));
+// 100 %: every note exactly where the groove has it. parts: kTiming, kVolume
+void applyGroove(Pattern& to, const Pattern& from, const Area& area, const Groove& groove, int amount, uint8_t parts, int (*volumeOf)(uint8_t instrument));
+
+// ---- breaks (TG-022): blocks of 1, 2, 4 or 8 steps change places, on all tracks of the area alike
+enum class Hold : uint8_t { none, one, backbeat }; // what stays: nothing, the first beat of a bar, beats 1, 2 and 4
+// repeats: how often a new block says again what was just played, 0 to 100 %
+void rearrange(Pattern& to, const Pattern& from, const Area& area, int block, int amount, int repeats, uint32_t take, Hold hold);
+// Quiet notes on empty steps beside the hits of the same track (TG-023). level: % of the note they come from
+void ghosts(Pattern& to, const Pattern& from, const Area& area, int amount, int level, int late, uint32_t take, int (*volumeOf)(uint8_t instrument));
+// From one pattern to another (TG-085): at 100 % the area is the other's. block: steps that change together, on every track
+// by itself or on all alike
+void morph(Pattern& to, const Pattern& from, const Pattern& other, const Area& area, int amount, int block, bool together, uint32_t take);
+} // namespace PatternTools
+
+#endif // SOURCE_PATTERNTOOLS_H_

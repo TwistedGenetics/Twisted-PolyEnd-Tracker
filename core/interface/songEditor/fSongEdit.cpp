@@ -1135,8 +1135,8 @@ void cSongEditor::readSong()
     }
     patternsList.start = selectedSongPosition;
 
-    songPlayerData.normalTracksCount = kSampleTracks;
-    songPlayerData.midiTracksCount = kMidiTracks;
+    songPlayerData.normalTracksCount = getProjectActiveSampleTracks();
+    songPlayerData.midiTracksCount = getProjectActiveMidiTracks();
     songPlayerData.normalTracksNames = &mtProject.values.TrackNames[0][0];
     songPlayerData.midiTracksNames = &mtProject.values.midiTrackNames[0][0];
     songPlayerData.normalTracksNamesBuffLen = 21;
@@ -1155,7 +1155,55 @@ void cSongEditor::readSong()
     songPlayerData.queuedPos = -1;
     refreshSongMarks();
 
+    const uint8_t maxTracks = getProjectMaxTracks();
+    if (songPlayerData.selection.startTrack >= maxTracks)
+    {
+        songPlayerData.selection.startTrack = maxTracks - 1;
+    }
+    const uint8_t remainingTracks = maxTracks - songPlayerData.selection.startTrack;
+    if (songPlayerData.selection.trackSelectionLength > remainingTracks)
+    {
+        songPlayerData.selection.trackSelectionLength = remainingTracks;
+    }
+    if (songPlayerData.selection.trackSelectionLength == 0)
+    {
+        songPlayerData.selection.trackSelectionLength = 1;
+    }
+
     display.setControlData(songPlayerControl, &songPlayerData);
+}
+
+void cSongEditor::onMaxTracksChanged(uint8_t maxTracks)
+{
+    songPlayerData.normalTracksCount = getProjectActiveSampleTracks();
+    songPlayerData.midiTracksCount = getProjectActiveMidiTracks();
+
+    if (songPlayerData.selection.startTrack >= maxTracks)
+    {
+        songPlayerData.selection.startTrack = maxTracks - 1;
+    }
+    const uint8_t remainingTracks = maxTracks - songPlayerData.selection.startTrack;
+    if (songPlayerData.selection.trackSelectionLength > remainingTracks)
+    {
+        songPlayerData.selection.trackSelectionLength = remainingTracks;
+    }
+    if (songPlayerData.selection.trackSelectionLength == 0)
+    {
+        songPlayerData.selection.trackSelectionLength = 1;
+    }
+
+    if (isSomethingCopied &&
+        (copyCurrentData.startTrack + copyCurrentData.trackSelectionLength > maxTracks))
+    {
+        isSomethingCopied = 0;
+        copyCurrentData.patternSelectionLength = 0;
+    }
+
+    if (songPlayerData.progress.trackPreview < kAllTracks &&
+        songPlayerData.progress.trackPreview >= maxTracks)
+    {
+        songPlayerData.progress.trackPreview = 255;
+    }
 }
 
 void cSongEditor::refreshPatternsList()
@@ -1595,7 +1643,8 @@ void cSongEditor::walkOnSongPlayer(player_direction_t dir)
 
                 if ((currSelDirection & selDirRight) || (currSelDirection == 0))
                 {
-                    if (songPlayerData.selection.trackSelectionLength < allTracksCount)
+                    if (songPlayerData.selection.startTrack + songPlayerData.selection.trackSelectionLength <
+                        allTracksCount)
                     {
                         songPlayerData.selection.trackSelectionLength++;
                     }
@@ -2055,6 +2104,47 @@ void cSongEditor::toggleLoopSection()
     }
 }
 
+#if TW_PATTERN_TOOLS
+// TG-093, 094: the slots of the selected slot's section. The patterns themselves are not touched.
+void cSongEditor::copySection()
+{
+    if (!newFileManager.getTwistedSong()->duplicateSection(selectedSongPosition, songLength))
+    {
+        showMessage("No room for another section", nullptr);
+        return;
+    }
+    sectionsChanged("Section copied");
+}
+
+void cSongEditor::moveSection(bool later)
+{
+    if (!newFileManager.getTwistedSong()->moveSection(later, selectedSongPosition, songLength))
+    {
+        showMessage(later ? "No section after this one" : "No section before this one", nullptr);
+        return;
+    }
+    sectionsChanged(later ? "Section moved later" : "Section moved earlier");
+}
+
+void cSongEditor::sectionsChanged(const char* message)
+{
+    clearSongLoop();
+    songPlayerData.songLength = songLength;
+    newFileManager.setProjectStructChanged();
+    if (sequencer.getSeqState() == Sequencer::SEQ_STATE_PLAY_SONG)
+    {
+        lastSongListPos = mtProject.song.playlistPos;
+        startSongPlayer();
+        songPlayerData.progress.currentSongPosition = lastSongListPos;
+    }
+    refreshPatternsList();
+    refreshSongPlayerSelectedSlot();
+
+    const char* name = newFileManager.getTwistedSong()->getSectionNameForPos(selectedSongPosition);
+    showMessage(message, name[0] != 0 ? name : nullptr);
+}
+
+#endif
 void cSongEditor::toggleLoopSelection()
 {
     if (loopMode == SongLoopMode::selection)
@@ -2366,6 +2456,16 @@ static void functToolsPatternName()
     {
         return;
     }
+#if TW_PATTERN_TOOLS
+    if (SE->buttons->isButtonPressed(interfaceButtonShift))
+    {
+        if (!needsEditMode())
+        {
+            SE->moveSection(false); // SHIFT + F2
+        }
+        return;
+    }
+#endif
     SE->startPatternNaming();
 }
 
@@ -2375,6 +2475,16 @@ static void functToolsLoopSection()
     {
         return;
     }
+#if TW_PATTERN_TOOLS
+    if (SE->buttons->isButtonPressed(interfaceButtonShift))
+    {
+        if (!needsEditMode())
+        {
+            SE->moveSection(true); // SHIFT + F3
+        }
+        return;
+    }
+#endif
     SE->toggleLoopSection();
 }
 
@@ -2393,6 +2503,13 @@ static void functToolsClone()
     {
         return;
     }
+#if TW_PATTERN_TOOLS
+    if (SE->buttons->isButtonPressed(interfaceButtonShift))
+    {
+        SE->copySection(); // SHIFT + F5
+        return;
+    }
+#endif
     SE->cloneSelectedSlot(false);
 }
 
@@ -2471,7 +2588,7 @@ void cSongEditor::applyBlockColour(uint8_t colour)
     int16_t firstSlot = selectedSongPosition;
     int16_t slots = 1;
     uint8_t firstTrack = 0;
-    uint8_t tracks = kAllTracks;
+    uint8_t tracks = getProjectMaxTracks();
 
     if (selectedPlace == 0 && songPlayerData.selection.isActive &&
         songPlayerData.selection.patternSelectionLength > 0)
@@ -2573,7 +2690,7 @@ void cSongEditor::applyTrackMutes()
 {
     for (uint8_t i = 0; i < kSampleTracks; i++)
     {
-        engine.muteTrack(i, mtProject.values.trackMute[i]);
+        engine.muteTrack(i, isSampleTrackMutedOrHidden(i) ? 1 : 0);
     }
 }
 

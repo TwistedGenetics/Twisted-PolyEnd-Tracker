@@ -1,4 +1,5 @@
 #include "instrumentEditor/instrumentEditor.h"
+#include "instrumentEditor/CraftyLibraryUi.h"
 #include "mtWavetableEnvelopes.h"
 
 #include "core/interfaceMenuPopup.h"
@@ -77,11 +78,21 @@ static void onNoteKeyboardHide();
 void cInstrumentEditor::update()
 {
     moduleRefresh = 0;
+#if GUI_HANDLE_SYNTH
+    twUpdate(); // Twisted
+#endif
 }
 
 void cInstrumentEditor::start(uint32_t options)
 {
     moduleRefresh = 1;
+#if GUI_HANDLE_SYNTH
+#ifndef TRACKER_MINI
+    twCraftyLibraryLeft();
+#endif
+    twPatchRest.now(); // Twisted: lists of an earlier visit
+    twSavedRest.now();
+#endif
 
     if (mtProject.values.lastUsedInstrument >= SYNTH_INSTRUMENTS_START_IDX + kSynthParts)
     {

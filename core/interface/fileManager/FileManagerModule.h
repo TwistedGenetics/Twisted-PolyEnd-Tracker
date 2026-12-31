@@ -101,6 +101,8 @@ class cFileManagerModule : public ModuleBase
     bool isParentEntry(int paneIdx, int pos) const;
     bool isFolderAt(int paneIdx, int pos) const;
     bool isWavFileAt(int paneIdx, int pos) const;
+    bool isViewableFileAt(int paneIdx, int pos) const;
+    void viewSelectedFile();
     bool getItemFullPath(int paneIdx, int pos, char* outPath, int outSize) const;
     void getActiveProjectPath(char* outPath, int outSize) const;
 

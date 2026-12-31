@@ -1,3 +1,4 @@
+#include "SubfolderList.h"
 #include "ptfx_manager.h"
 #include "SdPaths.h"
 #include "Platform.h"
@@ -10,7 +11,6 @@
 #include <cstring>
 #include <strings.h>
 
-extern uint8_t externalRamScratchBuff[];
 #include "TwistedPerf.h"
 
 __NOINIT(EXTERNAL_RAM) static PtfxEntry s_ptfxEntries[kMaxModularPlugins];
@@ -64,67 +64,54 @@ void PtfxManager::scanEffects(bool force)
         return;
     }
 
-    // Use externalRamScratchBuff temporarily during scan to avoid static RAM overhead
     engine.getSdPlayer()->stop();
-    twScratchUse(TW_SCRATCH_PTFX_SCAN); // Twisted (perf P2): scratch buffer watch
-    char** scanFileList = reinterpret_cast<char**>(externalRamScratchBuff);
-    char*  scanNamesBuffer = reinterpret_cast<char*>(externalRamScratchBuff + kMaxModularPlugins * sizeof(char*));
-    int    scanNamesBufferSize = kMaxModularPlugins * 48;
-    int    filesCount = kMaxModularPlugins;
 
-    fs->listDirContents(
-      folder,
-      FileSystem::DirContentType::kFiles,
-      [](const char* name) {
-          size_t len = strlen(name);
-          return len > 5 && strcasecmp(name + len - 5, ".ptfx") == 0;
-      },
-      scanNamesBuffer,
-      scanNamesBufferSize,
-      48,
-      filesCount,
-      scanFileList);
+    // Twisted (CE-029): the folder and its subfolders. The file name stays without its folder: saved presets know a plugin by it.
+    const size_t folderLength = strlen(folder);
+    SubfolderList::forEach(fs, folder, ".ptfx", sizeof(PtfxEntry::filename), [folderLength](const char* path, const char* name) {
+        PtfxEntry* entry = getPluginEntry(s_pluginCount);
+        if (!entry)
+            return false;
 
-    for (int i = 0; i < filesCount && s_pluginCount < kMaxModularPlugins; i++)
-    {
-        char filepath[64];
-        snprintf(filepath, sizeof(filepath), "%s/%s", folder, scanFileList[i]);
+        const char* sub = path + folderLength + 1;
+        const size_t subLength = strlen(sub) - strlen(name); // with its slash, 0: none
+        if (subLength >= sizeof(entry->folder))
+            return true;
 
         PtfxHeader tempHeader;
-        if (PtfxLoader::readHeader(filepath, tempHeader))
-        {
+        if (!PtfxLoader::readHeader(path, tempHeader))
+            return true;
 #ifndef PLATFORM_IMX
-            if (tempHeader.flags & PTFX_FLAG_IMX_ONLY)
-                continue;
+        if (tempHeader.flags & PTFX_FLAG_IMX_ONLY)
+            return true;
 #endif
-            PtfxEntry* entry = getPluginEntry(s_pluginCount);
-            if (!entry)
-                break;
+        memcpy(entry->folder, sub, subLength);
+        entry->folder[subLength] = '\0';
+        strncpy(entry->filename, name, sizeof(entry->filename) - 1);
+        entry->filename[sizeof(entry->filename) - 1] = '\0';
+        entry->flags = tempHeader.flags;
 
-            strncpy(entry->filename, scanFileList[i], sizeof(entry->filename) - 1);
-            entry->filename[sizeof(entry->filename) - 1] = '\0';
-            entry->flags = tempHeader.flags;
-
-            if (tempHeader.display_name[0] != '\0')
-            {
-                strncpy(entry->displayName, tempHeader.display_name, sizeof(entry->displayName) - 1);
-            }
-            else
-            {
-                // Fallback to filename without extension
-                strncpy(entry->displayName, entry->filename, sizeof(entry->displayName) - 1);
-                size_t nameLen = strlen(entry->displayName);
-                if (nameLen > 5 && strcasecmp(entry->displayName + nameLen - 5, ".ptfx") == 0)
-                {
-                    entry->displayName[nameLen - 5] = '\0';
-                }
-            }
-            entry->displayName[sizeof(entry->displayName) - 1] = '\0';
-
-            s_effectDisplayNames[kBuiltInEffectsCount + s_pluginCount] = entry->displayName;
-            s_pluginCount++;
+        if (tempHeader.display_name[0] != '\0')
+        {
+            strncpy(entry->displayName, tempHeader.display_name, sizeof(entry->displayName) - 1);
         }
-    }
+        else
+        {
+            // Fallback to filename without extension
+            strncpy(entry->displayName, entry->filename, sizeof(entry->displayName) - 1);
+            entry->displayName[sizeof(entry->displayName) - 1] = '\0';
+            size_t nameLen = strlen(entry->displayName);
+            if (nameLen > 5 && strcasecmp(entry->displayName + nameLen - 5, ".ptfx") == 0)
+            {
+                entry->displayName[nameLen - 5] = '\0';
+            }
+        }
+        entry->displayName[sizeof(entry->displayName) - 1] = '\0';
+
+        s_effectDisplayNames[kBuiltInEffectsCount + s_pluginCount] = entry->displayName;
+        s_pluginCount++;
+        return true;
+    });
 
     s_scanned = true;
 }
@@ -165,8 +152,8 @@ bool PtfxManager::loadPlugin(uint16_t index, mtEffectModular& modularEffect)
         PtfxLoader::clearSelectedFiles();
     s_activeIndex = index;
 
-    char filepath[64];
-    snprintf(filepath, sizeof(filepath), "%s/%s", SdPaths::dir(TrackerImpl::getInstance()->getPlatform()->getFileSystem(), SdPaths::kEffects), entry->filename);
+    char filepath[128];
+    snprintf(filepath, sizeof(filepath), "%s/%s%s", SdPaths::dir(TrackerImpl::getInstance()->getPlatform()->getFileSystem(), SdPaths::kEffects), entry->folder, entry->filename);
 
     PtfxInitFunc         initFunc         = nullptr;
     PtfxSetParamFunc     setParamFunc     = nullptr;

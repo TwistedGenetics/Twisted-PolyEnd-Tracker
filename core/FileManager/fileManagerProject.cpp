@@ -157,6 +157,11 @@ bool cFileManager::loadProjectFileFormFileStruct(strMtProject* project, strProje
     {
         fileValues.actualPattern = PATTERN_INDEX_MIN;
     }
+    // Polyend's firmware from version 18 on keeps the number of tracks in the same byte, as 0 to 3
+    if (pFile->projectDataAndHeader.projectHeader.fileStructureVersion[0] == 18 && fileValues.maxTracksMark < kMaxTracks16)
+    {
+        fileValues.maxTracksMark = 0xA4 + 4 * fileValues.maxTracksMark;
+    }
 
     memcpy(&project->song, &pFile->projectDataAndHeader.project.song, sizeof(strSong));
     memcpy(&project->values, &pFile->projectDataAndHeader.project.values, sizeof(strMtValues));
@@ -412,6 +417,7 @@ void cFileManager::getDefaultValues(struct strMtValues* source)
 
     memset(source->synthPart, 0, sizeof(source->synthPart));
     source->recorderGainUsb = 0;
+    source->maxTracksMark = 0;
 }
 
 void cFileManager::getCurrentProjectPathWithName(char* path, int maxLen)

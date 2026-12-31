@@ -1,6 +1,7 @@
 #include "ProjectSave.h"
 
 #include "VoiceStreamManager.h"
+#include "breakLab/breakLabMemory.h"
 #include "fileManager.h"
 #include "fileManagerDefs.h"
 #include "fileTransfer.h"
@@ -537,6 +538,11 @@ void ProjectSave::saveProjectFinish()
              newFileManager.getCurrentProjectPath(),
              newFileManager.getCurrentProjectName());
     newFileManager.getTwistedSong()->copyFile(cWorkspaceTwistedSongFilePath, destFilePath);
+#if TW_BREAK_MEMORY
+    //------------ Break Lab's settings
+    snprintf(destFilePath, pathSize, cProjectsBreakLabFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    BreakLabMemory::copyFile(cWorkspaceBreakLabFilePath, destFilePath);
+#endif
     //------------ synth patches
 
 #if FILEMANAGER_HANDLE_SYNTH == 1

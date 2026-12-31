@@ -121,6 +121,13 @@ class AudioConnection
 
 class UsbAudio;
 
+// Twisted (CE-003): mono samples worked out once. Not on the original Tracker: no program memory left for it
+#ifdef PLATFORM_IMX
+constexpr bool kMonoPath = true;
+#else
+constexpr bool kMonoPath = false;
+#endif
+
 class AudioStream
 {
   public:
@@ -174,6 +181,7 @@ class AudioStream
     friend void artificial_isr(void);
     friend class AudioConnection;
     uint8_t numConnections;
+    bool follow = false; // Twisted (CE-003): the right side of a voice takes the left side's next result
     // Twisted (OD-003): reserved1 marks a block whose samples are all zero. Only a producer that has just
     // written the zeros sets it; allocate() and receiveWritable() clear it, so a block anyone may write
     // again never carries it. Objects that see it skip work that cannot change a zero block.
@@ -181,6 +189,25 @@ class AudioStream
     static void markSilent(audio_block_t* block) { block->reserved1 = kSilentBlock; }
     static bool isSilent(const audio_block_t* block) { return block != nullptr && block->reserved1 == kSilentBlock; }
     bool inputSilent(unsigned int index) const { return index < num_inputs && isSilent(inputQueue[index]); }
+    // Twisted (CE-003): what `s` has just sent, still waiting at the first object it is connected to (which comes later)
+    static audio_block_t* justSent(const AudioStream* s);
+    static AudioStream* firstAfter(const AudioStream* s);
+    // The state of the right side against the left's, and the left's put in its place. Whole words.
+    static bool sameWords(const void* a, const void* b, unsigned int bytes)
+    {
+        const uint32_t *p = static_cast<const uint32_t*>(a), *q = static_cast<const uint32_t*>(b);
+        for (bytes /= 4; bytes != 0; bytes--)
+            if (*p++ != *q++)
+                return false;
+        return true;
+    }
+    static void copyWords(void* to, const void* from, unsigned int bytes)
+    {
+        uint32_t* p = static_cast<uint32_t*>(to);
+        const uint32_t* q = static_cast<const uint32_t*>(from);
+        for (bytes /= 4; bytes != 0; bytes--)
+            *p++ = *q++;
+    }
 
   private:
     AudioConnection* destination_list;
@@ -193,6 +220,13 @@ class AudioStream
     static uint32_t memory_pool_available_mask[];
     static uint16_t memory_pool_first_mask;
 };
+
+inline AudioStream* AudioStream::firstAfter(const AudioStream* s) { return s->destination_list->dst; }
+inline audio_block_t* AudioStream::justSent(const AudioStream* s)
+{
+    const AudioConnection* c = s->destination_list;
+    return c != NULL ? c->dst->inputQueue[c->dest_index] : NULL;
+}
 
 #endif
 #endif

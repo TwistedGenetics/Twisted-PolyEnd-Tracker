@@ -89,6 +89,9 @@ class FileSystemImpl final : public FileSystem
                                  uint8_t* isHid,
                                  uint32_t* size) override;
     virtual void nesDir_close() override;
+    virtual bool scanDir_open(const char* path) override;
+    virtual DirRead scanDir_next(char* name, bool& isDir, bool& isHidden) override;
+    virtual void scanDir_close() override;
 
     void init();
     void update();
@@ -103,6 +106,7 @@ class FileSystemImpl final : public FileSystem
     static constexpr int kCardInitDelayMs = 500;
 
     SdDir nesDir;
+    SdDir scanDir;
     CardStateChangeCallback cardStateChangeCallback = nullptr;
     bool lastCardInsertState;
     bool cardInitializedSuccessfully = false;

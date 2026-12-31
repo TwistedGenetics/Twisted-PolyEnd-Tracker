@@ -15,6 +15,7 @@
 #include "FmSynthVoice.h"
 #include "DxBanks.h"
 #include "PolySynth/sdk/SynthVoiceSDK.h"
+#include "SubfolderList.h"
 #include "Platform.h"
 #include "Tracker.h"
 #include <cr_section_macros.h>
@@ -68,7 +69,7 @@ int dxBankLoading = 0;    // (while scanning)
 bool dxScanRequested = true;
 int dxScanStage = 0;
 char* dxNames[64] = {};
-int dxNameCount = 0, dxNext = 0;
+int dxNameCount = 0, dxRootNames = 0, dxNext = 0;
 
 int factoryCount() { return static_cast<int>(dn_fm_factory_count()); }
 int presetTotal() { return factoryCount() + kBanks * kBankVoices; }
@@ -481,6 +482,25 @@ void dxService()
         const int found = fs->createFilesList(kDxFolder, 0, dxNames, 64, 4000, FileSystem::enListFileFilter_all, 0, 0,
                                               FileSystem::enListFileFilter_all, &signature);
         dxNameCount = found > 0 ? found : 0;
+        // Twisted (CE-029): then the banks in subfolders, for the places that are left. The folder's own files stay first, so the
+        // voices of saved projects keep their numbers
+        dxRootNames = dxNameCount;
+        SubfolderList::forEach(fs, kDxFolder, ".syx", 48,
+                               [&signature](const char* path, const char*)
+                               {
+                                   const char* rest = path + std::strlen(kDxFolder) + 1;
+                                   if (std::strchr(rest, '/') == nullptr)
+                                       return true; // the folder's own: listed above
+                                   if (dxNameCount >= 64 || dxNameCount - dxRootNames >= kBanks)
+                                       return false;
+                                   const size_t n = std::strlen(rest) + 1;
+                                   char* const name = new char[n];
+                                   std::memcpy(name, rest, n);
+                                   dxNames[dxNameCount++] = name;
+                                   for (const char* c = rest; *c; c++)
+                                       signature = (signature ^ static_cast<uint8_t>(*c)) * 16777619u;
+                                   return true;
+                               });
         if (scannedOnce && signature == lastSignature) // the folder hasn't changed: the banks are already in
         {
             for (int i = 0; i < dxNameCount; i++)
@@ -493,7 +513,8 @@ void dxService()
         }
         scannedOnce = true;
         lastSignature = signature;
-        std::sort(dxNames, dxNames + dxNameCount, dxNameLess);
+        std::sort(dxNames, dxNames + dxRootNames, dxNameLess);
+        std::sort(dxNames + dxRootNames, dxNames + dxNameCount, dxNameLess);
         dxNext = 0;
         dxBankLoading = 0;
         dxScanStage = 1;

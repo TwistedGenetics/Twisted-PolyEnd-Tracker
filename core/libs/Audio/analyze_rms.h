@@ -35,6 +35,7 @@ class AudioAnalyzeRMS : public AudioStream
     audio_block_t* inputQueueArray[1];
     int64_t accum;
     uint32_t count;
+    bool hasRight = false;
 
   public:
     AudioAnalyzeRMS(void)
@@ -46,6 +47,7 @@ class AudioAnalyzeRMS : public AudioStream
     bool available(void) { return count > 0; }
     float read(void);
     virtual void update(void);
+    void setMonoPath() { hasRight = true; } // Twisted (CE-003): see AudioPlayMemory::setMonoPath()
 };
 
 #endif

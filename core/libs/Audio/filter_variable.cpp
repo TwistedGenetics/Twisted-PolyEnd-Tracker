@@ -25,6 +25,7 @@
  */
 
 #include "filter_variable.h"
+#include "amplifier.h"
 #include "utility/dspinst.h"
 #include <cmath>
 #include <cr_section_macros.h>
@@ -194,6 +195,21 @@ AUDIO_CORE_RAM void AudioFilterStateVariable::update(void)
     audio_block_t* input_block = nullptr;
     audio_block_t* out_block = nullptr;
     audio_block_t* filter_block = nullptr;
+
+    if (kMonoPath && follow) // Twisted (CE-003): the left side had the same input and was in the same state
+    {
+        follow = false;
+        const AudioFilterStateVariable* left = this - 1;
+        copyWords(&lastupdate_fmult, &left->lastupdate_fmult, kStateBytes);
+        silentCycle = left->silentCycle;
+        lastFilterType = left->lastFilterType;
+        lastEnabled = left->lastEnabled;
+        static_cast<AudioAmplifier*>(firstAfter(this))->followLeft();
+        out_block = justSent(left);
+        if (out_block)
+            transmit(out_block); // the sends take it from here too
+        return;
+    }
 
     input_block = receiveReadOnly(0);
     if (nullptr == input_block)

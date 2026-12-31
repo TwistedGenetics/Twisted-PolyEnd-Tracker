@@ -36,7 +36,7 @@ Automatically built from the latest changes in `main` (for all 3 devices):
 ## Repository Structure
 
 This unified codebase powers all three hardware instruments in the Tracker family:
-* **Original Polyend Tracker** (`NXP Kinetis MK66FX1M0`, Cortex-M4F @ 180 MHz)
+* **Original Polyend Tracker** (`NXP Kinetis MK66FX1M0`, Cortex-M4F @ 180 MHz): retired from the Twisted builds since 30 Dec 2026, its program memory is full; the source stays here
 * **Polyend Tracker+ & Tracker Mini** (`NXP i.MX RT1051/RT1064`, Cortex-M7 @ 600 MHz)
 
 
@@ -97,7 +97,7 @@ From bug fixes and workflow improvements to new open-source synth engines and `.
 From the repository root:
 
 ```bash
-# Build all three devices (Original Tracker, Tracker+, Tracker Mini)
+# Build Tracker+ and Tracker Mini
 make all
 
 # Or build a single target:

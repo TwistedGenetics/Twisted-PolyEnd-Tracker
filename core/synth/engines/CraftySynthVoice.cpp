@@ -13,11 +13,13 @@
 // RAM, taken from the sample memory (see SAMPLE_MEMORY_SIZE in mtStructs.h).
 
 #include "TwistedVoiceTimer.h"
+#include "OneCallBuffer.h"
 #include "config.h"
 #ifdef FEATURE_SYNTH
 
 #include "CraftySynthVoice.h"
 #include "CraftyTables.h"
+#include "Favourites.h"
 #include "TwistedCrash.h"
 #include "CraftyUser.h"
 #include "CraftyPatchModel.h"
@@ -173,6 +175,15 @@ int fileLoaded[kPoolSize][2] = {};
 int fileSeen[kPoolSize][2] = {};
 uint32_t fileSeenMs[kPoolSize][2] = {};
 constexpr uint32_t kFileRestMs = 150;
+uint8_t fileState[kPoolSize][2] = {}; // TableState of fileLoaded
+// the file being read, one wave a step (TG-111); instance -1: none
+struct FileJob
+{
+    int instance = -1, table = 0, id = 0, wave = 0;
+    int size = 0;
+    uint32_t frames = 0;
+};
+FileJob fileJob;
 
 int poolIndexOf(const cr_inst_t* in)
 {
@@ -217,7 +228,12 @@ cr_inst_t* takeInstance()
         {
             auto* in = reinterpret_cast<cr_inst_t*>(craftyPool[i]);
             for (int k = 0; k < 2; k++)
+            {
                 fileWant[i][k] = fileLoaded[i][k] = fileSeen[i][k] = 0;
+                fileState[i][k] = 0;
+            }
+            if (fileJob.instance == i)
+                fileJob.instance = -1; // it was reading for the last user of this instance
             twCrashCrumb(kCrumbCraftyInstance);
             if (!craftyPoolReady[i])
                 cr_inst_init(in);
@@ -245,16 +261,17 @@ uint32_t craftyNowMs()
     return Tracker::getInstance()->getPlatform()->getTimer()->millis();
 }
 
-bool readTableWaves(FileSystem* fs, const char* path, int16_t out[5][CR_WT_N]);
+TableState readTableWave(FileSystem* fs, const char* path, FileJob& job, int16_t out[5][CR_WT_N]);
 
-// main loop: read the wavetable files the voices want
+// main loop: read the wavetable files the voices want, one wave a call
 void serviceFileTables(FileSystem* fs)
 {
-    for (int i = 0; i < kPoolSize; i++)
+    if (fileJob.instance >= 0 && (!craftyPoolUsed[fileJob.instance] || fileWant[fileJob.instance][fileJob.table] != fileJob.id))
+        fileJob.instance = -1; // another one is wanted by now
+    for (int i = 0; i < kPoolSize && fileJob.instance < 0; i++)
     {
         if (!craftyPoolUsed[i])
             continue;
-        auto* in = reinterpret_cast<cr_inst_t*>(craftyPool[i]);
         for (int k = 0; k < 2; k++)
         {
             const int want = fileWant[i][k];
@@ -268,22 +285,38 @@ void serviceFileTables(FileSystem* fs)
             }
             if (craftyNowMs() - fileSeenMs[i][k] < kFileRestMs)
                 continue;
-            if (want != 0 && !twisted_tables::known())
-                continue; // the folders haven't been walked yet: the number means nothing so far
-            bool ok = false;
-            twCrashCrumb(kCrumbCraftyFileLoad);
-            if (want != 0 && twisted_tables::isPresent(want))
-            {
-                char path[340];
-                twisted_tables::fullPath(want, path, sizeof(path));
-                ok = readTableWaves(fs, path, fileWaves[i][k]);
-            }
-            fileLoaded[i][k] = want;
-            cr_inst_file_table(in, static_cast<uint32_t>(k), ok ? fileWaves[i][k] : nullptr);
-            twCrashCrumb(kCrumbCraftyFileDone);
-            return; // one file a call
+            if (want != 0 && !twisted_tables::isPresent(want) && (!twisted_tables::known() || twisted_tables::scanning()))
+                continue; // the walk under way may still find it (TWP-078)
+            fileJob = FileJob{};
+            fileJob.instance = i;
+            fileJob.table = k;
+            fileJob.id = want;
+            break;
         }
     }
+    if (fileJob.instance < 0)
+        return;
+    const int i = fileJob.instance, k = fileJob.table;
+    int16_t (*waves)[CR_WT_N] = fileWaves[i][k];
+    TableState state = TableState::kOff;
+    twCrashCrumb(kCrumbCraftyFileLoad);
+    if (fileJob.id != 0 && !twisted_tables::isPresent(fileJob.id))
+        state = TableState::kMissing;
+    else if (fileJob.id != 0)
+    {
+        char path[340];
+        twisted_tables::fullPath(fileJob.id, path, sizeof(path));
+        state = readTableWave(fs, path, fileJob, waves);
+    }
+    if (state != TableState::kLoading)
+    {
+        fileLoaded[i][k] = fileJob.id;
+        fileState[i][k] = static_cast<uint8_t>(state);
+        cr_inst_file_table(reinterpret_cast<cr_inst_t*>(craftyPool[i]), static_cast<uint32_t>(k),
+                           state == TableState::kLoaded ? waves : nullptr);
+        fileJob.instance = -1;
+    }
+    twCrashCrumb(kCrumbCraftyFileDone);
 }
 
 // ------------------------------------------------------------------ stepped values
@@ -343,9 +376,11 @@ constexpr int kMaxFiles = 64;
 constexpr int kWaveN = CR_WT_N;      // 256 samples a wave
 constexpr float kPeak = 26000.0f;    // the firmware's wavetable peak (CR_WT_PEAK)
 
-__NOINIT(EXTERNAL_RAM) float scanFrame[kMaxFrame];
-__NOINIT(EXTERNAL_RAM) float scanCos[kMaxFrame];
-__NOINIT(EXTERNAL_RAM) float scanSin[kMaxFrame];
+// only inside readTableWaves(), which has the shared block meanwhile
+struct ScanWork
+{
+    float frame[kMaxFrame], cos[kMaxFrame], sin[kMaxFrame];
+};
 __NOINIT(EXTERNAL_RAM) float scanWaves[5][kWaveN];
 __NOINIT(EXTERNAL_RAM) float scanC256[kWaveN];
 __NOINIT(EXTERNAL_RAM) float scanS256[kWaveN];
@@ -364,6 +399,7 @@ struct WavInfo
 {
     uint32_t dataOff = 0, dataLen = 0;
     int format = 0, channels = 0, bits = 0, clm = 0;
+    bool isWav = false;
 };
 
 uint32_t rd32(const uint8_t* p) { return p[0] | (p[1] << 8) | (p[2] << 16) | (static_cast<uint32_t>(p[3]) << 24); }
@@ -374,6 +410,7 @@ bool readWavInfo(FileSystem* fs, FileSystem::FileHandle fh, WavInfo& w)
     uint8_t h[16];
     if (fs->readFile(h, 12, fh) != 12 || std::memcmp(h, "RIFF", 4) != 0 || std::memcmp(h + 8, "WAVE", 4) != 0)
         return false;
+    w.isWav = true;
     const uint32_t size = static_cast<uint32_t>(fs->getFileSize(fh));
     uint32_t pos = 12;
     while (pos + 8 <= size)
@@ -413,7 +450,7 @@ bool readWavInfo(FileSystem* fs, FileSystem::FileHandle fh, WavInfo& w)
 }
 
 // one frame of the table, first channel, as floats
-bool readFrame(FileSystem* fs, FileSystem::FileHandle fh, const WavInfo& w, uint32_t frame, int size)
+bool readFrame(FileSystem* fs, FileSystem::FileHandle fh, const WavInfo& w, uint32_t frame, int size, float* scanFrame)
 {
     const int bps = w.bits / 8, step = bps * w.channels;
     if (!fs->seekFile(w.dataOff + frame * static_cast<uint32_t>(size) * step, fh))
@@ -450,8 +487,11 @@ bool readFrame(FileSystem* fs, FileSystem::FileHandle fh, const WavInfo& w, uint
 }
 
 // a frame of any length to 256 samples with at most 128 harmonics, DC removed (Crafty's editor's way)
-void resampleFrame(int L, float* out)
+void resampleFrame(int L, float* out, const ScanWork& work)
 {
+    const float* scanFrame = work.frame;
+    const float* scanCos = work.cos;
+    const float* scanSin = work.sin;
     float* c256 = scanC256;
     float* s256 = scanS256;
     static bool ready = false;
@@ -496,57 +536,73 @@ void resampleFrame(int L, float* out)
     }
 }
 
-// a WAV file's five waves (frames picked evenly through the table), scaled to CRAFTY's wavetable peak
-bool readTableWaves(FileSystem* fs, const char* path, int16_t out[5][kWaveN])
+// A WAV file's five waves (frames picked evenly through the table), one a call. After the last, all are scaled to CRAFTY's
+// wavetable peak and written to out. kLoading: there is more to read. The waves so far are in scanWaves.
+TableState readTableWave(FileSystem* fs, const char* path, FileJob& job, int16_t out[5][kWaveN])
 {
+    OneCallUse shared;
+    ScanWork* const work = shared.as<ScanWork>();
+    if (work == nullptr)
+        return TableState::kLoading; // the shared buffer is in use: next time
     auto [isOpen, fh] = fs->openFile(path, FileSystem::FileOpenMode::kRead);
     if (!isOpen)
-        return false;
+        return TableState::kReadError;
     WavInfo w;
-    bool ok = readWavInfo(fs, fh, w);
-    int size = 0;
-    uint32_t frames = 0;
-    if (ok)
+    TableState bad = TableState::kLoading;
+    if (!readWavInfo(fs, fh, w))
+        bad = w.isWav ? TableState::kBadFormat : TableState::kNotWav;
+    if (bad == TableState::kLoading)
     {
         const uint32_t n = w.dataLen / static_cast<uint32_t>((w.bits / 8) * w.channels);
-        size = w.clm > 0 ? w.clm : 2048;
-        if (n < static_cast<uint32_t>(size))
-            size = static_cast<int>(n); // one cycle, whatever its length
-        ok = size >= 8 && size <= kMaxFrame;
-        frames = ok ? std::max<uint32_t>(1, n / static_cast<uint32_t>(size)) : 0;
+        job.size = w.clm > 0 ? w.clm : 2048;
+        if (n < static_cast<uint32_t>(job.size))
+            job.size = static_cast<int>(n); // one cycle, whatever its length
+        if (job.size < 8 || job.size > kMaxFrame)
+            bad = TableState::kBadFormat;
+        else
+            job.frames = std::max<uint32_t>(1, n / static_cast<uint32_t>(job.size));
     }
     auto& waves = scanWaves;
-    if (ok)
+    if (bad == TableState::kLoading)
     {
-        for (int i = 0; i < size; i++)
+        for (int i = 0; i < job.size; i++)
         {
-            scanCos[i] = std::cos(6.28318531f * i / size);
-            scanSin[i] = std::sin(6.28318531f * i / size);
+            work->cos[i] = std::cos(6.28318531f * i / job.size);
+            work->sin[i] = std::sin(6.28318531f * i / job.size);
         }
-        for (int k = 0; k < 5 && ok; k++)
-        {
-            const uint32_t pick = static_cast<uint32_t>(std::lround(k * (frames - 1) / 4.0f));
-            ok = readFrame(fs, fh, w, pick, size);
-            if (ok)
-                resampleFrame(size, waves[k]);
-        }
+        const uint32_t pick = static_cast<uint32_t>(std::lround(job.wave * (job.frames - 1) / 4.0f));
+        if (readFrame(fs, fh, w, pick, job.size, work->frame))
+            resampleFrame(job.size, waves[job.wave], *work);
+        else
+            bad = TableState::kReadError;
     }
     fs->closeFile(fh);
-    if (!ok)
-        return false;
+    if (bad != TableState::kLoading)
+        return bad;
+    if (++job.wave < 5)
+        return TableState::kLoading;
 
     float peak = 0.0f;
     for (auto& wave : waves)
         for (float v : wave)
             peak = std::max(peak, std::fabs(v));
     if (peak <= 0.0f)
-        return false;
+        return TableState::kSilent;
 
     const float g = kPeak / peak;
     for (int k = 0; k < 5; k++)
         for (int i = 0; i < kWaveN; i++)
             out[k][i] = static_cast<int16_t>(std::lround(waves[k][i] * g));
-    return true;
+    return TableState::kLoaded;
+}
+
+bool readTableWaves(FileSystem* fs, const char* path, int16_t out[5][kWaveN]) // all of it: only while nothing else is read
+{
+    FileJob job;
+    TableState state = TableState::kLoading;
+    for (int i = 0; i < 5 && state == TableState::kLoading; i++)
+        state = readTableWave(fs, path, job, out);
+    return state == TableState::kLoaded;
 }
 
 // a WAV file in the folder into user bank u
@@ -617,8 +673,11 @@ void craftyServiceImpl()
     if (fs == nullptr || fs->isAsyncReadBusy())
         return;
 
-    twisted_tables::service(fs); // the wavetable files' numbers (one folder a call)
+    twisted_favourites::load(fs); // once
+    twisted_tables::service(fs);  // the wavetable files' numbers, a short step a call
     serviceFileTables(fs);       // the files the voices want
+    if (fileJob.instance >= 0)
+        return; // its waves so far must not be written over by the import below
 
     if (scan.stage == 0)
     {
@@ -1133,9 +1192,23 @@ void twistedCraftyService()
 {
     polysynth::craftyService();
 }
-int twistedCraftyTableStep(int id, int delta, bool byFolder)
+TableState twistedCraftyTableState(int id, int table)
 {
-    return twisted_tables::step(id, delta, byFolder);
+    using namespace polysynth;
+    if (id <= 0)
+        return TableState::kOff;
+    bool there = false;
+    for (int i = 0; i < kPoolSize; i++)
+    {
+        if (!craftyPoolUsed[i] || fileWant[i][table] != id)
+            continue;
+        there = true;
+        if (fileLoaded[i][table] == id)
+            return static_cast<TableState>(fileState[i][table]);
+    }
+    if (!twisted_tables::isPresent(id))
+        return twisted_tables::known() && !twisted_tables::scanning() ? TableState::kMissing : TableState::kScanning;
+    return there ? TableState::kLoading : TableState::kNoVoice;
 }
 int twistedCraftyRandomTable()
 {

@@ -39,7 +39,7 @@ import sys; sys.path.insert(0, sys.argv[1]); import image_compare as i
 m = i.hexfile(sys.argv[2]); b = bytes(m.get(a, 255) for a in range(min(m), max(m) + 1))
 found = sys.argv[3].encode() in b; print(sys.argv[3], "found" if found else "not found"); sys.exit(found != (sys.argv[4] == "present"))' "$T" "$@"
 }
-banks_ok() { local r; r=$(python3 -I tools/crafty_library/bank_check.py "$1"/*.crbank | tail -1); echo "$r"; [[ "$r" == "10 banks, 512 presets, 0 faults" ]]; }
+banks_ok() { local r; r=$(python3 -I tools/crafty_library/bank_check.py "$1"/*.crbank | tail -1); echo "$r"; [[ "$r" == "23 banks, 2048 presets, 0 faults" ]]; }
 sub2_ok() { local n; n=$(grep -c '^  { "' core/synth/engines/Sub2Presets.inc); echo "SUB2 presets: $n"; [[ "$n" == 128 ]]; }
 recovery_ok() {
   git cat-file -e "$RECOVERY_COMMIT" 2>/dev/null || git fetch -q --depth 1 origin "$RECOVERY_COMMIT" || return 1
@@ -49,13 +49,15 @@ recovery_ok() {
   [[ "$(sha "$WORK/recovery/Firmware/$RECOVERY_FILE")" == "$RECOVERY_SHA" ]]
 }
 
-check "source identical to the accepted ${ACCEPTED:0:7}" bash "$T/check_source.sh" --after-build
+check "source identical to the reviewed ${SOURCE:0:7}" bash "$T/check_source.sh" --after-build
 check "the file holds this build number ($BUILD)" has_text "$OUT/$FW" "$BUILD" present
 check "no developer profiling in the file" has_text "$OUT/$FW" /TwistedPerf.txt absent
 check "production image: crash recorder, fault vectors, no profiling" python3 -I "$T/check_image.py" "$TC" "$AXF" production
-check "accepted images of run $ACCEPTED_RUN" get_accepted
-check "same RAM use as the accepted image (other differences listed)" python3 -I "$T/image_compare.py" "$WORK/accepted.axf" "$AXF" "$WORK/accepted.ptf" "$OUT/$FW" "$TC"
-check "fast RAM (ITC): same size, no new call into flash" python3 -I "$T/itc_compare.py" "$WORK/accepted.axf" "$AXF" "$TC" tools/perf
+check "memory exactly as reviewed" python3 -I "$T/memory_check.py" "$AXF" "$TC" $MEMORY
+check "images behind v1.21.0, run $ACCEPTED_RUN" get_accepted
+listed() { python3 -I "$T/image_compare.py" "$@" || true; }   # another version: the differences are for the reader
+check "differences from v1.21.0 listed" listed "$WORK/accepted.axf" "$AXF" "$WORK/accepted.ptf" "$OUT/$FW" "$TC"
+check "fast RAM (ITC): no new call into flash" python3 -I "$T/itc_compare.py" "$WORK/accepted.axf" "$AXF" "$TC" tools/perf --any-size
 check "stack of the CRAFTY library code" stack_ok "$AXF"
 check "CRAFTY library" banks_ok "$BANKS"
 check "SUB2 presets" sub2_ok
@@ -69,7 +71,8 @@ fill docs/release/RELEASE_NOTES.md > "$OUT/RELEASE_NOTES.md"
 mkdir -p "$WORK/sd/Firmware" "$WORK/sd/Crafty/Banks/Library"
 cp "$OUT/$FW" "$WORK/sd/Firmware/"
 cp "$BANKS"/*.crbank "$WORK/sd/Crafty/Banks/Library/"
-( cd "$WORK/sd" && zip -q -r -X "$WORK/sd.zip" Firmware Crafty ) && cp "$WORK/sd.zip" "$OUT/Twisted_${VER}_SD_Card.zip"
+cp -r "tools/impulses/Impulse Responses" "$WORK/sd/"   # TG-154
+( cd "$WORK/sd" && zip -q -r -X "$WORK/sd.zip" Firmware Crafty "Impulse Responses" ) && cp "$WORK/sd.zip" "$OUT/Twisted_${VER}_SD_Card.zip"
 cp "$OUT/INSTALL_AND_RECOVERY.html" "$WORK/recovery/"
 ( cd "$WORK/recovery" && zip -q -r -X "$WORK/rec.zip" . ) && cp "$WORK/rec.zip" "$OUT/Recovery_Card_v1.20.1.zip"
 mkdir -p "$WORK/sym/symbols" && cp "$AXF" "$WORK/sym/symbols/TrackerPlus_${VER}_${BUILD}.axf"
@@ -85,7 +88,7 @@ commit: $COMMIT
 run: ${GITHUB_RUN_ID:-local}
 firmware: $FW
 firmware_sha256: $FW_SHA
-accepted_source: $ACCEPTED
+accepted_source: $SOURCE
 INFO
 WANT="BUILD_INFO.txt $FW INSTALL_AND_RECOVERY.html PolyendTracker_CE_Effects.zip RELEASE_NOTES.md Recovery_Card_v1.20.1.zip TEST_RESULTS.txt Twisted_${VER}_SD_Card.zip Twisted_Song_Mode_Manual.pdf Twisted_Symbols.zip"
 contents() {

@@ -11,6 +11,13 @@ class AudioBitDepth : public AudioStream
     }
     virtual void update(void);
     void setBitDepth(uint8_t val);
+    // Twisted (CE-003), the right side: is it in the left side's state? See AudioPlayMemory::setMonoPath()
+    bool followLeft()
+    {
+        const AudioBitDepth* left = this - 1;
+        follow = bitDepth == left->bitDepth && bitCrusherMask == left->bitCrusherMask;
+        return follow;
+    }
 
   private:
     uint8_t bitDepth = 16;

@@ -1,5 +1,6 @@
 // Twisted: stand-ins for the parts of the firmware that Break Lab's screen uses (test_break_lab.py).
 #pragma once
+#include <tuple>
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -13,6 +14,7 @@
 #define __NOINIT(x)
 typedef int8_t hControl;
 constexpr int MAX_16BIT = 65535, MAX_SLICE_NUMBER = 48, SAMPLE_NAME_SIZE = 32, kSampleInstrumentsCount = 48, kSampleTracks = 8, kAllTracks = 16, SAMPLE_CHANNELS = 2, kC5Note = 60, DEFAULT_INSTRUMENT_VOLUME = 50;
+static int maxTracks = 16; inline uint8_t getProjectMaxTracks() { return (uint8_t)maxTracks; } // CE-047
 constexpr uint8_t FIRST_BEAT_SLICE_NOTE = 24, INTERFACE_BUTTON_PREVIEW = 96;
 constexpr uint32_t EDIT_BUFF_SIZE = 15 * 256 * 1024;
 constexpr float AUDIO_SAMPLE_RATE_EXACT = 44100.0f;
@@ -60,6 +62,7 @@ struct ModuleBase { virtual void update() = 0; virtual void start(uint32_t) = 0;
     static inline InputProcessor* ip = &inputs; static inline TitleBar* titleBar = &title; static void eventFunct(uint8_t, void*, void* b, void*) { switchedTo = *(uint8_t*)b; } uint8_t moduleRefresh = 0; };
 struct cSamplePlayback { static inline strTrackerSpectrum spectrum[2]; };
 struct cPatternEditor { struct T { int actualTrack; }; static inline T trackerPattern = { 0 }; };
+namespace PatternTools { constexpr int kTicks = 48; struct Groove { static constexpr int kPlaces = 16; static constexpr uint8_t kNothing = 255; uint8_t late[16], accent[16]; }; }
 struct Voice { const int16_t* playing = nullptr; uint32_t n = 0; const int16_t* getWaveStartAddressIfPlaying(int) { return playing; } } instrumentPlayer[8];
 struct Engine { bool delayBlocked = false; void blockDelayRefresh() { delayBlocked = true; } void unblockDelayRefresh() { delayBlocked = false; } void disableLineInImpact() {} void enableLineInImpact() {} void resetLimiter() {} } engine;
 struct PadBoard { int v[8] = { -1, -1, -1, -1, -1, -1, -1, -1 }; void startNoteWithoutInstrument(int, std::vector<int16_t*> a, uint32_t n, int, int s) { for (int i = 0; i < 8; i++) if (v[i] < 0) { v[i] = s; instrumentPlayer[i] = { a[0], n }; volatile int sum = a[0][0] + a[1][n - 1]; (void)sum; return; } }
@@ -72,11 +75,25 @@ inline std::vector<int16_t> card[48][2];
 struct Streams { bool broken = false; bool readInstrumentFramesBlocking(int i, int c, uint32_t from, uint32_t n, int16_t* d) { if (broken) return false; memcpy(d, card[i][c].data() + from, n * 2); return true; } void refreshInstrumentSliceCache(int) {} } voiceStreamManager;
 inline std::vector<int16_t> edit(4 * EDIT_BUFF_SIZE / 2);
 int16_t* externalRamEffectsBuff = edit.data();
-struct FileManager { int status = 0, undo = 0; bool reach = false, fail = false; int16_t *l, *r; uint32_t n; int slot;
+// one card, files by name
+inline std::map<std::string, std::vector<uint8_t>> files;
+inline int cardErrors = 0, filesOpen = 0;
+struct FileSystem {
+    enum FileOpenMode { kRead, kWriteOpen, kWriteAppend, kWriteCreateNew };
+    struct Open { std::string name; size_t at; bool used; } open[4] = {};
+    bool exists(const char* n) { return files.count(n) > 0; } bool remove(const char* n) { return files.erase(n) > 0; }
+    std::tuple<bool, int> openFile(const char* n, FileOpenMode m = kRead) { if (cardErrors > 0 && --cardErrors == 0) return { false, 0 }; if (m == kRead && !exists(n)) return { false, 0 }; if (m == kWriteCreateNew) files[n].clear(); files[n]; for (int i = 0; i < 4; i++) if (!open[i].used) { open[i] = { n, 0, true }; filesOpen++; return { true, i }; } abort(); }
+    size_t getFileSize(int f) { return files[open[f].name].size(); } bool seekFile(uint32_t p, int f) { auto& d = files[open[f].name]; if (p > d.size()) d.resize(p, 0xA5); open[f].at = p; return true; }
+    int32_t readFile(void* to, size_t n, int f) { auto& d = files[open[f].name]; n = std::min(n, d.size() - open[f].at); memcpy(to, d.data() + open[f].at, n); open[f].at += n; return (int32_t)n; }
+    int32_t writeFile(const void* from, size_t n, int f) { if (cardErrors > 0 && --cardErrors == 0) n /= 2; auto& d = files[open[f].name]; if (d.size() < open[f].at + n) d.resize(open[f].at + n); memcpy(d.data() + open[f].at, from, n); open[f].at += n; return (int32_t)n; }
+    void closeFile(int f) { open[f].used = false; filesOpen--; } };
+inline const char* cWorkspaceBreakLabFilePath = "Workspace/patterns/breakLab";
+struct FileManager { FileSystem fs; FileSystem* getFileSystem() { return &fs; } void setProjectStructChanged() {} int status = 0, undo = 0; bool reach = false, fail = false; int16_t *l, *r; uint32_t n; int slot;
     int getStatus() { return status; } int getCurrentOperation() { return 0; } void clearStatus() { status = 0; } bool isInstrumentStereo(int i) { return mtProject.sampleMemory[i].isStereo; } bool samplesReachEditBuffers() { return reach; }
     void setInstrumentStructChanged(int) {} void setPatternStructChanged(int) {} void storePatternUndoRevision() { undo++; } void setDefaultActiveInstrument(strInstrument* i) { *i = strInstrument(); }
     bool importSampleFromSampleEditor(int16_t* a, int16_t* b, uint32_t len, uint8_t s) { if (fail) { status = fmError; return true; } card[s][0].assign(a, a + len); card[s][1].assign(b, b + len); mtProject.instrument[s].sample.length = len; mtProject.sampleMemory[s].isStereo = a != b; mtProject.sampleMemory[s].sampleHash = rand(); status = fmImportSampleFromSampleEditorEnd; return true; }
     bool reloadSamplesFromWorkspace() { if (status) return false; status = fmReloadSamplesEnd; return true; } } newFileManager;
 #include "breakCore.h"
+static bool shiftHeld = false; inline int twBrowseSteps(int16_t v) { return (v > 0) - (v < 0) == 0 ? 0 : (v > 0 ? 1 : -1) * (shiftHeld ? 10 : 1); }
 inline breaklab::HitFinder finder;
 inline breaklab::HitFinder& twistedHitFinder = finder;
