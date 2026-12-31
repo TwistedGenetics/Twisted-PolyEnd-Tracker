@@ -54,7 +54,7 @@ Break Lab's single slices use the same solution. **The live engine and Paula's R
 4. **The new option `measure_too`:** in the same run, after the release files are finished, it builds two measuring images: this source and v1.22.0's, both with the performance log. They never enter the release.
 
 ## Approval asked for: one GitHub build
-Run "Build Tracker CE Firmware" on `release/1.23.0`, `release_version` = `1.23.0`, `measure_too` = on. About 50 minutes. It publishes nothing. Publishing and moving `main` get their own approval after Jamie's test.
+Run "Build Tracker CE Firmware" on `release/1.23.0`, `release_version` = `1.23.0`, `measure_too` = on. It publishes nothing. Publishing and moving `main` get their own approval after Jamie's test.
 
 ## Not known until it runs on a Tracker
 CPU load, the display's real speed, SD card behaviour during large copies while a sample streams, how long stretching and Long Reverb take, the feel of the wheel, and how the new presets and effects sound. No CPU saving is claimed.
