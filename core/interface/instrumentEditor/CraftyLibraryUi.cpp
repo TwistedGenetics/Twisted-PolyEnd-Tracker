@@ -188,7 +188,8 @@ constexpr uint32_t kScratchOffset = 32 * 1024;
 constexpr int kMaxBanks = 64;
 constexpr int kNameAt = 3;   // "=* "
 constexpr int kNameLen = kNameAt + 13;
-constexpr int kFavourites = 0; // the first bank of the list: the favourites of all the others
+constexpr int kFavourites = 0; // the first bank of the list: the favourites of all the others, or what a search has found (TG-106)
+constexpr int kMaxFound = 512;
 struct LibLists
 {
     char bankPathBuf[8 * 1024];
@@ -202,6 +203,8 @@ struct LibLists
     {
         char text[kNameLen - kNameAt];
     } favouriteName[kMaxEntries];
+    uint32_t found[kMaxFound]; // the same for a search
+    Name foundName[kMaxFound];
 };
 static_assert(kScratchOffset + sizeof(LibLists) < 128 * 1024, "the library lists stay in the scratch buffer's first 128 KB");
 LibLists& L()
@@ -226,6 +229,10 @@ struct LibState
     bool touched;              // the list has been moved: finding the part's sound does not move it any more
     bool asking;               // a question covers the lists
     int favourites;
+    char wanted[13];   // TG-106: a part of the name
+    bool typing;       // the keyboard is on the screen
+    bool results;      // the first bank shows what was found
+    int found, toLook; // presets; banks still to look through
     char line[64], line2[96]; // a question's text
 };
 __NOINIT(EXTERNAL_RAM) alignas(8) uint8_t libBytes[sizeof(LibState)]; // as the Mutate state below (IR-013)
@@ -242,6 +249,8 @@ LibState& st()
 }
 
 void libShowLists();
+void libLabelFirst();
+void libType();
 
 // the highlighted preset: its bank file and place there
 bool libAt(int& bank, int& index)
@@ -249,8 +258,9 @@ bool libAt(int& bank, int& index)
     const LibState& s = st();
     if (!s.bankOk || s.count == 0)
         return false;
-    bank = s.bank == kFavourites ? static_cast<int>(L().favourite[s.entry] >> 16) : s.bank;
-    index = s.bank == kFavourites ? static_cast<int>(L().favourite[s.entry] & 0xFFFFu) : s.entry;
+    const uint32_t* const from = s.results ? L().found : L().favourite;
+    bank = s.bank == kFavourites ? static_cast<int>(from[s.entry] >> 16) : s.bank;
+    index = s.bank == kFavourites ? static_cast<int>(from[s.entry] & 0xFFFFu) : s.entry;
     return true;
 }
 Status libRead(Entry& e, TableRefs& refs)
@@ -269,11 +279,11 @@ void libMarks()
     LibLists& l = L();
     for (int i = 0, f = 0; i < s.count; i++)
     {
-        const uint32_t at = s.bank == kFavourites ? l.favourite[i] : static_cast<uint32_t>(s.bank) << 16 | static_cast<uint32_t>(i);
+        const uint32_t at = s.bank == kFavourites ? (s.results ? l.found[i] : l.favourite[i]) : static_cast<uint32_t>(s.bank) << 16 | static_cast<uint32_t>(i);
         while (f < s.favourites && l.favourite[f] < at)
             f++;
         const bool same = s.matchBank >= 0 && at == (static_cast<uint32_t>(s.matchBank) << 16 | static_cast<uint32_t>(s.matchEntry));
-        const bool favourite = s.bank != kFavourites && f < s.favourites && l.favourite[f] == at;
+        const bool favourite = (s.bank != kFavourites || s.results) && f < s.favourites && l.favourite[f] == at;
         const char* mark = same && favourite ? "=* " : same ? "= " : favourite ? "* " : "";
         const int n = static_cast<int>(std::strlen(mark));
         std::memcpy(l.name[i] + kNameAt - n, mark, static_cast<size_t>(n));
@@ -357,9 +367,9 @@ void libLoadBankNames()
     if (s.bank == kFavourites)
     {
         s.bankOk = true;
-        s.count = s.favourites;
+        s.count = s.results ? s.found : s.favourites;
         for (int i = 0; i < s.count; i++)
-            std::memcpy(l.name[i] + kNameAt, l.favouriteName[i].text, kNameLen - kNameAt);
+            std::memcpy(l.name[i] + kNameAt, (s.results ? l.foundName[i] : l.favouriteName[i]).text, kNameLen - kNameAt);
     }
     else
     {
@@ -379,7 +389,7 @@ void libLoadBankNames()
     libMarks();
     if (s.count == 0)
     {
-        std::snprintf(l.name[0], kNameLen, s.bank != kFavourites ? "(damaged)" : s.search ? "(looking)" : "(none: Insert)");
+        std::snprintf(l.name[0], kNameLen, s.bank != kFavourites ? "(damaged)" : (s.results ? s.toLook : s.search) ? "(looking)" : s.results ? "(none)" : "(none: Insert)");
         l.namePtr[0] = l.name[0];
     }
     s.entry = std::clamp(s.entry, 0, std::max(0, s.count - 1));
@@ -492,7 +502,7 @@ void libFavourite()
         std::memmove(&l.favouriteName[f], &l.favouriteName[f + 1], (after - 1) * sizeof l.favouriteName[0]);
         s.favourites--;
     }
-    if (s.bank == kFavourites)
+    if (s.bank == kFavourites && !s.results)
         libLoadBankNames();
     else
         libMarks();
@@ -631,13 +641,152 @@ void libShowScreen()
     display.setControlShow(IE->bgLabel);
     display.refreshControl(IE->bgLabel);
     refreshLabel(0, "Patches", "");
-    refreshLabel(1, "Bank", "-");
+    refreshLabel(1, "Search", "");
     refreshLabel(2, "Bank", "+");
     refreshLabel(3, "Export", "Preset");
     refreshLabel(6, "Cancel", "");
     refreshLabel(7, "Load", "", st().bankOk && st().count > 0);
     libShowLists();
     display.synchronizeRefresh();
+}
+
+// ------------------------------------------------------------------ search (TG-106)
+void libLabelFirst()
+{
+    const LibState& s = st();
+    if (s.results)
+        std::snprintf(L().bankLabel[kFavourites], sizeof L().bankLabel[0], "Found: %s", s.wanted);
+    else
+        std::snprintf(L().bankLabel[kFavourites], sizeof L().bankLabel[0], "* Favourites");
+}
+
+void libTyped(bool search)
+{
+    LibState& s = st();
+    if (search)
+    {
+        const char* name = IE->keyboardManager.getName();
+        while (*name == ' ')
+            name++;
+        std::snprintf(s.wanted, sizeof s.wanted, "%s", name);
+        for (size_t n = std::strlen(s.wanted); n > 0 && s.wanted[n - 1] == ' '; n--)
+            s.wanted[n - 1] = 0;
+        s.results = s.wanted[0] != 0; // nothing typed: the favourites again
+        s.found = 0;
+        s.toLook = s.results ? s.banks - 1 : 0;
+        s.bank = kFavourites;
+        s.entry = 0;
+        s.touched = true;
+        s.rest.now();
+        libLabelFirst();
+        libLoadBankNames();
+    }
+    IE->keyboardManager.deactivateKeyboard();
+    s.typing = false;
+    libShowScreen();
+    libSetButtons();
+}
+
+void libTypeButtons(uint8_t button)
+{
+    switch (button)
+    {
+        case interfaceButton0: IE->keyboardManager.confirmKey(); break;
+        case interfaceButton1: IE->keyboardManager.fillName(""); break;
+        case interfaceButton6: libTyped(false); break;
+        case interfaceButton7: libTyped(true); break;
+        default: break;
+    }
+}
+
+void libTypeKeys(uint8_t button, uint8_t state)
+{
+    if (state != buttonPress)
+        return;
+    switch (button)
+    {
+        case interfaceButtonUp: IE->keyboardManager.makeMove('w'); break;
+        case interfaceButtonDown: IE->keyboardManager.makeMove('s'); break;
+        case interfaceButtonLeft: IE->keyboardManager.makeMove('a'); break;
+        case interfaceButtonRight: IE->keyboardManager.makeMove('d'); break;
+        default: break;
+    }
+}
+
+void libType()
+{
+    LibState& s = st();
+    const int part = partIdx();
+    IE->getSynth()->triggerTestNote(part, cInstrumentEditor::kSynthPreviewNote1, false);
+    IE->getSynth()->triggerTestNote(part, cInstrumentEditor::kSynthPreviewNote2, false);
+    s.typing = true;
+    display.setControlHide(IE->list1Control);
+    display.setControlHide(IE->list2Control);
+    display.refreshControl(IE->list1Control);
+    display.refreshControl(IE->list2Control);
+    IE->titleBar->setTitle("Search Presets");
+    for (uint8_t i = 0; i < 8; i++)
+        refreshLabel(i, "", "");
+    refreshLabel(0, "Enter", "");
+    refreshLabel(1, "Clear", "");
+    refreshLabel(6, "Cancel", "");
+    refreshLabel(7, "Search", "");
+    display.setControlValue(IE->bgLabel, 255);
+    display.refreshControl(IE->bgLabel);
+    IE->keyboardManager.fillName(s.wanted);
+    IE->keyboardManager.activateKeyboard(11);
+    IE->ip->clearButtonsRange(interfaceButton0, interfaceButton7);
+    for (uint8_t b : { interfaceButton0, interfaceButton1, interfaceButton6, interfaceButton7 })
+        IE->ip->setButtonObj(b, buttonPress, libTypeButtons);
+    for (uint8_t b : { interfaceButtonUp, interfaceButtonDown, interfaceButtonLeft, interfaceButtonRight })
+        IE->ip->setButtonObj(b, libTypeKeys);
+    IE->ip->setPotObj(interfacePot0, [](int16_t v) { IE->keyboardManager.makeMove(v < 0 ? 'a' : 'd'); });
+    IE->ip->setButtonObj(interfaceButtonInsert, buttonPress, []() { IE->keyboardManager.confirmKey(); });
+    IE->ip->setButtonObj(interfaceButtonMiniMiddle, buttonPress, []() { IE->keyboardManager.confirmKey(); });
+    display.synchronizeRefresh();
+}
+
+bool libHas(const char* name, const char* part) // small and large letters are the same
+{
+    const auto low = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; };
+    for (; *name; name++)
+    {
+        int k = 0;
+        while (part[k] && low(name[k]) == low(part[k]))
+            k++;
+        if (!part[k])
+            return true;
+    }
+    return false;
+}
+
+// One bank a pass, in their order
+void libLook()
+{
+    LibState& s = st();
+    LibLists& l = L();
+    const int b = s.banks - s.toLook, before = s.found;
+    s.toLook--;
+    char names[32][13];
+    for (int first = 0, got = 32; got == 32; first += 32)
+    {
+        got = readNames(fs(), l.bankPath[b], first, 32, names);
+        for (int i = 0; i < got && s.found < kMaxFound; i++)
+            if (libHas(names[i], s.wanted))
+            {
+                l.found[s.found] = static_cast<uint32_t>(b) << 16 | static_cast<uint32_t>(first + i);
+                std::snprintf(l.foundName[s.found++].text, sizeof l.foundName[0], "%s", names[i]);
+            }
+    }
+    if (s.bank != kFavourites || (s.found == before && s.toLook > 0))
+        return;
+    libLoadBankNames();
+    if (s.count > 0)
+        refreshLabel(7, "Load", "");
+    libShowLists();
+    display.synchronizeRefresh();
+    if (before == 0 && s.found > 0)
+        s.rest.moved(IE->twNowMs()); // the first one plays
 }
 
 void libButtons(uint8_t button)
@@ -659,8 +808,8 @@ void libButtons(uint8_t button)
                 back();
             break;
         }
-        case interfaceButton1: libMoveBank(-1); break;
-        case interfaceButton2: libMoveBank(1); break;
+        case interfaceButton1: libType(); break;
+        case interfaceButton2: libMoveBank(IE->buttons->isButtonPressed(interfaceButtonShift) ? -1 : 1); break;
         case interfaceButton3: libExport(); break;
         case interfaceButton7: libConfirm(); break;
         default: break;
@@ -738,7 +887,9 @@ void libOpen()
     LibLists& l = L();
     l.bankPathBuf[0] = 0; // the favourites have no file of their own
     l.bankPath[kFavourites] = l.bankPathBuf;
-    std::snprintf(l.bankLabel[kFavourites], sizeof l.bankLabel[0], "* Favourites");
+    s.typing = s.results = false;
+    s.found = s.toLook = 0;
+    libLabelFirst();
     l.bankLabelPtr[kFavourites] = l.bankLabel[kFavourites];
     s.libraryBanks = 1 + listBankFolder(kLibraryDir, 1, false);
     s.banks = s.libraryBanks + listBankFolder(kUserDir, s.libraryBanks, true);
@@ -831,13 +982,15 @@ void libSearch()
 void libUpdate(uint32_t ms)
 {
     LibState& s = st();
-    if (!s.open || s.asking || fs()->isAsyncReadBusy())
+    if (!s.open || s.asking || s.typing || fs()->isAsyncReadBusy())
         return;
     if (s.rest.due(ms))
     {
         libPreview();
         retriggerPreview();
     }
+    else if (s.toLook > 0)
+        libLook();
     else if (s.search > 0 && !s.rest.waiting)
         libSearch();
 }

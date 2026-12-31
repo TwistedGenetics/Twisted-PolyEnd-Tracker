@@ -3,6 +3,7 @@
 #define main bank_test_main
 #include "bank_test.cpp"
 #undef main
+#include <set>
 #include "fake_patch.h"
 void disableAudioInterrupt() {}
 void enableAudioInterrupt() {}
@@ -79,6 +80,21 @@ int main(int, char** a)
     int presets = 0;
     for (int b = 0; b < banks; b++) { E.ip->press(interfaceButtonRight); for (int i = 0; i < E.list2Data.length; i++) EXPECT(std::strlen(E.list2Data.data[i]) >= 2 && std::strlen(E.list2Data.data[i]) <= 14, "name"); if (bank()[0] != '*') presets += E.list2Data.length; }
     printf("%d presets listed\n", presets);
+    { // TG-106
+        auto search = [&](const char* text) { E.ip->press(interfaceButton1); EXPECT(E.keyboardManager.on, "the keyboard"); fs.reads = 0; pass(300, 20); EXPECT(fs.reads == 0, "nothing is read while typing"); E.keyboardManager.name = text; E.ip->press(interfaceButton7); };
+        auto low = [](std::string s) { for (auto& c : s) c = (char)tolower(c); return s; };
+        std::vector<std::string> all; for (int b = 1; b < banks; b++) { E.ip->press(interfaceButtonRight); if (bank()[0] == '*') E.ip->press(interfaceButtonRight); for (int i = 0; i < E.list2Data.length; i++) { std::string n = E.list2Data.data[i]; while (n[0] == '=' || n[0] == '*' || n[0] == ' ') n = n.substr(1); all.push_back(n); } }
+        for (const char* text : { "reese", "SUB", "a", "stab" }) {
+            search(text); EXPECT(!E.keyboardManager.on && bank() == std::string("Found: ") + text && at() == "(looking)", "looks: %s %s", bank().c_str(), at().c_str());
+            const int plays = patch.v.size(); (void)plays; pass(20, banks + 20); std::multiset<std::string> want, got; for (auto& n : all) if (low(n).find(low(text)) != std::string::npos) want.insert(n);
+            int marked = 0; for (int i = 0; i < E.list2Data.length; i++) { std::string n = E.list2Data.data[i]; if (n[0] == '*' || n[0] == '=') { marked++; while (n[0] == '=' || n[0] == '*' || n[0] == ' ') n = n.substr(1); } got.insert(n); }
+            printf("      '%s': %zu presets\n", text, got.size()); if (want.size() <= 512) EXPECT(got == want, "'%s' finds %zu of %zu", text, got.size(), want.size()); else EXPECT(got.size() == 512, "as many as fit"); }
+        search("reese"); pass(20, banks + 20); turn(3, 5); const std::string name = at(); pass(200); E.ip->press(interfaceButtonInsert); EXPECT(at() == "* " + name && E.list2Data.start == 3, "a found one becomes a favourite and stays: %s", at().c_str()); E.ip->press(interfaceButtonInsert); EXPECT(at() == name, "and no longer");
+        const int closed = E.closed; E.ip->press(interfaceButton7); EXPECT(E.closed == closed + 1 && E.synth.name == name, "a found preset loads: %s", E.synth.name.c_str());
+        open(); pass(5, 60); EXPECT(E.list1Data.data[0] == std::string("* Favourites") && at().find(name) != std::string::npos && bank()[0] != 'F', "opens where it lies in its own bank: %s, %s", bank().c_str(), at().c_str());
+        search("zzqx"); pass(20, banks + 20); EXPECT(at() == "(none)", "nothing found: %s", at().c_str()); E.ip->press(interfaceButton7); E.ip->press(interfaceButton3); EXPECT(E.closed == closed + 1, "nothing to load");
+        search("  "); pass(20, 60); EXPECT(bank() == "* Favourites", "nothing typed: the favourites again"); E.ip->press(interfaceButton1); E.ip->press(interfaceButtonLeft); EXPECT(E.keyboardManager.moves > 0 && bank() == "* Favourites", "the arrows are the keyboard's"); E.ip->press(interfaceButton6); EXPECT(!E.keyboardManager.on && bank() == "* Favourites", "Cancel");
+    }
     twCraftyLibraryLeft(); fs.reads = 0; pass(500, 5); EXPECT(fs.reads == 0, "left: nothing more is read");
     printf(g_fail ? "library screen: %d FAILED\n" : "library screen: passed\n", g_fail);
     return g_fail != 0;
