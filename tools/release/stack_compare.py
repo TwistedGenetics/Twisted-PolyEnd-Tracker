@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Twisted: the stack that the CRAFTY library and bank code needs, a candidate against a baseline image.
 
-    stack_compare.py <baseline.axf> <candidate.axf> <toolchain prefix>
+    stack_compare.py <baseline.axf> <candidate.axf> <toolchain prefix> [roots: a regular expression of other functions]
 
 For every function of that code: its own frame and the deepest chain of direct calls below it, read from the
 disassembly (pushes and stack-pointer subtractions; a function's are all added, so a frame is never too small).
@@ -98,6 +98,9 @@ def image(axf, tc):
 
 
 def main(a):
+    global ROOTS
+    if len(a) == 5:
+        ROOTS = re.compile(a.pop())
     if len(a) != 4:
         print(__doc__)
         return 2

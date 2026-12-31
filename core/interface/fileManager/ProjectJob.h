@@ -33,6 +33,7 @@ class ProjectJob
         kCollect,
         kVerify,
         kRestore,
+        kRelink, // TG-164
     };
     enum class State : uint8_t
     {
@@ -82,7 +83,8 @@ class ProjectJob
         kPatterns,
         kInstruments,
         kPatches,
-        kVerdict,
+        kRelinkFind,
+        kRelinkUse,
         // collect
         kMeasure,
         kBeginArchive,
@@ -138,6 +140,7 @@ class ProjectJob
     void checkInstrument();
     void checkPatch(int part);
     void verdict();
+    void findRelink();
     bool readPatch(const char* path, int part, int& type, int& count);
 
     void stepCollect();
@@ -152,7 +155,7 @@ class ProjectJob
     bool installUserFile();
     bool installVoices();
     void resolveRefs();
-    bool rewritePatches();
+    bool rewritePatches(const char* dir);
 
     // One file, 32 KB a step, then read again and compared
     void copy(const char* from, const char* to, bool compare, uint32_t expected);
@@ -209,6 +212,7 @@ class ProjectJob
     uint32_t bufferAt = 0, bufferFill = 0; // lines are read through `buffer`
     char buffer[512]{};
     int waited = 0;
+    int candidate = 0; // relink: the number of the file that is asked for
 };
 
 #endif

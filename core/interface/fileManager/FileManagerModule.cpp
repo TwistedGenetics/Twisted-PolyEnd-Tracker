@@ -1985,8 +1985,8 @@ void cFileManagerModule::showProjectTools()
     modalState = ModalState::kProjectTools;
     display.setControlHide(frameControl);
     static constexpr const char* kLabels[8][2] = { { "Check", "Project" }, { "Check All", "Projects" }, { "Collect", "All & Save" }, { "Back Up", "Project" },
-                                                   { "Verify", "Archive" }, { "Restore", "Project" }, { "", "" }, { "Cancel", "" } };
-    const bool can[8] = { project, true, project, project, archive, archive, false, true };
+                                                   { "Verify", "Archive" }, { "Restore", "Project" }, { "Relink", "Missing" }, { "Cancel", "" } };
+    const bool can[8] = { project, true, project, project, archive, archive, project, true };
     for (uint8_t i = 0; i < 8; ++i)
     {
         display.setControlValue(label[i], 0);
@@ -2032,6 +2032,10 @@ void cFileManagerModule::handleProjectToolsButton(uint8_t button)
     else if ((button == 0 || button == 2) && project)
     {
         startProjectJob(static_cast<uint8_t>(button == 0 ? ProjectJob::Op::kCheck : ProjectJob::Op::kCollect), path);
+    }
+    else if (button == 6 && project)
+    {
+        startProjectJob(static_cast<uint8_t>(ProjectJob::Op::kRelink), path);
     }
     else if ((button == 4 || button == 5) && archive)
     {

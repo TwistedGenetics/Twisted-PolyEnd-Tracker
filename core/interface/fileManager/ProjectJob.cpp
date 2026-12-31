@@ -89,6 +89,7 @@ void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_
     {
         case Op::kCheck: snprintf(titleText, sizeof(titleText), "Checking..."); break;
         case Op::kCheckAll: snprintf(titleText, sizeof(titleText), "Checking all projects..."); break;
+        case Op::kRelink:
         case Op::kCollect: snprintf(titleText, sizeof(titleText), "Looking at the project..."); break;
         case Op::kVerify:
         case Op::kRestore: snprintf(titleText, sizeof(titleText), "Checking the archive..."); break;
@@ -176,10 +177,10 @@ void ProjectJob::step()
     if (work == Work::kWaitLists)
     {
         if (project_engines::ready())
-            work = op == Op::kCheckAll ? Work::kNextProject : op == Op::kCheck || op == Op::kCollect ? Work::kProjectFile : Work::kManifestHead;
+            work = op == Op::kCheckAll ? Work::kNextProject : op == Op::kCheck || op == Op::kRelink || op == Op::kCollect ? Work::kProjectFile : Work::kManifestHead;
         else if (++waited > kWaitSteps)
             fail("The card's wavetables and banks can't be read", "Try again in a moment");
-        if (work == Work::kProjectFile && op == Op::kCheck && !openReport(nameOf(project)))
+        if (work == Work::kProjectFile && op != Op::kCollect && !openReport(nameOf(project)))
             fail("Can't write on the card");
         if (work == Work::kNextProject && !openReport("All projects"))
             fail("Can't write on the card");
@@ -463,11 +464,75 @@ void ProjectJob::stepCheck()
         case Work::kPatches:
             if (at < 3)
                 checkPatch(at++);
+            else if (op == Op::kRelink)
+            {
+                at = 0;
+                work = Work::kRelinkFind;
+            }
             else
                 verdict();
             break;
+        case Work::kRelinkFind: findRelink(); break;
+        case Work::kRelinkUse: // yes
+            newPlace[at] = candidate;
+            line("  Relinked %s: now %s", ref[at].path, twisted_tables::path(candidate));
+            at++;
+            work = Work::kRelinkFind;
+            break;
         default: break;
     }
+}
+
+// TG-164: a wavetable file that is not where it was, but one of the same name is somewhere else. Each is asked for
+void ProjectJob::findRelink()
+{
+    if (at == 0)
+        std::fill(std::begin(newPlace), std::end(newPlace), -1);
+    for (; at < refs; at++)
+    {
+        const Ref& r = ref[at];
+        if (r.here)
+            continue;
+        int count = 0;
+        for (int id = 1; id <= twisted_tables::total() && r.kind == Kind::kTable && r.path[0] != '\0'; id++)
+        {
+            const char* const p = twisted_tables::path(id);
+            if (p == nullptr || strcasecmp(nameOf(p), nameOf(r.path)) != 0 || !twisted_tables::isPresent(id))
+                continue;
+            if (count++ == 0)
+                candidate = id;
+            line("  Found    %s", p);
+        }
+        for (int k = 0; k < at && count == 1; k++)
+            if (newPlace[k] == candidate && ref[k].kind == Kind::kTable && ref[k].value == r.value)
+            {
+                newPlace[at] = candidate; // the same for another part or oscillator
+                count = 0;
+            }
+        if (newPlace[at] >= 0 || count != 1)
+        {
+            if (count > 1)
+                line("  %s: %d files have this name, choose one in the synth's editor", r.path, count);
+            continue;
+        }
+        snprintf(first, sizeof(first), "Missing: %.40s", r.name);
+        snprintf(second, sizeof(second), "Use %.44s?", twisted_tables::path(candidate));
+        work = Work::kRelinkUse;
+        state = State::kAsk;
+        return;
+    }
+    int changed = 0, open = 0;
+    for (int i = 0; i < refs; i++)
+    {
+        changed += newPlace[i] >= 0;
+        open += !ref[i].here && newPlace[i] < 0;
+    }
+    if (changed > 0 && !rewritePatches(project))
+        return;
+    snprintf(first, sizeof(first), changed == 0 && open == 0 ? "Nothing is missing" : "%d relinked, %d still missing", changed, open);
+    snprintf(second, sizeof(second), changed > 0 ? "Open the project again to hear it" : "The project is as it was");
+    line("  => %s\r\n", first);
+    finish();
 }
 
 void ProjectJob::checkProjectFile()
@@ -1210,7 +1275,7 @@ void ProjectJob::stepRestore()
         case Work::kEndProject:
         {
             host.tellPath(part, target);
-            if (!rewritePatches())
+            if (!rewritePatches(part))
                 return;
             if (!FileRecovery::takePlace(fs, part, target))
                 return fail("Can't write on the card");
@@ -1455,8 +1520,8 @@ bool ProjectJob::installVoices()
     return true;
 }
 
-// The project that is being made gets the numbers of this card
-bool ProjectJob::rewritePatches()
+// A project gets the numbers of this card. After a power cut there is the old file or the new one
+bool ProjectJob::rewritePatches(const char* dir)
 {
     for (int part3 = 0; part3 < 3; part3++)
     {
@@ -1465,7 +1530,7 @@ bool ProjectJob::rewritePatches()
             any |= ref[i].part == part3 && newPlace[i] >= 0 && newPlace[i] != ref[i].value;
         if (!any)
             continue;
-        snprintf(path, sizeof(path), "%.240s/%d.patch", part, part3);
+        snprintf(path, sizeof(path), "%.240s/%d.patch", dir, part3);
         int type, count;
         if (!readPatch(path, part3, type, count))
             return fail("A synth patch is damaged"), false;
@@ -1483,12 +1548,8 @@ bool ProjectJob::rewritePatches()
             const float v = project_engines::paramValue(r, newPlace[i]);
             memcpy(io + place[r.param], &v, 4);
         }
-        auto [isOpen, file] = fs->openFile(path, FileSystem::kWriteCreateNew);
-        const bool ok = isOpen && fs->writeFile(io, bytes, file) == static_cast<int32_t>(bytes);
-        if (isOpen)
-            fs->closeFile(file);
-        if (!ok || fs->getFileSize(path) != bytes)
-            return fail("Write error (SD full?)"), false;
+        if (!FileRecovery::replaceFile(fs, path, io, bytes))
+            return fail("Can't write on the card"), false;
     }
     return true;
 }

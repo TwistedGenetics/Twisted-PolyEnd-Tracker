@@ -295,6 +295,19 @@ static void testPower(int kind, bool all)
     printf("  %d cuts\n", cuts); freeCard(a); freeCard(b);
 }
 
+static void testRelink(int kind)
+{
+    Card* a = newCard(kind); fillSource(a); uint64_t want[2]; start(a, [&] { sounds("Projects/Two Parts"); }); memcpy(want, out->sound, sizeof want);
+    start(a, [&] { CHECK(run(Op::kRelink, "Projects/Two Parts") == State::kDone && !out->asked && strstr(out->first, "Nothing is missing"), "%s", out->first); f_mkdir("Crafty/Wavetables/New Place"); CHECK(f_rename("Crafty/Wavetables/Reese.wav", "Crafty/Wavetables/New Place/Reese.wav") == FR_OK, "rename"); });
+    Card* moved = copyOf(a);
+    start(a, [&] { wait(); Tree was = tree(""); was.erase("Project Reports/Two Parts.txt"); CHECK(run(Op::kRelink, "Projects/Two Parts", false) == State::kIdle && out->asked && strstr(out->ask2, "New Place/Reese.wav"), "%s | %s", out->ask1, out->ask2); sameBut(was, [] { Tree t = tree(""); t.erase("Project Reports/Two Parts.txt"); return t; }(), {}, "not relinked"); });
+    start(a, [&] { const Tree was = tree("Projects"); CHECK(run(Op::kRelink, "Projects/Two Parts") == State::kDone && strstr(out->first, "2 relinked, 0 still"), "%s | %s", out->first, out->second); sameBut(was, tree("Projects"), { "Projects/Two Parts/0.patch", "Projects/Two Parts/1.patch" }, "relinked"); });
+    start(a, [&] { sounds("Projects/Two Parts"); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "relinked, it sounds different"); const long sectors = 60;
+    for (long k = 0; k < sectors; k += 3) { Card* c = copyOf(moved); start(c, [&] { run(Op::kRelink, "Projects/Two Parts"); }, k); start(c, [&] { CHECK(run(Op::kRelink, "Projects/Two Parts") == State::kDone && (strstr(out->first, "0 still") || strstr(out->first, "Nothing")), "cut at %ld: %s", k, out->first); }); start(c, [&] { sounds("Projects/Two Parts"); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "cut at %ld: sound", k); freeCard(c); }
+    start(a, [&] { f_unlink("Crafty/Wavetables/New Place/Reese.wav"); put("Crafty/Wavetables/One/Reese.wav", wave(30)); put("Crafty/Wavetables/Two/Reese.wav", wave(31)); }); start(a, [&] { CHECK(run(Op::kRelink, "Projects/Two Parts") == State::kDone && !out->asked && strstr(out->first, "0 relinked, 2 still"), "%s", out->first); CHECK(readText(out->report).find("2 files have this name") != std::string::npos, "report"); });
+    freeCard(moved); freeCard(a);
+}
+
 static void testOld(int kind) // .mti with WAVs, format 12, no patches; many files
 {
     Card* a = newCard(kind); start(a, [&] {
@@ -315,7 +328,7 @@ int main(int argc, char** argv)
     {
         if (kind == FM_FAT32) printf("FAT32\n"); else printf("exFAT\n");
         test("check", [&] { testCheck(kind); }); for (int how = 0; how < 3; how++) test("round", [&] { testRound(kind, how); });
-        test("parts", [&] { testParts(kind); }); test("damage", [&] { testDamage(kind); }); test("old", [&] { testOld(kind); }); test("power", [&] { testPower(kind, all); });
+        test("parts", [&] { testParts(kind); }); test("damage", [&] { testDamage(kind); }); test("relink", [&] { testRelink(kind); }); test("old", [&] { testOld(kind); }); test("power", [&] { testPower(kind, all); });
     }
     printf("%d checks and starts here, %d failures. The job: %zu bytes on this computer\n", checks, failures, sizeof(ProjectJob)); return failures != 0;
 }
