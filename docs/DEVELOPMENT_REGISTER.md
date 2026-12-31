@@ -9,9 +9,9 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 |---|---|
 | Released | 50 |
 | Hardware-verified | 0 |
-| Computer-tested | 75 |
+| Computer-tested | 74 |
 | Implemented | 0 |
-| Partially implemented | 19 |
+| Partially implemented | 20 |
 | In development | 1 |
 | Approved | 12 |
 | Needs a decision | 13 |
@@ -19,7 +19,7 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 50 of 235 (21 %). Computer-tested: 75 more (32 %).** Partially implemented items are not counted.
+**Released or closed: 50 of 235 (21 %). Computer-tested: 74 more (31 %).** Partially implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -28,7 +28,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-001 | Faster display rendering | Partially implemented | A | D1 | FAILED ON THE TRACKER in v1.23.0 (TWP-086: froze at the start), repaired on fix/1.23.0-start-freeze, not confirmed; docs/tasks/twp-086-start-freeze.md. Before: feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-001 | Faster display rendering | Partially implemented | A | D1 | FAILED ON THE TRACKER in v1.23.0 (TWP-086: froze at the start), repaired, and v1.23.1 works on the Tracker (31 Dec); speed not measured; docs/tasks/twp-086-start-freeze.md. Before: feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-002 | Audio engine CPU improvements | Needs a decision | A | D1 | CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-003 | Single-voice mono sample playback | Computer-tested | A | D1 | feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-004 | Reduced audio output latency | Released | A | D1 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
@@ -342,4 +342,4 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-176 | ZIP archives: study, then creation and extraction if practical (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.6: streamed, never whole in memory |
 | TG-177 | Projects keep their DX7 voices and CRAFTY user banks by content, not by place (Jamie, 31 Dec 2026, 14:12 (spec 2.3: never silently change the sound)) | Approved | B |  |  | Found while building the scanner: a bank added to the card changes older projects |
 | TG-178 | Clean-card acceptance test of a complete archive (Jamie, 31 Dec 2026, 14:12) | Computer-tested | F |  | feature/project-archive: Clean card, emulated: CRAFTY and DX7 the same to the bit; the Tracker is still to come; docs/tasks/project-archive.md | Spec 2.8: restored on a card without the sample library, loads and sounds the same |
-| TG-179 | Safe Boot, and recovery from starts that fail (Jamie, 31 Dec 2026, 15:03) | Computer-tested | F |  | fix/1.23.0-start-freeze: Shift, or two crashed starts; docs/tasks/twp-086-start-freeze.md | Shift at the start, or two failed starts: the last project isn't opened by itself; nothing on the card is changed or deleted |
+| TG-179 | Safe Boot, and recovery from starts that fail (Jamie, 31 Dec 2026, 15:03) | Partially implemented | F |  | v1.23.1: by hand with Shift works on the Tracker (31 Dec); by itself after failed starts only tested on the computer; docs/tasks/twp-086-start-freeze.md | Shift at the start, or two failed starts: the last project isn't opened by itself; nothing on the card is changed or deleted |

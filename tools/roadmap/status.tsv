@@ -89,7 +89,7 @@ CE-031	Built, not tried on a Tracker			feature/mono-voices: View in the File Man
 CE-047	Built, not tried on a Tracker			feature/track-count: the project file keeps its version; docs/tasks/milestone-6.md	
 CE-007	Done			Opening without copying all samples first: in our source since v1.20 (CHANGELOG)	
 CE-035	Done			Effects are looked for when the Sample Editor opens, up to 128, by name: in our source since v1.20	
-CE-001	Partly done			FAILED ON THE TRACKER in v1.23.0 (TWP-086: froze at the start), repaired on fix/1.23.0-start-freeze, not confirmed; docs/tasks/twp-086-start-freeze.md. Before: feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md	
+CE-001	Partly done			FAILED ON THE TRACKER in v1.23.0 (TWP-086: froze at the start), repaired, and v1.23.1 works on the Tracker (31 Dec); speed not measured; docs/tasks/twp-086-start-freeze.md. Before: feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md	
 CE-033	Needs a decision			Saves program memory that only the original Tracker lacked; suggested: leave out; docs/tasks/milestone-6.md	
 CE-029	Partly done			effects, themes, fonts, DX7 banks; left: patch lists of the stock synths, CRAFTY folder; docs/tasks/release-1.23.0.md	
 TG-022	Built, not tried on a Tracker			feature/milestone-8: Cut Up; docs/tasks/milestone-8.md	
@@ -149,4 +149,4 @@ TG-163	Built, not tried on a Tracker			feature/project-archive: Project Tools: V
 TG-165	Built, not tried on a Tracker			feature/project-archive: core/synth/engines/ProjectEngines.cpp: one entry per engine; plugins not yet; docs/tasks/project-archive.md	
 TG-178	Built, not tried on a Tracker			feature/project-archive: Clean card, emulated: CRAFTY and DX7 the same to the bit; the Tracker is still to come; docs/tasks/project-archive.md	
 TG-164	Partly done			feature/project-archive: CRAFTY wavetables with one file of the same name; banks and voices not yet; docs/tasks/project-archive.md	
-TG-179	Built, not tried on a Tracker			fix/1.23.0-start-freeze: Shift, or two crashed starts; docs/tasks/twp-086-start-freeze.md	
+TG-179	Partly done			v1.23.1: by hand with Shift works on the Tracker (31 Dec); by itself after failed starts only tested on the computer; docs/tasks/twp-086-start-freeze.md	

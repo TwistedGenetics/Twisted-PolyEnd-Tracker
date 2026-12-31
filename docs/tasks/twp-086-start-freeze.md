@@ -1,5 +1,5 @@
 # TWP-086: v1.23.0 freezes at "Opening last project..." (31 Dec 2026)
-**State: cause found and reproduced on the computer, fixed on `fix/1.23.0-start-freeze` `1b543a64`, prepared as v1.23.1 on `release/1.23.1` `5f3e8eb1`, for ChatGPT's review. Not yet confirmed on a Tracker.** v1.23.0 `29d76f2c` is not approved for publication and must not be installed again. v1.22.0 does not have this code.
+**State: repaired and confirmed on the Tracker+ (v1.23.1, 31 Dec, 19:52): 6 of 6 checks passed, no freeze in `/TwistedCrash.txt`.** v1.23.0 `29d76f2c` must not be installed again. v1.22.0 does not have this code. Not published.
 
 ## Cause
 v1.23.0's new screen drawing (CE-001, version C) sends the picture by DMA. The DMA follows a list of descriptors in OC RAM.
@@ -64,6 +64,11 @@ Keep v1.22.0's firmware file at hand.
 4. **Shift** while switching on; button 1 opens the last project.
 5. Again with button 8. `Workspace_kept_01` is on the card, your projects are all there.
 6. Send `/TwistedCrash.txt`. No new entries is a pass.
+
+## Result on the Tracker (31 Dec, 19:52)
+All six passed: five starts, card put in later, ten minutes of use, Safe Boot with Shift and button 1, with button 8. The log has one new line, the usual restart after an installation. **Not tried on a Tracker:** Safe Boot that comes by itself after failed starts, and the repaired Move (TWP-087).
+
+TWP-088 (`fix/1.23.1-shift-start`: a Shift held at power-on could be missed) was only a possibility in a model of the button chip. The Tracker sees the key. **Not used**, the branch is kept.
 
 ## Open
 - The `sendFailures` count is only seen in measuring images.
