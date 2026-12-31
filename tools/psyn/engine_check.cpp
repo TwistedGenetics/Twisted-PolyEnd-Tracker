@@ -201,11 +201,33 @@ int main()
       check(good && kinds == 16, "a crash inside the plugin (4 kinds, main loop and interrupt): cut off, registers, stack and rounding kept"); check(ours, "a crash in our own code, also when a plugin called it, or without saved registers: still a crash"); }
     // too slow, without hanging: the clock is turned up so that a block seems to take most of the time; then half as much with pauses
     { auto v = all(0); for (auto& x : v) x->setPatch(patch); cyclesPerTick = 2900; int blocks = 0;
-            const auto block = [&] { l.fill(0); r.fill(0); v[0]->renderVoiceAudio(ctx, std::nullopt, { polysynth::AudioBufferRef(l), polysynth::AudioBufferRef(r) }, sends); };
+            const auto block = [&] { audioBlock(0, 100000000u); l.fill(0); r.fill(0); v[0]->renderVoiceAudio(ctx, std::nullopt, { polysynth::AudioBufferRef(l), polysynth::AudioBufferRef(r) }, sends); };
       for (; blocks < 20000 && stopped(0) == Stop::kNo; blocks++) { const uint32_t a = tw_timer_now(); keeps(true, block); const uint32_t took = tw_timer_now() - a; while (tw_timer_now() - a < took * 3) {} }
             const bool light = stopped(0) == Stop::kNo && loadPercent(0) > 5 && loadPercent(0) < 60; const int at = loadPercent(0);
       for (blocks = 0; blocks < 20000 && stopped(0) == Stop::kNo; blocks++) keeps(true, [&] { for (int i = 0; i < 20; i++) block(); });
       printf("      %d %% was allowed, %d %% was switched off\n", at, loadPercent(0)); check(light && stopped(0) == Stop::kTooSlow && stopped(2) == Stop::kNo, "over 60 % of the processor for 0.3 s: switched off; below that it plays on"); cyclesPerTick = 29; }
+    // three plugins that are each allowed: together with the rest of the audio they are too much. audioBlock() as the audio interrupt calls it
+    { closePlugin(0); closePlugin(1); closePlugin(2); bool open = true; for (int p = 0; p < 3; p++) open &= openPlugin(p, "x") == Result::kOk; check(open, "three plugins again");
+      auto a = all(0), b = all(1), c = all(2); std::vector<std::unique_ptr<polysynth::InstrumentVoice>>* sets[3] = { &a, &b, &c }; for (auto* s : sets) for (auto& x : *s) { x->setPatch(patch); for (int k = 0; k < params; k++) x->onParamChange(k, patch->v[k]); polysynth::MidiEvent on{}; on.type = polysynth::MidiEvent::Type::kNoteOn; on.data.note.note = NOTE; on.data.note.velocity = 110; x->onMidiEvent(ctx, on); }
+      const auto off = [] { int n = 0; for (int p = 0; p < 3; p++) n += stopped(p) != Stop::kNo; return n; };
+      cyclesPerTick = 29; int played3 = 0; uint32_t plugins = 0;
+      // The block's length follows what parts 1 and 3 cost at that moment, as a sound that fades costs less: all plugins at once are 100 / longer of it
+      uint32_t cost[3] = {}; const auto strike = [&] { for (auto* s : sets) { polysynth::MidiEvent on{}; on.type = polysynth::MidiEvent::Type::kNoteOn; on.data.note.note = NOTE; on.data.note.velocity = 110; (*s)[0]->onMidiEvent(ctx, on); } };
+      const auto run = [&](int blocks, int rest, int longer, int heavy, bool busy = true) { for (int k = 0; k < blocks; k++) { if (k % 16 == 0) strike(); plugins = 0; for (auto& x : cost) x = 0;
+          keeps(true, [&] { for (int p = 0; p < 3 && busy; p++) for (int i = 0; i < (p == heavy ? 3 : 1); i++) { l.fill(1); r.fill(1); const uint32_t t0 = tw_timer_now(); (*sets[p])[0]->renderVoiceAudio(ctx, std::nullopt, { polysynth::AudioBufferRef(l), polysynth::AudioBufferRef(r) }, sends); const uint32_t took = (tw_timer_now() - t0) * cyclesPerTick; plugins += took; cost[p] = took; played3 += l[5] != 0 || l[6] != 0 || l[100] != 0; } });
+          const uint32_t lasts = busy ? (cost[0] + cost[2]) * (uint32_t)longer : 100000000u; audioBlock(plugins + lasts / 100 * rest, lasts); } };
+      strike(); run(200, 10, 40, -1); check(off() == 0, "far from the limit nothing is stopped");
+      run(600, 40, 4, -1); check(off() == 0, "38 % plugins and 40 % of everything else: nothing is stopped");
+      run(60, 40, 4, 1); check(off() == 0, "too much for less than 0.2 s: not yet");
+      run(300, 40, 4, 1); check(stopped(1) == Stop::kOverload && stopped(0) == Stop::kNo && stopped(2) == Stop::kNo, "too much together for 0.3 s: the plugin that uses most is switched off, the others play on");
+      int who = -1; check(takeStopped(who) == Stop::kOverload && who == 1, "and the player is told which");
+      run(600, 97, 1, -1, false); check(off() == 1, "the Tracker's own audio is too much, the plugins do nothing: none is blamed");
+      run(400, 97, 200, -1); check(off() == 1, "or next to nothing: none is blamed");
+      // one block: what is over the plugins' share is silent, and the block ends in time
+      const auto one = [&] { int n = 0; keeps(true, [&] { for (int i = 0; i < 20; i++) { l.fill(1); r.fill(1); (*sets[2])[0]->renderVoiceAudio(ctx, std::nullopt, { polysynth::AudioBufferRef(l), polysynth::AudioBufferRef(r) }, sends); bool silent = true; for (float x : l) silent &= x == 0; n += !silent; } }); return n; };
+      audioBlock(0, 100000000u); strike(); audioBlock(0, 100000000u); const int whole = one(); audioBlock(0, 100000000u); strike(); audioBlock(0, std::max<uint32_t>(1000u, cost[2] * 4)); const int part = one(); audioBlock(0, 100000000u); strike(); const int after = one();
+      printf("      20 voices: %d sound, with a short block %d, then %d\n", whole, part, after); check(whole == 20 && part < 10 && after == 20 && off() == 1, "over 75 % of a block: the rest of the plugins is silent for this block, not switched off, and plays on in the next"); }
+    closePlugin(1);
     { check(sampleMemoryLimit() < SAMPLE_MEMORY_SIZE, "still loaded"); }
     closePlugin(0); closePlugin(2); check(sampleMemoryLimit() == SAMPLE_MEMORY_SIZE, "all closed: every byte is back");
     printf("plugin engine: %d failed\n", failed); return failed != 0;

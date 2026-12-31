@@ -47,6 +47,7 @@ struct Slot
     bool told;                 // the message about it was given (main loop only)
     uint32_t windowStart, busy; // processor cycles, for the load
     uint8_t load, tooHigh;     // percent of the time, windows in a row over the limit
+    uint32_t inWindow;         // cycles since the last window of all the audio began
 };
 __NOINIT(EXTERNAL_RAM) alignas(Slot) static uint8_t slotMemory[sizeof(Slot) * (kParts + 1)]; // the last one is for measure()
 static bool slotsReady = false;
@@ -117,6 +118,65 @@ static void countLoad(Slot& s, uint32_t from)
     s.windowStart = now;
 }
 
+// All plugins and the rest of the audio together. Written by the audio interrupt only
+static uint32_t blockBusy = 0;                              // cycles in plugins since the last block's end
+static uint32_t blockLimit = 2'089'796u / 100u * kBlockShare; // 128 samples at 720 MHz, until the first block has told
+static uint32_t skipped = 0;                                // calls that were left out in this block
+static struct
+{
+    uint64_t took, lasts;
+    uint32_t blocks, late;
+    int tooHigh;
+} audioWindow;
+
+static bool blockIsFull()
+{
+    if (!inInterrupt() || blockBusy < blockLimit)
+        return false;
+    skipped++;
+    return true;
+}
+
+void audioBlock(uint32_t took, uint32_t lasts)
+{
+    auto& w = audioWindow;
+    bool any = false;
+    for (int i = 0; i < kParts; i++)
+        any |= isOpen(i) && slot(i).stopped == Stop::kNo;
+    const bool full = skipped > 0;
+    blockBusy = skipped = 0;
+    blockLimit = lasts / 100u * kBlockShare;
+    if (!any || lasts == 0)
+    {
+        w = {};
+        return;
+    }
+    w.took += took;
+    w.lasts += lasts;
+    w.late += took > lasts || full; // the block was not ready in time, or only because something was left out
+    if (++w.blocks < 35) // a tenth of a second
+        return;
+    const bool high = w.took * 100u > w.lasts * 90u || w.late * 10u > w.blocks;
+    const uint32_t little = (uint32_t)(w.lasts / 20u); // 5 %
+    Slot* most = nullptr;
+    for (int i = 0; i < kParts; i++)
+    {
+        Slot& s = slot(i);
+        if (isOpen(i) && s.stopped == Stop::kNo && s.inWindow >= little && (most == nullptr || s.inWindow > most->inWindow))
+            most = &s;
+    }
+    for (int i = 0; i < kParts; i++)
+        slot(i).inWindow = 0;
+    const int times = high ? w.tooHigh + 1 : 0;
+    w = {};
+    w.tooHigh = times;
+    if (times < 3)
+        return;
+    w.tooHigh = 0; // the next one, if it is still too much, has its own three windows
+    if (most != nullptr) // else the plugins are not the reason
+        most->stopped = Stop::kOverload;
+}
+
 // Every call into a plugin goes through here. false: it was not made, or it did not come back
 template<class F> static bool call(Slot& s, F&& f)
 {
@@ -132,9 +192,16 @@ template<class F> static bool call(Slot& s, F&& f)
     if (guardedCall(guard, [](void* p) { (*static_cast<std::remove_reference_t<F>*>(p))(); }, &f))
     {
         if (audio)
+        {
+            const uint32_t took = cycles() - from;
+            blockBusy += took;
+            s.inWindow += took;
             countLoad(s, from);
+        }
         return true;
     }
+    if (audio)
+        blockBusy += cycles() - from;
     s.stopped = Stop::kHung; // never called again, so it can't hang twice
     return false;
 }
@@ -320,7 +387,7 @@ static Result loadInto(Slot& s, const char* path, void* room, uint32_t roomBytes
     s.roomBytes = roomBytes;
     s.stopped = Stop::kNo;
     s.told = false;
-    s.busy = s.load = s.tooHigh = 0;
+    s.busy = s.load = s.tooHigh = s.inWindow = 0;
     s.windowStart = cycles();
     s.choice.reset();
     s.voices = 0;
@@ -540,7 +607,7 @@ class Voice final : public polysynth::InstrumentVoice
     {
         const PsynVoiceContext c = context(ctx);
         float* sends[2] = { aux.size() > 0 ? aux[0].data() : nullptr, aux.size() > 1 ? aux[1].data() : nullptr };
-        if (voice != nullptr && call(s, [&]
+        if (voice != nullptr && !blockIsFull() && call(s, [&]
                                      {
                                          followPatch();
                                          s.plugin.api->voice_render_audio(voice, &c, out[0].data(), out[1].data(), sends, (int)std::min<size_t>(aux.size(), 2));

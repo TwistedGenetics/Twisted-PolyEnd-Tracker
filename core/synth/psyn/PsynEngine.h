@@ -41,10 +41,16 @@ enum class Stop : uint8_t
     kNo,
     kHung,    // it did not come back from a call and was cut off (PluginGuard.h)
     kTooSlow, // it came back, but used too much of the processor
+    kOverload, // all of the audio together was too much, and it was the plugin that used most
 };
 Stop stopped(int part);
 // Once for each time a plugin was stopped: which part, and why (for a message). kNo: nothing new
 Stop takeStopped(int& part);
+// Once for every audio block, at the end of the audio interrupt: what all of it took, and how long the block lasts (cycles).
+// All plugins together may use kBlockShare of a block; what is left of them then is silent for that block. If the whole of
+// the audio stays too much for the block, the plugin that uses most is switched off, one after the other.
+void audioBlock(uint32_t took, uint32_t lasts);
+constexpr uint32_t kBlockShare = 75; // percent
 int loadPercent(int part); // percent of the processor over the last tenth of a second
 
 void registerTypes(polysynth::InstrumentTypeRegistry& registry);

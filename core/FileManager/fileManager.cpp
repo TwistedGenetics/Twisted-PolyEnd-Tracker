@@ -118,7 +118,7 @@ static void twistedPluginNotice()
     const twpsyn::Stop why = twpsyn::takeStopped(part);
     if (why == twpsyn::Stop::kNo)
         return;
-    snprintf(text, sizeof(text), "Synth %d: plugin %s", part + 1, why == twpsyn::Stop::kHung ? "stopped responding" : "used too much CPU");
+    snprintf(text, sizeof(text), "Synth %d: plugin %s", part + 1, why == twpsyn::Stop::kHung ? "stopped responding" : why == twpsyn::Stop::kOverload ? "off, all was too much" : "used too much CPU");
     mtPopups.show(1, text, "Silent now. Load it again: PLUG, Model");
 #endif
 }

@@ -9,6 +9,9 @@
 #include "Platform.h"
 #include "Tracker.h"
 #include "math.h"
+#if defined(FEATURE_SYNTH) && defined(__arm__)
+#include "psyn/PsynEngine.h"
+#endif
 #include <algorithm>
 #include <atomic>
 #include <stdio.h>
@@ -445,6 +448,10 @@ void Profiler::stopMeasuringAudio(int blockSamples)
 
     interruptFence();
     sequence = sequence + 1; // even: stable
+
+#if defined(FEATURE_SYNTH) && defined(__arm__)
+    twpsyn::audioBlock(elapsed, periodCycles); // Twisted (CE-009): all plugins and the rest of the audio together
+#endif
 
 #ifdef TWISTED_PERF
     Window* w = windows;
