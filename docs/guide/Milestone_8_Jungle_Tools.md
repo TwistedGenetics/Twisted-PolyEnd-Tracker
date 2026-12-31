@@ -2,7 +2,7 @@
 
 Not released and not yet tried on a Tracker. Existing patterns, projects and effects stay as they are.
 
-## Four new Pattern Tools
+## Four more Pattern Tools
 **Pattern screen, Rec on (red), More twice, Pattern Tools, then More.** They work like the others: select steps first (or the whole track is used), turn the jog wheel and listen while it plays. **Revert**, **Keep** and **Undo** as before.
 
 | Tool | Settings |

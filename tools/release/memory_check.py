@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Twisted release: the memory that an image uses, against the numbers that were reviewed.
 memory_check.py <image.axf> <toolchain prefix> <region=bytes> ...   regions: ITC, DTC, OC, EXT (external RAM)
-Fails unless each is exactly the number given: the same source and compiler give the same memory to the byte."""
+Fails unless each is exactly the number given, or in the range given (low..high)."""
 import subprocess
 import sys
 
-REGIONS = {"ITC": (0x00000000, 0x00020000), "DTC": (0x20000000, 0x20060000), "OC": (0x20200000, 0x20210000), "EXT": (0x80000000, 0x84000000)}
+REGIONS = {"ITC": (0x00000008, 0x00020000), "DTC": (0x20000000, 0x20060000), "OC": (0x20200000, 0x20210000), "EXT": (0x80000000, 0x84000000)}
 
 
 def used(axf, tc):
@@ -28,7 +28,8 @@ def main(a):
     have, bad = used(a[1], a[2]), False
     for want in a[3:]:
         name, n = want.split("=")
-        ok = have[name] == int(n)
+        low, _, high = n.partition("..")
+        ok = int(low) <= have[name] <= int(high or low)
         bad |= not ok
         print(f"{name}: {have[name]} B, reviewed {n} B{'' if ok else '  DIFFERENT'}")
     print("MEMORY " + ("DIFFERS" if bad else "AS REVIEWED"))

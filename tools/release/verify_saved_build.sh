@@ -12,7 +12,7 @@ ARTIFACT_SHA=7ff19f113e3a4b792c4ef0357a12232517c049f1c6d129b59086fce444693fed  #
 FAILED_STEP="Release files - collect, check and hash (Tracker+)"
 T=tools/release; TC="${TW_TOOLCHAIN:-$PWD/agt/10.3/bin/arm-none-eabi-}"
 WORK=$(mktemp -d); OUT=build/Verification; REP=$OUT/VERIFICATION_RESULTS.txt; FAILED=()
-source "$T/accepted.sh"
+source "$T/accepted_1.21.0.sh"
 rm -rf "$OUT"; mkdir -p "$OUT"
 check() { # name command...
   local name="$1"; shift

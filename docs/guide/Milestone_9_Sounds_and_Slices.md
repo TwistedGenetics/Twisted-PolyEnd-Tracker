@@ -7,7 +7,9 @@ The jog wheel used to speed up in lists, so three quick clicks could jump 14 pla
 
 - one click moves **one** item; with **SHIFT** held, **ten**
 - while you turn fast only the list moves. The sound loads when you stop
-- **Insert** makes a CRAFTY preset or a wavetable a **favourite**, and again to undo it. A favourite has a `*`
+- **Insert** makes a preset, a saved patch or a wavetable a **favourite**, in every synth, and again to undo it. A favourite has a `*`
+- **SHIFT + Insert** in a synth's Preset list: the wheel stops only at favourites. Again for all presets
+- DX7 banks may lie in folders inside `DX7`. A favourite DX7 voice is known by its bank number and name: if you change the banks on the card, it may lose its mark
 
 ## CRAFTY wavetables
 **Edit, Oscillators.** Each table now has three rows:
