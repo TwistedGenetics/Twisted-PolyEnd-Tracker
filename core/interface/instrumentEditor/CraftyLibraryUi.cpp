@@ -189,7 +189,7 @@ constexpr int kMaxBanks = 64;
 constexpr int kNameAt = 3;   // "=* "
 constexpr int kNameLen = kNameAt + 13;
 constexpr int kFavourites = 0; // the first bank of the list: the favourites of all the others, or what a search has found (TG-106)
-constexpr int kMaxFound = 512;
+constexpr int kMaxFound = kMaxEntries; // on one page of what was found: the list goes on past its ends
 constexpr int kLibraryBanks = 23; // what this firmware's SD card package has in Crafty/Banks/Library
 struct LibLists
 {
@@ -233,7 +233,10 @@ struct LibState
     char wanted[13];   // TG-106: a part of the name
     bool typing;       // the keyboard is on the screen
     bool results;      // the first bank shows what was found
-    int found, toLook; // presets; banks still to look through
+    int found, toLook; // presets on this page; banks still to look through
+    int page, total;   // which page; all that were found, known once every bank was looked through
+    int skip;          // found presets still to pass over: those of the pages before
+    bool counted, fromEnd; // total is known; the page is entered at its end
     char line[64], line2[96]; // a question's text
 };
 __NOINIT(EXTERNAL_RAM) alignas(8) uint8_t libBytes[sizeof(LibState)]; // as the Mutate state below (IR-013)
@@ -437,6 +440,7 @@ void retriggerPreview()
         }
 }
 
+void libPage(int page, bool fromEnd);
 void libMoveEntry(int d)
 {
     LibState& s = st();
@@ -444,7 +448,13 @@ void libMoveEntry(int d)
         return;
     const int e = std::clamp(s.entry + d, 0, s.count - 1);
     if (e == s.entry)
+    {
+        if (s.bank == kFavourites && s.results && s.counted && d > 0 && (s.page + 1) * kMaxFound < s.total)
+            libPage(s.page + 1, false);
+        else if (s.bank == kFavourites && s.results && s.counted && d < 0 && s.page > 0)
+            libPage(s.page - 1, true);
         return;
+    }
     s.entry = e;
     s.touched = true;
     libShowLists();
@@ -655,10 +665,38 @@ void libShowScreen()
 void libLabelFirst()
 {
     const LibState& s = st();
-    if (s.results)
+    if (s.results && s.counted && s.total > kMaxFound)
+        std::snprintf(L().bankLabel[kFavourites], sizeof L().bankLabel[0], "Found %d/%d: %s", s.page + 1, (s.total + kMaxFound - 1) / kMaxFound, s.wanted);
+    else if (s.results)
         std::snprintf(L().bankLabel[kFavourites], sizeof L().bankLabel[0], "Found: %s", s.wanted);
     else
         std::snprintf(L().bankLabel[kFavourites], sizeof L().bankLabel[0], "* Favourites");
+}
+
+void libStart(int page, bool fromEnd)
+{
+    LibState& s = st();
+    s.page = page;
+    s.skip = page * kMaxFound;
+    s.fromEnd = fromEnd;
+    s.found = 0;
+    s.entry = 0;
+    s.toLook = s.banks - 1;
+}
+
+// Another page of what was found: looked for again, so that it needs no memory
+void libPage(int page, bool fromEnd)
+{
+    LibState& s = st();
+    libStart(page, fromEnd);
+    s.rest.now();
+    libLabelFirst();
+    libLoadBankNames();
+    refreshLabel(7, "Load", "", false);
+    libShowLists();
+    const int first = page * kMaxFound + 1;
+    std::snprintf(s.line, sizeof s.line, "%d to %d of %d", first, std::min(first + kMaxFound - 1, s.total), s.total);
+    mtPopups.show(0, s.line);
 }
 
 void libTyped(bool search)
@@ -673,7 +711,9 @@ void libTyped(bool search)
         for (size_t n = std::strlen(s.wanted); n > 0 && s.wanted[n - 1] == ' '; n--)
             s.wanted[n - 1] = 0;
         s.results = s.wanted[0] != 0; // nothing typed: the favourites again
-        s.found = 0;
+        s.total = 0;
+        s.counted = false;
+        libStart(0, false);
         s.toLook = s.results ? s.banks - 1 : 0;
         s.bank = kFavourites;
         s.entry = 0;
@@ -772,21 +812,51 @@ void libLook()
     for (int first = 0, got = 32; got == 32; first += 32)
     {
         got = readNames(fs(), l.bankPath[b], first, 32, names);
-        for (int i = 0; i < got && s.found < kMaxFound; i++)
+        for (int i = 0; i < got; i++)
             if (libHas(names[i], s.wanted))
             {
+                s.total += !s.counted;
+                if (s.skip > 0)
+                {
+                    s.skip--;
+                    continue;
+                }
+                if (s.found == kMaxFound)
+                    continue;
                 l.found[s.found] = static_cast<uint32_t>(b) << 16 | static_cast<uint32_t>(first + i);
                 std::snprintf(l.foundName[s.found++].text, sizeof l.foundName[0], "%s", names[i]);
             }
     }
-    if (s.bank != kFavourites || (s.found == before && s.toLook > 0))
+    if (s.counted && s.found == kMaxFound)
+        s.toLook = 0; // the page is full
+    const bool last = s.toLook == 0;
+    if (last && !s.counted)
+    {
+        s.counted = true;
+        libLabelFirst();
+        if (s.total > kMaxFound)
+        {
+            std::snprintf(s.line, sizeof s.line, "%d found, 1 to %d here", s.total, kMaxFound);
+            mtPopups.show(0, s.line, "Turn on past the end for more");
+        }
+    }
+    if (s.bank != kFavourites)
+    {
+        if (last)
+            libShowLists(); // its name
         return;
+    }
+    if ((s.found == before && !last) || (s.fromEnd && !last))
+        return;
+    const bool enter = s.fromEnd ? last : before == 0;
+    if (s.fromEnd)
+        s.entry = s.found - 1;
     libLoadBankNames();
     if (s.count > 0)
         refreshLabel(7, "Load", "");
     libShowLists();
     display.synchronizeRefresh();
-    if (before == 0 && s.found > 0)
+    if (enter && s.found > 0)
         s.rest.moved(IE->twNowMs()); // the first one plays
 }
 
@@ -889,7 +959,8 @@ void libOpen()
     l.bankPathBuf[0] = 0; // the favourites have no file of their own
     l.bankPath[kFavourites] = l.bankPathBuf;
     s.typing = s.results = false;
-    s.found = s.toLook = 0;
+    s.found = s.toLook = s.page = s.total = 0;
+    s.counted = false;
     libLabelFirst();
     l.bankLabelPtr[kFavourites] = l.bankLabel[kFavourites];
     s.libraryBanks = 1 + listBankFolder(kLibraryDir, 1, false);
