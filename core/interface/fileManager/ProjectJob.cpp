@@ -527,8 +527,23 @@ void ProjectJob::findRelink()
         changed += newPlace[i] >= 0;
         open += !ref[i].here && newPlace[i] < 0;
     }
-    if (changed > 0 && !rewritePatches(project))
-        return;
+    if (changed > 0)
+    {
+        if (!rewritePatches(project))
+            return;
+        for (int i = 0; i < refs; i++)
+        {
+            crafty_banks::TableRef file{};
+            if (newPlace[i] < 0 || crafty_library::tableRefOf(fs, newPlace[i], file) != crafty_library::TableFit::kSame)
+                continue;
+            ref[i].here = true;
+            ref[i].bytes = file.bytes;
+            ref[i].mark = file.crc;
+            snprintf(ref[i].path, sizeof(ref[i].path), "%s", file.path);
+        }
+        if (!writeRecord(project))
+            return;
+    }
     snprintf(first, sizeof(first), changed == 0 && open == 0 ? "Nothing is missing" : "%d relinked, %d still missing", changed, open);
     snprintf(second, sizeof(second), changed > 0 ? "Open the project again to hear it" : "The project is as it was");
     line("  => %s\r\n", first);
@@ -743,7 +758,8 @@ void ProjectJob::checkPatch(int part)
     const char* const engine = project_engines::engineName(type);
     if (engine == nullptr)
         return problem("synth part %d needs a synth that this firmware doesn't have (number %d). Its patch is kept", part + 1, type);
-    const int n = project_engines::find(fs, type, value, set, count, ref + refs, project_engines::kMaxRefs - refs);
+    int n = project_engines::find(fs, type, value, set, count, ref + refs, project_engines::kMaxRefs - refs);
+    n = believeRecord(part, type, count, n);
     line("  Synth %d: %s%s", part + 1, engine, n > 0 ? ", needs from this card:" : "");
     for (int i = refs; i < refs + n; i++)
     {
@@ -751,7 +767,7 @@ void ProjectJob::checkPatch(int part)
         const char* const name = ref[i].kind == Kind::kTable && ref[i].path[0] ? ref[i].path : ref[i].name;
         if (ref[i].here)
         {
-            line("             %s", name);
+            line("             %s%s", name, soundAt[i].at != 0 && !onThisCard(i) ? " (only in the project, not in this card's banks)" : "");
             found.assets++;
             continue;
         }
@@ -760,6 +776,81 @@ void ProjectJob::checkPatch(int part)
     }
     refs += n;
 }
+
+// TG-177: what the project wrote down of its sounds, if its patch is still as it was then. The number in the patch may be another
+// sound's by now, or on this card. Returns how many refs the part has
+int ProjectJob::believeRecord(int part, int type, int count, int n)
+{
+    using project_sounds::Entry;
+    static_assert(kIoBytes >= project_sounds::kMost * sizeof(Entry));
+    for (int i = refs; i < refs + n; i++)
+        soundAt[i].at = 0;
+    if (!FileOpsWorker::joinPath(project, project_sounds::kFileName, path, sizeof(path)) || !fs->exists(path))
+        return n;
+    Entry* const was = reinterpret_cast<Entry*>(io); // the patch file in it is read already
+    const int all = project_sounds::load(fs, path, was, project_sounds::kMost);
+    if (all < 0)
+    {
+        if (part == 0)
+        {
+            line("  Note     the project's record of its sounds is damaged: the places on this card count");
+            found.notes++;
+        }
+        return n;
+    }
+    int mine = 0;
+    for (int i = 0; i < all; i++)
+    {
+        const Entry& e = was[i];
+        if (e.ref.part != part)
+            continue;
+        if (e.type != type || e.ref.param >= count || set[e.ref.param] != e.isSet || (e.isSet && value[e.ref.param] != e.raw) || refs + mine >= project_engines::kMaxRefs)
+            return n; // changed since, by other firmware
+        mine++;
+    }
+    if (mine == 0)
+        return n;
+    for (int i = 0, k = refs; i < all; i++)
+        if (was[i].ref.part == part)
+        {
+            ref[k] = was[i].ref;
+            soundAt[k].at = was[i].at;
+            soundAt[k].bytes = was[i].ref.kind != Kind::kTable && was[i].ref.here ? project_engines::contentBytes(was[i].ref.kind) : 0;
+            if (ref[k].kind == Kind::kTable && ref[k].path[0] != '\0')
+            {
+                // the file itself is on the card, not in the project
+                crafty_banks::TableRef file{};
+                snprintf(file.path, sizeof(file.path), "%s", ref[k].path);
+                file.bytes = ref[k].bytes;
+                file.crc = ref[k].mark;
+                int id = 0;
+                const auto fit = crafty_library::tableIdOf(fs, file, id);
+                ref[k].here = ref[k].here && (fit == crafty_library::TableFit::kSame || fit == crafty_library::TableFit::kMoved || fit == crafty_library::TableFit::kAmbiguous);
+                if (ref[k].here)
+                    snprintf(ref[k].path, sizeof(ref[k].path), "%s", twisted_tables::path(id));
+            }
+            k++;
+        }
+    return mine;
+}
+
+// The content of a bank, preset or voice, into io: the project's own, or what the card has at the place
+bool ProjectJob::soundOf(int i)
+{
+    const Ref& r = ref[i];
+    if (soundAt[i].at == 0)
+        return project_engines::content(r.kind, r.value, io);
+    char file[kMaxFilePathLen + 1];
+    if (!FileOpsWorker::joinPath(project, project_sounds::kFileName, file, sizeof(file)))
+        return false;
+    auto [isOpen, h] = fs->openFile(file, FileSystem::kRead);
+    if (!isOpen)
+        return false;
+    const bool ok = fs->seekFile(soundAt[i].at, h) && fs->readFile(io, soundAt[i].bytes, h) == static_cast<int32_t>(soundAt[i].bytes);
+    fs->closeFile(h);
+    return ok;
+}
+bool ProjectJob::onThisCard(int i) { return soundOf(i) && project_engines::findContent(ref[i].kind, io, ref[i].value) >= 0; }
 
 void ProjectJob::verdict()
 {
@@ -802,7 +893,7 @@ bool ProjectJob::assetPath(const Ref& r, char* to, int bytes) const
     if (r.kind == Kind::kTable)
         n = snprintf(to, bytes, "%s/%s/%s", kAssets, kTables, r.path);
     else
-        n = snprintf(to, bytes, "%s/%s/%s_%03ld.bin", kAssets, r.kind == Kind::kVoice ? "DX7" : "Crafty", project_engines::kindName(r.kind), static_cast<long>(r.value) + 1);
+        n = snprintf(to, bytes, "%s/%s/%s_%08lx.bin", kAssets, r.kind == Kind::kVoice ? "DX7" : "Crafty", project_engines::kindName(r.kind), static_cast<unsigned long>(r.mark));
     return n > 0 && n < bytes;
 }
 
@@ -885,7 +976,14 @@ void ProjectJob::stepCollect()
                     entry("synth\t%d\t%d\t%s", i, engineType[i], project_engines::engineName(engineType[i]) ? project_engines::engineName(engineType[i]) : "unknown");
             for (int i = 0; i < refs; i++)
             {
-                const Ref& r = ref[i];
+                Ref& r = ref[i];
+                if (r.kind != Kind::kTable && r.here) // known by its content from here on
+                {
+                    if (!soundOf(i))
+                        return fail("Can't read a sound of the project", r.name);
+                    r.bytes = project_engines::contentBytes(r.kind);
+                    r.mark = crcOf(0, io, r.bytes);
+                }
                 entry("needs\t%d\t%d\t%s\t%ld\t%d\t%d\t%lu\t%08lx\t%s\t%s", r.part, r.param, project_engines::kindName(r.kind), static_cast<long>(r.value),
                       r.here, r.fromPreset, static_cast<unsigned long>(r.bytes), static_cast<unsigned long>(r.mark), r.path, r.name);
             }
@@ -991,7 +1089,8 @@ void ProjectJob::collectAsset()
         work = Work::kEndArchive;
         return;
     }
-    const Ref& r = ref[at++];
+    const int mine = at++;
+    const Ref& r = ref[mine];
     char below[kMaxFilePathLen + 1];
     if (!assetPath(r, below, sizeof(below)) || !FileOpsWorker::joinPath(part, below, other, sizeof(other)))
         return fail("A path is too long", r.name);
@@ -1006,7 +1105,7 @@ void ProjectJob::collectAsset()
     else
     {
         const uint32_t n = project_engines::contentBytes(r.kind);
-        bool ok = project_engines::content(r.kind, r.value, io) && makeFolders(other);
+        bool ok = soundOf(mine) && makeFolders(other);
         fileCrc = crcOf(0, io, n);
         fileSize = n;
         auto [isOpen, file] = fs->openFile(other, FileSystem::kWriteCreateNew);
@@ -1242,9 +1341,9 @@ void ProjectJob::stepRestore()
             }
             if (at < refs)
                 installRef();
-            else if (installUserFile() && installVoices())
+            else // banks, presets and voices stay in the project: nothing of the card is rewritten, and no place has to be free
             {
-                project_engines::rescan();
+                twisted_tables::rescanNow();
                 waited = 0;
                 work = Work::kSettle;
             }
@@ -1275,15 +1374,19 @@ void ProjectJob::stepRestore()
         case Work::kEndProject:
         {
             host.tellPath(part, target);
-            if (!rewritePatches(part))
+            int open = found.notes;
+            for (int i = 0; i < refs; i++)
+            {
+                open += !ref[i].here || (newPlace[i] < 0 && ref[i].kind == Kind::kTable);
+                if (!ref[i].here && ref[i].kind != Kind::kTable)
+                    newPlace[i] = project_engines::emptyPlace(ref[i].kind, ref[i].part); // it never plays another sound instead
+            }
+            if (!rewritePatches(part) || !writeRecord(part))
                 return;
             if (!FileRecovery::takePlace(fs, part, target))
                 return fail("Can't write on the card");
             part[0] = '\0';
             FileRecovery::end(fs);
-            int open = found.notes;
-            for (int i = 0; i < refs; i++)
-                open += !ref[i].here || newPlace[i] < 0;
             snprintf(first, sizeof(first), "Restored: %.50s", target);
             if (open > 0)
             {
@@ -1387,136 +1490,49 @@ void ProjectJob::installRef()
     copy(from, making, false, 0);
 }
 
-// CRAFTY's user presets and banks that are not here: into free places of the user file, all at once
-bool ProjectJob::installUserFile()
+// TG-177: the restored project knows its sounds by their content. What this card doesn't have plays from the project
+bool ProjectJob::writeRecord(const char* dir)
 {
-    using namespace project_engines;
-    bool any = false;
-    for (int i = 0; i < refs; i++)
-        any |= ref[i].here && newPlace[i] < 0 && (ref[i].kind == Kind::kBank || ref[i].kind == Kind::kPreset);
-    if (!any)
-        return true;
-    static_assert(kUserFileBytes % kSectorBytes == 0 && kIoBytes >= 2 * kSectorBytes);
-    FileSystem::FileHandle old = nullptr;
-    if (fs->exists(kUserFile))
+    using project_sounds::Entry;
+    static_assert(kIoBytes >= project_sounds::kMost * sizeof(Entry) + 8 * 1024 && project_engines::kMostContent <= 4096);
+    Entry* const now = reinterpret_cast<Entry*>(io + 8 * 1024);
+    const int n = std::min(refs, project_sounds::kMost);
+    for (int i = 0; i < n; i++)
     {
-        auto [isOpen, file] = fs->openFile(kUserFile, FileSystem::kRead);
-        if (!isOpen)
-            return fail("Can't read CRAFTY's user file"), false;
-        old = file;
+        const Ref& r = ref[i];
+        Entry& e = *new (&now[i]) Entry();
+        e.ref = r;
+        e.ref.value = newPlace[i] >= 0 ? newPlace[i] : r.value;
+        e.type = engineType[r.part];
+        e.isSet = rawSet[i];
+        e.raw = rawValue[i];
     }
-    const uint32_t oldBytes = old != nullptr ? static_cast<uint32_t>(fs->getFileSize(old)) : 0;
-    bool ok = oldBytes <= kUserFileBytes;
-    const auto sector = [&](uint32_t from) // into io
+    if (!FileOpsWorker::joinPath(dir, project_sounds::kFileName, path, sizeof(path)))
+        return fail("A path is too long"), false;
+    if (n == 0)
+        return !fs->exists(path) || fs->remove(path) || (fail("Can't write on the card"), false);
+    struct Assets : project_sounds::Source
     {
-        memset(io, 0xFF, kSectorBytes);
-        const uint32_t n = from < oldBytes ? std::min(kSectorBytes, oldBytes - from) : 0;
-        return n == 0 || (fs->seekFile(from, old) && fs->readFile(io, n, old) == static_cast<int32_t>(n));
-    };
-    // which places are free
-    int to[kMaxRefs];
-    bool used[2][kMostPlaces] = {};
-    for (int which = 0; which < 2; which++)
-    {
-        const Kind kind = which ? Kind::kPreset : Kind::kBank;
-        for (int p = 0; p < places(kind) && ok; p++)
+        ProjectJob* job;
+        bool content(int i, uint8_t* to) override
         {
-            const uint32_t a = placeInFile(kind, p);
-            if (which == 0 || a % kSectorBytes == 0)
-                ok = sector(a / kSectorBytes * kSectorBytes);
-            used[which][p] = isContent(kind, io + a % kSectorBytes);
+            if (job->op != Op::kRestore)
+                return job->soundOf(i); // into io, which is `to`
+            char below[kMaxFilePathLen + 1], file[kMaxFilePathLen + 1];
+            const int32_t bytes = static_cast<int32_t>(project_engines::contentBytes(job->ref[i].kind));
+            if (!job->assetPath(job->ref[i], below, sizeof(below)) || !FileOpsWorker::joinPath(job->project, below, file, sizeof(file)))
+                return false;
+            auto [isOpen, h] = job->fs->openFile(file, FileSystem::kRead);
+            const bool ok = isOpen && job->fs->readFile(to, bytes, h) == bytes;
+            if (isOpen)
+                job->fs->closeFile(h);
+            return ok;
         }
-    }
-    for (int i = 0; i < refs; i++)
-    {
-        to[i] = -1;
-        if (!ref[i].here || newPlace[i] >= 0 || (ref[i].kind != Kind::kBank && ref[i].kind != Kind::kPreset))
-            continue;
-        for (int k = 0; k < i; k++)
-            if (to[k] >= 0 && ref[k].kind == ref[i].kind && ref[k].value == ref[i].value)
-                to[i] = -2; // already on its way
-        bool* const taken = used[ref[i].kind == Kind::kPreset];
-        if (to[i] == -1 && (to[i] = freePlace(ref[i].kind, taken)) >= 0)
-            taken[to[i]] = true;
-    }
-    char making[kMaxFilePathLen + 1];
-    ok = ok && makeFolders(kUserFile) && FileRecovery::besideTarget(kUserFile, FileRecovery::kPartName, making) && FileRecovery::begin(fs, FileRecovery::Step::kCopy, kUserFile);
-    bool written = ok;
-    if (ok)
-    {
-        auto [isOpen, file] = fs->openFile(making, FileSystem::kWriteCreateNew);
-        ok = isOpen;
-        for (uint32_t a = 0; a < kUserFileBytes && ok; a += kSectorBytes)
-        {
-            ok = sector(a);
-            for (int i = 0; i < refs && ok; i++)
-            {
-                const uint32_t p = to[i] >= 0 ? placeInFile(ref[i].kind, to[i]) : UINT32_MAX, n = contentBytes(ref[i].kind);
-                char below[kMaxFilePathLen + 1];
-                if (p < a || p >= a + kSectorBytes || !assetPath(ref[i], below, sizeof(below)))
-                    continue;
-                ok = FileOpsWorker::joinPath(project, below, other, sizeof(other));
-                auto [isThere, asset] = fs->openFile(other, FileSystem::kRead);
-                ok = ok && isThere && fs->readFile(io + p - a, n, asset) == static_cast<int32_t>(n);
-                if (isThere)
-                    fs->closeFile(asset);
-            }
-            ok = ok && fs->writeFile(io, kSectorBytes, file) == static_cast<int32_t>(kSectorBytes);
-        }
-        if (isOpen)
-            fs->closeFile(file);
-    }
-    if (old != nullptr)
-        fs->closeFile(old);
-    ok = ok && fs->getFileSize(making) == kUserFileBytes && FileRecovery::takePlace(fs, making, kUserFile);
-    if (written)
-    {
-        if (!ok)
-            fs->remove(making);
-        FileRecovery::end(fs, !fs->exists(making));
-    }
-    if (!ok)
-        fail("CRAFTY's user file can't be written", "It is as it was");
-    return ok;
-}
-
-// DX7 voices that are in no bank here: into a bank of our own
-bool ProjectJob::installVoices()
-{
-    using namespace project_engines;
-    for (int i = 0; i < refs; i++)
-    {
-        if (ref[i].kind != Kind::kVoice || !ref[i].here || newPlace[i] >= 0)
-            continue;
-        uint8_t packed[128];
-        static_assert(kIoBytes >= kVoiceFileBytes);
-        char below[kMaxFilePathLen + 1];
-        assetPath(ref[i], below, sizeof(below));
-        FileOpsWorker::joinPath(project, below, other, sizeof(other));
-        auto [isThere, asset] = fs->openFile(other, FileSystem::kRead);
-        bool ok = isThere && fs->readFile(packed, sizeof(packed), asset) == static_cast<int32_t>(sizeof(packed));
-        if (isThere)
-            fs->closeFile(asset);
-        bool done = false;
-        for (int n = 1; n <= 8 && ok && !done; n++)
-        {
-            snprintf(other, sizeof(other), "%s/voices_%d.syx", kVoiceFolder, n);
-            const bool fresh = !fs->exists(other);
-            if (!fresh)
-            {
-                auto [isOpen, file] = fs->openFile(other, FileSystem::kRead);
-                ok = isOpen && fs->readFile(io, kVoiceFileBytes, file) == kVoiceFileBytes;
-                if (isOpen)
-                    fs->closeFile(file);
-            }
-            if (!ok || addVoice(io, fresh, packed) < 0)
-                continue; // full: the next
-            ok = makeFolders(other) && FileRecovery::replaceFile(fs, other, io, kVoiceFileBytes);
-            done = ok;
-        }
-        if (!ok)
-            return fail("Can't write on the card"), false;
-    }
+    } assets;
+    assets.job = this;
+    assets.buffer = io;
+    if (!makeFolders(path) || !project_sounds::save(fs, path, now, n, assets))
+        return fail("Can't write on the card"), false;
     return true;
 }
 
@@ -1525,20 +1541,28 @@ bool ProjectJob::rewritePatches(const char* dir)
 {
     for (int part3 = 0; part3 < 3; part3++)
     {
-        bool any = false;
+        bool any = false, mine = false;
         for (int i = 0; i < refs; i++)
+        {
             any |= ref[i].part == part3 && newPlace[i] >= 0 && newPlace[i] != ref[i].value;
-        if (!any)
+            mine |= ref[i].part == part3;
+        }
+        if (!mine)
             continue;
         snprintf(path, sizeof(path), "%.240s/%d.patch", dir, part3);
         int type, count;
         if (!readPatch(path, part3, type, count))
             return fail("A synth patch is damaged"), false;
+        engineType[part3] = type;
         const size_t bytes = fs->getFileSize(path);
         for (int i = 0; i < refs; i++)
         {
             const Ref& r = ref[i];
-            if (r.part != part3 || newPlace[i] < 0 || newPlace[i] == r.value)
+            if (r.part != part3)
+                continue;
+            rawSet[i] = r.param < count && set[r.param];
+            rawValue[i] = rawSet[i] ? value[r.param] : 0.0f;
+            if (newPlace[i] < 0 || newPlace[i] == r.value)
                 continue;
             if (place[r.param] == 0)
             {
@@ -1547,8 +1571,10 @@ bool ProjectJob::rewritePatches(const char* dir)
             }
             const float v = project_engines::paramValue(r, newPlace[i]);
             memcpy(io + place[r.param], &v, 4);
+            rawSet[i] = true;
+            rawValue[i] = v;
         }
-        if (!FileRecovery::replaceFile(fs, path, io, bytes))
+        if (any && !FileRecovery::replaceFile(fs, path, io, bytes))
             return fail("Can't write on the card"), false;
     }
     return true;

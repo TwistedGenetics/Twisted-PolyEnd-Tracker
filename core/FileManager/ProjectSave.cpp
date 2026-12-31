@@ -1,6 +1,7 @@
 #include "ProjectSave.h"
 
 #include "VoiceStreamManager.h"
+#include "ProjectSoundsService.h"
 #include "breakLab/breakLabMemory.h"
 #include "fileManager.h"
 #include "fileManagerDefs.h"
@@ -546,6 +547,9 @@ void ProjectSave::saveProjectFinish()
     //------------ synth patches
 
 #if FILEMANAGER_HANDLE_SYNTH == 1
+    project_sounds_service::beforeSave(); // TG-177
+    snprintf(destFilePath, pathSize, cProjectsTwistedSoundsFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    BreakLabMemory::copyFile(cWorkspaceTwistedSoundsFilePath, destFilePath);
     snprintf(destFilePath,
              pathSize,
              cProjectsPathFormat,

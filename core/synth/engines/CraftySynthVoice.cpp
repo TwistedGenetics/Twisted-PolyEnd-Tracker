@@ -653,6 +653,16 @@ void craftyRequestScanImpl()
     scan.requested = true;
 }
 
+uint32_t craftyGeneration = 0; // counts the times that the user area was read
+void craftyUserChanged() // every CRAFTY instrument plays the new banks
+{
+    for (int i = 0; i < kPoolSize; i++)
+    {
+        if (craftyPoolUsed[i])
+            cr_inst_set_user(reinterpret_cast<cr_inst_t*>(craftyPool[i]), craftyUser);
+    }
+}
+
 // a bank the mod matrix, a knob or a CC moved to: built here, never in the audio interrupt (see cr_inst.c)
 void craftyBuildTablesImpl()
 {
@@ -771,11 +781,8 @@ void craftyServiceImpl()
         scan.names[i] = nullptr;
     }
     craftyUserReady = true;
-    for (int i = 0; i < kPoolSize; i++)
-    {
-        if (craftyPoolUsed[i])
-            cr_inst_set_user(reinterpret_cast<cr_inst_t*>(craftyPool[i]), craftyUser);
-    }
+    craftyUserChanged();
+    craftyGeneration++;
     scan.stage = 0;
 }
 
@@ -1227,6 +1234,14 @@ void twistedCraftyRequestScan()
 const uint8_t* twistedCraftyUserArea()
 {
     return polysynth::userArea();
+}
+uint32_t twistedCraftyGeneration() { return polysynth::craftyGeneration; }
+void twistedCraftyPlace(uint32_t at, const uint8_t* bytes, uint32_t n)
+{
+    if (!polysynth::craftyUserReady || at + n > sizeof(polysynth::craftyUser))
+        return;
+    bytes != nullptr ? (void)std::memcpy(polysynth::craftyUser + at, bytes, n) : (void)std::memset(polysynth::craftyUser + at, 0xFF, n);
+    polysynth::craftyUserChanged();
 }
 void twistedCraftyReadAgain()
 {

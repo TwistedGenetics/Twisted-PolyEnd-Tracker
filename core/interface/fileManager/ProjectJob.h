@@ -9,11 +9,11 @@
 // brings its assets to where the synths look for them, and gives them the numbers that they have on this card.
 //
 // In steps of at most 32 KB. A new archive or project is made under another name and gets its own at the very end
-// (FileRecovery): a power cut leaves all of it or nothing. Existing files are never changed, but for CRAFTY's user file and
-// our own bank of restored DX7 voices: those get additions in free places.
+// (FileRecovery): a power cut leaves all of it or nothing. Existing files are never changed.
 #include "FileOpsWorker.h"
 #include "config.h"
 #include "engines/ProjectEngines.h"
+#include "engines/ProjectSounds.h"
 
 #include <cstdint>
 
@@ -142,6 +142,9 @@ class ProjectJob
     void verdict();
     void findRelink();
     bool readPatch(const char* path, int part, int& type, int& count);
+    int believeRecord(int part, int type, int count, int n);
+    bool soundOf(int i);
+    bool onThisCard(int i);
 
     void stepCollect();
     void collectAsset();
@@ -152,8 +155,7 @@ class ProjectJob
     bool nextLine(); // of the manifest, into text. false: its end, or fail()
     void takeRef(char* fields);
     void installRef();
-    bool installUserFile();
-    bool installVoices();
+    bool writeRecord(const char* dir);
     void resolveRefs();
     bool rewritePatches(const char* dir);
 
@@ -197,6 +199,12 @@ class ProjectJob
     uint16_t place[project_engines::kMaxParams]{}; // of the value in the patch file; 0: not there
     int newPlace[project_engines::kMaxRefs]{};     // restore: on this card. -1: not possible
     bool installed[project_engines::kMaxRefs]{};
+    struct
+    {
+        uint32_t at, bytes; // in the project's own record. 0: on the card
+    } soundAt[project_engines::kMaxRefs]{};
+    float rawValue[project_engines::kMaxRefs]{}; // of the parameter in the patch
+    bool rawSet[project_engines::kMaxRefs]{};
 
     uint64_t total = 0, moved = 0, needed = 0;
     uint32_t cluster = 0;

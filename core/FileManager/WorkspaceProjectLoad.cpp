@@ -1,3 +1,4 @@
+#include "ProjectSoundsService.h"
 #include "WorkspaceProjectLoad.h"
 
 #include "fileManager.h"
@@ -184,6 +185,7 @@ void WorkspaceProjectLoad::loadProjectFromWorkspaceFinish()
                                                                  mtProject.values.synthPart[part]);
         }
     }
+    project_sounds_service::opened(); // TG-177
 #endif
 
     newFileManager.loadProjectValues();

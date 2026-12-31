@@ -23,6 +23,7 @@ with tempfile.TemporaryDirectory() as d:
     for f in sorted(glob.glob(C + "/synth/crafty/*.c")) + [C + "/synth/dreadnought/dn_fm.c"]: add(f, False)
     for f in ("CraftySynthVoice", "FmSynthVoice", "CraftyTables", "CraftyTableRefs", "CraftyBanks", "Favourites"): add(f"{C}/synth/engines/{f}.cpp")
     add(C + "/synth/engines/ProjectEngines.cpp", own=True)
+    add(C + "/synth/engines/ProjectSounds.cpp", own=True)
     for f in ("ProjectJob", "FileOpsWorker", "FileRecovery"): add(f"{C}/interface/fileManager/{f}.cpp", own=True)
     for f in ("FileManager/instrumentFileValidation", "source/SubfolderList", "source/OneCallBuffer"): add(f"{C}/{f}.cpp")
     add(ROOT + "/platforms/imx/source/util_string.cpp")

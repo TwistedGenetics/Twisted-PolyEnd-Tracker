@@ -362,6 +362,8 @@ void ProjectOpen::openProjectFinish()
     //------------ synth patches
 
 #if FILEMANAGER_HANDLE_SYNTH == 1
+    snprintf(srcFilePath, pathSize, cProjectsTwistedSoundsFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    BreakLabMemory::copyFile(srcFilePath, cWorkspaceTwistedSoundsFilePath); // TG-177
     snprintf(srcFilePath,
              pathSize,
              cProjectsPathFormat,

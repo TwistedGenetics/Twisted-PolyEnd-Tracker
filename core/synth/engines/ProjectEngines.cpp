@@ -27,12 +27,15 @@ int places();
 bool settled();
 bool known();
 const uint8_t* voice(int place);
+uint32_t generation();
+int ownPlace(int part);
+int keep(int part, const uint8_t* packed);
 void readAgain();
 } // namespace twisted_dx
 
 namespace project_engines
 {
-static_assert(kUserFileBytes == CR_USER_BYTES && kMostContent == CR_SECTOR && kMostPlaces == CR_NUSER);
+static_assert(kMostContent == CR_SECTOR);
 namespace
 {
 constexpr uint32_t kVoiceBytes = 128; // a packed DX7 voice
@@ -142,7 +145,10 @@ void dx7Needs(FileSystem*, const Patch& p, Out& out)
         for (char& c : name)
             if (c != 0 && (c < ' ' || c > '~'))
                 c = ' ';
-        std::snprintf(r->name, sizeof(r->name), r->here ? "DX7 voice B%d-%02d %s" : "DX7 voice B%d-%02d", place / 32 + 1, place % 32 + 1, name);
+        if (place >= twisted_dx::ownPlace(0))
+            std::snprintf(r->name, sizeof(r->name), "DX7 voice %s (kept in the project)", r->here ? name : "?");
+        else
+            std::snprintf(r->name, sizeof(r->name), r->here ? "DX7 voice B%d-%02d %s" : "DX7 voice B%d-%02d", place / 32 + 1, place % 32 + 1, name);
     }
 }
 
@@ -208,18 +214,18 @@ uint32_t contentBytes(Kind kind)
 {
     return kind == Kind::kVoice ? 128u : kind == Kind::kPreset ? CR_PATCH_BYTES : kind == Kind::kBank ? CR_SECTOR : 0u;
 }
-int places(Kind kind) { return kind == Kind::kVoice ? twisted_dx::places() : static_cast<int>(kind == Kind::kPreset ? CR_NUSER : CR_NUBANK); }
-uint32_t placeInFile(Kind kind, int place) { return kind == Kind::kPreset ? CR_FL_PRESETS + place * CR_PATCH_BYTES : CR_FL_BANKS + place * CR_SECTOR; }
-bool isContent(Kind kind, const uint8_t* b)
+static int places(Kind kind) { return kind == Kind::kVoice ? twisted_dx::places() : static_cast<int>(kind == Kind::kPreset ? CR_NUSER : CR_NUBANK); }
+static uint32_t placeInFile(Kind kind, int place) { return kind == Kind::kPreset ? CR_FL_PRESETS + place * CR_PATCH_BYTES : CR_FL_BANKS + place * CR_SECTOR; }
+static bool isContent(Kind kind, const uint8_t* b)
 {
     return kind == Kind::kPreset ? b[109] == CR_PATCH_MAGIC && b[110] == CR_PATCH_VER : kind == Kind::kBank ? b[0] == CR_UBANK_MAGIC && b[1] == 1u : true;
 }
 static const uint8_t* at(Kind kind, int place)
 {
-    if (place < 0 || place >= places(kind))
-        return nullptr;
     if (kind == Kind::kVoice)
         return twisted_dx::voice(place);
+    if (place < 0 || place >= places(kind))
+        return nullptr;
     const uint8_t* area = twistedCraftyUserArea();
     return area != nullptr && isContent(kind, area + placeInFile(kind, place)) ? area + placeInFile(kind, place) : nullptr;
 }
@@ -246,13 +252,55 @@ int findContent(Kind kind, const uint8_t* bytes, int first)
             return i;
     return -1;
 }
-int freePlace(Kind kind, const bool* usedInFile)
+// The kept banks and presets, a bit for each place
+static uint32_t kept[2][4];
+static uint32_t* keptBits(Kind kind) { return kept[kind == Kind::kPreset]; }
+bool isKept(Kind kind, int place)
 {
-    // From the top: the WAV files of the wavetable folder fill the free banks from the bottom, and must keep their places
-    for (int i = places(kind) - 1; i >= 0; i--)
-        if (!usedInFile[i] && at(kind, i) == nullptr)
+    if (kind == Kind::kVoice)
+        return place >= twisted_dx::ownPlace(0);
+    return kind != Kind::kTable && place >= 0 && place < 128 && (keptBits(kind)[place / 32] >> (place % 32) & 1);
+}
+int emptyPlace(Kind kind, int part)
+{
+    if (kind == Kind::kVoice)
+        return twisted_dx::ownPlace(part);
+    // From the top: the WAV files of the wavetable folder fill the free banks from the bottom
+    for (int i = kind == Kind::kTable ? -1 : places(kind) - 1; i >= 0; i--)
+        if (at(kind, i) == nullptr)
             return i;
     return -1;
+}
+int keep(Kind kind, int part, const uint8_t* bytes)
+{
+    if (kind == Kind::kVoice)
+        return twisted_dx::keep(part, bytes);
+    const int place = isContent(kind, bytes) ? emptyPlace(kind, part) : -1;
+    if (place < 0)
+        return -1;
+    keptBits(kind)[place / 32] |= 1u << (place % 32);
+    twistedCraftyPlace(placeInFile(kind, place), bytes, contentBytes(kind));
+    return place;
+}
+void forgetKept()
+{
+    for (int part = 0; part < 3; part++)
+        twisted_dx::keep(part, nullptr);
+    for (const Kind kind : { Kind::kBank, Kind::kPreset })
+        for (int i = 0; i < places(kind); i++)
+            if (isKept(kind, i))
+                twistedCraftyPlace(placeInFile(kind, i), nullptr, contentBytes(kind));
+    std::memset(kept, 0, sizeof(kept));
+}
+uint32_t generation()
+{
+    static uint32_t seen = 0;
+    if (twistedCraftyGeneration() != seen) // the area was read anew: what was kept in it is gone
+    {
+        seen = twistedCraftyGeneration();
+        std::memset(kept, 0, sizeof(kept));
+    }
+    return seen + twisted_dx::generation();
 }
 
 float paramValue(const Ref& r, int place)
@@ -270,40 +318,19 @@ float paramValue(const Ref& r, int place)
     }
 }
 
-int addVoice(uint8_t* file, bool fresh, const uint8_t* packed)
-{
-    constexpr uint8_t kHead[6] = { 0xF0, 0x43, 0x00, 0x09, 0x20, 0x00 };
-    constexpr char kFree[] = "(free)    ";
-    uint8_t* const voices = file + sizeof(kHead);
-    if (fresh)
-    {
-        std::memset(file, 0, kVoiceFileBytes);
-        std::memcpy(file, kHead, sizeof(kHead));
-        for (int i = 0; i < 32; i++)
-            std::memcpy(voices + i * kVoiceBytes + 118, kFree, 10);
-        file[kVoiceFileBytes - 1] = 0xF7;
-    }
-    for (int i = 0; i < 32; i++)
-    {
-        uint8_t* const v = voices + i * kVoiceBytes;
-        const bool same = std::memcmp(v, packed, kVoiceBytes) == 0;
-        if (!same && std::memcmp(v + 118, kFree, 10) != 0)
-            continue;
-        std::memcpy(v, packed, kVoiceBytes);
-        uint8_t sum = 0;
-        for (int k = 0; k < 4096; k++)
-            sum = static_cast<uint8_t>(sum + voices[k]);
-        file[kVoiceFileBytes - 2] = static_cast<uint8_t>((128 - (sum & 127)) & 127);
-        return i;
-    }
-    return -1;
-}
-
 void rescan()
 {
     twisted_tables::rescanNow();
     twistedCraftyReadAgain();
     twisted_dx::readAgain();
+}
+bool placesSettled() { return ready() && twistedCraftyUserSettled() && twisted_dx::settled(); }
+bool playsKept(int type, float first)
+{
+    const int v = static_cast<int>(std::lround(first));
+    return type == static_cast<int>(InstrumentTypeId::kFmSynth)      ? isKept(Kind::kVoice, v - twisted_dx::factory())
+           : type == static_cast<int>(InstrumentTypeId::kCraftySynth) ? isKept(Kind::kPreset, v - static_cast<int>(CR_NFACTORY))
+                                                                     : false;
 }
 bool settled() { return ready() && !twisted_tables::scanning() && twistedCraftyUserSettled() && twisted_dx::settled(); }
 } // namespace project_engines

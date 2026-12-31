@@ -30,6 +30,8 @@ int twistedCraftyRandomTable();                               // any wavetable f
 const uint8_t* twistedCraftyUserArea(); // CR_USER_BYTES; nullptr: not read yet (TG-165)
 void twistedCraftyReadAgain();          // the user file was changed
 bool twistedCraftyUserSettled();        // and has been read
+uint32_t twistedCraftyGeneration();     // counts the times that it was read
+void twistedCraftyPlace(uint32_t at, const uint8_t* bytes, uint32_t n); // in memory only (TG-177). nullptr: empty again
 #else
 inline TableState twistedCraftyTableState(int, int) { return TableState::kOff; }
 inline int twistedCraftyRandomTable() { return 0; }

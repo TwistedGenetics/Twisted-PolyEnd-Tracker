@@ -1,3 +1,4 @@
+#include "ProjectSoundsService.h"
 #include "instrumentEditor/instrumentEditor.h"
 
 #if GUI_HANDLE_SYNTH
@@ -441,7 +442,10 @@ static void functSynthPatchSaveAsKeyboardConfirm()
     int syntPartIdx = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
 
     auto result = IE->getSynth()->savePatch(syntPartIdx, IE->keyboardManager.getName());
-    mtPopups.show(0, result ? "Patch saved" : "Error saving patch");
+    if (result && project_sounds_service::projectOnly(syntPartIdx)) // TG-177
+        mtPopups.show(0, "Patch saved", "Its first sound is only in this project");
+    else
+        mtPopups.show(0, result ? "Patch saved" : "Error saving patch");
 
     polystrncpy(mtProject.values.synthPart[syntPartIdx].patchName,
                 IE->getSynth()->getPatchName(syntPartIdx).c_str(),
@@ -518,7 +522,10 @@ static void functSynthSave()
 
     auto result = IE->getSynth()->savePatch(syntPartIdx);
 
-    mtPopups.show(0, result ? "Patch saved" : "Error saving patch");
+    if (result && project_sounds_service::projectOnly(syntPartIdx)) // TG-177
+        mtPopups.show(0, "Patch saved", "Its first sound is only in this project");
+    else
+        mtPopups.show(0, result ? "Patch saved" : "Error saving patch");
 }
 
 static void functSynthSaveAs()

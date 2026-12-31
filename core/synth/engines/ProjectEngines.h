@@ -49,19 +49,15 @@ bool content(Kind kind, int place, uint8_t* out);        // as this card has it 
 int findContent(Kind kind, const uint8_t* bytes, int first = 0); // its place on this card, looked for at `first` first. -1: not here
 float paramValue(const Ref& r, int place);               // the value that the parameter needs for this place
 
-// ---- adding content that is not here. Nothing that is on the card moves or gets another number
-constexpr char kVoiceFolder[] = "/DX7/~Restored"; // the last of the folders, so its banks come after all others
-constexpr int kVoiceFileBytes = 4104;
-// A bank file for up to 32 voices, with one more. Its slot; -1: full
-int addVoice(uint8_t* bankFile, bool fresh, const uint8_t* packed);
-constexpr char kUserFile[] = "/Crafty/Crafty Synth.user";
-constexpr uint32_t kUserFileBytes = 144 * 1024, kSectorBytes = 4096;
-constexpr int kMostPlaces = 128;
-int places(Kind kind);
-uint32_t placeInFile(Kind kind, int place);
-bool isContent(Kind kind, const uint8_t* bytes); // something is saved there
-// A place that is free in the file (usedInFile) and in memory, where the wavetable folder's own WAV files are too. -1: none
-int freePlace(Kind kind, const bool* usedInFile);
+// ---- content that the card doesn't have and the project brings along (TG-177): in memory, for as long as the project is open.
+// Nothing of the card moves, gets another number or is written
+int keep(Kind kind, int part, const uint8_t* bytes); // its place. -1: no room
+void forgetKept();
+int emptyPlace(Kind kind, int part); // where nothing is, for what is missing: it never plays another sound. -1: none
+bool isKept(Kind kind, int place);
+uint32_t generation(); // changes when the lists were read again: places may have moved
 void rescan(); // the card's banks and user file were changed
 bool settled(); // and have been read
+bool placesSettled(); // the banks, presets and voices are at their places. The walk through the wavetables may go on
+bool playsKept(int type, float firstParam); // a preset or voice that the project brought along
 } // namespace project_engines
