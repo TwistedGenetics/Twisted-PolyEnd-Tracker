@@ -373,7 +373,7 @@ class cPatternEditor : public ModuleBase
 #if TW_PATTERN_TOOLS
     // Twisted (TG-069 to 072, 075 to 077, 080): More > Pattern Tools (tPatternTools.cpp). The pattern changes while a
     // setting is turned, and can be heard; Revert puts it back, Keep leaves it, Undo works afterwards as usual.
-    enum class Tool : uint8_t { none, menu, rotate, shift, humanise, mutate, roll, length, groove, cut, ghosts, morph };
+    enum class Tool : uint8_t { none, menu, rotate, shift, humanise, mutate, roll, length, groove, cut, ghosts, morph, slices, ratchets };
     void openTools();
     void openTool(Tool which);
     void closeTools(bool keep);

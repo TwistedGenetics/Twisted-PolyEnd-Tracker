@@ -30,14 +30,14 @@ static const Pattern& original(bool touched)
 
 namespace
 {
-enum class Kind : uint8_t { none, steps, time, percent, take, onOff, locked, moves, rate, fade, length, groove, get, block, hold, ticks, pattern, together };
+enum class Kind : uint8_t { none, steps, time, percent, take, onOff, locked, moves, rate, fade, length, groove, get, block, hold, ticks, pattern, together, choice, most, where };
 struct Setting
 {
     const char* name;
     Kind kind;
     int16_t start;
 };
-const Setting kSettings[12][6] = {
+const Setting kSettings[14][6] = {
     {}, // no tool
     {}, // the menu
     { { "Rotate by", Kind::steps, 0 }, { "What", Kind::moves, 0 } },
@@ -50,8 +50,10 @@ const Setting kSettings[12][6] = {
     { { "Amount", Kind::percent, 0 }, { "Take", Kind::take, 1 }, { "Block", Kind::block, 1 }, { "Repeats", Kind::percent, 20 }, { "Keep", Kind::hold, 1 } },
     { { "Amount", Kind::percent, 0 }, { "Take", Kind::take, 1 }, { "Level", Kind::percent, 40 }, { "Late", Kind::ticks, 0 } },
     { { "Amount", Kind::percent, 0 }, { "With", Kind::pattern, 1 }, { "Take", Kind::take, 1 }, { "Block", Kind::block, 2 }, { "Tracks", Kind::together, 0 } },
+    { { "Amount", Kind::percent, 0 }, { "Take", Kind::take, 1 }, { "Choose", Kind::choice, 0 }, { "Keep", Kind::hold, 1 } },
+    { { "Amount", Kind::percent, 0 }, { "Take", Kind::take, 1 }, { "Most", Kind::most, 2 }, { "Where", Kind::where, 0 } },
 };
-constexpr int kFirstPage = 6, kTools = 10;
+constexpr int kFirstPage = 6, kTools = 12;
 constexpr int kFromBreak = PatternTools::kGrooves, kMine = kFromBreak + 1, kGrooveChoices = kMine + GrooveStore::kSlots;
 const char* const kHolds[3] = { "Nothing", "Beat 1", "1, 2 and 4" };
 
@@ -73,11 +75,26 @@ bool chosenGroove(int which, PatternTools::Groove& to)
     return mine != nullptr;
 }
 const char* const kToolNames[kTools][2] = { { "Rotate", "" }, { "Shift", "Time" }, { "Humanise", "" }, { "Mutate", "" }, { "Roll", "" }, { "Track", "Length" },
-                                             { "Groove", "" }, { "Cut Up", "" }, { "Ghost", "Notes" }, { "Morph", "" } };
+                                             { "Groove", "" }, { "Cut Up", "" }, { "Ghost", "Notes" }, { "Morph", "" }, { "Random", "Slices" }, { "Ratchets", "" } };
+const char* const kChoices[3] = { "Any", "As played", "Near" };
+const char* const kWheres[3] = { "All notes", "Off beats", "Last beat" };
 const char* const kMoves[3] = { "All", "Notes", "Effects" };
 const char* const kFades[3] = { "Flat", "Rising", "Falling" };
 
 int volumeOf(uint8_t instrument) { return sequencer.getInstrumentVolume(instrument); }
+
+PatternTools::Slices slicesOf(uint8_t instrument)
+{
+    PatternTools::Slices r;
+    if (instrument < kSampleInstrumentsCount)
+    {
+        const strInstrument& i = mtProject.instrument[instrument];
+        r.notes = i.playMode == playModeBeatSlice;
+        r.selected = i.selectedSlice;
+        r.count = i.isActive && (r.notes || i.playMode == playModeSlice) ? i.sliceNumber : 0;
+    }
+    return r;
+}
 
 void button(uint8_t which) { PTE->toolButton(which - interfaceButton0); }
 void turn(int16_t value) { PTE->toolTurn(value); }
@@ -265,7 +282,13 @@ void cPatternEditor::toolTurn(int value)
         case Kind::moves:
         case Kind::fade:
         case Kind::hold:
+        case Kind::choice:
+        case Kind::where:
             high = 2;
+            value = std::clamp(value, -1, 1);
+            break;
+        case Kind::most:
+            high = PatternTools::kRatchets - 1;
             value = std::clamp(value, -1, 1);
             break;
         case Kind::rate:
@@ -344,6 +367,14 @@ void cPatternEditor::applyTool()
         }
         case Tool::cut: rearrange(toolResult, toolOriginal, toolArea, 1 << v[2], v[0], v[3], (uint32_t)v[1], (Hold)v[4]); break;
         case Tool::ghosts: ghosts(toolResult, toolOriginal, toolArea, v[0], v[2], v[3], (uint32_t)v[1], volumeOf); break;
+        case Tool::slices:
+            PatternTools::slices(toolResult, toolOriginal, toolArea, v[0], (uint32_t)v[1], (Choice)v[2], (Hold)v[3], slicesOf);
+            if (v[0] == 100 && memcmp(&toolResult, &toolOriginal, sizeof(Pattern)) == 0)
+            {
+                mtPopups.show(0, "No slices to change here", "For Slice and Beat Slice instruments");
+            }
+            break;
+        case Tool::ratchets: PatternTools::ratchets(toolResult, toolOriginal, toolArea, v[0], (uint32_t)v[1], v[2], v[3]); break;
         case Tool::morph:
         {
             const Pattern* other = v[0] > 0 && v[1] != toolPattern ? newFileManager.readPatternForTools((uint8_t)v[1]) : nullptr;
@@ -478,6 +509,9 @@ void cPatternEditor::showToolLabels()
                 case Kind::locked: snprintf(text, size, "%s", v ? "Locked" : "Free"); break;
                 case Kind::moves: snprintf(text, size, "%s", kMoves[v]); break;
                 case Kind::fade: snprintf(text, size, "%s", kFades[v]); break;
+                case Kind::choice: snprintf(text, size, "%s", kChoices[v]); break;
+                case Kind::where: snprintf(text, size, "%s", kWheres[v]); break;
+                case Kind::most: snprintf(text, size, "%s hits", PatternTools::kRatchetNames[v]); break;
                 case Kind::groove:
                 {
                     PatternTools::Groove unused;

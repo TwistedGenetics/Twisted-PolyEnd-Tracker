@@ -61,6 +61,25 @@ int addFx(Step& s, uint8_t type, uint8_t value)
         }
     return -1;
 }
+
+// A roll of one step: it sounds until something ends it, so an empty step after it gets the end. false: no room for that
+bool ratchet(Step& s, Step& next, uint8_t rate)
+{
+    Step with = s;
+    const int slot = addFx(with, Fx::FX_TYPE_ROLL, rate);
+    if (slot < 0)
+        return false;
+    if (next.note == Sequencer::STEP_NOTE_EMPTY)
+    {
+        if (next.fx[slot].type != Fx::FX_TYPE_NONE)
+            return false;
+        next.fx[slot] = { (uint8_t)Fx::FX_TYPE_OFF, 0 };
+    }
+    s = with;
+    return true;
+}
+
+bool isHeld(int step, Hold hold) { return (hold != Hold::none && step % 16 == 0) || (hold == Hold::backbeat && (step % 16 == 4 || step % 16 == 12)); }
 } // namespace
 
 // As the player times them: a micro-move of 0 is already 1/48 late, 99 is the whole step
@@ -271,10 +290,8 @@ void mutate(Pattern& to, const Pattern& from, const Area& a, int amount, uint32_
                 else if (fxWhat == 1)
                 {
                     // One step long: a roll sounds until something ends it
-                    const int slot = addFx(d, Fx::FX_TYPE_ROLL, (uint8_t)(Fx::ROLL_PERIOD_1_2 + rate));
-                    Step* next = i < end ? &to.track[t].step[i + 1] : nullptr;
-                    if (slot >= 0 && next && next->note == Sequencer::STEP_NOTE_EMPTY && !next->hasAnyFx())
-                        next->fx[slot] = { (uint8_t)Fx::FX_TYPE_OFF, 0 };
+                    if (i < end) // at the end it would go on outside the area
+                        ratchet(to.track[t].step[i], to.track[t].step[i + 1], (uint8_t)(Fx::ROLL_PERIOD_1_2 + rate));
                 }
                 else if (fxWhat == 2)
                     for (auto& f : d.fx)
@@ -443,7 +460,7 @@ void rearrange(Pattern& to, const Pattern& from, const Area& a, int block, int a
         const int first = a.firstStep + k * block;
         bool stays = chance >= amount;
         for (int i = first; i < first + block && !stays; i++)
-            stays = (hold != Hold::none && i % 16 == 0) || (hold == Hold::backbeat && (i % 16 == 4 || i % 16 == 12));
+            stays = isHeld(i, hold);
         int source = k;
         if (!stays)
             source = k > 0 && again < repeats ? before : other + (other >= k);
@@ -493,6 +510,88 @@ void ghosts(Pattern& to, const Pattern& from, const Area& a, int amount, int lev
                     d.fx[f] = hit->fx[f];
             d.volume = (int8_t)std::clamp(volume(*hit, volumeOf) * level * (100 - softer) / 10000, 1, 100);
             setTicks(d, drag);
+        }
+    }
+}
+
+// The slice a step plays, -1: none
+static int sliceOf(const Step& s, const Slices& with)
+{
+    for (const auto& f : s.fx)
+        if (f.type == Fx::FX_TYPE_SAMPLE_SLICE)
+            return std::min<int>(f.value, with.count - 1);
+    return with.notes ? std::clamp(s.note - FIRST_BEAT_SLICE_NOTE, 0, with.count - 1) : with.selected;
+}
+
+void slices(Pattern& to, const Pattern& from, const Area& a, int amount, uint32_t take, Choice choice, Hold hold, Slices (*slicesOf)(uint8_t))
+{
+    for (int t = a.firstTrack; t <= a.lastTrack; t++)
+    {
+        Dice dice(take, (uint32_t)t);
+        const int end = endOf(from, a, t);
+        for (int i = a.firstStep; i <= end; i++)
+        {
+            const int chance = dice.below(100), any = dice.below(5040), one = dice.below(5), two = dice.below(5); // always four
+            const Step& s = from.track[t].step[i];
+            if (!hasNote(s) || chance >= amount || isHeld(i, hold))
+                continue;
+            const Slices with = slicesOf(s.instrument);
+            if (with.count < 2)
+                continue;
+            int slice = any % with.count;
+            if (choice == Choice::near)
+            {
+                const int by = one + two == 4 ? (any & 1 ? 1 : -1) : one + two - 4; // -4 to 4, never the same one
+                slice = ((sliceOf(s, with) + by) % with.count + with.count) % with.count;
+            }
+            else if (choice == Choice::played)
+            {
+                int number = 0;
+                for (int k = a.firstStep; k <= end; k++)
+                    number += hasNote(from.track[t].step[k]) && from.track[t].step[k].instrument == s.instrument;
+                number = any % number;
+                for (int k = a.firstStep; k <= end; k++)
+                    if (hasNote(from.track[t].step[k]) && from.track[t].step[k].instrument == s.instrument && number-- == 0)
+                        slice = sliceOf(from.track[t].step[k], with);
+            }
+            Step& d = to.track[t].step[i];
+            bool byEffect = !with.notes;
+            for (const auto& f : s.fx)
+                byEffect |= f.type == Fx::FX_TYPE_SAMPLE_SLICE;
+            if (byEffect)
+            {
+                for (auto& f : d.fx) // the one that is there, in whichever slot
+                    if (f.type == Fx::FX_TYPE_SAMPLE_SLICE)
+                    {
+                        f.value = (uint8_t)slice;
+                        byEffect = false;
+                        break;
+                    }
+                if (byEffect)
+                    addFx(d, Fx::FX_TYPE_SAMPLE_SLICE, (uint8_t)slice);
+            }
+            else
+                d.note = (int8_t)(FIRST_BEAT_SLICE_NOTE + slice);
+        }
+    }
+}
+
+const char* const kRatchetNames[kRatchets] = { "2", "3", "4", "6", "8", "12" };
+
+void ratchets(Pattern& to, const Pattern& from, const Area& a, int amount, uint32_t take, int most, int where)
+{
+    for (int t = a.firstTrack; t <= a.lastTrack; t++)
+    {
+        Dice dice(take, (uint32_t)t);
+        const int end = endOf(from, a, t);
+        for (int i = a.firstStep; i < end; i++)
+        {
+            const int chance = dice.below(100), rate = dice.below(60) % (std::clamp(most, 0, kRatchets - 1) + 1);
+            const Step& s = from.track[t].step[i];
+            const bool here = where == 0 || (where == 1 ? i % 4 != 0 : i % 16 >= 12);
+            if (!hasNote(s) || !here || chance >= amount || s.fx[0].type == Fx::FX_TYPE_ROLL || s.fx[1].type == Fx::FX_TYPE_ROLL)
+                continue;
+            ratchet(to.track[t].step[i], to.track[t].step[i + 1], (uint8_t)(Fx::ROLL_PERIOD_1_2 + rate));
         }
     }
 }
