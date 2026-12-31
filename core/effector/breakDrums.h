@@ -209,14 +209,16 @@ struct Kit
     uint8_t slice[4][kMaxSlices], count[4] = {}; // kicks, loud snares, hats, quiet snares
 
     void add(int which, int s) { slice[which][count[which]++] = (uint8_t)s; }
-    void make(const DrumSound* sound, int slices)
+    // kinds: with those chosen by hand; else as they were heard
+    void make(const DrumSound* sound, int slices, const uint8_t* kinds = nullptr)
     {
+        const auto kind = [&](int i) { return kinds != nullptr ? (Drum)kinds[i] : sound[i].kind; };
         float loudest = 0.0f;
         for (int i = 0; i < slices; i++)
-            if (sound[i].kind == Drum::snare && sound[i].level > loudest)
+            if (kind(i) == Drum::snare && sound[i].level > loudest)
                 loudest = sound[i].level;
         for (int i = 0; i < slices; i++)
-            switch (sound[i].kind)
+            switch (kind(i))
             {
                 case Drum::kick: add(0, i); break;
                 case Drum::snare: add(sound[i].level > 0.5f * loudest ? 1 : 3, i); break;

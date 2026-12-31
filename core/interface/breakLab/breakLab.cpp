@@ -1517,10 +1517,7 @@ void cBreakLab::writeTemplate()
         return say("Save New first", "What you did to the slices is only here");
     hearDrums();
     Kit kit;
-    DrumSound heard[kMaxSlices];
-    for (int i = 0; i < s.slices.count; i++)
-        heard[i] = { (Drum)s.drumKind[i], s.drum[i].level };
-    kit.make(heard, s.slices.count);
+    kit.make(s.drum, s.slices.count, s.drumKind);
     if (kit.count[0] == 0 || kit.count[1] == 0)
         return say(kit.count[0] == 0 ? "No kick in these slices" : "No snare in these slices", "Choose one with Drum");
     if (!keepSlices())
