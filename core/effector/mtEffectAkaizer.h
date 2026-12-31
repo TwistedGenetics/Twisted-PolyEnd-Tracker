@@ -32,8 +32,10 @@ class mtEffectAkaizer : public mtEffect
 
   private:
     akaizer::Settings makeSettings();
-    int channelsToProcess();
-    uint32_t setupCore(akaizer::Core& target);
+    bool sidesDiffer() const;
+    akaizer::SampleRate sampleRate() const;
+    void startSide(int c);
+    uint32_t setupCore(akaizer::Core& target, int c, const akaizer::Settings& s);
 
     float stretch = 100.0f;
     float cycleLength = 800.0f;
@@ -48,7 +50,9 @@ class mtEffectAkaizer : public mtEffect
     float foundBpm = 0.0f;
 
     akaizer::Core core;
-    int channels = 1;
+    akaizer::Settings settings; // of the render under way: both sides get the same
+    int side = 0;               // being made
+    int sides = 1;
     uint32_t outFrames = 0;
     bool finished = true;
 };

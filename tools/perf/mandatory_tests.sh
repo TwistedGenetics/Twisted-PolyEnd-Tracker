@@ -126,6 +126,7 @@ host_test() { # source
   g++ -std=c++20 -O2 -Wall -Wextra $SAN -include cstring -include algorithm "$1" -o /tmp/tw_ht && /tmp/tw_ht
 }
 effects_test() { python3 tools/fx/test_effects.py; }
+[[ -f tools/fx/test_akaizer_editor.py ]] && run "Sample Editor Akaizer: what the live play mode plays, each side by itself (TWP-085)" python3 tools/fx/test_akaizer_editor.py
 [[ -f tools/fx/test_effects.py ]] && run "sample effects: vintage samplers, 8 and 12 bit, Analog Kick only changed in its last 5 ms (TG-034, 037 to 039)" effects_test
 [[ -f tools/perf/stereo/run_stereo.sh ]] && run "stereo starts (D6): 70 song cases sample for sample as before, pads and MIDI never late" bash tools/perf/stereo/run_stereo.sh
 [[ -f tools/perf/stereo/test_audio_hold.py ]] && run "stereo starts (D6): the audio interrupt stays off until both sides have started" python3 tools/perf/stereo/test_audio_hold.py

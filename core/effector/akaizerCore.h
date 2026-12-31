@@ -288,6 +288,32 @@ class Core
     uint32_t outFrameCount = 0;
     bool done = true;
 };
+// Twisted: a sample as the Tracker holds it. Each side goes through a Core of its own, with one channel, as the live play
+// mode and CHOPPAGE do it. With two channels the original counts its steps in single values, left and right in turn: an odd
+// step reads the right side into the left, and every second grain swaps them (at half of all settings, 200 % among them).
+//
+// A sample imported at half the rate (tuneResample -12) is played an octave down: its cycles are worked out at that rate,
+// so that they last as long as on any other sample, and as long as the live play mode makes them.
+struct SampleRate
+{
+    double rate;  // of the sample's own values
+    double ratio; // to the output's rate
+    SampleRate(double outputRate, int tuneResample) : rate(outputRate * pow(2.0, tuneResample / 12.0)), ratio(rate / outputRate) {}
+
+    Settings cycles(Settings s) const
+    {
+        if (s.cycleFrequency <= 0)
+        {
+            s.cycleFrequency = linkedFrequency(s.cycleLength); // from the length that was asked for
+        }
+        if (ratio != 1.0)
+        {
+            const int length = (int)roundHalfEven(s.cycleLength * ratio);
+            s.cycleLength = length < 1 ? 1 : length;
+        }
+        return s;
+    }
+};
 } // namespace akaizer
 
 #endif /* EFFECTOR_AKAIZERCORE_H_ */
