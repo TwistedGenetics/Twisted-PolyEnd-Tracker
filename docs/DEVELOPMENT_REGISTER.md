@@ -8,16 +8,16 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Status | Items |
 |---|---|
 | Released | 48 |
-| Implemented, locally tested | 42 |
-| Partly implemented | 14 |
-| In progress | 6 |
+| Implemented, locally tested | 48 |
+| Partly implemented | 15 |
+| In progress | 1 |
 | Approved, not started | 1 |
 | Needs a decision | 14 |
-| Proposed | 87 |
+| Proposed | 85 |
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 48 of 212 (23 %). Implemented and locally tested: 42 more (20 %).** Partly implemented items are not counted.
+**Released or closed: 48 of 212 (23 %). Implemented and locally tested: 48 more (23 %).** Partly implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -129,9 +129,9 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-015 | Slice colours | Proposed | C | TG-011 |  | Agreed when approved |
 | TG-016 | Slice lock | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project | Agreed when approved |
 | TG-017 | Slice reverse | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. Written into the sound by Save New | Agreed when approved |
-| TG-018 | Individual slice pitch | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-018 | Individual slice pitch | Implemented, locally tested | C | TG-011 | feature/milestone-9: Break Lab, page 5; docs/tasks/milestone-9.md | Agreed when approved |
 | TG-019 | Individual slice gain | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. -24 to +12 dB, written into the sound by Save New | Agreed when approved |
-| TG-020 | Individual slice envelopes | Proposed | C | TG-011 |  | Agreed when approved |
+| TG-020 | Individual slice envelopes | Implemented, locally tested | C | TG-011 | feature/milestone-9: Break Lab, page 5, attack and decay; docs/tasks/milestone-9.md | Agreed when approved |
 | TG-021 | Slice crossfades | Released | C | TG-011 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched | Agreed when approved |
 | TG-022 | Breakbeat rearranger | Implemented, locally tested | C | TG-011 | feature/milestone-8: Cut Up; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-023 | Ghost-note generator | Implemented, locally tested | C | TG-011 | feature/milestone-8: Ghost Notes; docs/tasks/milestone-8.md | Agreed when approved |
@@ -247,7 +247,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-108 | Preset A/B comparison | Proposed | B |  |  | Agreed when approved |
 | TG-109 | Preset morphing | Proposed | B |  |  | Agreed when approved |
 | TG-110 | Synth macro performance snapshots | Proposed | B |  |  | Agreed when approved |
-| TG-111 | Shared wavetable browser | In progress | B |  | Build authorised by Jamie, 30 Dec 23:21, as the first screen of TG-156; plan: docs/tasks/tg-111-development-plan.md; fixes TWP-078 and TWP-079 with it | Agreed when approved |
+| TG-111 | Shared wavetable browser | Implemented, locally tested | B |  | feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md | Agreed when approved |
 | TG-112 | Wavetable waveform preview | Proposed | B |  |  | Agreed when approved |
 | TG-113 | Wavetable position visualisation | Proposed | B |  |  | Agreed when approved |
 | TG-114 | Modulation matrix overview | Proposed | B |  |  | Agreed when approved |
@@ -314,7 +314,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| TG-153 | CRAFTY library of 2,048 original presets (Jamie, 30 Dec 2026, 23:21) | In progress | B |  | Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md | The first 512 keep their IDs and sound; every new one passes the same quality checks |
-| TG-154 | Impulse response library for Convolution Reverb (Jamie, 30 Dec 2026, 23:21) | In progress | D |  | Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md | Original or suitably licensed WAV files in folders; each loads and sounds as named |
-| TG-155 | Break Lab: vintage timestretch and processing of single slices (Jamie, 30 Dec 2026, 23:21) | In progress | C |  | Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md | Percent and musical length, audition, reset; the original sample is never changed |
-| TG-156 | One browser for presets and wavetables of all synths (Jamie, 30 Dec 2026, 23:21) | In progress | B |  | Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md | One click one item, SHIFT ten, favourites, categories, loading waits while you turn |
+| TG-153 | CRAFTY library of 2,048 original presets (Jamie, 30 Dec 2026, 23:21) | Implemented, locally tested | B |  | feature/milestone-9: 13 new banks, the first ten unchanged; chosen by measurement, not by ear; docs/tasks/milestone-9.md | The first 512 keep their IDs and sound; every new one passes the same quality checks |
+| TG-154 | Impulse response library for Convolution Reverb (Jamie, 30 Dec 2026, 23:21) | Implemented, locally tested | D |  | feature/milestone-9: 53 files, calculated; new effect Long Reverb for the long ones; docs/tasks/milestone-9.md | Original or suitably licensed WAV files in folders; each loads and sounds as named |
+| TG-155 | Break Lab: vintage timestretch and processing of single slices (Jamie, 30 Dec 2026, 23:21) | Implemented, locally tested | C |  | feature/milestone-9: percent, note values, Keep Time, undo; docs/tasks/milestone-9.md | Percent and musical length, audition, reset; the original sample is never changed |
+| TG-156 | One browser for presets and wavetables of all synths (Jamie, 30 Dec 2026, 23:21) | Partly implemented | B |  | feature/milestone-9: stepping and waiting in every synth list; favourites for wavetables and CRAFTY presets, still to do for SUB2, DX7 and plugin synths; docs/tasks/milestone-9.md | One click one item, SHIFT ten, favourites, categories, loading waits while you turn |

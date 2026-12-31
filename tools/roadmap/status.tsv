@@ -42,6 +42,8 @@ TG-013	Partly done			feature/milestone-1. 4 to 32 divisions complete; at 64 only
 TG-016	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project	
 TG-017	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. Written into the sound by Save New	
 TG-019	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. -24 to +12 dB, written into the sound by Save New	
+TG-018	Built, not tried on a Tracker			feature/milestone-9: Break Lab, page 5; docs/tasks/milestone-9.md	
+TG-020	Built, not tried on a Tracker			feature/milestone-9: Break Lab, page 5, attack and decay; docs/tasks/milestone-9.md	
 TG-021	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched	
 TG-028	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo	
 TG-031	Done			Akaizer effect, play mode and K/Y step commands (v1.20)	
@@ -68,7 +70,7 @@ TG-095	Done			Block colours (v1.20)
 TG-098	Done			Jump to another section at the end of the pattern (v1.20)	
 TG-103	Partly done			CRAFTY only (accepted on fc60c05); other engines have Random Patch	
 TG-105	Partly done			CRAFTY banks and SUB2 groups; not shared by all engines	
-TG-111	In progress			Build authorised by Jamie, 30 Dec 23:21, as the first screen of TG-156; plan: docs/tasks/tg-111-development-plan.md; fixes TWP-078 and TWP-079 with it	
+TG-111	Built, not tried on a Tracker			feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md	
 CE-023	Built, not tried on a Tracker			feature/milestone-3: old and new folders are both understood; docs/tasks/milestone-3.md	
 CE-024	Built, not tried on a Tracker			feature/milestone-3: preview, conflicts, copies only, way back; 739 power cuts	
 TG-026	Built, not tried on a Tracker			feature/milestone-3: timing of each 1/16, mean over all bars; Break Lab page 3	
@@ -111,7 +113,7 @@ TG-062	Built, not tried on a Tracker			feature/milestone-8: Tape Stop; docs/task
 TG-073	Built, not tried on a Tracker			feature/milestone-8: Groove on the selected tracks; docs/tasks/milestone-8.md	
 TG-074	Built, not tried on a Tracker			feature/milestone-8: four grooves of your own on the card; docs/tasks/milestone-8.md	
 TG-085	Built, not tried on a Tracker			feature/milestone-8: Morph; docs/tasks/milestone-8.md	
-TG-153	In progress			Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md	
-TG-154	In progress			Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md	
-TG-155	In progress			Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md	
-TG-156	In progress			Asked for by Jamie, 30 Dec 23:21; docs/tasks/milestone-9.md	
+TG-153	Built, not tried on a Tracker			feature/milestone-9: 13 new banks, the first ten unchanged; chosen by measurement, not by ear; docs/tasks/milestone-9.md	
+TG-154	Built, not tried on a Tracker			feature/milestone-9: 53 files, calculated; new effect Long Reverb for the long ones; docs/tasks/milestone-9.md	
+TG-155	Built, not tried on a Tracker			feature/milestone-9: percent, note values, Keep Time, undo; docs/tasks/milestone-9.md	
+TG-156	Partly done			feature/milestone-9: stepping and waiting in every synth list; favourites for wavetables and CRAFTY presets, still to do for SUB2, DX7 and plugin synths; docs/tasks/milestone-9.md	
