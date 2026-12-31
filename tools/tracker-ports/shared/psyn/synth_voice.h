@@ -2,7 +2,7 @@
 // own envelope, two LFOs, a drawn LFO, six matrix slots, output limiter. Follows the MPC Sample's shared/sxl_synth.h step
 // for step (test/test_synths.py compares them), without its screens, knob recorder and own preset store: the Tracker has those.
 //
-// An engine E gives: kParams, kDests, table[], destName(), format(), and reset / trigger / render / bus.
+// An engine E gives: kParams, kDests, kPoly (more than 1: Play has Poly, one Voice object for each note), table[], destName(), format(), and reset / trigger / render / bus.
 // Parameter numbers are saved in presets and projects: never move one, add new ones at the end.
 #pragma once
 
@@ -93,6 +93,7 @@ template <class E> class Voice {
   static ParamInfo info(int i) {
     if (i < E::kParams) return E::table[i];
     ParamInfo p = kCommon[i - E::kParams];
+    if (i == E::kParams + cPlay && E::kPoly > 1) p.hi = 2;
     const int k = i - E::kParams - cSlot0;
     if (k >= 0 && k % 3 == 1) p.hi = (float)(sxl::kDstEngine + E::kDests - 1);
     return p;
@@ -192,12 +193,12 @@ template <class E> class Voice {
     drop(key);
     if (n_ == 16) { for (int i = 1; i < 16; ++i) note_[i - 1] = note_[i]; n_ = 15; }
     note_[n_++] = (uint8_t)key;
-    start(key, vel, play_ == 0 || !held);
+    start(key, vel, play_ != 1 || !held);
   }
   void noteOff(int key) {
     drop(key);
     if (key_ != key) return;
-    if (n_) start(note_[n_ - 1], 0, false);  // back to the note still held
+    if (n_ && play_ != 2) start(note_[n_ - 1], 0, false);  // back to the note still held
     else if (pedal_) sustained_ = true;
     else release();
   }
@@ -206,7 +207,7 @@ template <class E> class Voice {
     const bool fresh = !amp_.isActive();
     key_ = last_ = key; sustained_ = false; target_ = (float)key;
     const float frames = c(cGlide) * .001f * kRate;
-    if (fresh || frames < 1.f) { cur_ = target_; step_ = 0.f; } else step_ = (target_ - cur_) / frames;
+    if (fresh || play_ == 2 || frames < 1.f) { cur_ = target_; step_ = 0.f; } else step_ = (target_ - cur_) / frames;
     if (!trigger) { if (ci(cFTrig) == 1 && vel > 0) startFilter(false); return; }
     vel_ = vel * (1.f / 127.f);
     if (fresh) { velNow_ = vel_; f1_.reset(); f2_.reset(); }
@@ -218,7 +219,7 @@ template <class E> class Voice {
     for (sxl::Lfo* l : {&l1_, &l2_, &draw_}) if (sxl::perNote(l->run)) { l->restart(); restarted = true; }
     if (restarted && fresh) snapLfos_ = true;
     fade_ = 0.f;
-    engine_.trigger();
+    engine_.trigger(fresh);
   }
   void startFilter(bool fresh) {
     if (c(cFAttack) < .5f) { fenv_ = 1.f; rise_ = false; return; }
@@ -347,12 +348,14 @@ template <class E> class Voice {
 template <class E> struct Plugin {
   using V = Voice<E>;
   static V& v(void* p) { return *static_cast<V*>(p); }
-  static void metadata(const void*, void* b) {
-    host->meta_set_info(b, 1, true, false, 1);
+  static void metadata(const void* patch, void* b) {
+    float play = 0.f;
+    if (E::kPoly > 1 && patch) host->patch_get_param_value(patch, E::kParams + cPlay, &play);
+    host->meta_set_info(b, 1, true, false, whole(play) == 2 ? E::kPoly : 1);
     host->meta_set_param_count(b, V::kParams);
     for (int i = 0; i < V::kParams; ++i) {
       const ParamInfo p = V::info(i);
-      const PsynParamDesc d = {p.name, p.def, p.lo, p.hi, 1, p.curve, 0, p.choice, 0xFF, 0, 0};
+      const PsynParamDesc d = {p.name, p.def, p.lo, p.hi, 1, p.curve, 0, p.choice, 0xFF, (uint8_t)(E::kPoly > 1 && i == E::kParams + cPlay), 0};
       host->meta_set_param(b, i, &d);
     }
     E::pages(b);
@@ -386,7 +389,7 @@ template <class E> struct Plugin {
       case cFAttack: case cFDecay: case cFRelease: case cAttack: case cDecay: case cRelease: case cGlide: case cFadeIn:
         if (x < 1000.f) t.i(n).s(" ms"); else t.dec(x * .001f, 1).s(" s"); break;
       case cFTrig: t.pick(n, "As Play|Every"); break;
-      case cPlay: t.pick(n, "Mono|Legato"); break;
+      case cPlay: t.pick(n, "Mono|Legato|Poly"); break;
       case cOctave: t.plus(x); break;
       case cFine: t.plus(x).s(" ct"); break;
       case cBend: t.i(n).s(" st"); break;

@@ -107,14 +107,14 @@
     {
       "id": "hoover",
       "name": "Hoover",
-      "status": "not ported",
+      "status": "ported",
       "repo": "TwistedGenetics/TwistedGenetics-Hoover-",
       "versions": [
         {
           "name": "MPC Sample",
           "source": true,
           "branch": "mpc-sample",
-          "commit": null,
+          "commit": "081a42f125e915a02233ec77a9fe572700f3ebaf",
           "sound": [
             "mpc-sample/engine",
             "mpc-sample/shared/sxl_mod.h",
@@ -122,12 +122,17 @@
           ],
           "controls": [
             "mpc-sample/Hoover/src"
-          ]
+          ],
+          "copy": {
+            "mpc-sample/engine/hoover_dsp.h": "hoover/upstream/hoover_dsp.h",
+            "mpc-sample/engine/minblep_table.h": "hoover/upstream/minblep_table.h",
+            "mpc-sample/shared/sxl_mod.h": "hoover/upstream/sxl_mod.h"
+          }
         },
         {
           "name": "microKORG 2",
           "branch": "main",
-          "commit": null,
+          "commit": "0d6f1ae1ba6c6499ea10bf26def0df6587e8f039",
           "sound": [
             "core"
           ],

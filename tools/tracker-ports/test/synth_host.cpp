@@ -14,7 +14,7 @@ static const PsynHostApi hostApi = [] { PsynHostApi h{}; h.api_version = 1; h.sa
   h.meta_add_flat_section = [](void*, const char*, const char*, const PsynLayoutElement* e, int n) { ++pages; for (int i = 0; i < n; ++i) ++shown[e[i].id]; }; return h; }();
 extern "C" {
 static const PsynPluginApi* api; static void* voice; static int patch;
-int port_open(const char* so) { void* l = dlopen(so, RTLD_NOW); if (!l) { puts(dlerror()); return 0; } api = ((PsynEntryFn)dlsym(l, "psyn_plugin_entry"))(&hostApi); int b; pages = 0; api->create_metadata(nullptr, &b); for (int i = 0; i < count; ++i) if (shown[i] != 1) return -i - 1; return count * 100 + pages; }
+int port_open(const char* so) { void* l = dlopen(so, RTLD_NOW); if (!l) { puts(dlerror()); return 0; } api = ((PsynEntryFn)dlsym(l, "psyn_plugin_entry"))(&hostApi); int b; pages = 0; voice = nullptr; memset(shown, 0, sizeof(shown)); api->create_metadata(nullptr, &b); for (int i = 0; i < count; ++i) if (shown[i] != 1) return -i - 1; return count * 100 + pages; }
 void port_new() { if (voice) api->destroy_voice(voice); voice = api->create_voice(0); api->voice_set_patch(voice, &patch); }
 void port_set(int i, float v) { values[i] = v; }
 void port_desc(int i, float* o) { o[0] = desc[i].default_value; o[1] = desc[i].min_value; o[2] = desc[i].max_value; o[3] = desc[i].is_enum; }

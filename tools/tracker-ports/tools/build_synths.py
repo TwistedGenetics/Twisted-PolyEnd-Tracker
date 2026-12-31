@@ -8,7 +8,7 @@ The kit is the one in Polyend's tracker-ce repository (1.1 or later).
 import argparse, json, os, struct, subprocess
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SYNTHS = {"rollers": ("ROLLERS", "Rollers")}
+SYNTHS = {"rollers": ("ROLLERS", "Rollers", 1), "hoover": ("HOOVER", "Hoover", 4)}  # code, name, most voices
 FLAGS = ("-std=gnu++17 -O3 -DNDEBUG -mcpu=cortex-m7 -mthumb -mfloat-abi=hard -mfpu=fpv5-sp-d16 -mword-relocations -fno-exceptions -fno-rtti -fno-use-cxa-atexit "
          "-fno-threadsafe-statics -fno-math-errno -ffunction-sections -fdata-sections -fno-common -fno-builtin-printf -Wno-psabi").split()
 
@@ -40,12 +40,12 @@ def presets(synth, out, type_id=200):  # 200: a plugin in Twisted firmware
 
 def build(synth, kit, out, toolchain="arm-none-eabi-"):
     os.makedirs(out, exist_ok=True)
-    code, title = SYNTHS[synth]
+    code, title, voices = SYNTHS[synth]
     elf, target = os.path.join(out, synth + ".elf"), os.path.join(out, code + ".psyn")
     subprocess.check_call([toolchain + "g++", *FLAGS, *includes(synth), f"-I{kit}/include/psyn", f"{HERE}/{synth}/{synth}.cpp",
                            "-nostartfiles", "--specs=nano.specs", f"-T{kit}/tools/psyn.ld", "-Wl,--gc-sections", "-Wl,--emit-relocs", "-lm", "-o", elf])
     subprocess.check_call(["python3", f"{kit}/tools/psyn_builder.py", "--elf", elf, "--out", target, "--code-name", code, "--display-name", title, "--patch-folder", code,
-                           "--type-id-wave", "0", "--type-id-play-tracker", "0", "--default-voices", "1", "--max-voices", "1", "--output-channels", "1", "--renders-aux", "0",
+                           "--type-id-wave", "0", "--type-id-play-tracker", "0", "--default-voices", str(voices), "--max-voices", str(voices), "--output-channels", "1", "--renders-aux", "0",
                            "--has-sample-slots", "0", "--supports-idle-sleep", "1", "--has-voice-tick-idle", "1", "--has-randomize-patch", "0"])
     return target
 

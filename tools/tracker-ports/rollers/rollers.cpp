@@ -9,7 +9,7 @@ namespace {
 struct RollersEngine {
   // Numbers are saved in presets and projects: add at the end of the engine's list only with a new plugin name.
   enum { kBlend = 0, kDetune, kMode, kVoices, kDrift, kSub, kSubLevel, kSubDirt, kDrop, kDropTime, kType, kDrive, kCrunch, kBite, kGrowl, kSquash, kParams };
-  static constexpr int kDests = 7;
+  static constexpr int kDests = 7, kPoly = 1;
   static constexpr const char* kDestNames = "Blend|Detune|Drive|Crunch|Bite|Growl|Sub Level";
   static const tw::ParamInfo table[kParams];
 
@@ -51,7 +51,7 @@ struct RollersEngine {
     osc_.setParam(Rollers::kCrunch, whole(k[kCrunch]));
     osc_.setParam(Rollers::kMode, whole(k[kMode]));
   }
-  void trigger() { osc_.noteOn(); }
+  void trigger(bool) { osc_.noteOn(); }
   void render(const float* k, float note, const float* m, float* out, float* clean, int n) {
     osc_.setMod(m[0], m[1], m[2], m[3]);
     osc_.setPitch(440.f * exp2f((note - 69.f) * (1.f / 12.f)) * (1.f / tw::kRate));

@@ -28,9 +28,11 @@ for item in a.mpc:
     check(f"{synth}: every preset value is within its control's range", all(q[1] <= x <= q[2] and (not q[3] or x == int(x)) for v in presets.values() for x, q in zip(v, info)))
     bad = [(H.port_name(i), x) for i, q in enumerate(info) for x in np.linspace(q[1], q[2], 40) if H.port_text(i, float(round(x) if q[3] else x)) == b"BAD"]; check(f"{synth}: every value has a text", not bad, str(bad[:3]))
     ev = [(10, 0x90, 33, 110), (90, 0x80, 33, 0), (120, 0x90, 40, 70), (150, 0x90, 45, 120), (200, 0x80, 45, 0), (260, 0x80, 40, 0), (330, 0x90, 28, 127), (360, 0xE0, 0, 100), (400, 0xE0, 0, 64), (420, 0xB0, 1, 90), (500, 0x80, 28, 0), (520, 0x90, 36, 100), (522, 0x80, 36, 0), (524, 0x90, 36, 100), (560, 0x80, 36, 0)]
+    apart = [q for i, n_ in enumerate((33, 45, 40, 28)) for q in ((10 + 240 * i, 0x90, n_, 100), (60 + 240 * i, 0x80, n_, 0))]
     rows, wav = [], []
     for k, (name, v) in enumerate(presets.items()):
-        load(v); mineA = port(ev, 1000); r = run(H.mpc_run, ev, 1000, lead=(k,)); rows.append((db(mineA - r) - db(r), name, db(mineA), np.abs(mineA).max())); wav.append(mineA)
+        poly = [H.port_name(i) for i in range(params)].index(b'Play Mode'); e_ = apart if v[poly] == 2 else ev  # in Poly each note has a voice of its own: one at a time here
+        load(v); mineA = port(e_, 1000); r = run(H.mpc_run, e_, 1000, lead=(k,)); rows.append((db(mineA - r) - db(r), name, db(mineA), np.abs(mineA).max())); wav.append(mineA)
     worst = max(rows); check(f"{synth}: all {len(rows)} presets sound as on the MPC: overlapping notes, slides, bend, wheel", worst[0] < -40, f"furthest: {worst[1]}, difference {worst[0]:.0f} dB; median {sorted(rows)[len(rows) // 2][0]:.0f} dB")
     if worst[0] >= -40: print(sorted(rows)[::-1][:12])
     check(f"{synth}: levels", all(q[3] <= .98 and -40 < q[2] < -5 for q in rows), f"{min(q[2] for q in rows):.0f} to {max(q[2] for q in rows):.0f} dB")
