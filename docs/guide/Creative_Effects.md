@@ -2,7 +2,7 @@
 
 ## Five more sample effects
 
-Not released and not yet tried on a Tracker. Copy the `.ptfx` files to the `Effects` folder.
+Copy the `.ptfx` files to the `Effects` folder.
 
 | Effect | For |
 |---|---|

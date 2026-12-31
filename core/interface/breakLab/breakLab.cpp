@@ -97,6 +97,7 @@ struct Layer
 {
     LayerHits hits;
     LayerMix mix;
+    DrumSound sound[kMaxSlices]; // of its hits
     uint32_t hash, markers; // what the hits were found in
     int8_t instrument;      // below 0: off
     int8_t listened;        // the instrument the hits are of
@@ -190,10 +191,14 @@ bool layerReady()
     for (int k = 0; k < h.count; k++)
     {
         const uint32_t n = std::min<uint32_t>(h.to[k] - h.from[k], (uint32_t)(rate * 0.08f) + 1);
-        if (!voiceStreamManager.readInstrumentFramesBlocking(i, 0, h.from[k], n, rendered(0)))
+        const uint32_t before = std::min<uint32_t>(h.from[k], (uint32_t)(rate * 0.02f));
+        if (!voiceStreamManager.readInstrumentFramesBlocking(i, 0, h.from[k] - before, before + n, rendered(0)))
             return false;
-        h.kind[k] = (uint8_t)listenToDrum(rendered(0), n, rate).kind;
+        layer.sound[k] = hearDrum(rendered(0) + before, n, before, rate);
     }
+    nameDrums(layer.sound, h.count);
+    for (int k = 0; k < h.count; k++)
+        h.kind[k] = (uint8_t)layer.sound[k].kind;
     return layer.usable = h.count > 0;
 }
 
@@ -1481,12 +1486,14 @@ void cBreakLab::hearDrums()
         const uint32_t from = s.slices.position[i], to = sliceEnd(i);
         if (s.drumFrom[i] != from || s.drumTo[i] != to)
         {
-            s.drum[i] = listenToDrum(source(0) + from, to - from, sampleRate());
+            s.drum[i] = hearDrum(source(0) + from, to - from, from, sampleRate());
             s.drumFrom[i] = from;
             s.drumTo[i] = to;
         }
-        s.drumKind[i] = (uint8_t)(s.slices.drum(i) ? s.slices.drum(i) : (int)s.drum[i].kind);
     }
+    nameDrums(s.drum, s.slices.count);
+    for (int i = 0; i < s.slices.count; i++)
+        s.drumKind[i] = (uint8_t)(s.slices.drum(i) ? s.slices.drum(i) : (int)s.drum[i].kind);
 }
 
 // By hand: kick, snare, hat; then as it sounds again
@@ -1510,10 +1517,7 @@ void cBreakLab::writeTemplate()
         return say("Save New first", "What you did to the slices is only here");
     hearDrums();
     Kit kit;
-    DrumSound heard[kMaxSlices];
-    for (int i = 0; i < s.slices.count; i++)
-        heard[i] = { (Drum)s.drumKind[i], s.drum[i].level };
-    kit.make(heard, s.slices.count);
+    kit.make(s.drum, s.slices.count, s.drumKind);
     if (kit.count[0] == 0 || kit.count[1] == 0)
         return say(kit.count[0] == 0 ? "No kick in these slices" : "No snare in these slices", "Choose one with Drum");
     if (!keepSlices())
@@ -1547,7 +1551,7 @@ void cBreakLab::writeTemplate()
     }
     newFileManager.setPatternStructChanged(mtProject.values.actualPattern);
     refresh();
-    snprintf(s.message[0], sizeof(s.message[0]), "%s, take %d, on track %d", kTemplates[s.beatStyle].name, s.beatTake + 1, track + 1);
+    snprintf(s.message[0], sizeof(s.message[0]), "%s, take %d%s, track %d", kTemplates[s.beatStyle].name, s.beatTake + 1, (s.beatTake & 1) && column.length >= 63 ? " with fill" : "", track + 1);
     if (taken > 0)
         snprintf(s.message[1], sizeof(s.message[1]), "%d steps had another note: kept", taken);
     else
