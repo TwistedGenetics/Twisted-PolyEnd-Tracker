@@ -110,6 +110,7 @@ static void fill(int padding)
     put("Backup/" + kLong, data(5000, 5)); put("Backup/KICK.WAV", data(900, 6)); put("Backup/Breaks and loops/amen break.wav", data(2000, 7)); put("Backup/Breaks and loops/mine.wav", data(600, 8));
     put("Projects/Live/project.mt", project("Projects/Live")); put("Backup/Projects/Live/project.mt", project("Backup/Projects/Live")); put("Backup/Projects/Live/s.wav", data(800, 9));
     put("Projects/Night Drive two/project.mt", project("Projects/Night Drive two")); put("Projects/Night Drive two/samples/instrument 01 long name.pti", data(9000, 10)); put("Workspace/project.mt", data(500, 11));
+    f_mkdir("Backup/Many"); for (const char* n : { "Night Drive two", "Night Drive two_1", "Night Drive two_3" }) { f_mkdir(("Backup/Many/" + std::string(n)).c_str()); put("Backup/Many/" + std::string(n) + "/project.mt", project("Backup/Many/" + std::string(n))); }
 }
 // Each target path: complete (as after the whole operation) or as before. Whole folders in "units" count as one
 struct Case { const char* name; std::function<bool()> act; std::vector<std::string> units; };
@@ -141,6 +142,49 @@ static std::string lookAndGoOn(const Tree& after, const Case& c)
     for (auto& i : t) if (!u.count(i.first) || u.at(i.first) != i.second) return "damaged later: " + i.first;
     return "";
 }
+static W::State backUp(const char* name, const char* to = "Backup", std::string* why = nullptr)
+{
+    W w; w.init(&fs, (uint8_t*)scratch.get(), sizeof(*scratch), io.data()); W::BatchItem item{}; strcpy(item.name, name); item.isFolder = true;
+    w.startBatch(Op::kCopy, "Projects", to, &item, 1, "Projects/Live"); w.numberAll();
+    for (int i = 0; i < 20000 && w.getState() == W::State::kRunning; i++) w.step();
+    if (why) *why = w.getErrorMessage();
+    return w.getState();
+}
+// TG-005 beyond power cuts: a card that is almost full, a card that fails for a moment, and very many backups
+static int backups()
+{
+    int bad = 0; auto check = [&](bool k, const std::string& what) { bad += !k; printf("%s  %s\n", k ? "ok  " : "FAIL", what.c_str()); };
+    std::vector<uint8_t> work(4096);
+    for (int format : { FM_FAT32, FM_EXFAT })
+    {
+        const std::string f = format == FM_FAT32 ? "FAT32: " : "exFAT: "; std::fill(card.begin(), card.end(), 0); const uint32_t cluster = format == FM_EXFAT ? 4096 : 512;
+        MKFS_PARM p{ (BYTE)(format | FM_SFD), 1, 1, 512, (DWORD)cluster }; if (f_mkfs("", &p, work.data(), work.size()) != FR_OK) abort(); mount(); fill(2);
+        // almost full: every amount of free space from nothing to more than enough
+        const char* const name = "Night Drive two"; original.clear(); read(original); const Tree source = part(original, std::string("Projects/") + name);
+        std::vector<Write> undo; int refused = 0, whole = 0; std::string wrong, why;
+        for (int freeClusters = 0; freeClusters < 60 && wrong.empty(); freeClusters++)
+        {
+            log_ = &undo; uint64_t bytes = 0; uint32_t c = 0; fs.getFreeSpace(bytes, c); auto [o, h] = fs.openFile("fill", FileSystem::kWriteCreateNew); if (!o) abort();
+            FATFS* v; DWORD left; f_getfree("", &left, &v); static std::vector<uint8_t> zero(1 << 20, 0x11); for (uint64_t n = uint64_t(left - freeClusters) * cluster; n;) { const size_t k = std::min<uint64_t>(n, zero.size()); if (fs.writeFile(zero.data(), k, h) != (int32_t)k) abort(); n -= k; } fs.closeFile(h);
+            mount(); Tree before; wrong = read(before); const auto r = backUp(name, "Backup", &why); mount(); Tree now; if (wrong.empty()) wrong = read(now);
+            const Tree got = part(now, std::string("Backup/") + name); for (auto& i : before) if (!now.count(i.first) || now[i.first] != i.second) wrong = "changed: " + i.first; for (auto& i : now) if (i.first.find("TMP") != std::string::npos) wrong = "left over: " + i.first;
+            if (r == W::State::kDone) { whole++; if (got.size() != source.size()) wrong = "said done, but it is not whole"; for (auto& i : source) { const std::string n = "Backup/" + i.first.substr(9); if (!now.count(n) || (n.find("project.mt") == std::string::npos && now[n] != i.second)) wrong = "said done, but differs: " + n; } }
+            else { refused++; if (!got.empty() || now.size() != before.size()) wrong = "half a backup"; if (why.find("space") == std::string::npos && why.find("full") == std::string::npos && why != "Can't write on the card" && why != "Create folder failed") wrong = "said " + why; }
+            if (!wrong.empty()) wrong += " with " + std::to_string(freeClusters) + " clusters free"; swapBack(undo); mount();
+        }
+        log_ = nullptr; check(wrong.empty() && refused > 3 && whole > 3, f + "any amount of free space: whole or refused (" + std::to_string(refused) + " refused, " + std::to_string(whole) + " whole) " + wrong);
+        // the card fails for a moment, the Tracker goes on without a restart
+        log_ = &undo; backUp(name); const long writes = undo.size(); swapBack(undo); mount(); wrong.clear(); long k = 1;
+        for (; k < writes && wrong.empty(); k++) { log_ = &undo; powerFor = k; const auto r = backUp(name); powerFor = -1; const auto r2 = backUp(name); mount(); FileRecovery::recover(&fs); Tree now; wrong = read(now); for (auto& i : now) if (i.first.find("TMP") != std::string::npos) wrong = "left over: " + i.first; for (auto& i : original) if (!now.count(i.first) || now[i.first] != i.second) wrong = "changed: " + i.first; int there = 0; for (auto& i : now) if (i.first.rfind(std::string("Backup/") + name, 0) == 0 && i.first.find("/project.mt") != std::string::npos) { there++; const std::string at = i.first.substr(0, i.first.size() - 10); if (!now.count(at + "samples/instrument 01 long name.pti")) wrong = "half: " + at; } if (wrong.empty() && r2 == W::State::kDone && there == 0) wrong = "said done, nothing there"; (void)r; if (!wrong.empty()) wrong += ", failed after " + std::to_string(k); swapBack(undo); mount(); }
+        log_ = nullptr; check(wrong.empty(), f + "the card fails at any of " + std::to_string(writes) + " writes, then another backup without a restart: none is half " + wrong);
+        // many
+        f_mkdir("Many"); bool right = true; for (int i = 0; i < 12; i++) { right &= backUp(name, "Many") == W::State::kDone; right &= fs.exists((std::string("Many/") + name + (i ? "_" + std::to_string(i) : "") + "/project.mt").c_str()); } check(right, f + "12 in a row: the name, then _1 to _11");
+        fs.removeDirWithFiles((std::string("Many/") + name).c_str()); fs.removeDirWithFiles((std::string("Many/") + name + "_3").c_str()); backUp(name, "Many"); check(fs.exists((std::string("Many/") + name + "_12").c_str()) && !fs.exists((std::string("Many/") + name + "_3").c_str()) && !fs.exists((std::string("Many/") + name).c_str()), f + "some deleted: the newest still has the highest number");
+        const std::string longName = "A project name of 32 characters!"; f_mkdir(("Projects/" + longName).c_str()); put("Projects/" + longName + "/project.mt", project("Projects/" + longName)); right = backUp(longName.c_str(), "Many") == W::State::kDone && backUp(longName.c_str(), "Many") == W::State::kDone && backUp(longName.c_str(), "Many") == W::State::kDone; Tree t; read(t); right &= t.count("Many/" + longName + "/project.mt") && t.count("Many/" + longName.substr(0, 28) + "_1/project.mt") && t.count("Many/" + longName.substr(0, 28) + "_2/project.mt"); check(right && t["Many/" + longName.substr(0, 28) + "_2/project.mt"] == project("Many/" + longName.substr(0, 28) + "_2"), f + "a name of 32 characters: no copy gets a longer one");
+        for (int i = 0; i <= 999; i++) f_mkdir((std::string("Many/") + name + (i ? "_" + std::to_string(i) : "")).c_str()); fs.removeDirWithFiles((std::string("Many/") + name + "_500").c_str()); right = backUp(name, "Many") == W::State::kDone && fs.exists((std::string("Many/") + name + "_500/project.mt").c_str()); check(right, f + "up to _999: then what is free"); right = backUp(name, "Many", &why) == W::State::kError && why == "No number left: delete old backups"; check(right, f + "none free: says so"); Tree z; check(read(z).empty(), f + "the card is sound");
+    }
+    printf("backups: %d failed\n", bad); return bad != 0;
+}
 int main(int argc, char** argv)
 {
     const bool all = argc > 1 && !strcmp(argv[1], "--all"); newFileManager.fs = &fs; setvbuf(stdout, nullptr, _IOLBF, 0);
@@ -157,8 +201,11 @@ int main(int argc, char** argv)
         { "move a project", [&] { return ok(run(Op::kMove, "Projects", "Backup", { { "Night Drive two", true } }, Act::kOverwrite)); }, { "Projects/Night Drive two", b + "Night Drive two" } },
         { "rename a project", [&] { W w; w.init(&fs, (uint8_t*)scratch.get(), sizeof(*scratch), io.data()); return w.renameItem("Projects/Night Drive two", "Rollers for the long drive home", "Projects/Live") == nullptr; }, { "Projects/Night Drive two", "Projects/Rollers for the long drive home" } },
         { "rename a sample", [&] { W w; w.init(&fs, (uint8_t*)scratch.get(), sizeof(*scratch), io.data()); return w.renameItem((s + kLong).c_str(), "Another quite long name for it.wav", "Projects/Live") == nullptr; }, { s + kLong, s + "Another quite long name for it.wav" } },
+        { "back up the open project", [&] { return ok(backUp("Live")); }, { b + "Live" } },
+        { "back up again, with one of them deleted", [&] { return ok(backUp("Night Drive two", "Backup/Many")); }, { b + "Many/Night Drive two_4" } },
         { "delete a project", [&] { return ok(run(Op::kDelete, "Projects", nullptr, { { "Night Drive two", true } }, Act::kSkip)); }, { "Projects/Night Drive two" } },
     };
+    if (argc > 1 && !strcmp(argv[1], "--backup")) return backups();
     long cuts = 0, again = 0;
     for (int format : { FM_FAT32, FM_EXFAT }) for (const auto& c : cases)
     {

@@ -136,6 +136,7 @@ effects_test() { python3 tools/fx/test_effects.py; }
 [[ -f tools/fx/test_auto_slice.py ]] && run "Auto Slice of a streamed sample: same slices, no use of the edit buffers (TWP-081)" python3 tools/fx/test_auto_slice.py
 [[ -f tools/fx/test_file_ops.py ]] && run "file manager: copy, move, delete on a card that fails, fills up or is cancelled (CE-026 to 028)" python3 tools/fx/test_file_ops.py
 [[ -f tools/fx/test_file_powercut.py ]] && run "file manager: the power goes after every sector written, FAT32 and exFAT, and again during the next start (CE-026 to 030)" python3 tools/fx/test_file_powercut.py
+[[ -f tools/fx/test_file_powercut.py ]] && run "Back Up Project: any amount of free space, a failing card, a thousand backups (TG-005)" python3 tools/fx/test_file_powercut.py --backup
 [[ -f tools/fx/test_file_screen.py ]] && run "file manager screen: real engine and card library, buttons at random (CE-025)" python3 tools/fx/test_file_screen.py --slow
 [[ -f tools/fx/test_system_folder.py ]] && run "System folder migration: there and back, power cuts, conflicts, Cancel, full card (CE-023, 024)" python3 tools/fx/test_system_folder.py
 [[ -f tools/perf/test_card_folder.py ]] && run "SD card: a power cut while a file is written leaves its folder readable (TWP-083)" python3 tools/perf/test_card_folder.py

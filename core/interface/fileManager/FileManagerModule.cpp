@@ -1982,7 +1982,7 @@ void cFileManagerModule::triggerBackup()
     startWorkerBatch(FileOpsWorker::OpType::kCopy, slash != nullptr ? path : "", kBackupFolder, pendingBatchScratch, 1);
     if (scratchState->worker.getState() == FileOpsWorker::State::kRunning)
     {
-        scratchState->worker.renameAll();
+        scratchState->worker.numberAll();
         scratchState->backup = true;
     }
 }
