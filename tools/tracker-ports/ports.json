@@ -66,27 +66,34 @@
     {
       "id": "rollers",
       "name": "Rollers",
-      "status": "not ported",
+      "status": "ported",
       "repo": "TwistedGenetics/Rollers_Bass",
       "versions": [
         {
           "name": "MPC Sample",
           "source": true,
           "branch": "mpc-sample",
-          "commit": null,
+          "commit": "558e793bb0b2e7a1c0ff063db2642abb271ef64a",
           "sound": [
             "mpc-sample/engine",
-            "mpc-sample/Rollers/src/squash.h"
+            "mpc-sample/Rollers/src/squash.h",
+            "mpc-sample/shared/sxl_mod.h",
+            "mpc-sample/shared/sxl_synth.h"
           ],
           "controls": [
-            "mpc-sample/Rollers/src",
-            "mpc-sample/shared"
-          ]
+            "mpc-sample/Rollers/src"
+          ],
+          "copy": {
+            "mpc-sample/engine/rollers.h": "rollers/upstream/rollers.h",
+            "mpc-sample/engine/minblep_table.h": "rollers/upstream/minblep_table.h",
+            "mpc-sample/Rollers/src/squash.h": "rollers/upstream/squash.h",
+            "mpc-sample/shared/sxl_mod.h": "rollers/upstream/sxl_mod.h"
+          }
         },
         {
           "name": "microKORG 2 / NTS-1",
           "branch": "main",
-          "commit": null,
+          "commit": "be16488519c3f28a5078a68179edfda5efb2fea6",
           "sound": [
             "core"
           ],
@@ -109,11 +116,12 @@
           "branch": "mpc-sample",
           "commit": null,
           "sound": [
-            "mpc-sample/engine"
+            "mpc-sample/engine",
+            "mpc-sample/shared/sxl_mod.h",
+            "mpc-sample/shared/sxl_synth.h"
           ],
           "controls": [
-            "mpc-sample/Hoover/src",
-            "mpc-sample/shared"
+            "mpc-sample/Hoover/src"
           ]
         },
         {
