@@ -1,6 +1,6 @@
 # ID	status	workstream	depends on	evidence or outstanding	accepted when (empty = the default of the group)
 CE-002	Needs a decision			CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together	
-CE-003	Built, not tried on a Tracker			feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md	
+CE-003	Done			v1.23.1, 31 Dec, step 2 on the Tracker, a busy project; speed not measured. feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md	
 CE-004	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured	Latency measured on the unit; no dropouts
 CE-005	Needs a decision			The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared	
 CE-006	Partly done			D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded	
@@ -10,11 +10,11 @@ CE-010	Needs a decision			CRAFTY's project number (10) is the number of Polyend'
 CE-015	Needs a decision			PHZ uses number 10, which is CRAFTY in every Twisted project	
 CE-021	Partly done			CRAFTY Library (v1.21.0 source); other engines have their own lists	
 CE-022	Partly done			CRAFTY wavetable file index; related: TG-111	
-CE-025	Built, not tried on a Tracker			feature/milestone-3: two-pane screen, without the viewer (CE-031); docs/tasks/milestone-3.md	
-CE-026	Built, not tried on a Tracker			feature/milestone-3: survives a power cut after any sector (26,727 cuts), full card, failing card	
-CE-027	Built, not tried on a Tracker			feature/milestone-3: rename and new folder on the screen	
-CE-028	Built, not tried on a Tracker			feature/milestone-3: progress and Cancel at any step	
-CE-030	Built, not tried on a Tracker			feature/milestone-3: project and .pti names follow; the project file is exchanged whole	
+CE-025	Done			v1.23.1, 31 Dec, step 3 on the Tracker. feature/milestone-3: two-pane screen, without the viewer (CE-031); docs/tasks/milestone-3.md	
+CE-026	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-3: survives a power cut after any sector (26,727 cuts), full card, failing card	
+CE-027	Done			v1.23.1, 31 Dec, step 3 on the Tracker. feature/milestone-3: rename and new folder on the screen	
+CE-028	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-3: progress and Cancel at any step	
+CE-030	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-3: project and .pti names follow; the project file is exchanged whole	
 CE-034	Partly done			Ours: 499 files in one list, instant re-opening (v1.20). CE: 8,192. Folder-name and failed-folder fixes ported to feature/ce-1.1-port	
 CE-036	Done			editor-fx-sdk/effects/transient_shaper.c, in our source since v1.20	
 CE-037	Done			editor-fx-sdk/effects/haas.c, in our source since v1.20	
@@ -42,8 +42,8 @@ TG-013	Partly done			feature/milestone-1. 4 to 32 divisions complete; at 64 only
 TG-016	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project	
 TG-017	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. Written into the sound by Save New	
 TG-019	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. -24 to +12 dB, written into the sound by Save New	
-TG-018	Built, not tried on a Tracker			feature/milestone-9: Break Lab, page 5; docs/tasks/milestone-9.md	
-TG-020	Built, not tried on a Tracker			feature/milestone-9: Break Lab, page 5, attack and decay; docs/tasks/milestone-9.md	
+TG-018	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Break Lab, page 5; docs/tasks/milestone-9.md	
+TG-020	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Break Lab, page 5, attack and decay; docs/tasks/milestone-9.md	
 TG-021	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Only at joins next to a changed slice; the next hit is never touched	
 TG-028	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo	
 TG-031	Done			Akaizer effect, play mode and K/Y step commands (v1.20). TWP-085 (31 Dec): the effect swapped left and right in stereo samples; corrected in release/1.23.0, for review; docs/tasks/release-1.23.0.md	
@@ -65,58 +65,58 @@ TG-088	Partly done			20 pattern undo steps exist (fileManagerUndo.cpp)
 TG-089	Done			Song sections with names (v1.20)	
 TG-090	Done			Loop Selection (v1.20)	
 TG-091	Done			Loop Section (v1.20)	
-TG-093	Built, not tried on a Tracker			feature/milestone-4: copies a whole section; single blocks since v1.20	
+TG-093	Done			v1.23.1, 31 Dec, step 9 on the Tracker. feature/milestone-4: copies a whole section; single blocks since v1.20	
 TG-095	Done			Block colours (v1.20)	
 TG-098	Done			Jump to another section at the end of the pattern (v1.20)	
 TG-103	Partly done			CRAFTY only (accepted on fc60c05); other engines have Random Patch	
 TG-105	Partly done			CRAFTY banks and SUB2 groups; not shared by all engines	
-TG-111	Built, not tried on a Tracker			feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md	
-CE-023	Built, not tried on a Tracker			feature/milestone-3: old and new folders are both understood; docs/tasks/milestone-3.md	
-CE-024	Built, not tried on a Tracker			feature/milestone-3: preview, conflicts, copies only, way back; 739 power cuts	
-TG-026	Built, not tried on a Tracker			feature/milestone-3: timing of each 1/16, mean over all bars; Break Lab page 3	
-TG-027	Built, not tried on a Tracker			feature/milestone-3: one track or all, 0 to 100 %, undo; not saved to the card (TG-074)	
-TG-069	Built, not tried on a Tracker			feature/milestone-4: 1 step up to the pattern's length; older firmware plays track 1's length and can lose it when it saves	
-TG-070	Built, not tried on a Tracker			feature/milestone-4: tracks go round on their own; the pattern ends with track 1	
-TG-071	Built, not tried on a Tracker			feature/milestone-4: Pattern Tools, Rotate	
-TG-072	Built, not tried on a Tracker			feature/milestone-4: Pattern Tools, Shift Time, 1/48 of a step, no note lost	
-TG-075	Built, not tried on a Tracker			feature/milestone-4: Pattern Tools, Humanise. Notes can only be played later than their step	
-TG-076	Built, not tried on a Tracker			feature/milestone-4: Mutate, Take gives another variation	
-TG-077	Built, not tried on a Tracker			feature/milestone-4: Mutate, Notes, Rhythm, Volume and Effects can be locked	
-TG-080	Built, not tried on a Tracker			feature/milestone-4: Pattern Tools, Roll, from 1 hit in 4 steps to 16 in a step	
-TG-094	Built, not tried on a Tracker			feature/milestone-4: a section changes places with its neighbour, also while the song plays	
+TG-111	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md	
+CE-023	Done			v1.23.1, 31 Dec, step 4 on the Tracker. feature/milestone-3: old and new folders are both understood; docs/tasks/milestone-3.md	
+CE-024	Done			v1.23.1, 31 Dec, step 4 on the Tracker; power cuts emulated only. feature/milestone-3: preview, conflicts, copies only, way back; 739 power cuts	
+TG-026	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-3: timing of each 1/16, mean over all bars; Break Lab page 3	
+TG-027	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-3: one track or all, 0 to 100 %, undo; not saved to the card (TG-074)	
+TG-069	Done			v1.23.1, 31 Dec, step 8 on the Tracker. feature/milestone-4: 1 step up to the pattern's length; older firmware plays track 1's length and can lose it when it saves	
+TG-070	Done			v1.23.1, 31 Dec, step 8 on the Tracker. feature/milestone-4: tracks go round on their own; the pattern ends with track 1	
+TG-071	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Pattern Tools, Rotate	
+TG-072	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Pattern Tools, Shift Time, 1/48 of a step, no note lost	
+TG-075	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Pattern Tools, Humanise. Notes can only be played later than their step	
+TG-076	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Mutate, Take gives another variation	
+TG-077	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Mutate, Notes, Rhythm, Volume and Effects can be locked	
+TG-080	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Pattern Tools, Roll, from 1 hit in 4 steps to 16 in a step	
+TG-094	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: a section changes places with its neighbour, also while the song plays	
 
-CE-031	Built, not tried on a Tracker			feature/mono-voices: View in the File Manager; without the one-time project.nfo display; not on the original Tracker; docs/tasks/milestone-5.md	
-CE-047	Built, not tried on a Tracker			feature/track-count: the project file keeps its version; docs/tasks/milestone-6.md	
+CE-031	Done			v1.23.1, 31 Dec, step 3 on the Tracker. feature/mono-voices: View in the File Manager; without the one-time project.nfo display; not on the original Tracker; docs/tasks/milestone-5.md	
+CE-047	Done			v1.23.1, 31 Dec, step 9 on the Tracker. feature/track-count: the project file keeps its version; docs/tasks/milestone-6.md	
 CE-007	Done			Opening without copying all samples first: in our source since v1.20 (CHANGELOG)	
 CE-035	Done			Effects are looked for when the Sample Editor opens, up to 128, by name: in our source since v1.20	
 CE-001	Partly done			FAILED ON THE TRACKER in v1.23.0 (TWP-086: froze at the start), repaired, and v1.23.1 works on the Tracker (31 Dec); speed not measured; docs/tasks/twp-086-start-freeze.md. Before: feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md	
 CE-033	Needs a decision			Saves program memory that only the original Tracker lacked; suggested: leave out; docs/tasks/milestone-6.md	
 CE-029	Partly done			effects, themes, fonts, DX7 banks; left: patch lists of the stock synths, CRAFTY folder; docs/tasks/release-1.23.0.md	
-TG-022	Built, not tried on a Tracker			feature/milestone-8: Cut Up; docs/tasks/milestone-8.md	
-TG-023	Built, not tried on a Tracker			feature/milestone-8: Ghost Notes; docs/tasks/milestone-8.md	
-TG-024	Built, not tried on a Tracker			The Roll tool of feature/milestone-4 (TG-080); docs/tasks/milestone-8.md	
-TG-041	Built, not tried on a Tracker			feature/milestone-8: Tape Machine, Drive; docs/tasks/milestone-8.md	
-TG-045	Built, not tried on a Tracker			feature/milestone-8: Tape Machine; docs/tasks/milestone-8.md	
-TG-046	Built, not tried on a Tracker			feature/milestone-8: Drum Bus; docs/tasks/milestone-8.md	
+TG-022	Done			v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Cut Up; docs/tasks/milestone-8.md	
+TG-023	Done			v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Ghost Notes; docs/tasks/milestone-8.md	
+TG-024	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. The Roll tool of feature/milestone-4 (TG-080); docs/tasks/milestone-8.md	
+TG-041	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Tape Machine, Drive; docs/tasks/milestone-8.md	
+TG-045	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Tape Machine; docs/tasks/milestone-8.md	
+TG-046	Done			v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Drum Bus; docs/tasks/milestone-8.md	
 TG-047	Partly done			Punch, Low and High in Drum Bus; no effect of its own; docs/tasks/milestone-8.md	
 TG-048	Built, not tried on a Tracker			feature/creative-effects: Parallel Compressor; docs/tasks/creative-additions.md	
-TG-049	Built, not tried on a Tracker			feature/milestone-8: Multiband Drive; docs/tasks/milestone-8.md	
-TG-050	Built, not tried on a Tracker			feature/milestone-8: Reese Builder; docs/tasks/milestone-8.md	
-TG-051	Built, not tried on a Tracker			feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md	
-TG-052	Built, not tried on a Tracker			feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md	
-TG-053	Built, not tried on a Tracker			feature/milestone-8: FM Percussion; docs/tasks/milestone-8.md	
-TG-054	Built, not tried on a Tracker			feature/milestone-8: Rave Stab; docs/tasks/milestone-8.md	
-TG-059	Built, not tried on a Tracker			feature/milestone-8: Frequency Shifter; docs/tasks/milestone-8.md	
-TG-060	Built, not tried on a Tracker			feature/milestone-8: Resonator Bank; docs/tasks/milestone-8.md	
-TG-061	Built, not tried on a Tracker			feature/milestone-8: Mid Side; docs/tasks/milestone-8.md	
-TG-062	Built, not tried on a Tracker			feature/milestone-8: Tape Stop; docs/tasks/milestone-8.md	
-TG-073	Built, not tried on a Tracker			feature/milestone-8: Groove on the selected tracks; docs/tasks/milestone-8.md	
-TG-074	Built, not tried on a Tracker			feature/milestone-8: four grooves of your own on the card; docs/tasks/milestone-8.md	
-TG-085	Built, not tried on a Tracker			feature/milestone-8: Morph; docs/tasks/milestone-8.md	
-TG-153	Built, not tried on a Tracker			feature/milestone-9: 13 new banks, the first ten unchanged; chosen by measurement, not by ear; docs/tasks/milestone-9.md	
-TG-154	Built, not tried on a Tracker			feature/milestone-9: 53 files, calculated; new effect Long Reverb for the long ones; docs/tasks/milestone-9.md	
-TG-155	Built, not tried on a Tracker			feature/milestone-9: percent, note values, Keep Time, undo; docs/tasks/milestone-9.md	
-TG-156	Built, not tried on a Tracker			release/1.23.0: every built-in synth: one click one item, waiting, favourites, wheel over favourites only; plugin synths get it with their host; docs/tasks/release-1.23.0.md	
+TG-049	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Multiband Drive; docs/tasks/milestone-8.md	
+TG-050	Done			v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Reese Builder; docs/tasks/milestone-8.md	
+TG-051	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md	
+TG-052	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md	
+TG-053	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: FM Percussion; docs/tasks/milestone-8.md	
+TG-054	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Rave Stab; docs/tasks/milestone-8.md	
+TG-059	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Frequency Shifter; docs/tasks/milestone-8.md	
+TG-060	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Resonator Bank; docs/tasks/milestone-8.md	
+TG-061	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Mid Side; docs/tasks/milestone-8.md	
+TG-062	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Tape Stop; docs/tasks/milestone-8.md	
+TG-073	Done			v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Groove on the selected tracks; docs/tasks/milestone-8.md	
+TG-074	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: four grooves of your own on the card; docs/tasks/milestone-8.md	
+TG-085	Done			v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Morph; docs/tasks/milestone-8.md	
+TG-153	Done			v1.23.1, 31 Dec, step 10 on the Tracker. feature/milestone-9: 13 new banks, the first ten unchanged; chosen by measurement, not by ear; docs/tasks/milestone-9.md	
+TG-154	Done			v1.23.1, 31 Dec, step 12 on the Tracker. feature/milestone-9: 53 files, calculated; new effect Long Reverb for the long ones; docs/tasks/milestone-9.md	
+TG-155	Done			v1.23.1, 31 Dec, step 6 on the Tracker. feature/milestone-9: percent, note values, Keep Time, undo; docs/tasks/milestone-9.md	
+TG-156	Done			v1.23.1, 31 Dec, step 11 on the Tracker. release/1.23.0: every built-in synth: one click one item, waiting, favourites, wheel over favourites only; plugin synths get it with their host; docs/tasks/release-1.23.0.md	
 TG-063	Built, not tried on a Tracker			feature/creative-effects: Reverse Reverb; docs/tasks/creative-additions.md	
 TG-058	Built, not tried on a Tracker			feature/creative-effects: Granular Cloud; docs/tasks/creative-additions.md	
 TG-057	Built, not tried on a Tracker			feature/creative-effects: Spectral Freeze; docs/tasks/creative-additions.md	
@@ -132,7 +132,7 @@ TG-025	Built, not tried on a Tracker			feature/milestone-10: Break Lab page 6, t
 TG-030	Built, not tried on a Tracker			release/1.24.0: 8 beats in Break Lab, every second take with a fill; docs/tasks/release-1.24.0.md	
 TG-042	Built, not tried on a Tracker			feature/milestone-10: Shift + Finetune in Instrument Parameters; docs/tasks/milestone-10.md	
 TG-043	Built, not tried on a Tracker			feature/milestone-10: the same button finds the note; docs/tasks/milestone-10.md	
-TG-104	Built, not tried on a Tracker			With TG-156: favourites in every built-in synth (release/1.23.0); plugin synths with their host	
+TG-104	Done			v1.23.1, 31 Dec, step 11 on the Tracker. With TG-156: favourites in every built-in synth (release/1.23.0); plugin synths with their host	
 TG-106	Built, not tried on a Tracker			release/1.24.0: Search in the CRAFTY library, any number of results in pages; other synths: not yet; docs/tasks/release-1.24.0.md	
 CE-032	Partly done			feature/milestone-10: says when the CRAFTY library on the card is older than the firmware. Effects, themes and fonts: not checked; docs/tasks/milestone-10.md	
 TG-029	Partly done			The Pattern screen's Render Selection makes a sample of rearranged drums (stock function). Slicing it again at the steps: not yet	

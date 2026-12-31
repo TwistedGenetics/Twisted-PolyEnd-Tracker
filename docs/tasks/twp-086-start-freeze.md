@@ -68,7 +68,7 @@ Keep v1.22.0's firmware file at hand.
 ## Result on the Tracker (31 Dec, 19:52)
 All six passed: five starts, card put in later, ten minutes of use, Safe Boot with Shift and button 1, with button 8. The log has one new line, the usual restart after an installation. **Not tried on a Tracker:** Safe Boot that comes by itself after failed starts, and the repaired Move (TWP-087).
 
-**21:23: the twelve steps of v1.23.0 as well, 12 of 12.**
+**21:23: the twelve steps of v1.23.0 as well, 12 of 12.** **Published 21:25** (run 53040722409): https://github.com/TwistedGenetics/Twisted-PolyEnd-Tracker/releases/tag/v1.23.1. The published firmware has the SHA-256 of the tested file.
 
 TWP-088 (`fix/1.23.1-shift-start`: a Shift held at power-on could be missed) was only a possibility in a model of the button chip. The Tracker sees the key. **Not used**, the branch is kept.
 

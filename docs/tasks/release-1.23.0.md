@@ -1,5 +1,5 @@
 # Release 1.23.0: package for independent review (31 Dec 2026)
-**State: provisionally approved for hardware acceptance (31 Dec, 02:56). Built on GitHub: all checks passed. Waits for Jamie's 12 steps. Nothing merged or published; not yet run on a Tracker.** Tracker+ only.
+**State: v1.23.0 failed on the Tracker (TWP-086) and was never published. Its contents came out as v1.23.1, 12 of 12 steps, 31 Dec: twp-086-start-freeze.md.** Tracker+ only. What follows is the record from before.
 
 ## The build to test: run 52896063492, `29d76f2c`, 31 Dec
 | Step | Result |
