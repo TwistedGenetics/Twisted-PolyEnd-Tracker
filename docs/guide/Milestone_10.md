@@ -1,9 +1,8 @@
-# Milestone 10: Break Lab drums and layers, search, tuning, backup
-Not released and not yet tried on a Tracker.
+# v1.24.0: Break Lab drums and layers, search, tuning, backup
 
 ## Break Lab, page 3: Drum, Beat, Write Beat
-- Each slice is heard as a **kick, snare or hat**; its marker has the colour. **Drum** and the jog change it by hand; the choice is kept with the project.
-- **Beat** chooses a pattern. **Write Beat** writes it with this break's slices on the track you were on in the Pattern screen (1 to 8), from the first step to the last. Press again for another take. Notes of other instruments stay. Undo in the Pattern screen.
+- Each slice is heard as a **kick, snare or hat**; its marker has the colour. It compares the slices of the break with each other, so it works best on a whole break. **Drum** and the jog change it by hand; the choice is kept with the project.
+- **Beat** chooses a pattern. **Write Beat** writes it with this break's slices on the track you were on in the Pattern screen (1 to 8), from the first step to the last. Press again for another take; every second take ends each four bars with a fill (patterns of 64 steps or more). Notes of other instruments stay. Undo in the Pattern screen.
 
 ## Break Lab, page 6: Layer
 Lays the hits of another instrument under this break: kick under kick, snare under snare.
@@ -18,7 +17,7 @@ Lays the hits of another instrument under this break: kick under kick, snare und
 **Save New** writes it to a new instrument; the original stays. The layer is not kept with the project. "Can't" means that the other sample lies in the memory that Break Lab works in: load it as Stream.
 
 ## CRAFTY library: Search
-**Search**, type a part of the name (small or capital letters), **Search** again. The found presets are in the first bank of the list and work like any other: they play, load and become favourites. Search with nothing typed brings the favourites back. Bank back: **Shift + Bank +**, or Left.
+**Search**, type a part of the name (small or capital letters), **Search** again. The found presets are in the first bank of the list and work like any other: they play, load and become favourites. More than 1,024 results come in pages: turn on past the end of the list for the next, back over the start for the one before. Search with nothing typed brings the favourites back. Bank back: **Shift + Bank +**, or Left.
 
 If the screen says that part of the library is missing, copy the `Crafty` folder of this version to the card.
 
@@ -26,4 +25,4 @@ If the screen says that part of the library is missing, copy the `Crafty` folder
 Instrument Parameters, playback stopped: **Shift + Finetune** finds the sample's note and sets Tune and Finetune so that C plays a C.
 
 ## Back up the project
-File Manager, hold Shift: **Back Up Project** copies the project, as last saved, to `Project Backups`.
+File Manager, hold Shift: **Back Up Project** copies the project, as last saved, to `Project Backups`: first under its own name, then `Name_1`, `Name_2` and so on. The highest number is the newest. Nothing is ever replaced. If the card is too full, nothing is copied and it says so.
