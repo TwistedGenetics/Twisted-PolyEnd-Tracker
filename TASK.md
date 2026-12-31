@@ -202,3 +202,4 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **31 Dec, 19:52 (Jamie):** v1.23.1 installed, 6 of 6 checks passed. TWP-088 is not needed and in no release branch; the local merges are undone.
 - **31 Dec, 21:23 (Jamie):** v1.23.1 passes all twelve steps of docs/tasks/release-1.23.0.md on the Tracker+. Wish from step 6: hits missed in an Amun Re break (Slice Auto or Break Lab not yet known).
 - **31 Dec, 21:24 (Jamie):** "yes": `main` moved to `5f3e8eb1`, v1.23.1 published by run 53040722409 with the tested file. This approval is used.
+- **31 Dec, 21:26 (Jamie):** it was **Slice Auto** that missed the hits. Now TWP-089.

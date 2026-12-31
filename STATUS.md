@@ -23,8 +23,8 @@ A paid GitHub build, publishing, merging into `main`. No hardware test and no pr
 ITC 129,792 of 131,064 B · **DTC 358,472 of 360,448 B, the next limit** (Project Archive: +16) · OC 28,840 of 32,768 B · external RAM 22 KB free · stack limit 6,144 B, only the CRAFTY library chain may use 7,272 B and does. Suite 55 of 55, v1.23.1 54 of 54, v1.24.0 57 of 57, Project Archive 58 of 58.
 
 ## Open
-- **Waiting for Jamie:** the break whose hits were missed (Amun Re), and whether Slice Auto or Break Lab missed them.
-- **Waiting for ChatGPT:** TWP-086, TWP-087 and Safe Boot (published before the review, on Jamie's yes); Project Archive review, and whether it goes into v1.24.0; plugin guard; 13 decisions in the register ("Needs a decision").
+- **TWP-089:** Slice Auto missed close hits in fast breaks. Repaired on `fix/slice-auto`, for review, planned for v1.24.0: docs/tasks/twp-089-slice-auto.md. A real break (WAV) from Jamie would help.
+- **Waiting for ChatGPT:** TWP-089; TWP-086, TWP-087 and Safe Boot (published before the review, on Jamie's yes); Project Archive review, and whether it goes into v1.24.0; plugin guard; 13 decisions in the register ("Needs a decision").
 - **Never run on a Tracker:** Milestones 10 and 11, Project Archive, plugins; from v1.23.1 Safe Boot by itself and the repaired Move. The emulator has no data cache. MIDI clock is untested. No CPU saving is claimed.
 - TWP-068 long holds (closed library) and TWP-077 (main-loop stalls up to 1,042 ms) stay open. TWP-078, 079 and 085 are fixed in v1.23.1. Details: `grep -n "TWP-0xx" docs/engineering/*.md`
 - v1.20.1, the recovery firmware, still has the TWP-067 fault.
