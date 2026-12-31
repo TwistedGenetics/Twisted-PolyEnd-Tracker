@@ -73,7 +73,7 @@ class Plugin:
         self.seed = (self.seed * 1103515245 + 12345) & 0x7FFFFFFF
         return self.seed
 
-    def run(self, params, chans=None, length=0, block=BLOCK):
+    def run(self, params, chans=None, length=0, block=BLOCK, tail=False):
         self.seed = 1
         self.extra = (0, 0)
         if self.scratch:
@@ -84,15 +84,16 @@ class Plugin:
             self.so.plugin_set_param(i, params[i] if i < len(params) else 0.0)
         if length is None:  # a generator that says itself how long it is
             length = sum(self.extra)
-        n = len(chans[0]) if chans else length
+        body = len(chans[0]) if chans else length
+        n = body + (self.extra[1] if tail else 0)  # what the effect adds at the end: there it gets no input
         nch = len(chans) if chans else 2
         src = [(C.c_int16 * n)(*c) for c in chans] if chans else []
         dst = [(C.c_int16 * (n + 1))(*([0] * n + [12345])) for _ in range(nch)]
         P = C.POINTER(C.c_int16)
         done = 0
         while done < n:
-            k = min(block, n - done)
-            ins = (P * 2)(*[C.cast(C.byref(s, done * 2), P) for s in src]) if chans else None
+            k = min(block, (body if done < body else n) - done)
+            ins = (P * 2)(*[C.cast(C.byref(s, done * 2), P) for s in src]) if chans and done < body else (P * 2)() if chans else None
             outs = (P * 2)(*[C.cast(C.byref(d, done * 2), P) for d in dst])
             got = self.so.plugin_process_block(ins, outs, k, nch)
             assert got == k, (got, k)
@@ -254,8 +255,9 @@ sys.path.insert(0, "editor-fx-sdk")
 from ptfx_builder import parse_params_from_source  # noqa: E402
 
 own = {"reese_gen": 0, "sub_808_gen": 0, "rave_stab_gen": 0, "drum_bus": 0, "tape_stop": 532480, "tape_machine": 16384, "freq_shift": 0, "mid_side": 0,
-       "fm_perc_gen": 0, "multiband_drive": 0, "resonator_bank": 131072}
-gens = ("reese_gen", "sub_808_gen", "rave_stab_gen", "fm_perc_gen")
+       "fm_perc_gen": 0, "multiband_drive": 0, "resonator_bank": 131072,
+       "reverse_reverb": 294912, "granular_cloud": 262144, "spectral_freeze": 229632, "wavetable_maker": 16384}
+gens = ("reese_gen", "sub_808_gen", "rave_stab_gen", "fm_perc_gen", "wavetable_maker")
 rnd = __import__("random").Random(5)
 P, first, ranges = {}, {}, {}
 hit = lambda n=RATE: [round(30000 * math.exp(-(i % 11025) / 1500) * math.sin(2 * math.pi * (180 if i // 11025 % 2 else 60) * (i % 11025) / RATE)) for i in range(n)]
@@ -395,6 +397,68 @@ power = lambda x, a: 10 * math.log10(sum(v * v for v in x[a:a + 4410]) / 4410 + 
 check("resonator: rings as long as set (60 dB in 1 s)", 24 < power(x, 2205) - power(x, 24255) < 36, f"{power(x, 2205) - power(x, 24255):.0f} dB in half a second")
 x = p.run([84, 6, 10, 100, 100, 24, 100], [noise * 4, noise * 4])
 check("resonator: the longest ring on noise stays in bounds and does not grow", power(x[0], 70000) - power(x[0], 40000) < 3)
+
+rms = lambda x: math.sqrt(sum(v * v for v in x) / max(len(x), 1))
+p = P["reverse_reverb"]
+burst = [0] * 60000 + noise[:2000] + [0] * 40000
+d = 700 * RATE // 1000
+x = p.run([700, 6000, 0, 100, 0], [burst], tail=True)[0]
+check("reverse reverb: as much longer as the swell", len(x) == len(burst) + d)
+dry = p.run([700, 6000, 0, 100, -24], [burst], tail=True)[0]
+check("reverse reverb: the sound comes a swell later, whole", max(abs(a - b) for a, b in zip(dry[60000 + d:62000 + d], burst[60000:62000])) < 3500)
+wet = p.run([700, 6000, 0, 0, 0], [burst], tail=True)[0]
+steps = [rms(wet[60000 + k * d // 5:60000 + (k + 1) * d // 5]) for k in range(5)]
+check("reverse reverb: swells up to the hit and is gone after it", not any(wet[:59000]) and steps == sorted(steps) and steps[4] > 8 * steps[0] and rms(wet[63000 + d:]) < .02 * steps[4], ", ".join(f"{v:.0f}" for v in steps))
+check("reverse reverb: Width 0 is the same on both sides, 100 is not", (lambda a, b: a[0] == a[1] and b[0] != b[1])(p.run([300, 6000, 0, 0, 0], [burst, burst]), p.run([300, 6000, 100, 0, 0], [burst, burst])))
+check("reverse reverb: repeatable with its end, any block size", p.run(first["reverse_reverb"], [noise, hit(20000)], tail=True) == p.run(first["reverse_reverb"], [noise, hit(20000)], block=777, tail=True))
+
+p = P["granular_cloud"]
+check("cloud: mix 0 is the original", p.run([120, 40, 300, 0, 0, 20, 80, 1, 0, 0], [noise]) == [noise])
+for note in (-12, 0, 7, 12):
+    x = p.run([300, 30, 200, note, 0, 0, 0, 1, 0, 100], [sine(440, .5)])[0]
+    hz = 440 * 2 ** (note / 12)
+    check(f"cloud: pitch {note:+d}", near(x[20000:42050], hz) > 4 * max(near(x[20000:42050], hz * 1.2), near(x[20000:42050], hz / 1.2)), "")
+a, b = ([p.run([120, 40, 300, 0, 50, 50, 80, k, 2000, 100], [noise, noise], block=q, tail=True) for q in (BLOCK, 777)] for k in (1, 2))
+check("cloud: with Tail repeatable, any block size; another Take is another cloud", a[0] == a[1] and b[0] == b[1] and a[0] != b[0])
+t = a[0][0][len(noise):]
+check("cloud: the tail goes on, dies away and ends at nothing", len(t) == 2 * RATE and rms(t[:8820]) > 300 > 0 and rms(t[:22050]) > 1.5 * rms(t[-22050:]) and max(map(abs, t[-20:])) < 40, f"{rms(t[:22050]):.0f} to {rms(t[-22050:]):.0f}")
+loud = [rms(p.run([size, n, 300, 0, 0, 0, 0, 1, 0, 100], [noise * 2])[0][30000:]) / rms(noise) for size, n in ((50, 20), (120, 40), (400, 100))]
+whole = [32767, -32768, 20000, -20001, 1] * 3000
+check("cloud, freeze: a sound at full level passes untouched", p.run([120, 40, 300, 0, 0, 20, 80, 1, 0, 0], [whole]) == [[max(v, -32767) for v in whole]] and P["spectral_freeze"].run(first["spectral_freeze"], [whole], tail=True)[0][:15000] == [max(v, -32767) for v in whole])
+check("cloud: about as loud with few grains as with many", max(loud) / min(loud) < 2.2, ", ".join(f"{v:.2f}" for v in loud))
+
+p = P["spectral_freeze"]
+chord = [a + b for a, b in zip(sine(220, .2), sine(330, .2))]
+x = p.run([0, 200, 4000, 0, 0], [chord], tail=True)[0]
+check("freeze: the sample first, untouched, then 4 seconds", x[:RATE] == chord and len(x) == 5 * RATE)
+held = x[RATE + 8192:]
+band = lambda x, hz: math.sqrt(sum(near(x[:22050], hz + d) ** 2 for d in range(-16, 17, 2)) / 2)  # held tones waver a little around their pitch
+check("freeze: the same tones, as loud", min(band(held, 220), band(held, 330)) > 10 * band(held, 275) and .7 < rms(held) / rms(chord) < 1.4, f"{rms(held) / rms(chord):.2f} of the level; between the tones {db(band(held, 275) / band(held, 220)):.0f} dB")
+long = p.run([0, 200, 4000, 0, 0], [noise], tail=True)[0]
+parts = [rms(long[k:k + 11025]) for k in range(RATE + 4096, len(long) - 11025, 11025)]
+check("freeze: steady, and no jump where it begins", max(parts) / min(parts) < 1.25 and abs(rms(long[len(noise):len(noise) + 2048]) / rms(noise) - 1) < .35, f"{min(parts):.0f} to {max(parts):.0f}, noise {rms(noise):.0f}")
+stereo = p.run([0, 200, 1000, 0, 0], [sine(220, .4), [0] * RATE], tail=True)
+check("freeze: what is only on the left stays on the left", max(map(abs, stereo[1])) <= 2 and rms(stereo[0][-20000:]) > 4000, f"{max(map(abs, stereo[1]))}")
+x = p.run([1, 200, 500, 0, 0], [sine(220, .4)[:20000] + sine(880, .4)[:24100]], tail=True)[0]
+check("freeze: At a time holds that moment", band(x[20000:], 220) > 100 * band(x[20000:], 880), f"{db(band(x[20000:], 880) / band(x[20000:], 220)):.0f} dB of what came later")
+x = p.run([0, 200, 1000, 100, 0], [noise], tail=True)[0]
+check("freeze: Fade ends at nothing", max(map(abs, x[-20:])) < 40)
+check("freeze: repeatable, any block size", all(p.run(q, [noise, chord], tail=True) == p.run(q, [noise, chord], block=777, tail=True) for q in ([0, 200, 1000, 25, 0], [1, 300, 700, 50, -6])))
+
+p = P["wavetable_maker"]
+spectrum = lambda w, h: 2 * math.hypot(sum(v * math.cos(2 * math.pi * h * i / 2048) for i, v in enumerate(w)), sum(v * math.sin(2 * math.pi * h * i / 2048) for i, v in enumerate(w))) / 2048
+x = p.run([0, 1, 2, 1, 100, 100, 0, 0, 1], length=None)
+check("wavetable: 64 waves of 2,048, both sides alike", len(x[0]) == 131072 and x[0] == x[1])
+a, z = x[0][:2048], x[0][-2048:]
+check("wavetable: from a saw to a square", abs(spectrum(a, 2) / spectrum(a, 1) - .5) < .02 and spectrum(z, 2) / spectrum(z, 1) < .01 and abs(spectrum(z, 3) / spectrum(z, 1) - 1 / 3) < .02)
+worst = [0, 0, 0]
+for f in range(10):
+    x = p.run([f, (f + 3) % 10, 0, 1, 60, 100, 0 if f % 2 else 12, 50, 3], length=None)[0]
+    for k in range(0, len(x), 2048):
+        w = x[k:k + 2048]
+        inside = max(abs(w[i] - w[i - 1]) for i in range(1, 2048))
+        worst = [max(worst[0], abs(sum(w) / 2048)), max(worst[1], abs(w[0] - w[-1]) / inside), max(worst[2], 1 - rms(w) / 4000)]
+check("wavetable: no DC, no jump at the ends of a wave, none silent", worst[0] < 3 and worst[1] <= 1.01 and worst[2] < 1, f"DC {worst[0]:.1f}, jump {worst[1]:.2f}, quietest {1 - worst[2]:.2f}")
 
 print(f"\neffects: {failed} failed")
 sys.exit(bool(failed))
