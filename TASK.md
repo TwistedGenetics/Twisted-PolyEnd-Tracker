@@ -190,3 +190,8 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **New, high priority: Project Archive & Recovery** (TG-157 to 178), docs/specs/PROJECT_ARCHIVE_AND_RECOVERY.md. Order: scanner, integrity, Collect All, restore, relink, incremental, plugins, batch. First useful part in v1.24.0 or v1.25.0.
 - `.psyn` host goes on as a prototype. Don't call the freeze guard a guaranteed deadline. Production and hardware tests wait for the independent review.
 - Register statuses: Proposed, Approved, In development, Partially implemented, Implemented, Computer-tested, Hardware-verified, Released. GitHub builds, publishing and `main` need separate approval. Report: section 8.
+
+## Ruling of 31 Dec 2026, 15:03 (sent by Jamie): v1.23.0 failed on the Tracker
+- `29d76f2c` froze at "Opening last project..." in a loop. **Not approved for publication.** v1.22.0 is back on the Tracker.
+- Find the cause with the exact image; add Safe Boot and automatic recovery from repeated failed starts; keep all projects, wavetable numbers and user data. **The cause is fixed before the next firmware package.** Other work goes on in parallel.
+- **Result:** TWP-086, TG-179, docs/tasks/twp-086-start-freeze.md. A GitHub build needs Jamie's approval.

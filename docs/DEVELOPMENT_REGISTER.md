@@ -1,6 +1,6 @@
 # Development register
 
-All 208 roadmap IDs and 26 added later (`tools/roadmap/additions.tsv`). Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)
+All 208 roadmap IDs and 27 added later (`tools/roadmap/additions.tsv`). Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)
 and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read this file whole.**
 
 **Released** = in the published firmware, or a finished document. **Hardware-verified** = tried by Jamie on a Tracker, not published yet. **Computer-tested** = on a branch, automated or emulated tests only: never a proof for the hardware. **Implemented** = written, tests missing. **Partially implemented** = something named is missing. **Proposed** = not approved to build.
@@ -9,17 +9,17 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 |---|---|
 | Released | 50 |
 | Hardware-verified | 0 |
-| Computer-tested | 66 |
+| Computer-tested | 75 |
 | Implemented | 0 |
-| Partially implemented | 17 |
+| Partially implemented | 19 |
 | In development | 1 |
-| Approved | 22 |
+| Approved | 12 |
 | Needs a decision | 13 |
 | Proposed | 65 |
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 50 of 234 (21 %). Computer-tested: 66 more (28 %).** Partially implemented items are not counted.
+**Released or closed: 50 of 235 (21 %). Computer-tested: 75 more (32 %).** Partially implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -28,7 +28,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-001 | Faster display rendering | Computer-tested | A | D1 | feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-001 | Faster display rendering | Partially implemented | A | D1 | FAILED ON THE TRACKER in v1.23.0 (TWP-086: froze at the start), repaired on fix/1.23.0-start-freeze, not confirmed; docs/tasks/twp-086-start-freeze.md. Before: feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-002 | Audio engine CPU improvements | Needs a decision | A | D1 | CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-003 | Single-voice mono sample playback | Computer-tested | A | D1 | feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-004 | Reduced audio output latency | Released | A | D1 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
@@ -320,15 +320,15 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-154 | Impulse response library for Convolution Reverb (Jamie, 30 Dec 2026, 23:21) | Computer-tested | D |  | feature/milestone-9: 53 files, calculated; new effect Long Reverb for the long ones; docs/tasks/milestone-9.md | Original or suitably licensed WAV files in folders; each loads and sounds as named |
 | TG-155 | Break Lab: vintage timestretch and processing of single slices (Jamie, 30 Dec 2026, 23:21) | Computer-tested | C |  | feature/milestone-9: percent, note values, Keep Time, undo; docs/tasks/milestone-9.md | Percent and musical length, audition, reset; the original sample is never changed |
 | TG-156 | One browser for presets and wavetables of all synths (Jamie, 30 Dec 2026, 23:21) | Computer-tested | B |  | release/1.23.0: every built-in synth: one click one item, waiting, favourites, wheel over favourites only; plugin synths get it with their host; docs/tasks/release-1.23.0.md | One click one item, SHIFT ten, favourites, categories, loading waits while you turn |
-| TG-157 | Project dependency scanner, read-only, one project (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.1: old and Twisted projects, embedded and external files, streamed audio, wavetables, engines; nothing opened or resaved |
-| TG-158 | Scan of all projects on the card (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.1: progress and cancel; bounded memory on a card of about 600 GB |
-| TG-159 | Project integrity and portability report (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.1: missing, damaged, incomplete, unreadable and incompatible parts, in plain words |
-| TG-160 | Collect All & Save (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.2: a self-contained copy with only what the project needs; the original and its files unchanged |
-| TG-161 | Versioned archive manifest with sizes and checksums (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.6: identity, firmware, dependencies, relative paths, sizes, checksums, plugins, format version |
-| TG-162 | Restore a project from its archive, on this or another card (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.6: nothing is overwritten silently; conflicts, full card, damaged archive and power cuts are safe |
-| TG-163 | Verify Archive (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.5, 2.7: every byte against the manifest |
-| TG-164 | Relink missing files (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.1: only when the owner asks |
-| TG-165 | Dependency registry: each engine or plugin declares what it needs (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.3: a new engine needs one entry, not a new archive system |
+| TG-157 | Project dependency scanner, read-only, one project (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/project-archive: Project Tools: Check Project; report in Project Reports; docs/tasks/project-archive.md | Spec 2.1: old and Twisted projects, embedded and external files, streamed audio, wavetables, engines; nothing opened or resaved |
+| TG-158 | Scan of all projects on the card (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/project-archive: Project Tools: Check All; walks only Projects, never the sample library; docs/tasks/project-archive.md | Spec 2.1: progress and cancel; bounded memory on a card of about 600 GB |
+| TG-159 | Project integrity and portability report (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/project-archive: In the report; damage inside a project's own files only partly visible, their checksums are 0 on the Tracker+; docs/tasks/project-archive.md | Spec 2.1: missing, damaged, incomplete, unreadable and incompatible parts, in plain words |
+| TG-160 | Collect All & Save (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/project-archive: Project Tools: Collect All & Save; docs/tasks/project-archive.md | Spec 2.2: a self-contained copy with only what the project needs; the original and its files unchanged |
+| TG-161 | Versioned archive manifest with sizes and checksums (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/project-archive: archive.txt, format 1, CRC-32; docs/tasks/project-archive.md | Spec 2.6: identity, firmware, dependencies, relative paths, sizes, checksums, plugins, format version |
+| TG-162 | Restore a project from its archive, on this or another card (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/project-archive: Project Tools: Restore; never overwrites; patches get the numbers of the new card; docs/tasks/project-archive.md | Spec 2.6: nothing is overwritten silently; conflicts, full card, damaged archive and power cuts are safe |
+| TG-163 | Verify Archive (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/project-archive: Project Tools: Verify Archive; docs/tasks/project-archive.md | Spec 2.5, 2.7: every byte against the manifest |
+| TG-164 | Relink missing files (Jamie, 31 Dec 2026, 14:12) | Partially implemented | B |  | feature/project-archive: CRAFTY wavetables with one file of the same name; banks and voices not yet; docs/tasks/project-archive.md | Spec 2.1: only when the owner asks |
+| TG-165 | Dependency registry: each engine or plugin declares what it needs (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/project-archive: core/synth/engines/ProjectEngines.cpp: one entry per engine; plugins not yet; docs/tasks/project-archive.md | Spec 2.3: a new engine needs one entry, not a new archive system |
 | TG-166 | Plugin identity, version and checksum in the archive; the plugin itself where its licence allows (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.3 |
 | TG-167 | Restoring projects with missing or other plugin versions (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.3: patch kept, no silent substitute, no overwritten plugin |
 | TG-168 | Detecting what changed since the last archive or backup (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.4: added, edited, removed and replaced parts |
@@ -341,4 +341,5 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-175 | Same-card backups clearly told apart from independent ones (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.5 |
 | TG-176 | ZIP archives: study, then creation and extraction if practical (Jamie, 31 Dec 2026, 14:12) | Approved | B |  |  | Spec 2.6: streamed, never whole in memory |
 | TG-177 | Projects keep their DX7 voices and CRAFTY user banks by content, not by place (Jamie, 31 Dec 2026, 14:12 (spec 2.3: never silently change the sound)) | Approved | B |  |  | Found while building the scanner: a bank added to the card changes older projects |
-| TG-178 | Clean-card acceptance test of a complete archive (Jamie, 31 Dec 2026, 14:12) | Approved | F |  |  | Spec 2.8: restored on a card without the sample library, loads and sounds the same |
+| TG-178 | Clean-card acceptance test of a complete archive (Jamie, 31 Dec 2026, 14:12) | Computer-tested | F |  | feature/project-archive: Clean card, emulated: CRAFTY and DX7 the same to the bit; the Tracker is still to come; docs/tasks/project-archive.md | Spec 2.8: restored on a card without the sample library, loads and sounds the same |
+| TG-179 | Safe Boot, and recovery from starts that fail (Jamie, 31 Dec 2026, 15:03) | Computer-tested | F |  | fix/1.23.0-start-freeze: Shift, or two crashed starts; docs/tasks/twp-086-start-freeze.md | Shift at the start, or two failed starts: the last project isn't opened by itself; nothing on the card is changed or deleted |
