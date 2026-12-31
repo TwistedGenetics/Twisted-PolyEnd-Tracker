@@ -11,6 +11,7 @@
 #include "fileManager.h"
 #include "fileManagerDefs.h"
 #ifdef PLATFORM_IMX
+#include "TwistedCrash.h"
 #include "infoViewer/infoViewer.h"
 #endif
 #include "mtAudioEngine.h"
@@ -2049,6 +2050,12 @@ void cFileManagerModule::startProjectJob(uint8_t op, const char* path)
 {
 #if TW_PROJECT_JOB
     const auto tellPath = [](const char* dir, const char* finalPath) { newFileManager.updateProjectFileMetadata(dir, finalPath); };
+    if (twSafeBoot) // the card's wavetables and banks are not read then
+    {
+        mtPopups.show(0, "Not in Safe Boot", "Start the Tracker again first");
+        dismissPopupToBrowse(false);
+        return;
+    }
     mtPopups.hideInfoPopup();
     scratchState->projectJobInUse = true;
     scratchState->projectJob->start(static_cast<ProjectJob::Op>(op), newFileManager.getFileSystem(), path, scratchState->copyIo, { tellPath, TW_TEXT(FW_VER_MAJOR) "." TW_TEXT(FW_VER_MINOR) "." TW_TEXT(FW_VER_PATCH) });
