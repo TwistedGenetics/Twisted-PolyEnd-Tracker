@@ -6,14 +6,25 @@ All notable changes to the **Polyend Tracker Community Edition (CE)** firmware a
 
 ## [Twisted 1.24.0] - Tracker+ only
 
-Changes since Twisted 1.23.0; the full text is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).
+Changes since Twisted 1.23.1; the full text is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).
 
 * **Added:** Break Lab: drum recognition with colours, Write Beat, Layer; search in the CRAFTY library; Shift + Finetune tunes a sample to its note; Back Up Project; Random Slices and Ratchets; Reverse Reverb, Granular Cloud, Spectral Freeze, Parallel Compressor, Wavetable Maker.
 * **Fixed:** an unfinished copy could stay on the card after a card error; Pattern Mutate rolled past the selection.
 * **Changed:** in the CRAFTY library, bank back is Shift + Bank, or Left.
 * **Untested:** MIDI clock in and out; Tracker Mini (no files published).
 
+---
+
+## [Twisted 1.23.1] - Tracker+ only
+
+* **Fixed:** 1.23.0 froze at "Opening last project..." at every start (TWP-086). In its File Manager, moving a folder while the other side was inside that same folder lost the folder (TWP-087).
+* **Added:** Safe Boot (hold **Shift** while switching on, or by itself after two failed starts). A last project that can't be read is kept, not deleted.
+
+---
+
 ## [Twisted 1.23.0] - Tracker+ only
+
+**Never published: it did not start on the Tracker+ (TWP-086). Everything below is in 1.23.1.**
 
 Changes since Twisted 1.22.0; the full text, with the known limits, is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).
 

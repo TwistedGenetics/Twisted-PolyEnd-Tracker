@@ -26,7 +26,8 @@ Firmware SHA-256: `__FW_SHA__`
 - **Pattern Tools:** Random Slices and Ratchets.
 - **5 new sample effects:** Reverse Reverb, Granular Cloud, Spectral Freeze, Parallel Compressor and Wavetable Maker.
 
-## New since 1.22.0, first in 1.23.0
+## New since 1.22.0, first in 1.23.1
+- **Safe Boot:** hold **Shift** while switching on until the message comes. The Tracker asks before it opens the last project: screen button 1 opens it, 8 starts a new one. After two starts that failed it asks by itself. Your last state is never deleted: with button 8 it stays on the card as `Workspace_kept_01`. In Safe Boot your own wavetables and DX7 banks are not read; start again normally to have them back.
 - **File Manager:** two folders side by side. Copy, move, rename, delete, and look at texts and pictures. A power cut during a copy is tidied up at the next start.
 - **System folder (optional):** copies the Tracker's own folders to where Polyend's CE 1.1.1 keeps them, and back.
 - **Pattern Tools:** Rotate, Shift Time, Humanise, Mutate, Roll, Groove, Cut Up, Ghost Notes and Morph, while the pattern plays.
