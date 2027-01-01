@@ -200,9 +200,9 @@
   </div>
   <div class="meta">
     <b>Firmware:</b> Twisted PolyEnd Tracker, based on Polyend Tracker Community Edition 1.0.0<br>
-    <b>Version:</b> 1.24.0, for the Tracker+ only<br>
+    <b>Version:</b> 1.25.0, for the Tracker+ only<br>
     <b>Repository:</b> github.com/TwistedGenetics/Twisted-PolyEnd-Tracker<br>
-    <b>Manual version:</b> 5.1 · December 2026
+    <b>Manual version:</b> 5.2 · January 2027
   </div>
 </div>
 
@@ -240,12 +240,22 @@
     <li><span class="n">28</span> Drums, layers, search and tuning</li>
     <li><span class="n">29</span> Sample effects and Pattern Tools of 1.24.0</li>
     <li><span class="n">30</span> Project Tools: backup, archive, restore</li>
+    <li><span class="n">31</span> New in 1.25.0, step by step</li>
   </ol>
 </section>
 
 <!-- ============================================================ 1 -->
 <section class="page-break">
   <h2>1 · What's new</h2>
+  <h3>New in 1.25.0</h3>
+  <table>
+    <tr><th>Feature</th><th>What it does</th></tr>
+    <tr><td><b>Patterns</b></td><td>Conditions, eight snapshots for each project, eight clips for all projects, and about 80 to 250 steps of Undo.</td></tr>
+    <tr><td><b>Samples</b></td><td>Render &amp; Slice, favourite folders, auto preview, Break Enhancer, Wavetable Morph, and a Parallel Compressor that hits harder.</td></tr>
+    <tr><td><b>Synths</b></td><td>Compare A and B, Mutate on every synth, kinds of presets, a picture of CRAFTY's wave, and a clear mark for a missing wavetable.</td></tr>
+    <tr><td><b>Projects</b></td><td>Automatic backups, names for backups, ZIP files, and lost wavetables brought back from archives and backups.</td></tr>
+  </table>
+  <p>All of it is in section 31.</p>
   <h3>New in 1.24.0</h3>
   <table>
     <tr><th>Feature</th><th>What it does</th></tr>
@@ -320,17 +330,17 @@
   </ol>
   <h3>Install</h3>
   <ol class="steps">
-    <li>From the repository's <b>Releases</b> page, download <code>Twisted_1.24.0_SD_Card.zip</code>. It holds the firmware, the 2,048 CRAFTY presets and the reverb spaces.</li>
+    <li>From the repository's <b>Releases</b> page, download <code>Twisted_1.25.0_SD_Card.zip</code>. It holds the firmware, the 2,048 CRAFTY presets and the reverb spaces.</li>
     <li>Unpack it onto the card, so its <code>Firmware</code>, <code>Crafty</code> and <code>Impulse Responses</code> folders join the ones already there. On a Mac choose <b>Merge</b>, never Replace: Replace deletes what is in the folder.</li>
     <li>Put the card in the Tracker+ and switch it on.</li>
-    <li>Go to <b>Config › Firmware › Firmware update</b>, pick <code>TrackerPlus_Twisted_1.24.0.ptf</code> and confirm.</li>
+    <li>Go to <b>Config › Firmware › Firmware update</b>, pick <code>TrackerPlus_Twisted_1.25.0.ptf</code> and confirm.</li>
     <li>Let the update finish. Don't switch off while it runs. The Tracker restarts on its own. "Restarted after a freeze" can appear once after an update: that's normal.</li>
   </ol>
   <h3>Make a recovery card</h3>
   <p>Unpack <code>Recovery_Card_v1.20.1.zip</code> onto a <b>second</b> SD card and keep it with the Tracker. If the Tracker ever doesn't start: switch off, unplug, put that card in, power on, and press the recessed reset button. It installs v1.20.1 by itself.</p>
   <div class="warn"><b>Going back to v1.20.1</b>v1.20.1 doesn't have SUB2, and what it does with a project that uses SUB2 hasn't been tested. Open the copy of that project from your backup, or change those parts to another synth first. It also still has the synth-choosing fault that 1.21.0 fixed.</div>
   <div class="note"><b>Going back to stock</b>Flash the stock Polyend <code>.ptf</code> the same way. The update loader is separate from the firmware, so you can always re-flash.</div>
-  <div class="note"><b>Not tested in 1.24.0</b><b style="display:inline">MIDI clock in and out is untested</b> in this version. If you need it, try it with your gear before a gig. This version has been tested on the Tracker+ only, and there are no Original Tracker or Mini files.</div>
+  <div class="note"><b>Not tested in 1.25.0</b><b style="display:inline">MIDI clock in and out is untested</b> in this version. If you need it, try it with your gear before a gig. This version has been tested on the Tracker+ only, and there are no Original Tracker or Mini files.</div>
 </section>
 
 <!-- ============================================================ 3 -->
@@ -984,7 +994,7 @@
     <li>They're saved and opened with the project as usual. You don't need to do anything extra.</li>
     <li>A new or older project with no <code>twistedSong</code> file simply starts with no sections, variations or colours. Projects saved before block colours existed open fine and gain colours the next time they're saved.</li>
   </ul>
-  <h3>Opening a 1.24.0 project on v1.22.0</h3>
+  <h3>Opening a 1.25.0 project on v1.22.0</h3>
   <ul>
     <li>It opens and plays. All tracks run at track 1's length and all 16 tracks are heard.</li>
     <li>If you save a pattern there, its own track lengths are gone. The Tracker tells you when you open it here again.</li>
@@ -1035,7 +1045,7 @@
     <tr><td>A faint click from SUB between notes (before v1.19.2)</td><td>Fixed: SUB's accent and velocity now glide to each new note's values over a few milliseconds instead of jumping.</td></tr>
     <tr><td>The audio-load box is yellow with nothing playing, orange or red on a key, and the screen pauses (before v1.19.3)</td><td>Fixed in v1.19.3: a CRAFTY instrument whose AMP EG wasn't at full (two factory presets, and random patches made before v1.14.0) counted as playing for ever, so the whole CRAFTY engine and its effects ran all the time. CRAFTY (and REESE / SUB) now stop working out sound 2 seconds after they go silent.</td></tr>
     <tr><td>CRAFTY pushes the audio load to red</td><td>v1.19.4 makes CRAFTY about 40% lighter (its modulation is worked out every 16 samples instead of 4, its effects' settings only when they change, and its sound code runs from the fast memory the stock synths use). The heaviest parts that are left: <b>Reverb</b>, <b>OTT</b>, <b>Spread</b> (up to 8 oscillators), Chorus and Phaser. Turning those down on a patch lightens it most.</td></tr>
-    <tr><td>The CRAFTY Library is empty (<b>No banks in Crafty/Banks</b>)</td><td>The bank files aren't on the card. Unpack <code>Twisted_1.24.0_SD_Card.zip</code> onto it again (Merge, not Replace).</td></tr>
+    <tr><td>The CRAFTY Library is empty (<b>No banks in Crafty/Banks</b>)</td><td>The bank files aren't on the card. Unpack <code>Twisted_1.25.0_SD_Card.zip</code> onto it again (Merge, not Replace).</td></tr>
     <tr><td>A wavetable file shows <b>Missing</b> for a moment</td><td>The Tracker is reading the wavetable folders again. Wait a few seconds and choose the file again.</td></tr>
     <tr><td>A project plays the wrong wavetable</td><td><code>/Crafty/TableIndex.txt</code> may have been changed or damaged, for example by a full card. Put back the copy from your backup, and keep free space on the card.</td></tr>
     <tr><td>A long sample drops out while saving or using Mutate</td><td>Samples streamed from the card have to wait while the card or the screen is busy. Avoid saving, Mutate and loading patches during a performance that uses them.</td></tr>
@@ -1776,13 +1786,13 @@
 <section class="page-break">
   <h2>29 · Sample effects and Pattern Tools of 1.24.0</h2>
 <h3>Five more sample effects</h3>
-<p>Copy the <code>.ptfx</code> files to the <code>Effects</code> folder.</p>
+<p>Copy the <code>.ptfx</code> files to <code>Effects</code>, or to <code>System/Effects</code> if you moved to the System folder.</p>
 <table>
 <tr><th>Effect</th><th>For</th></tr>
 <tr><td><strong>Reverse Reverb</strong></td><td>A reverb that swells up to each hit. The sample gets longer by <strong>Time</strong>, and the sound itself comes that much later. <strong>Dry</strong> 0 leaves only the swell</td></tr>
 <tr><td><strong>Granular Cloud</strong></td><td>Strews short pieces of the sound over time, pitch and the two sides. <strong>Octaves</strong> sends some an octave away, <strong>Reverse</strong> plays some backwards, <strong>Take</strong> gives another cloud, <strong>Tail</strong> lets it go on after the end</td></tr>
 <tr><td><strong>Spectral Freeze</strong></td><td>Holds one moment as long as you like: a pad out of a stab, a drone out of a break. <strong>The end</strong> holds the last sound; <strong>At a time</strong> holds that moment, under the rest of the sample</td></tr>
-<tr><td><strong>Parallel Compressor</strong></td><td>A hard squeezed copy under the untouched sound: weight for breaks. <strong>Squeeze</strong> how hard, <strong>Squash</strong> how much of it, <strong>LowCut</strong> keeps the bass out of it</td></tr>
+<tr><td><strong>Parallel Compressor</strong></td><td>Ghost notes and room come up under the hits, which stay in front. See section 31 for its settings</td></tr>
 <tr><td><strong>Wavetable Maker</strong></td><td>Makes a wavetable of 16, 32 or 64 waves that turns from one wave into another, and switches the instrument to Wavetable. <strong>Brt</strong> opens or closes the top, <strong>Scatter</strong> and <strong>Take</strong> change the look and feel of the wave without changing its tones much</td></tr>
 </table>
 <h3>Two more Pattern Tools</h3>
@@ -1805,7 +1815,7 @@
 <tr><td><strong>Back Up Project</strong></td><td>A numbered backup in <code>Project Backups</code>. Only what has changed is written</td></tr>
 <tr><td><strong>Verify</strong></td><td>Reads every byte of an archive or backup and compares</td></tr>
 <tr><td><strong>Restore</strong></td><td>Makes a new project from an archive or backup. Nothing is ever replaced: if the name is taken, the new one gets a number</td></tr>
-<tr><td><strong>Relink Missing</strong></td><td>A wavetable file is missing or was replaced? If exactly one file has the same name, it asks whether to use it. Also makes a new record of sounds if that is damaged</td></tr>
+<tr><td><strong>Relink Missing</strong></td><td>A wavetable file is missing or was replaced? If a file of that name is elsewhere on the card, or the original is in an archive or a backup of this project, it asks whether to use it. Also makes a new record of sounds if that is damaged</td></tr>
 </table>
 <h3>Back up all projects</h3>
 <p>Highlight the folder <code>Projects</code>, or a folder in it, then <strong>Back Up</strong> or <strong>Collect All</strong>. You don't have to open or save any project. Your sample library is not copied: each project has its own samples in its folder already.</p>
@@ -1827,6 +1837,70 @@
 <p><strong>If a sound is missing</strong>, or a wavetable file has been replaced by another one of the same name, a message says so and <strong>Check Project</strong> names it. The part then plays a plain sound instead, never a wrong one without telling you. The project remembers the original, also when you save: put the file back, anywhere in <code>Crafty/Wavetables</code>, open the project, and it plays again. If you replaced the file on purpose, choose it once more in the synth, or use <strong>Relink Missing</strong>.</p>
 <p><strong>"Its record of sounds is damaged"</strong>: the list of the project's sounds can't be read. Nothing is written over it. Listen to the synth parts. If they are right, use <strong>Relink Missing</strong> and answer Yes. If not, restore a backup.</p>
 <p>A backup on the same card doesn't help if the card is lost. Copy <code>Project Backups</code> to a computer now and then.</p>
+</section>
+
+<section class="page-break">
+  <h2>31 · New in 1.25.0, step by step</h2>
+<h3>Pattern Tools, page 3</h3>
+<p><strong>Pattern screen, Rec on, More twice, Pattern Tools, then More twice.</strong> Revert, Keep and Undo work as for the other tools.</p>
+<table>
+<tr><th>Tool</th><th>What it does</th></tr>
+<tr><td><strong>Conditions</strong></td><td>Some notes play only in some passes of the pattern. <strong>Amount:</strong> how many notes. <strong>Plays:</strong> 75, 50 or 25 %, 1st or 2nd of 2, 1st or 4th of 4, all but the 4th, "Not last" (when the one before did not play), or Any. <strong>Where:</strong> all notes, off beats, last beat. It writes the Tracker's own Chance effect into a free effect place, so you can edit it by hand and older firmware plays it too</td></tr>
+<tr><td><strong>Snapshots</strong></td><td>Eight versions of a pattern, kept with the project. <strong>Keep This</strong> stores the pattern; turn <strong>Snapshot</strong> to hear another one; <strong>Now</strong> is the pattern as it is. <strong>Tracks:</strong> all, or only what you selected</td></tr>
+<tr><td><strong>Clips</strong></td><td>Eight pieces for all your projects, on the card in <code>Pattern Clips</code>. Select steps and press <strong>Copy Here</strong>. In any project put the cursor where it should go, and turn <strong>Clip</strong>. <strong>Fill</strong> repeats it over the selection. Sample tracks go to sample tracks only</td></tr>
+</table>
+<p><strong>A drum pattern that changes by itself:</strong> select the ghost notes, Conditions, Amount 60 %, Plays Any. Turn <strong>Take</strong> until it grooves.</p>
+<h3>Song: how often a pattern plays</h3>
+<p>Song screen, tools page, Rec on, hold <strong>Shift</strong>: <strong>Repeat Less</strong> and <strong>Repeat More</strong>. The pattern gets that many slots in a row, so exports and older firmware play it the same.</p>
+<h3>Render &amp; Slice</h3>
+<p><strong>Render Selection</strong> has a third button. It renders the selection, loads it into a free instrument, and finds the hits. The new break plays as Beat Slice at once.</p>
+<h3>Sample Loader: Places</h3>
+<p>On the list of files, button 4 is <strong>Places</strong>: up to 16 favourite folders, then the 16 samples you loaded last. <strong>Go there</strong> opens the folder, standing on the sample. <strong>Add Folder</strong> takes the folder you stood on.</p>
+<h3>Sample Loader: auto preview</h3>
+<p>Hold <strong>Shift</strong> and press <strong>Preview</strong> to switch it on or off. When the list stops on a sample, it plays by itself; move on and it stops. It also works while a pattern plays, so you can try breaks against your track. The Tracker remembers the setting, and the button shows "Auto" while it is on. <strong>Preview Vol</strong> sets how loud.</p>
+<h3>Synths: Edit Patch, with Shift held</h3>
+<table>
+<tr><th>Keys</th><th>What it does</th></tr>
+<tr><td><strong>Shift + Left / Right</strong></td><td>Previous or next preset, then your saved patches. If you chose "Only favourites" (Shift + Insert), only those</td></tr>
+<tr><td><strong>Shift + Init: A / B</strong></td><td>The first press keeps the sound as A. Change it, press again: you hear A, then B, and so on. Each keeps its changes. Not stored with the project</td></tr>
+<tr><td><strong>Shift + Save: Keep As A</strong></td><td>Starts the comparison afresh with the sound of now</td></tr>
+<tr><td><strong>Shift + Random: Mutate</strong></td><td>A little different, on every synth. Volume, tuning, presets and wavetables stay. Shift + Init goes back. CRAFTY opens its own Mutate page</td></tr>
+</table>
+<h3>CRAFTY: see the wavetable</h3>
+<p><strong>Edit Patch, Oscillators.</strong> On a wavetable's rows or on <strong>WAVE 1</strong> and <strong>WAVE 2</strong>, the last column draws the wave you hear. The marks below are the waves of the table, the thick one is where the sound is now. Turn WAVE and watch it change.</p>
+<h3>A missing wavetable can't be overlooked</h3>
+<p>If a patch uses a wavetable file that is not on the card:</p>
+<ul>
+<li>its folder and name are <strong>grey, with "!" in front</strong>;</li>
+<li>"! " stands before the patch's name on the synth screen;</li>
+<li><strong>every time</strong> you open the part, a message names the file and says that you hear the synth's own wave instead.</li>
+</ul>
+<p>All of this stays until the file is back or you choose another wavetable. <strong>Relink Missing</strong> (File Manager, Shift + Project Tools) now also looks in your archives and in the project's backups and brings the file back.</p>
+<h3>Kinds of presets</h3>
+<p>On a synth's <strong>Preset</strong> list, <strong>Shift + Insert</strong> goes through: all, favourites, subs and 808s, basses, reeses, leads, stabs, pads, keys, drums, effects, sequences, others. Only kinds that this synth has come up. The wheel and Shift + Left / Right then stop only at these. The kind is read from the name, so give your own patches names like "Dark Reese".</p>
+<h3>More Undo in the Pattern screen</h3>
+<p>Undo keeps about 80 to 250 changes instead of 19. A very full pattern has fewer.</p>
+<h3>Sample Editor: effects</h3>
+<p>Copy the new effects to the card: into <code>System/Effects</code> if you moved to the System folder, otherwise into <code>Effects</code>.</p>
+<table>
+<tr><th>Effect</th><th>What it does</th></tr>
+<tr><td><strong>Break Enhancer</strong></td><td>Kick, Snare, Ghosts, Hats and Tighten, each on its own. Everything at zero is the original</td></tr>
+<tr><td><strong>Wavetable Morph</strong></td><td>From this wavetable to another WAV: choose <strong>Table</strong>; <strong>First</strong> and <strong>Last</strong> say how much of it. <strong>Turn</strong> keeps the two in phase, <strong>Level</strong> equally loud. Both files need the same wave length</td></tr>
+<tr><td><strong>Parallel Compressor</strong></td><td>New, as the first one did too little. It brings up ghost notes and room under the hits, which stay in front. <strong>Squash</strong> is how much, <strong>Squeeze</strong> how hard, <strong>Drive</strong> adds dirt to the squeezed copy only. For a break: the first settings. Harder: Squash 80, Drive 15. It gets louder; compare with <strong>Out</strong> at about -3</td></tr>
+</table>
+<h3>Backups: names</h3>
+<p>In <code>Project Backups</code>, highlight a backup such as <code>0003.txt</code> and press <strong>Rename</strong>, or <strong>Shift + Project Tools, Name Backup</strong>. The name appears as a small file beside it, <code>0003 Before the mix.txt</code>, and works for Restore as well. <strong>A backup with a name is not deleted by Delete Older.</strong> Delete its name file first if it may go.</p>
+<h3>ZIP files</h3>
+<p><strong>File Manager, Shift + Project Tools.</strong></p>
+<table>
+<tr><th>Highlighted</th><th>Button</th><th>What it does</th></tr>
+<tr><td>An archive in <code>Project Archives</code></td><td><strong>Make ZIP File</strong></td><td>One file to copy, send or store. The folder stays</td></tr>
+<tr><td>A ZIP file</td><td><strong>Verify ZIP File</strong></td><td>Reads all of it</td></tr>
+<tr><td>A ZIP file</td><td><strong>Unpack ZIP File</strong></td><td>An archive goes to <code>Project Archives</code>: then <strong>Restore Project</strong>. A plain project goes to <code>Projects</code>. Nothing is replaced</td></tr>
+</table>
+<p>ZIP files made on a Mac or PC work too. Not: files with a password, and 4 GB or more.</p>
+<h3>Automatic backups</h3>
+<p>Config, General: <strong>Back up after saving</strong> and <strong>Timed backup</strong> (5 to 30 minutes). Both are off until you turn them on. They wait while anything plays or records and stop at once when you open the File Manager or Sample Editor. In the File Manager, <strong>History &amp; Size</strong> shows a project's backups, and <strong>Delete Older</strong> removes those before the one you chose. Nothing is ever deleted by itself. These backups are on the same card: keep a copy on a computer too.</p>
   <p class="footer-note">Twisted PolyEnd Tracker is an unofficial community fork of Polyend Tracker Community Edition. It is not made or supported by Polyend. Polyend and Tracker are trademarks of their owners. Use at your own risk and keep backups of your projects.</p>
 </section>
 
