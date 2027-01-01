@@ -8,18 +8,18 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Status | Items |
 |---|---|
 | Released | 101 |
-| Hardware-verified | 18 |
-| Computer-tested | 30 |
+| Hardware-verified | 17 |
+| Computer-tested | 39 |
 | Implemented | 0 |
-| Partially implemented | 16 |
-| In development | 7 |
-| Approved | 2 |
+| Partially implemented | 13 |
+| In development | 6 |
+| Approved | 0 |
 | Needs a decision | 0 |
-| Proposed | 56 |
+| Proposed | 54 |
 | Deferred | 1 |
 | Rejected | 7 |
 
-**Released or closed: 109 of 238 (46 %). Computer-tested: 30 more (13 %).** Partially implemented items are not counted.
+**Released or closed: 109 of 238 (46 %). Computer-tested: 39 more (16 %).** Partially implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -126,7 +126,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | TG-011 | Break Lab | Released | C | TG-011 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More | Agreed when approved |
 | TG-012 | Intelligent transient slicing | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only | Agreed when approved |
-| TG-013 | Beat-grid slicing | Partially implemented | C | TG-011 | feature/milestone-1. 4 to 32 divisions complete; at 64 only parts with a hit are kept, as an instrument holds 48 markers | Agreed when approved |
+| TG-013 | Beat-grid slicing | Partially implemented | C | TG-011 | 4 to 32 divisions complete; 64 needs more than 48 markers: study and a decision, docs/tasks/slice-limit-study.md | Agreed when approved |
 | TG-014 | Drum classification | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0: compares a break's slices with each other; 99 % of slices right on made-up breaks, no real break tried; docs/tasks/release-1.24.0.md | Agreed when approved |
 | TG-015 | Slice colours | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: coloured markers in Break Lab; docs/tasks/milestone-10.md | Agreed when approved |
 | TG-016 | Slice lock | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project | Agreed when approved |
@@ -171,7 +171,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | TG-046 | Drum Bus | Released | D | CE-046 | v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Drum Bus; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-047 | Break Enhancer | Computer-tested | D | CE-046 | feature/v1.25.0 6d7bdf54: Break Enhancer effect: kick, snare, ghosts, hats, ring; docs/tasks/release-1.25.0.md | Agreed when approved |
-| TG-048 | Parallel Compressor | Hardware-verified | D | CE-046 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Parallel Compressor; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-048 | Parallel Compressor | Computer-tested | D | CE-046 | First version tried on the Tracker with v1.24.0, 1 Jan 2027: works, too little effect. feature/v1.25.0: rebuilt, +3.3 dB louder on a test break instead of -0.2; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-049 | Multiband Saturator | Released | D | CE-046 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Multiband Drive; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-050 | Reese Builder | Released | D | CE-046 | v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Reese Builder; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-051 | Sub Generator | Released | D | CE-046 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md | Agreed when approved |
@@ -216,7 +216,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-085 | Pattern morphing | Released | E |  | v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Morph; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-086 | Pattern snapshots | Computer-tested | E |  | feature/v1.25.0 6d7bdf54: Pattern Tools, Snapshots: eight, with the project; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-087 | Multiple clipboard slots | Computer-tested | E |  | feature/v1.25.0 6d7bdf54: Pattern Tools, Clips: eight, for all projects; docs/tasks/release-1.25.0.md | Agreed when approved |
-| TG-088 | Extended pattern undo history | Partially implemented | E |  | 20 pattern undo steps (published); the eight snapshots of TG-086 add to them, feature/v1.25.0 6d7bdf54 | Agreed when approved |
+| TG-088 | Extended pattern undo history | Computer-tested | E |  | feature/v1.25.0: packed history, 80 to 250 steps in the memory of 20; docs/tasks/release-1.25.0.md | Agreed when approved |
 
 ## TG — Song Mode
 
@@ -243,15 +243,15 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | TG-103 | Universal synth Mutate | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Shift + Random: every synth; CRAFTY has its own page; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-104 | Synth preset favourites | Released | B |  | v1.23.1, 31 Dec, step 11 on the Tracker. With TG-156: favourites in every built-in synth (release/1.23.0); plugin synths with their host | Agreed when approved |
-| TG-105 | Preset categories | Partially implemented | B |  | CRAFTY banks and SUB2 groups; not shared by all engines | Agreed when approved |
+| TG-105 | Preset categories | Computer-tested | B |  | feature/v1.25.0: ten kinds by name, every synth, Shift + Insert; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-106 | Preset search | Computer-tested | B |  | v1.24.0 on the Tracker, 1 Jan 2027: FAILED, the pads could not type (TWP-091); repaired in fix/1.24.0-search-pads e1971780. release/1.24.0: Search in the CRAFTY library, any number of results in pages; other synths: not yet; docs/tasks/release-1.24.0.md | Agreed when approved |
 | TG-107 | Previous/next preset shortcuts | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Shift + Left, Right in the patch editor; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-108 | Preset A/B comparison | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Shift + Init, Shift + Save in the patch editor; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-109 | Preset morphing | Proposed | B |  |  | Agreed when approved |
 | TG-110 | Synth macro performance snapshots | Proposed | B |  |  | Agreed when approved |
 | TG-111 | Shared wavetable browser | Released | B |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md | Agreed when approved |
-| TG-112 | Wavetable waveform preview | Proposed | B |  |  | Agreed when approved |
-| TG-113 | Wavetable position visualisation | Proposed | B |  |  | Agreed when approved |
+| TG-112 | Wavetable waveform preview | Computer-tested | B |  | feature/v1.25.0: the wave that plays, as the oscillator reads it; docs/tasks/release-1.25.0.md | Agreed when approved |
+| TG-113 | Wavetable position visualisation | Computer-tested | B |  | feature/v1.25.0: its place among the waves of the table; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-114 | Modulation matrix overview | Proposed | B |  |  | Agreed when approved |
 | TG-115 | Graphical envelope editing | Proposed | B |  |  | Agreed when approved |
 | TG-116 | Graphical filter response | Proposed | B |  |  | Agreed when approved |
@@ -327,7 +327,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-161 | Versioned archive manifest with sizes and checksums (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | release/1.24.0 2ab5e127: archive.txt, format 1, CRC-32; docs/tasks/project-archive.md | Spec 2.6: identity, firmware, dependencies, relative paths, sizes, checksums, plugins, format version |
 | TG-162 | Restore a project from its archive, on this or another card (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | release/1.24.0 2ab5e127: Project Tools: Restore; never overwrites; patches get the numbers of the new card; docs/tasks/project-archive.md | Spec 2.6: nothing is overwritten silently; conflicts, full card, damaged archive and power cuts are safe |
 | TG-163 | Verify Archive (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | release/1.24.0 2ab5e127: Project Tools: Verify Archive; docs/tasks/project-archive.md | Spec 2.5, 2.7: every byte against the manifest |
-| TG-164 | Relink missing files (Jamie, 31 Dec 2026, 14:12) | Partially implemented | B |  | release/1.24.0 2ab5e127: CRAFTY wavetables with one file of the same name; banks and voices not yet; docs/tasks/project-archive.md | Spec 2.1: only when the owner asks |
+| TG-164 | Relink missing files (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/v1.25.0: also out of archives and backups, and the right one of several of the same name; lost DX7 voices and banks come from the project itself (TG-177); docs/tasks/release-1.25.0.md | Spec 2.1: only when the owner asks |
 | TG-165 | Dependency registry: each engine or plugin declares what it needs (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | release/1.24.0 2ab5e127: core/synth/engines/ProjectEngines.cpp: one entry per engine; plugins not yet; docs/tasks/project-archive.md | Spec 2.3: a new engine needs one entry, not a new archive system |
 | TG-166 | Plugin identity, version and checksum in the archive; the plugin itself where its licence allows (Jamie, 31 Dec 2026, 14:12) | Partially implemented | B |  | feature/psyn-prototype 21d8f648: name, size and checksum in the project and its archive; the plugin file itself is not copied (licence); docs/tasks/psyn-prototype.md | Spec 2.3 |
 | TG-167 | Restoring projects with missing or other plugin versions (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/psyn-prototype 21d8f648: missing, other version, other plugin under the name: told, patch kept; docs/tasks/psyn-prototype.md | Spec 2.3: patch kept, no silent substitute, no overwritten plugin |
@@ -339,10 +339,10 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-173 | Restoring an earlier version from the history (Jamie, 31 Dec 2026, 14:12) | Hardware-verified | B |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0 2ab5e127: highlight a numbered list in Project Backups, Restore Backup; docs/tasks/project-archive.md | Spec 2.5 |
 | TG-174 | Batch backup and batch archive of several projects (Jamie, 31 Dec 2026, 14:12) | Hardware-verified | B |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0 2ab5e127: Back Up All Projects, Collect All Projects for a folder; docs/tasks/project-archive.md | Spec 2.5, priority 8 |
 | TG-175 | Same-card backups clearly told apart from independent ones (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Each backup says that it is on this card; docs/tasks/release-1.25.0.md | Spec 2.5 |
-| TG-176 | ZIP archives: study, then creation and extraction if practical (Jamie, 31 Dec 2026, 14:12) | In development | B |  | Study done, practical without more memory: docs/tasks/zip-archive-study.md; nothing built yet | Spec 2.6: streamed, never whole in memory |
+| TG-176 | ZIP archives: study, then creation and extraction if practical (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/v1.25.0: make, verify, unpack; any computer's ZIP; docs/tasks/zip-archive-study.md | Spec 2.6: streamed, never whole in memory |
 | TG-177 | Projects keep their DX7 voices and CRAFTY user banks by content, not by place (Jamie, 31 Dec 2026, 14:12 (spec 2.3: never silently change the sound)) | Computer-tested | B |  | release/1.24.0 2ab5e127: patterns/twistedSounds keeps DX7 voices, CRAFTY banks and presets by content; docs/tasks/project-archive.md | Found while building the scanner: a bank added to the card changes older projects |
 | TG-178 | Clean-card acceptance test of a complete archive (Jamie, 31 Dec 2026, 14:12) | Computer-tested | F |  | release/1.24.0 2ab5e127: Clean card, emulated: CRAFTY and DX7 the same to the bit; the Tracker is still to come; docs/tasks/project-archive.md | Spec 2.8: restored on a card without the sample library, loads and sounds the same |
 | TG-179 | Safe Boot, and recovery from starts that fail (Jamie, 31 Dec 2026, 15:03) | Partially implemented | F |  | v1.23.1: by hand with Shift works on the Tracker (31 Dec); by itself after failed starts only tested on the computer; docs/tasks/twp-086-start-freeze.md | Shift at the start, or two failed starts: the last project isn't opened by itself; nothing on the card is changed or deleted |
-| TG-180 | Names for backups (Jamie, 1 Jan 2027, 13:25) | Approved | B |  | Asked for by Jamie in check 10 | A backup can be given a name that is shown in its history |
-| TG-181 | A missing wavetable stays visible (Jamie, 1 Jan 2027, 13:25) | Approved | B |  | Asked for by Jamie in check 12 | Warning every time the patch is opened; the name marked and greyed until the file is back or another one is chosen |
+| TG-180 | Names for backups (Jamie, 1 Jan 2027, 13:25) | Computer-tested | B |  | feature/v1.25.0: names beside the numbers; named backups stay; docs/tasks/release-1.25.0.md | A backup can be given a name that is shown in its history |
+| TG-181 | A missing wavetable stays visible (Jamie, 1 Jan 2027, 13:25) | Computer-tested | B |  | feature/v1.25.0: grey, marked, and a message each time the part is opened; docs/tasks/release-1.25.0.md | Warning every time the patch is opened; the name marked and greyed until the file is back or another one is chosen |
 | TG-182 | Auto preview in the sample browser (Jamie, 1 Jan 2027, 13:33) | Computer-tested | B |  | feature/v1.25.0 2fa961a1: Shift + Preview in the Sample Loader; docs/tasks/release-1.25.0.md | The sample that the list rests on plays by itself; can be switched off |

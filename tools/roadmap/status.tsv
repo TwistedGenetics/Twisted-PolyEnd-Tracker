@@ -38,7 +38,7 @@ CE-055	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1: all
 CE-056	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt	Tests pass; a MIDI clock check by the owner when convenient
 TG-011	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More	
 TG-012	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only	
-TG-013	Partly done			feature/milestone-1. 4 to 32 divisions complete; at 64 only parts with a hit are kept, as an instrument holds 48 markers	
+TG-013	Partly done			4 to 32 divisions complete; 64 needs more than 48 markers: study and a decision, docs/tasks/slice-limit-study.md	
 TG-016	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project	
 TG-017	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. Written into the sound by Save New	
 TG-019	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. -24 to +12 dB, written into the sound by Save New	
@@ -61,7 +61,7 @@ TG-065	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tes
 TG-066	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. De-click in the Sample Editor	
 TG-067	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. DC Remove in the Sample Editor	
 TG-068	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Trim Tail in the Sample Editor	
-TG-088	Partly done			20 pattern undo steps (published); the eight snapshots of TG-086 add to them, feature/v1.25.0 6d7bdf54	
+TG-088	Built, not tried on a Tracker			feature/v1.25.0: packed history, 80 to 250 steps in the memory of 20; docs/tasks/release-1.25.0.md	
 TG-089	Done			Song sections with names (v1.20)	
 TG-090	Done			Loop Selection (v1.20)	
 TG-091	Done			Loop Section (v1.20)	
@@ -69,7 +69,7 @@ TG-093	Done			v1.23.1, 31 Dec, step 9 on the Tracker. feature/milestone-4: copie
 TG-095	Done			Block colours (v1.20)	
 TG-098	Done			Jump to another section at the end of the pattern (v1.20)	
 TG-103	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Shift + Random: every synth; CRAFTY has its own page; docs/tasks/release-1.25.0.md	
-TG-105	Partly done			CRAFTY banks and SUB2 groups; not shared by all engines	
+TG-105	Built, not tried on a Tracker			feature/v1.25.0: ten kinds by name, every synth, Shift + Insert; docs/tasks/release-1.25.0.md	
 TG-111	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md	
 CE-023	Done			v1.23.1, 31 Dec, step 4 on the Tracker. feature/milestone-3: old and new folders are both understood; docs/tasks/milestone-3.md	
 CE-024	Done			v1.23.1, 31 Dec, step 4 on the Tracker; power cuts emulated only. feature/milestone-3: preview, conflicts, copies only, way back; 739 power cuts	
@@ -99,7 +99,7 @@ TG-041	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracke
 TG-045	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Tape Machine; docs/tasks/milestone-8.md	
 TG-046	Done			v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Drum Bus; docs/tasks/milestone-8.md	
 TG-047	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Break Enhancer effect: kick, snare, ghosts, hats, ring; docs/tasks/release-1.25.0.md	
-TG-048	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Parallel Compressor; docs/tasks/creative-additions.md	
+TG-048	Built, not tried on a Tracker			First version tried on the Tracker with v1.24.0, 1 Jan 2027: works, too little effect. feature/v1.25.0: rebuilt, +3.3 dB louder on a test break instead of -0.2; docs/tasks/release-1.25.0.md	
 TG-049	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Multiband Drive; docs/tasks/milestone-8.md	
 TG-050	Done			v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Reese Builder; docs/tasks/milestone-8.md	
 TG-051	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md	
@@ -148,7 +148,7 @@ TG-162	Built, not tried on a Tracker			release/1.24.0 2ab5e127: Project Tools: R
 TG-163	Built, not tried on a Tracker			release/1.24.0 2ab5e127: Project Tools: Verify Archive; docs/tasks/project-archive.md	
 TG-165	Built, not tried on a Tracker			release/1.24.0 2ab5e127: core/synth/engines/ProjectEngines.cpp: one entry per engine; plugins not yet; docs/tasks/project-archive.md	
 TG-178	Built, not tried on a Tracker			release/1.24.0 2ab5e127: Clean card, emulated: CRAFTY and DX7 the same to the bit; the Tracker is still to come; docs/tasks/project-archive.md	
-TG-164	Partly done			release/1.24.0 2ab5e127: CRAFTY wavetables with one file of the same name; banks and voices not yet; docs/tasks/project-archive.md	
+TG-164	Built, not tried on a Tracker			feature/v1.25.0: also out of archives and backups, and the right one of several of the same name; lost DX7 voices and banks come from the project itself (TG-177); docs/tasks/release-1.25.0.md	
 TG-179	Partly done			v1.23.1: by hand with Shift works on the Tracker (31 Dec); by itself after failed starts only tested on the computer; docs/tasks/twp-086-start-freeze.md	
 TG-177	Built, not tried on a Tracker			release/1.24.0 2ab5e127: patterns/twistedSounds keeps DX7 voices, CRAFTY banks and presets by content; docs/tasks/project-archive.md	
 TG-168	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0 2ab5e127: sizes and CRC-32 against the last backup, by file; docs/tasks/project-archive.md	
@@ -170,9 +170,9 @@ TG-170	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Back up after s
 TG-171	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Timed backup, off by default, waits for playback to stop; docs/tasks/release-1.25.0.md	
 TG-175	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Each backup says that it is on this card; docs/tasks/release-1.25.0.md	
 TG-096	Done			Covered by the named song sections in the published firmware: 32, shown and looped in Song	
-TG-176	In progress			Study done, practical without more memory: docs/tasks/zip-archive-study.md; nothing built yet	
-TG-180	Approved, not started			Asked for by Jamie in check 10	
-TG-181	Approved, not started			Asked for by Jamie in check 12	
+TG-176	Built, not tried on a Tracker			feature/v1.25.0: make, verify, unpack; any computer's ZIP; docs/tasks/zip-archive-study.md	
+TG-180	Built, not tried on a Tracker			feature/v1.25.0: names beside the numbers; named backups stay; docs/tasks/release-1.25.0.md	
+TG-181	Built, not tried on a Tracker			feature/v1.25.0: grey, marked, and a message each time the part is opened; docs/tasks/release-1.25.0.md	
 TG-182	Built, not tried on a Tracker			feature/v1.25.0 2fa961a1: Shift + Preview in the Sample Loader; docs/tasks/release-1.25.0.md	
 CE-011	Rejected			Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33)	
 CE-012	Rejected			Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33)	
@@ -182,3 +182,5 @@ CE-016	In progress			As a plugin on feature/psyn-prototype (ruling of 1 Jan 2027
 CE-017	In progress			feature/psyn-prototype: identity by content, versions told apart, load limits; profiling, updates and recovery to come (ruling of 1 Jan 2027, 14:33)	
 CE-019	In progress			feature/psyn-prototype: identity by content, versions told apart, load limits; profiling, updates and recovery to come (ruling of 1 Jan 2027, 14:33)	
 CE-020	In progress			feature/psyn-prototype: identity by content, versions told apart, load limits; profiling, updates and recovery to come (ruling of 1 Jan 2027, 14:33)	
+TG-112	Built, not tried on a Tracker			feature/v1.25.0: the wave that plays, as the oscillator reads it; docs/tasks/release-1.25.0.md	
+TG-113	Built, not tried on a Tracker			feature/v1.25.0: its place among the waves of the table; docs/tasks/release-1.25.0.md	
