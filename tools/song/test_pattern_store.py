@@ -15,7 +15,7 @@ STUB = r"""
 #include <algorithm>
 #define TW_PATTERN_TOOLS 1
 #define PATCH_SIZE 256
-constexpr int kAllTracks = 16;
+constexpr int kAllTracks = 16, kSampleInstrumentsCount = 48;
 struct Sequencer { static constexpr int MAXSTEP = 127; struct strPattern { uint8_t b[0x4030]; }; };
 namespace PatternTools { using Pattern = Sequencer::strPattern; struct Area { uint8_t firstTrack, lastTrack, firstStep, lastStep; }; }
 const char cWorkspacePath[] = "Workspace";
@@ -64,6 +64,9 @@ int main()
       card.files["Workspace/patterns/snapshot_5.new"] = card.files["Workspace/patterns/snapshot_5"]; card.files.erase("Workspace/patterns/snapshot_5"); copySnapshots("Workspace", "Projects/B"); CHECK(card.files.count("Projects/B/patterns/snapshot_5") && !card.files.count("Projects/B/patterns/snapshot_5.new"));
       for (auto i = card.files.begin(); i != card.files.end();) i = i->first.rfind("Workspace/", 0) == 0 ? card.files.erase(i) : std::next(i);
       copySnapshots("Workspace", "Projects/A"); CHECK(!card.files.count("Projects/A/patterns/snapshot_1")); }
+    { FileSystem card; newFileManager.fs = &card; open(Shelf::frozen); for (int i = 0; i < 48; i++) CHECK(!has(Shelf::frozen, i) && markOf(Shelf::frozen, i) == ~0u && put(Shelf::frozen, i, any(i), area(i), 0x123456u + i)); open(Shelf::frozen); for (int i = 0; i < 48; i++) CHECK(is(Shelf::frozen, i, i) && markOf(Shelf::frozen, i) == 0x123456u + i); CHECK(!put(Shelf::frozen, 48, any(1), area(1)));
+      copySnapshots("Workspace", "Projects/F"); CHECK(card.files.count("Projects/F/patterns/frozen_48")); for (int i = 0; i < 48; i++) CHECK(card.files["Projects/F/patterns/frozen_" + std::to_string(i + 1)] == card.files["Workspace/patterns/frozen_" + std::to_string(i + 1)]);
+      for (int cut = 0; cut < 12; cut++) { card.left = cut; (void)put(Shelf::frozen, 9, any(70), area(70), 5); card.left = -1; open(Shelf::frozen); CHECK((is(Shelf::frozen, 9, 9) && markOf(Shelf::frozen, 9) == 0x12345Fu) || (is(Shelf::frozen, 9, 70) && markOf(Shelf::frozen, 9) == 5)); if (is(Shelf::frozen, 9, 70)) CHECK(put(Shelf::frozen, 9, any(9), area(9), 0x12345Fu)); cuts++; } }
     printf("pattern store: all passed, %d power cuts\n", cuts);
 }
 """

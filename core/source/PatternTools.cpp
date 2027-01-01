@@ -1,4 +1,5 @@
 #include "PatternTools.h"
+#include "ConstantValues/ampLogarythmicValues.h"
 
 #if TW_PATTERN_TOOLS
 
@@ -668,6 +669,84 @@ void morph(Pattern& to, const Pattern& from, const Pattern& other, const Area& a
                 to.track[t].step[i] = other.track[t].step[i % length]; // a shorter pattern goes round
         }
     }
+}
+
+FreezePlan freezePlan(const Pattern& p, const Area& a, int sampleTracks)
+{
+    FreezePlan plan;
+    sampleTracks = std::min(sampleTracks, (int)kSampleTracks);
+    for (int t = a.firstTrack; t <= a.lastTrack; t++)
+    {
+        bool midi = false;
+        for (int i = a.firstStep; i <= endOf(p, a, t); i++)
+        {
+            const Step& s = p.track[t].step[i];
+            midi |= s.note != Sequencer::STEP_NOTE_EMPTY && isMidiInstrument(s.instrument);
+            if (!hasNote(s))
+                continue;
+            plan.samples |= isSampleInstrument(s.instrument);
+            if (isSynthInstrument(s.instrument))
+                plan.synths |= 1 << instrumentIdxToSynthIdx(s.instrument);
+        }
+        if (plan.track < 0 && t < sampleTracks && !midi)
+            plan.track = (int8_t)t;
+    }
+    for (int t = 0; t < sampleTracks && plan.track < 0; t++)
+    {
+        bool empty = t < a.firstTrack || t > a.lastTrack;
+        for (int i = 0; i <= Sequencer::trackLastStep(&p, t) && empty; i++)
+            empty = p.track[t].step[i].note == Sequencer::STEP_NOTE_EMPTY;
+        if (empty)
+            plan.track = (int8_t)t;
+    }
+    return plan;
+}
+
+void freeze(Pattern& to, const Pattern& from, const Area& a, int track, uint8_t instrument)
+{
+    for (int t = a.firstTrack; t <= a.lastTrack; t++)
+        for (int i = a.firstStep; i <= endOf(from, a, t); i++)
+        {
+            const Step& was = from.track[t].step[i];
+            if (was.note != Sequencer::STEP_NOTE_EMPTY && isMidiInstrument(was.instrument))
+                continue;
+            Step& s = to.track[t].step[i];
+            clear(s);
+            for (int k = 0; k < 2; k++)
+                switch (was.fx[k].type)
+                {
+                    case Fx::FX_TYPE_TEMPO:
+                    case Fx::FX_TYPE_SWING:
+                    case Fx::FX_TYPE_BREAK_PATTERN:
+                    case Fx::FX_TYPE_SEND_CC_A:
+                    case Fx::FX_TYPE_SEND_CC_B:
+                    case Fx::FX_TYPE_SEND_CC_C:
+                    case Fx::FX_TYPE_SEND_CC_D:
+                    case Fx::FX_TYPE_SEND_CC_E:
+                    case Fx::FX_TYPE_SEND_CC_F: s.fx[k] = was.fx[k]; break;
+                    default: break;
+                }
+        }
+    Step& s = to.track[track].step[a.firstStep];
+    s.note = Sequencer::STEP_NOTE_DEFAULT;
+    s.instrument = instrument;
+    s.volume = Sequencer::STEP_VELO_DEFAULT;
+}
+
+void unfreeze(Pattern& to, const Pattern&, const Pattern& before, const Area& a, int track)
+{
+    for (int t = 0; t < kAllTracks; t++)
+        for (int i = a.firstStep; i <= a.lastStep && ((t >= a.firstTrack && t <= a.lastTrack) || t == track); i++)
+            to.track[t].step[i] = before.track[t].step[i];
+}
+
+int freezeVolume(float behind, float room, float& gain)
+{
+    int v = 1;
+    while (v < 100 && ampLogValues[v] * behind < room * 0.9999f)
+        v++;
+    gain = behind > 0.0f ? 1.0f / (ampLogValues[v] * behind) : 0.0f;
+    return v;
 }
 } // namespace PatternTools
 

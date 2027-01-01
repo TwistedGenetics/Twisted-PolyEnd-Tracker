@@ -101,6 +101,10 @@ static void functCancelKeyboard();
 static void functConfirmExport();
 static void functConfirmExportLoad();
 static void functConfirmExportSlice();
+#if TW_PATTERN_TOOLS
+static void functFreeze();
+static void functRenderDry();
+#endif
 static void functEnterKeyExport();
 static void functLeftKeyboard();
 static void functRightKeyboard();
@@ -194,7 +198,10 @@ void cPatternEditor::update()
     if (managerStatus == fmExportSoundEnd)
     {
         newFileManager.clearStatus();
-
+#if TW_PATTERN_TOOLS
+        if (freezeTooLoud())
+            return;
+#endif
         endExportSelection();
 
         interfaceGlobals.refreshFileExplorer = true;
@@ -208,6 +215,13 @@ void cPatternEditor::update()
 
         uint8_t button = interfaceButtonSampleLoad;
         const int slotLoaded = PTE->firstFreeInstrumentSlotFound;
+#if TW_PATTERN_TOOLS
+        if (isFreezing()) // TG-119
+        {
+            finishFreeze(slotLoaded);
+            return start(0);
+        }
+#endif
         if (isSliceAfterLoad && slotLoaded >= 0 && slotLoaded < kSampleInstrumentsCount && mtProject.instrument[slotLoaded].isActive) // TG-029
         {
             button = interfaceButtonSamplePlay; // it finds the hits when it opens
@@ -1249,6 +1263,10 @@ void cPatternEditor::setKeyboardExportFunctions()
     ip->setButtonObj(interfaceButton1, buttonPress, functAutoNameKeyboard);
     ip->setButtonObj(interfaceButton5, buttonPress, functCancelKeyboard);
     ip->setButtonObj(interfaceButton4, buttonPress, functConfirmExportSlice);
+#if TW_PATTERN_TOOLS
+    ip->setButtonObj(interfaceButton2, buttonPress, functRenderDry);
+    ip->setButtonObj(interfaceButton3, buttonPress, functFreeze);
+#endif
     ip->setButtonObj(interfaceButton6, buttonPress, functConfirmExportLoad);
     ip->setButtonObj(interfaceButton7, buttonPress, functConfirmExport);
 
@@ -2028,6 +2046,9 @@ void cPatternEditor::startExportSelection()
 
     keyboardManager.deactivateKeyboard();
 
+#if TW_PATTERN_TOOLS
+    prepareDry();
+#endif
     if (newFileManager.exportSoundRenderSelection(PTE->keyboardManager.getName()))
     {
         // PE->ip->setButtonObj(interfaceButton7, buttonPress, functExportCancel);
@@ -2086,6 +2107,9 @@ void cPatternEditor::endExportSelection()
 
     // if not import or error just end here
     isSliceAfterLoad = false;
+#if TW_PATTERN_TOOLS
+    forgetFreeze();
+#endif
     ip->unblockAllInputs();
     start(0);
 }
@@ -3857,6 +3881,9 @@ void cPatternEditor::exportSelection()
 
     PTE->keyboardManager.fillName(keyboardName);
     PTE->keyboardManager.activateKeyboard(PROJECT_NAME_SIZE - 1);
+#if TW_PATTERN_TOOLS
+    PTE->openFreeze();
+#endif
     PTE->showKeyboardExport();
     PTE->setKeyboardExportFunctions();
 }
@@ -3919,6 +3946,26 @@ static void functConfirmExportSlice() // Twisted (TG-029)
     functConfirmExportLoad();
     PTE->isSliceAfterLoad = true;
 }
+
+#if TW_PATTERN_TOOLS
+static void functFreeze() // TG-119
+{
+    if (PTE->canUnfreeze)
+    {
+        functCancelKeyboard();
+        if (PTE->unfreeze())
+            PTE->refreshPattern();
+        return;
+    }
+    if (PTE->beginFreeze())
+        functConfirmExportLoad();
+}
+static void functRenderDry() // TG-135
+{
+    PTE->renderDry = !PTE->renderDry;
+    PTE->showKeyboardExport();
+}
+#endif
 
 // Zatwierdzenie znaku w klawiaturze
 static void functEnterKeyExport()
@@ -3995,6 +4042,9 @@ static void functCancelOverwriteExportFile()
 
     PTE->isLoadAfterSave = false;
     PTE->isSliceAfterLoad = false;
+#if TW_PATTERN_TOOLS
+    PTE->forgetFreeze();
+#endif
     PTE->keyboardManager.fillName(keyboardName);
     PTE->keyboardManager.activateKeyboard(PROJECT_NAME_SIZE - 1);
 

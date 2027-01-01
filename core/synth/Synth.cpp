@@ -183,6 +183,13 @@ bool Synth::savePatch(int part, const char* name)
     return patchStore->savePatch(parts[part].patchName, *parts[part].patch);
 }
 
+bool Synth::keepPatch(int part, const char* name)
+{
+    assert(part < kSynthParts);
+    newFileManager.createPatchesFolder();
+    return patchStore->savePatch(name, *parts[part].patch);
+}
+
 bool Synth::savePatch(int part)
 {
     assert(part < kSynthParts);

@@ -104,8 +104,62 @@ void mtAudioExport::setExternalSettings()
     }
 }
 
+// One block of all parts. In a function of its own: its memory is given back before the card is written
+__attribute__((noinline)) bool mtAudioExport::sumDry(int16_t* to)
+{
+    float peak = 0.0f;
+    for (int side = 0; side < ExportQueues::ExportChannels::kChannelsCount; side++)
+    {
+        int32_t sum[AUDIO_BLOCK_SAMPLES] = {};
+        for (int stemIdx = 0; stemIdx < stem_reverb; stemIdx++)
+        {
+            AudioRecordQueue* const queue = engine.getExportQueues()->getQueue((ExportQueues::ExportChannels)side, (mtAudioExport::enStem)(stemIdx));
+            if (!queue->available())
+                continue;
+            const int16_t* const from = queue->readBuffer();
+            for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
+                sum[i] += from[i];
+            queue->freeBuffer();
+        }
+        for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++)
+        {
+            const float x = static_cast<float>(sum[i]) * dry.gain;
+            peak = std::max(peak, std::fabs(x));
+            to[2 * i + side] = static_cast<int16_t>(std::lround(std::clamp(x, -32767.0f, 32767.0f)));
+        }
+    }
+    if (dryBegun)
+        dryPeak = std::max(dryPeak, peak);
+    return peak > 4.0f;
+}
+
+void mtAudioExport::handleDry()
+{
+    int16_t* const to = reinterpret_cast<int16_t*>(renderBuffer) + bufferedBlocks[stem_master] * (2 * AUDIO_BLOCK_SAMPLES);
+    const bool heard = sumDry(to);
+    if (!dryBegun) // what comes before the first step would come before the sample as well, and be heard as a delay
+        return;
+    bufferedBlocks[stem_master]++;
+    if (bufferedBlocks[stem_master] >= maxBlocksForStem)
+    {
+        saveMasterBufferToSD(0);
+        bufferedBlocks[stem_master] = 0;
+    }
+    if (!lastSequenceStep)
+        return;
+    constexpr int kBlocksInSecond = static_cast<int>(kAudioSampleRate) / AUDIO_BLOCK_SAMPLES, kLongestTail = 10 * kBlocksInSecond;
+    buffersAfterStop++;
+    consecutiveEmptyBuffers = heard ? 0 : consecutiveEmptyBuffers + 1;
+    if (!dry.tail || consecutiveEmptyBuffers > kBlocksInSecond / 8 || buffersAfterStop > kLongestTail)
+    {
+        lastSequenceStep = false;
+        finishRender();
+    }
+}
+
 void mtAudioExport::callBackExternalSettings()
 {
+    dry = Dry();
     for (uint8_t tr = 0; tr < stem_totalCount; tr++)
     {
         engine.getExportQueues()
@@ -175,6 +229,8 @@ void mtAudioExport::start(const char* path, uint8_t mode)
     buffersAfterStop = 0;
 
     renderFinished = false;
+    dryPeak = 0.0f;
+    dryBegun = false;
 
     setExternalSettings();
 
@@ -230,6 +286,10 @@ void mtAudioExport::start(const char* path, uint8_t mode)
           ->getQueue(ExportQueues::ExportChannels::kRight, (mtAudioExport::enStem)(stemIdx))
           ->begin();
     }
+
+    for (int stemIdx = 0; stemIdx < stem_reverb && dry.gain > 0.0f; stemIdx++) // callBackExternalSettings() ends them all
+        for (const auto side : { ExportQueues::ExportChannels::kLeft, ExportQueues::ExportChannels::kRight })
+            engine.getExportQueues()->getQueue(side, (mtAudioExport::enStem)(stemIdx))->begin();
 
     if (!exportOnlyMaster())
     {
@@ -742,13 +802,18 @@ void mtAudioExport::updateRender()
     while (timeProcessed_us < timeToProcessDuringUpdate_us && !renderFinished)
     {
         sequencer.tick(oneBufferCycleTime_s);
+        dryBegun = dryBegun || sequencer.isFirstStepUnderWay();
         newFileManager.update();
         voiceStreamManager.updateSynchronous();
 
         engine.update();
         artificial_isr();
 
-        if (exportOnlyMaster())
+        if (dry.gain > 0.0f)
+        {
+            handleDry();
+        }
+        else if (exportOnlyMaster())
         {
             handleStem(stem_master);
         }

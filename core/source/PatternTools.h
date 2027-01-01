@@ -108,6 +108,22 @@ void ratchets(Pattern& to, const Pattern& from, const Area& area, int amount, ui
 // From one pattern to another (TG-085): at 100 % the area is the other's. block: steps that change together, on every track
 // by itself or on all alike
 void morph(Pattern& to, const Pattern& from, const Pattern& other, const Area& area, int amount, int block, bool together, uint32_t take);
+
+// Freeze (TG-119, 135): what an area plays becomes one sample on one track
+struct FreezePlan
+{
+    int8_t track = -1;    // where the sample goes: a selected sample track, or an empty one. -1: none
+    uint8_t synths = 0;   // the synth parts that play in it, a bit each
+    bool samples = false; // sample instruments play as well
+    bool notes() const { return synths != 0 || samples; }
+};
+FreezePlan freezePlan(const Pattern& p, const Area& area, int sampleTracks); // how many of them the project shows
+// Notes for the MIDI ports stay, and so do tempo, swing, pattern break and controllers
+void freeze(Pattern& to, const Pattern& from, const Area& area, int track, uint8_t instrument);
+void unfreeze(Pattern& to, const Pattern& from, const Pattern& before, const Area& area, int track);
+// The sample is as loud as what it takes the place of: the lowest volume of an instrument that reaches `room` (1: as loud; 2: 6 dB
+// more, so that the sample can be written 6 dB lower) behind a track and mix with the gain `behind`. gain: for the sample
+int freezeVolume(float behind, float room, float& gain);
 } // namespace PatternTools
 
 #endif // SOURCE_PATTERNTOOLS_H_

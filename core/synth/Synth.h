@@ -60,6 +60,7 @@ class Synth
     [[nodiscard]] bool loadPatch(int part, const char* name);
     bool savePatch(int part, const char* name);
     bool savePatch(int part);
+    bool keepPatch(int part, const char* name); // a copy in its synth's patches; the part stays as it is, name too
     void initPatch(int part);
     bool loadPatchFromWorkspace(int part, std::optional<std::string> overrideName = std::nullopt);
     void savePatchToWorkspace(int part);

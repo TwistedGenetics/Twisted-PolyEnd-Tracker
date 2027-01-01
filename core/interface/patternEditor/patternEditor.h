@@ -226,6 +226,12 @@ class cPatternEditor : public ModuleBase
     uint8_t lastExportState;
     bool isLoadAfterSave;
     bool isSliceAfterLoad = false; // Twisted (TG-029)
+#if TW_PATTERN_TOOLS // Twisted (TG-119, 135): tFreeze.cpp
+    bool renderDry = false, canUnfreeze = false;
+    void openFreeze();
+    bool beginFreeze(), isFreezing() const, freezeTooLoud(), unfreeze();
+    void forgetFreeze(), prepareDry(), finishFreeze(int instrument);
+#endif
     int8_t firstFreeInstrumentSlotFound;
 
     uint16_t lastPatternNumber =

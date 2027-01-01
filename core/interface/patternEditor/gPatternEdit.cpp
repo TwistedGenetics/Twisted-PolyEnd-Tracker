@@ -1319,6 +1319,13 @@ void cPatternEditor::showKeyboardExport()
     display.setControlText(label[4], "Render"); // Twisted (TG-029)
     display.setControlText2(label[4], "& Slice");
     display.setControlValue(label[4], 1);
+#if TW_PATTERN_TOOLS // TG-119, 135
+    display.setControlText(label[2], "Sound");
+    display.setControlText2(label[2], renderDry ? "No Master" : "As Heard");
+    display.setControlValue(label[2], 1);
+    display.setControlText(label[3], canUnfreeze ? "Unfreeze" : "Freeze");
+    display.setControlValue(label[3], 1);
+#endif
     display.setControlStyle2(label[6],
                              controlStyleCenterX | controlStyleCenterY | controlStyleFont3);
     display.setControlText(label[7], "Render");

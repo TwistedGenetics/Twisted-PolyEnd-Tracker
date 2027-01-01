@@ -810,6 +810,7 @@ class Sequencer
 
     void playPattern();
     void playPattern(uint8_t fromPos);
+    bool isFirstStepUnderWay() const { return player.track[0].uStep != 1; } // after playSelection(): its first notes have been sent
     void playSelection(bool looped = false);
     float getPlaySelectionProgress(void);
     void playSong(void);

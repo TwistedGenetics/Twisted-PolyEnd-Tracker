@@ -46,6 +46,16 @@ class mtAudioExport
     void setOnLastStep();
     uint32_t getRenderLength();
 
+    // Twisted (TG-119, 135): the selection without the master: the sum of the parts as they go into the mixer, from the
+    // first step's first block on. For the next start() only
+    struct Dry
+    {
+        float gain = 0.0f; // 0: the master, as it is heard
+        bool tail = false; // on until the last notes have died away
+    };
+    void setDry(const Dry& how) { dry = how; }
+    float getDryPeak() const { return dryPeak * (1.0f / 32767.0f); } // over 1: it was too loud for the file
+
     enum enStem
     {
         stem_tracks_start,
@@ -104,6 +114,12 @@ class mtAudioExport
     int buffersAfterStop;
 
     bool renderFinished = false;
+
+    Dry dry;
+    float dryPeak = 0.0f;
+    bool dryBegun = false;
+    bool sumDry(int16_t* to); // false: silent
+    void handleDry();
 
     static constexpr float kAudioSampleRate = 44100.0f;
 

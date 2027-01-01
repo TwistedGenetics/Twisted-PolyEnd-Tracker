@@ -26,7 +26,8 @@ struct Head
     uint32_t size, check; // of the pattern; check: also of the fields above
 };
 static_assert(sizeof(Head) == 20);
-uint8_t used[2] = {};
+uint64_t used[3] = {};
+int slotsOf(Shelf shelf) { return shelf == Shelf::frozen ? kFrozen : kSlots; }
 
 uint32_t checkOf(const Head& h, const Pattern& p)
 {
@@ -47,7 +48,7 @@ void pathOf(Path& to, Shelf shelf, int slot, const char* project, const char* en
     if (shelf == Shelf::clips)
         snprintf(to, sizeof(Path), "%s/Clip %d.twp%s", kClipFolder, slot + 1, end);
     else
-        snprintf(to, sizeof(Path), "%s/patterns/snapshot_%d%s", project, slot + 1, end);
+        snprintf(to, sizeof(Path), shelf == Shelf::frozen ? "%s/patterns/frozen_%d%s" : "%s/patterns/snapshot_%d%s", project, slot + 1, end);
 }
 
 bool readHead(FileSystem* fs, const char* path, Head& h)
@@ -84,9 +85,9 @@ bool read(FileSystem* fs, const char* path, Pattern& to, Area& held)
 void open(Shelf shelf)
 {
     FileSystem* fs = newFileManager.getFileSystem();
-    uint8_t& u = used[(int)shelf];
+    uint64_t& u = used[(int)shelf];
     u = 0;
-    for (int i = 0; i < kSlots; i++)
+    for (int i = 0; i < slotsOf(shelf); i++)
     {
         Path path, making;
         pathOf(path, shelf, i, cWorkspacePath);
@@ -99,23 +100,23 @@ void open(Shelf shelf)
             if (!there)
                 fs->remove(making);
         }
-        u |= there << i;
+        u |= (uint64_t)there << i;
     }
 }
 
-bool has(Shelf shelf, int slot) { return slot >= 0 && slot < kSlots && (used[(int)shelf] >> slot & 1); }
+bool has(Shelf shelf, int slot) { return slot >= 0 && slot < slotsOf(shelf) && (used[(int)shelf] >> slot & 1); }
 
 int firstEmpty(Shelf shelf)
 {
-    for (int i = 0; i < kSlots; i++)
+    for (int i = 0; i < slotsOf(shelf); i++)
         if (!has(shelf, i))
             return i;
     return -1;
 }
 
-bool put(Shelf shelf, int slot, const Pattern& pattern, const Area& held)
+bool put(Shelf shelf, int slot, const Pattern& pattern, const Area& held, uint32_t mark)
 {
-    if (slot < 0 || slot >= kSlots)
+    if (slot < 0 || slot >= slotsOf(shelf))
         return false;
     FileSystem* fs = newFileManager.getFileSystem();
     if (shelf == Shelf::clips)
@@ -127,7 +128,7 @@ bool put(Shelf shelf, int slot, const Pattern& pattern, const Area& held)
         return false;
     if (fs->exists(making) && !fs->remove(making))
         return false;
-    Head h = { { 'T', 'W', 'P', 'T' }, 1, {}, held, sizeof(Pattern), 0 };
+    Head h = { { 'T', 'W', 'P', 'T' }, 1, { (uint8_t)mark, (uint8_t)(mark >> 8), (uint8_t)(mark >> 16) }, held, sizeof(Pattern), 0 };
     h.check = checkOf(h, pattern);
     auto [open, file] = fs->openFile(making, FileSystem::FileOpenMode::kWriteCreateNew);
     if (!open)
@@ -141,7 +142,7 @@ bool put(Shelf shelf, int slot, const Pattern& pattern, const Area& held)
     }
     if (fs->exists(path) && !fs->remove(path))
         return false;
-    used[(int)shelf] |= 1 << slot; // from here on get() finds it under one of the two names
+    used[(int)shelf] |= 1ull << slot; // from here on get() finds it under one of the two names
     fs->rename(making, path);
     return true;
 }
@@ -159,21 +160,39 @@ bool get(Shelf shelf, int slot, Pattern& to, Area& held)
     return read(fs, path, to, held);
 }
 
-void copySnapshots(const char* fromProject, const char* toProject)
+uint32_t markOf(Shelf shelf, int slot)
+{
+    Path path;
+    Head h;
+    for (const char* end : { "", ".new" })
+    {
+        pathOf(path, shelf, slot, cWorkspacePath, end);
+        if (has(shelf, slot) && readHead(newFileManager.getFileSystem(), path, h) && memcmp(h.id, "TWPT", 4) == 0 && h.version == 1)
+            return h.rest[0] | h.rest[1] << 8 | h.rest[2] << 16;
+    }
+    return ~0u;
+}
+
+static void copyAll(Shelf shelf, const char* fromProject, const char* toProject)
 {
     FileSystem* fs = newFileManager.getFileSystem();
-    for (int i = 0; i < kSlots; i++)
+    for (int i = 0; i < slotsOf(shelf); i++)
     {
         Path from, making, to;
-        pathOf(from, Shelf::snapshots, i, fromProject);
-        pathOf(making, Shelf::snapshots, i, fromProject, ".new");
-        pathOf(to, Shelf::snapshots, i, toProject);
+        pathOf(from, shelf, i, fromProject);
+        pathOf(making, shelf, i, fromProject, ".new");
+        pathOf(to, shelf, i, toProject);
         Head a, b;
         const char* const source = !fs->exists(from) && fs->exists(making) ? making : from;
         if (readHead(fs, source, a) && readHead(fs, to, b) && memcmp(&a, &b, sizeof(a)) == 0) // saving often: most are the same
             continue;
         BreakLabMemory::copyFile(source, to);
     }
+}
+void copySnapshots(const char* fromProject, const char* toProject)
+{
+    copyAll(Shelf::snapshots, fromProject, toProject);
+    copyAll(Shelf::frozen, fromProject, toProject);
 }
 } // namespace PatternStore
 
