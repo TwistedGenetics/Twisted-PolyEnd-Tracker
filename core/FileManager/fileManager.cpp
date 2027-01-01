@@ -1,4 +1,5 @@
 #include "Platform.h"
+#include "AutoBackupService.h"
 #include "fileManagerDefs.h"
 #include "log.h"
 #include "mtAudioEngine.h"
@@ -117,6 +118,8 @@ void cFileManager::update()
     twCrashArm(currentOperation == fmNoOperation && !sequencer.isRenderMode());
 
     startRequestedPatternLoad();
+
+    auto_backup_service::service(currentOperation == fmNoOperation && !workspaceSaveSuspended && !sequencer.isRenderMode(), currentOperation == fmSaveWorkspaceProject); // TG-170
 
     if (currentOperation == fmNoOperation && !sequencer.isRenderMode())
     {
@@ -594,6 +597,7 @@ bool cFileManager::isProjectChanged()
 void cFileManager::setAllChangeFlags()
 {
     changesFlags.project = 1;
+    auto_backup_service::changed();
     for (uint16_t i = 0; i < PATTERN_INDEX_MAX + 1; i++)
     {
         changesFlags.pattern[i] = 1;
@@ -622,6 +626,7 @@ bool cFileManager::isPatternStructChanged(uint8_t pattern)
 void cFileManager::setPatternStructChanged(uint8_t pattern)
 {
     changesFlags.pattern[pattern] = 1;
+    auto_backup_service::changed();
 }
 
 void cFileManager::setInstrumentStructChanged(uint8_t instrument)
@@ -634,6 +639,7 @@ void cFileManager::setInstrumentStructChanged(uint8_t instrument)
     }
 
     changesFlags.instrument[instrument] = 1;
+    auto_backup_service::changed();
 }
 
 bool cFileManager::isInstrumentStructChanged(uint8_t instrument)
@@ -644,6 +650,7 @@ bool cFileManager::isInstrumentStructChanged(uint8_t instrument)
 void cFileManager::setInstrumentSampleChanged(uint8_t instrument)
 {
     changesFlags.sample[instrument] = 1;
+    auto_backup_service::changed();
 }
 
 bool cFileManager::isInstrumentSampleChanged(uint8_t instrument)
@@ -659,6 +666,7 @@ bool cFileManager::isProjectStructChanged()
 void cFileManager::setProjectStructChanged()
 {
     changesFlags.project = 1;
+    auto_backup_service::changed();
 }
 
 void cFileManager::clearProjectChangedFlag()

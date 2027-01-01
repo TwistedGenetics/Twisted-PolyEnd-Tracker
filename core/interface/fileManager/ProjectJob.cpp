@@ -73,9 +73,11 @@ uint32_t ProjectJob::crcOf(uint32_t crc, const void* data, uint32_t n) // CRC-32
 }
 
 //====================================================================================================== start and end
-void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_t* buffer32k, const Host& h)
+void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_t* buffer32k, const Host& h, const char* as)
 {
     new (this) ProjectJob(); // in its place: it is too big for the stack
+    if (as != nullptr)
+        FileOpsWorker::normalizePath(as, asProject, sizeof(asProject));
     fs = fileSystem;
     io = buffer32k;
     host = h;
@@ -98,6 +100,7 @@ void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_
         case Op::kBackup:
         case Op::kBackupAll:
         case Op::kCollectAll: snprintf(titleText, sizeof(titleText), "Looking at the projects..."); break;
+        case Op::kTidy: snprintf(titleText, sizeof(titleText), "Looking at the backups..."); break;
     }
     if (isBatch())
     {
@@ -116,6 +119,20 @@ void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_
         if (char* const end = strrchr(pool, '.'); end != nullptr && strcasecmp(end, ".txt") == 0)
             *strrchr(pool, '/') = '\0';
         snprintf(titleText, sizeof(titleText), "Checking backup %d...", version);
+    }
+    else if (op == Op::kTidy)
+    {
+        const int number = isBackup(fs, project);
+        polystrncpy(pool, project, sizeof(pool));
+        if (char* const end = strrchr(pool, '.'); end != nullptr && strcasecmp(end, ".txt") == 0)
+        {
+            *strrchr(pool, '/') = '\0';
+            at = number; // the first one that stays
+        }
+        version = isBackup(fs, pool);
+        if (number == 0)
+            fail("This is not a backup", nameOf(project));
+        work = Work::kTidyFiles;
     }
     else if (op == Op::kVerify || op == Op::kRestore ? !isArchive(fs, project) : !FileOpsWorker::isProject(fs, project))
         fail(op == Op::kVerify || op == Op::kRestore ? "This is not an archive" : "This is not a project", nameOf(project));
@@ -202,7 +219,7 @@ void ProjectJob::cancel()
         FileRecovery::end(fs, !fs->exists(part));
         part[0] = '\0';
     }
-    if (pool[0] != '\0' && op != Op::kVerify && op != Op::kRestore) // files that have arrived stay: the next backup uses them
+    if (pool[0] != '\0' && op != Op::kVerify && op != Op::kRestore && op != Op::kTidy) // files that have arrived stay: the next backup uses them
     {
         if (FileOpsWorker::joinPath(pool, kListName, other, sizeof(other)) && fs->exists(other))
             fs->remove(other);
@@ -272,8 +289,10 @@ void ProjectJob::step()
         stepCollect();
     else if (work < Work::kManifestHead)
         stepBackup();
-    else
+    else if (work < Work::kTidyFiles)
         stepRestore();
+    else
+        stepTidy();
 }
 
 //====================================================================================================== text
@@ -1010,7 +1029,7 @@ bool ProjectJob::assetPath(const Ref& r, char* to, int bytes) const
 void ProjectJob::writeHead(const char* what)
 {
     entry("twisted project %s\t%d", what, kFormat);
-    entry("project\t%s\t%s", nameOf(project), project);
+    entry("project\t%s\t%s", nameOf(ownPath()), ownPath());
     entry("firmware\t%s\t%d", host.firmware, projectVersion);
     entry("size\t%d\t%llu", fileCount, static_cast<unsigned long long>(total / (work == Work::kBeginBackup ? 3 : 2)));
     for (int i = 0; i < 3; i++)
@@ -1237,9 +1256,9 @@ void ProjectJob::stepBackup()
     {
         case Work::kBeginBackup:
         {
-            snprintf(titleText, sizeof(titleText), "Backing up %.28s...", nameOf(project));
+            snprintf(titleText, sizeof(titleText), "Backing up %.28s...", nameOf(ownPath()));
             // one folder for each project, by its place below Projects: two may have the same name
-            const char* below = isBelow(project, kProjectFolder) ? project + strlen(kProjectFolder) + 1 : project;
+            const char* below = isBelow(ownPath(), kProjectFolder) ? ownPath() + strlen(kProjectFolder) + 1 : ownPath();
             const int n = snprintf(pool, sizeof(pool), "%s/%s", kBackupFolder, below);
             for (char* c = pool + strlen(kBackupFolder) + 1; *c != '\0'; c++)
                 if (*c == '/')
@@ -1394,7 +1413,7 @@ void ProjectJob::stepBackup()
             if (version > 0 && listCrc == lastCrc)
             {
                 fs->remove(making);
-                snprintf(first, sizeof(first), "%.36s has not changed", nameOf(project));
+                snprintf(first, sizeof(first), "%.36s has not changed", nameOf(ownPath()));
                 snprintf(second, sizeof(second), "Backup %d is up to date", version);
                 pool[0] = '\0';
                 return projectDone();
@@ -1405,11 +1424,11 @@ void ProjectJob::stepBackup()
             if (!ok)
                 return fail("Can't write on the card");
             size(addedBytes, mb, sizeof(mb));
-            snprintf(first, sizeof(first), "Backup %d of %.36s", version + 1, nameOf(project));
+            snprintf(first, sizeof(first), "Backup %d of %.36s", version + 1, nameOf(ownPath()));
             if (found.problems + found.missing > 0)
                 snprintf(second, sizeof(second), "Not complete: %d damaged, %d missing", found.problems, found.missing);
             else
-                snprintf(second, sizeof(second), "%d new or changed files, %s", added, mb);
+                snprintf(second, sizeof(second), "%d new file%s, %s, on this card", added, added == 1 ? "" : "s", mb);
             pool[0] = '\0';
             projectDone();
             break;
@@ -1437,6 +1456,163 @@ bool ProjectJob::tellArchive()
     }
     fs->closeFile(file);
     return ok;
+}
+
+// TG-172. Nothing is ever deleted by itself: the player highlights the oldest backup that is to stay, and is asked.
+// Lists go first, then the files that no list names any more: a power cut leaves files too many, never one too few
+void ProjectJob::stepTidy()
+{
+    struct Held
+    {
+        uint32_t crc, bytes;
+    };
+    Held* const held = reinterpret_cast<Held*>(io);
+    constexpr int kMostHeld = (kIoBytes - kIoBytes / 8) / sizeof(Held);
+    uint8_t* const used = io + kMostHeld * sizeof(Held); // a bit for each: a list that stays names it
+    static_assert(kMostHeld / 8 <= static_cast<int>(kIoBytes / 8));
+    const auto isLess = [](const Held& a, const Held& b) { return a.crc != b.crc ? a.crc < b.crc : a.bytes < b.bytes; };
+    char mb[16], freed[16];
+    switch (work)
+    {
+        case Work::kTidyFiles: // all at once: 4 bytes of a folder's sector for each name
+        {
+            FileOpsWorker::joinPath(pool, "Files", other, sizeof(other));
+            if (!fs->nesDir_open(other))
+                return fail("Can't read a folder", "Files");
+            char name[kMaxFilePathLen + 1];
+            uint8_t isDir, isHidden;
+            uint32_t bytes;
+            while (fs->nesDir_readItem(name, &isDir, &isHidden, &bytes))
+            {
+                char* end;
+                const uint32_t crc = strtoul(name, &end, 16);
+                if (isDir || end != name + 8 || *end != '_')
+                    continue;
+                if (fileCount < kMostHeld)
+                    held[fileCount] = { crc, static_cast<uint32_t>(strtoul(end + 1, nullptr, 10)) };
+                fileCount++;
+                total += bytes;
+            }
+            fs->nesDir_close();
+            memset(used, 0, kIoBytes / 8);
+            if (at > 0 && fileCount > kMostHeld)
+                return fail("Too many files for this", "Delete the whole folder instead");
+            if (at > 0)
+                std::sort(held, held + fileCount, isLess);
+            projectCount = 1; // the number that is looked for
+            work = Work::kTidyLists;
+            break;
+        }
+        case Work::kTidyLists:
+        {
+            if (manifest != nullptr)
+            {
+                for (int i = 0; i < 64; i++)
+                {
+                    if (!nextLine())
+                        return; // damaged or cut: nothing is deleted
+                    char* f = text;
+                    const char* const what = field(f);
+                    if (strcmp(what, "end") == 0)
+                    {
+                        if (strtoul(field(f), nullptr, 16) != manifestCrc)
+                            return fail("A list is damaged. Nothing deleted", nameOf(path));
+                        fs->closeFile(manifest);
+                        manifest = nullptr;
+                        return;
+                    }
+                    if (strcmp(what, "file") != 0)
+                        continue;
+                    Held h;
+                    h.crc = strtoul(field(f), nullptr, 16);
+                    h.bytes = strtoul(field(f), nullptr, 10);
+                    const Held* const there = std::lower_bound(held, held + fileCount, h, isLess);
+                    if (there != held + fileCount && there->crc == h.crc && there->bytes == h.bytes)
+                        used[(there - held) / 8] |= 1 << ((there - held) % 8);
+                }
+                return;
+            }
+            for (int i = 0; i < 64 && projectCount <= version; i++)
+            {
+                const int number = projectCount++;
+                snprintf(path, sizeof(path), "%.240s/%04d.txt", pool, number);
+                if (!fs->exists(path))
+                    continue;
+                if (at == 0 || number < at)
+                {
+                    added++; // would go
+                    continue;
+                }
+                projectsBad++; // stays
+                auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
+                if (!isOpen)
+                    return fail("Can't read a list. Nothing deleted", nameOf(path));
+                manifest = file;
+                manifestCrc = bufferAt = bufferFill = 0;
+                return;
+            }
+            if (projectCount <= version)
+                return;
+            size(total, mb, sizeof(mb));
+            if (at == 0)
+            {
+                snprintf(first, sizeof(first), "%d backup%s of %.32s, %s", added, added == 1 ? "" : "s", nameOf(pool), mb);
+                snprintf(second, sizeof(second), "All on this card: copy them to a computer too");
+                pool[0] = '\0';
+                state = State::kDone;
+                return;
+            }
+            for (int i = 0; i < fileCount; i++)
+                addedBytes += used[i / 8] >> (i % 8) & 1 ? 0 : held[i].bytes;
+            size(addedBytes, freed, sizeof(freed));
+            if (added == 0 && addedBytes == 0)
+            {
+                snprintf(first, sizeof(first), "Nothing is older than backup %d", at);
+                snprintf(second, sizeof(second), "%d stay, %s", projectsBad, mb);
+                pool[0] = '\0';
+                state = State::kDone;
+                return;
+            }
+            snprintf(first, sizeof(first), "Delete %d backup%s older than %d?", added, added == 1 ? "" : "s", at);
+            snprintf(second, sizeof(second), "%d stay. %s free again. No Undo", projectsBad, freed);
+            snprintf(titleText, sizeof(titleText), "Deleting old backups...");
+            projectCount = 1;
+            total = moved = 0;
+            work = Work::kTidyDelete;
+            state = State::kAsk;
+            break;
+        }
+        case Work::kTidyDelete:
+        {
+            for (int i = 0; i < 16; i++)
+            {
+                if (projectCount < at)
+                {
+                    snprintf(path, sizeof(path), "%.240s/%04d.txt", pool, projectCount++);
+                    if (fs->exists(path) && !fs->remove(path))
+                        return fail("Can't write on the card");
+                    continue;
+                }
+                const int k = projectCount - at;
+                if (k >= fileCount)
+                {
+                    size(addedBytes, freed, sizeof(freed));
+                    snprintf(first, sizeof(first), "%d old backup%s deleted", added, added == 1 ? "" : "s");
+                    snprintf(second, sizeof(second), "%d stay. %s free again", projectsBad, freed);
+                    pool[0] = '\0';
+                    state = State::kDone;
+                    return;
+                }
+                projectCount++;
+                if (used[k / 8] >> (k % 8) & 1)
+                    continue;
+                if (!poolFile(held[k].crc, held[k].bytes, path, sizeof(path)) || (fs->exists(path) && !fs->remove(path)))
+                    return fail("Can't write on the card");
+            }
+            break;
+        }
+        default: break;
+    }
 }
 
 void ProjectJob::collectAsset()

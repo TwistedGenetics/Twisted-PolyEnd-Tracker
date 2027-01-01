@@ -153,7 +153,7 @@ bool cFileManager::clonePatternFile(uint8_t srcPatternIdx, uint8_t destPatternId
     twistedSong.copyBlockColours(srcPatternIdx, 0, destPatternIdx, 0, kAllTracks);
 
     mtProject.values.projectNotSavedFlag |= 1;
-    changesFlags.project = 1;
+    setProjectStructChanged();
 
     return status;
 }
@@ -324,7 +324,7 @@ void cFileManager::syncVariationChildren(uint8_t parent)
         }
 
         mtProject.values.projectNotSavedFlag |= 1;
-        changesFlags.project = 1;
+        setProjectStructChanged();
     }
 }
 

@@ -37,6 +37,7 @@ class ProjectJob
         kBackup, // TG-168, 169: what has changed since the last one
         kBackupAll,  // TG-174. path: the folder with the projects
         kCollectAll,
+        kTidy, // TG-172. path: a backup folder: how many and how big. 0008.txt: those before it can go, after a question
     };
     enum class State : uint8_t
     {
@@ -62,7 +63,8 @@ class ProjectJob
     static constexpr int kFormat = 1;
 
     // io: kIoBytes, 32-bit aligned
-    void start(Op op, FileSystem* fs, const char* path, uint8_t* io, const Host& host);
+    // as: the project that `path` is the unsaved state of ("Workspace"), for its backups
+    void start(Op op, FileSystem* fs, const char* path, uint8_t* io, const Host& host, const char* as = nullptr);
     void step();
     void go();
     void cancel(); // whatever was begun goes away again
@@ -111,6 +113,10 @@ class ProjectJob
         kBeginProject,
         kProjectFiles,
         kEndProject,
+        // tidy
+        kTidyFiles,
+        kTidyLists,
+        kTidyDelete,
     };
     static constexpr int kDepth = 8;
     static constexpr int kInstruments = 48, kPatterns = 255;
@@ -173,6 +179,8 @@ class ProjectJob
     bool assetPath(const project_engines::Ref& r, char* to, int size) const;
 
     void stepRestore();
+    void stepTidy();
+    const char* ownPath() const { return asProject[0] != '\0' ? asProject : project; }
     bool nextLine(); // of the manifest, into text. false: its end, or fail()
     void takeRef(char* fields);
     void installRef();
@@ -199,6 +207,7 @@ class ProjectJob
 
     char project[kMaxFilePathLen + 1]{}; // that is read
     char target[kMaxFilePathLen + 1]{};  // that is made
+    char asProject[kMaxFilePathLen + 1]{}; // "": `project` itself
     char part[kMaxFilePathLen + 1]{};    // while it is made; "": nothing begun
     char path[kMaxFilePathLen + 1]{}, other[kMaxFilePathLen + 1]{};
     char report[kMaxFilePathLen + 1]{};

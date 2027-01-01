@@ -1996,12 +1996,13 @@ void cFileManagerModule::showProjectTools()
     display.setControlHide(frameControl);
     static constexpr const char* kLabels[8][2] = { { "Check", "Project" }, { "Check All", "Projects" }, { "Collect", "All & Save" }, { "Back Up", "Project" },
                                                    { "Verify", "Archive" }, { "Restore", "Project" }, { "Relink", "Missing" }, { "Cancel", "" } };
-    const bool can[8] = { project, true, project || all, project || all, archive || backup > 0, archive || backup > 0, project, true };
+    const bool oneBackup = backup > 0 && strcasecmp(path + std::max<int>(0, strlen(path) - 4), ".txt") == 0;
+    const bool can[8] = { project, true, project || all, project || all || backup > 0, archive || backup > 0, archive || backup > 0, project, true };
     for (uint8_t i = 0; i < 8; ++i)
     {
         display.setControlValue(label[i], 0);
-        display.setControlText(label[i], kLabels[i][0]);
-        display.setControlText2(label[i], all && i == 2 ? "All Projects" : all && i == 3 ? "All Projects" : backup > 0 && i == 4 ? "Backup" : kLabels[i][1]);
+        display.setControlText(label[i], backup > 0 && i == 3 ? (oneBackup ? "Delete" : "History") : kLabels[i][0]); // TG-172
+        display.setControlText2(label[i], backup > 0 && i == 3 ? (oneBackup ? "Older" : "& Size") : all && i == 2 ? "All Projects" : all && i == 3 ? "All Projects" : backup > 0 && i == 4 ? "Backup" : kLabels[i][1]);
         display.setControlData(label[i], nullptr);
         display.setControlStyle(label[i], controlStyleShow | controlStyleCenterX | controlStyleCenterY | controlStyleFont3);
         display.setControlColors(label[i], can[i] ? display.getTheme().highlightedButtonLabelsColors : display.getTheme().inactiveButtonLabelsColors);
@@ -2012,7 +2013,7 @@ void cFileManagerModule::showProjectTools()
     if (backup > 0)
     {
         char* const line = scratchState->popupLine2;
-        snprintf(line, sizeof(scratchState->popupLine2), "Backup %d", backup);
+        snprintf(line, sizeof(scratchState->popupLine2), "Backup %d, on this card", backup); // TG-175: no help if the card is lost
     }
     const char* const about = backup > 0 ? nullptr : all ? "All projects in this folder" : !project ? "Highlight a project's folder first" : archive ? "An archive" : !isOpen ? "The highlighted project"
                               : newFileManager.isProjectChanged() ? "The open project, as it was last saved" : "The open project";
@@ -2044,6 +2045,8 @@ void cFileManagerModule::handleProjectToolsButton(uint8_t button)
                 run(button == 2 ? Op::kCollect : Op::kBackup, path);
             else if (all)
                 run(button == 2 ? Op::kCollectAll : Op::kBackupAll, path);
+            else if (target == ToolsTarget::kBackup && button == 3)
+                run(Op::kTidy, path);
             break;
         case 4:
         case 5:

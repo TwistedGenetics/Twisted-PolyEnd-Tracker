@@ -4,6 +4,7 @@
 #include "fat_card.h"
 #include "ProjectJob.h"
 #include "engines/ProjectSounds.h"
+#include "AutoBackup.h"
 #include "FileRecovery.h"
 #include "fileManager.h"
 #include "Tracker.h"
@@ -374,6 +375,45 @@ static void testPlaces(int kind)
     for (long k = 0; k < sectors; k += 3) { Card* c = copyOf(a); start(c, [&] { openProject(kJungle); Files p("Workspace"); p.write(1, 0, float(twisted_dx::factory() + 40)); project_sounds::record(fs, "Workspace/patterns/twistedSounds", p, workBytes); }, k); r = play(c, kJungle); CHECK(got[0] == want[0] && got[1] == want[1], "power cut at %ld", k); start(c, [&] { static project_sounds::Entry e[project_sounds::kMost]; const int n = project_sounds::load(fs, "Workspace/patterns/twistedSounds", e, project_sounds::kMost); CHECK(n == 4 || n == -1, "%d", n); }); freeCard(c); }
     for (Card* c : { a, plain, moved, live, full, other }) freeCard(c);
 }
+static int filesIn(const char* dir) { return (int)tree(dir).size(); }
+// TG-172: how much the backups take, and deleting those before the highlighted one
+static void testTidy(int kind, bool all)
+{
+    constexpr char kPool[] = "Project Backups/Jungle One"; Card* a = newCard(kind); fillSource(a, true); static uint64_t want[5][2];
+    start(a, [&] { for (int v = 1; v <= 5; v++) { Bytes b = Files::get("Projects/Jungle One/instruments/instrument_01.pti"); if (v > 1) { for (size_t i = 400; i < b.size(); i += 7) b[i] = uint8_t(b[i] + v); put("Projects/Jungle One/instruments/instrument_01.pti", b); } put("Projects/Jungle One/note.txt", noise(30000, 50 + v)); CHECK(run(Op::kBackup, kJungle) == State::kDone, "backup %d: %s", v, out->first); } });
+    (void)want; const auto five = [&] { Tree t; for (auto& [n, v] : tree("Projects/Jungle One")) t[n] = v; return t; }; static long* const files = shared<long>(64); start(a, [&] { files[0] = filesIn((std::string(kPool) + "/Files").c_str()); });
+    start(a, [&] { const Tree was = tree("Project Backups"); CHECK(run(Op::kTidy, kPool) == State::kDone && strstr(out->first, "5 backups of Jungle One") && !out->asked, "%s | %s", out->first, out->second); CHECK(run(Op::kTidy, "Project Backups/Jungle One/0001.txt") == State::kDone && strstr(out->first, "Nothing is older"), "%s", out->first); CHECK(run(Op::kTidy, "Project Backups/Jungle One/0004.txt", false) == State::kIdle && strstr(out->ask1, "Delete 3 backups older than 4"), "%s | %s", out->ask1, out->ask2); CHECK(was == tree("Project Backups"), "looking or No changed something"); });
+    const auto good = [&](const char* what, long k) { const Tree was = five(); for (const char* v : { "0004.txt", "0005.txt" }) { const std::string one = std::string(kPool) + "/" + v; CHECK(run(Op::kVerify, one.c_str()) == State::kDone && strstr(out->first, "is whole"), "%s %ld: %s: %s | %s", what, k, v, out->first, out->second); } (void)was; };
+    Card* c = copyOf(a); start(c, [&] { CHECK(run(Op::kTidy, "Project Backups/Jungle One/0004.txt") == State::kDone && strstr(out->first, "3 old backups deleted"), "%s | %s", out->first, out->second); CHECK(!fs->exists("Project Backups/Jungle One/0003.txt") && fs->exists("Project Backups/Jungle One/0004.txt"), "lists"); files[1] = filesIn((std::string(kPool) + "/Files").c_str()); CHECK(files[1] < files[0], "%ld %ld", files[0], files[1]); good("tidied", 0); CHECK(run(Op::kBackup, kJungle) == State::kDone && strstr(out->first, "has not changed"), "%s", out->first); });
+    const long sectors = out->sectors; freeCard(c); int cuts = 0;
+    c = copyOf(a); start(c, [&] { run(Op::kTidy, "Project Backups/Jungle One/0004.txt"); }); const long most = out->sectors; freeCard(c); (void)sectors;
+    for (long k = 0; k < most; k += all ? 1 : most / 24 + 1) { c = copyOf(a); cuts++; start(c, [&] { run(Op::kTidy, "Project Backups/Jungle One/0004.txt"); }, k); start(c, [&] { good("cut", k); CHECK(run(Op::kTidy, "Project Backups/Jungle One/0004.txt") == State::kDone, "%s", out->first); good("again", k); CHECK(filesIn((std::string(kPool) + "/Files").c_str()) == files[1], "cut %ld: files that nobody needs", k); }); freeCard(c); }
+    c = copyOf(a); start(c, [&] { Bytes b = Files::get("Project Backups/Jungle One/0005.txt"); b[b.size() / 2] ^= 1; put("Project Backups/Jungle One/0005.txt", b); const Tree was = tree("Project Backups"); CHECK(run(Op::kTidy, "Project Backups/Jungle One/0004.txt") == State::kError, "a damaged list: %s", out->first); CHECK(was == tree("Project Backups"), "deleted though a list is damaged"); }); freeCard(c); freeCard(a);
+    printf("  tidy: %d cuts\n", cuts);
+}
+
+// TG-170, 171: without being asked. Ten milliseconds for each time round the main loop
+static void testAutomatic(int kind)
+{
+    Card* a = newCard(kind); fillSource(a, true); start(a, [&] {
+        static uint32_t memory[AutoBackup::kMemory / 4 + 1]; static AutoBackup b; const ProjectJob::Host host{ tellPath, "1.25.0" }; AutoBackup::Now now{}; now.ms = 5000; now.mayRun = true; now.savedPath = kJungle; int done = 0, failed = 0; long steps = 0; const auto count = [&](const char* name) { int n = 0; char p[200]; for (int i = 1; i < 30; i++) { snprintf(p, sizeof p, "Project Backups/%s/%04d.txt", name, i); n += fs->exists(p); } return n; };
+        const auto pass = [&](double seconds) { for (long i = 0; i < seconds * 100; i++) { now.ms += 10; steps += b.isBusy(); const auto s = b.service(fs, now, memory, host); done += s == AutoBackup::Said::kDone; failed += s == AutoBackup::Said::kFailed; CHECK(now.mayRun || !b.isBusy() || now.saving, "it works while it may not"); } };
+        wait(); b.load(fs); CHECK(!b.get().onSave && b.get().minutes == 0, "on without being asked"); b.saved(1); pass(4000); CHECK(done == 0 && !fs->exists("Project Backups"), "off, and it works");
+        CHECK(b.store(fs, { true, 0 }), "store"); AutoBackup other; other.load(fs); CHECK(other.get().onSave && other.get().minutes == 0, "settings"); CHECK(b.store(fs, { true, 10 }), "store"); other.load(fs); CHECK(other.get().onSave && other.get().minutes == 10, "settings"); CHECK(b.store(fs, { true, 0 }), "store");
+        pass(60); CHECK(done == 0, "nothing was saved"); now.changes++; b.saved(now.changes); pass(2); CHECK(!b.isBusy(), "at once"); now.mayRun = false; pass(100); CHECK(count("Jungle One") == 0, "while it plays"); now.mayRun = true; pass(600); CHECK(done == 1 && count("Jungle One") == 1, "after the save: %d %s | %s", done, b.line1(), b.line2());
+        b.saved(now.changes); pass(600); CHECK(done == 1 && count("Jungle One") == 1, "saved without a change: no new one, and no message");
+        // It gives way at any step and goes on later
+        put("Projects/Jungle One/new.bin", noise(300000, 8)); b.saved(++now.changes); int stops = 0; for (int i = 0; i < 400 && done == 1; i++) { now.mayRun = true; pass(3.1 + (i % 7) * 0.05 + i * 0.01); if (done == 1) { stops += b.isBusy(); now.mayRun = false; pass(0.05); } } CHECK(done == 2 && stops > 5 && count("Jungle One") == 2 && failed == 0, "%d done, %d stops, %d failed", done, stops, failed); CHECK(run(Op::kVerify, "Project Backups/Jungle One") == State::kDone && strstr(out->first, "is whole"), "%s", out->first);
+        // The open project as it is now, not as it was saved
+        now.mayRun = true; openProject(kJungle); { const Bytes p = Files::get("Projects/Jungle One/project.mt"); put("Workspace/project.mt", p); for (auto& [n, v] : tree("Projects/Jungle One")) if (n.find("/patterns/") != std::string::npos || n.find("/instruments/") != std::string::npos) { f_mkdir("Workspace/patterns"); f_mkdir("Workspace/instruments"); const std::string to = "Workspace" + n.substr(strlen("Projects/Jungle One")); if (!fs->exists(to.c_str())) put(to, v); } }
+        CHECK(b.store(fs, { false, 5 }), "store"); b.opened(now.ms); pass(610); CHECK(count("Jungle One") == 2, "nothing has changed"); put("Workspace/unsaved.bin", noise(5000, 9)); now.changes++; pass(200); CHECK(count("Jungle One") == 2, "too early"); pass(200); CHECK(count("Jungle One") == 3, "after 5 minutes: %s | %s", b.line1(), b.line2()); pass(700); CHECK(count("Jungle One") == 3, "again without a change");
+        CHECK(run(Op::kRestore, "Project Backups/Jungle One") == State::kDone, "%s", out->first); CHECK(fs->exists("Projects/Jungle One_1/unsaved.bin") && !fs->exists("Projects/Jungle One/unsaved.bin"), "restored");
+        now.changes++; pass(299); for (int i = 0; i < 200; i++) { now.changes++; pass(1); } CHECK(count("Jungle One") == 3, "while the player works on it"); pass(60); CHECK(count("Jungle One") >= 3, "then"); now.savedPath = ""; put("Workspace/unsaved.bin", noise(5000, 10)); now.changes++; pass(700); CHECK(count("Not saved yet") == 1, "a project without a name");
+        // the card goes, an error
+        b.store(fs, { true, 0 }); now.savedPath = "Projects/Not there"; b.saved(++now.changes); failed = 0; pass(30); CHECK(failed == 1, "%d", failed); pass(20); CHECK(failed == 1, "again at once"); pass(40); CHECK(failed == 2, "after a minute"); printf("  automatic: %ld steps\n", steps);
+    }); freeCard(a);
+}
+
 // The original stays known, whatever plays for it. A wavetable is its content, not its path
 static float value(int part, int param) { Files p("Workspace"); int t, c; static float v[256]; static bool set[256]; return p.read(part, t, v, set, c) && param < c && set[param] ? v[param] : -1; }
 static bool record() { Files p("Workspace"); return project_sounds::record(fs, kRecord, p, workBytes); }
@@ -464,7 +504,6 @@ static void testRecord(int kind, bool all)
     start(bad, [&] { f_unlink("DX7/aaa.syx"); wait(); CHECK(run(Op::kRelink, kJungle) == State::kDone && strstr(out->first, "record is new"), "%s | %s", out->first, out->second); CHECK(health(mine.c_str()) == Health::kGood, "repaired"); }); play(bad, kJungle); CHECK(got[0] == want[0] && got[1] == want[1] && !r->damaged, "repaired"); freeCard(bad); freeCard(a);
 }
 // TG-168, 169, 173, 174: a project's backups. Every file once, however many backups there are
-static int filesIn(const char* dir) { return (int)tree(dir).size(); }
 static void testBackup(int kind, bool all)
 {
     constexpr char kPool[] = "Project Backups/Jungle One"; Card* a = newCard(kind); fillSource(a, true); uint64_t want[2]; start(a, [&] { sounds(kJungle); }); memcpy(want, out->sound, sizeof want);
@@ -473,7 +512,7 @@ static void testBackup(int kind, bool all)
         const Tree was = tree("Projects"); CHECK(run(Op::kBackup, kJungle) == State::kDone && strstr(out->first, "Backup 1 of Jungle One"), "%s | %s", out->first, out->second); const int files = filesIn((std::string(kPool) + "/Files").c_str()); CHECK(files > 8, "%d", files); CHECK(!out->asked, "asked");
         CHECK(run(Op::kBackup, kJungle) == State::kDone && strstr(out->first, "has not changed"), "%s | %s", out->first, out->second); CHECK(!fs->exists("Project Backups/Jungle One/0002.txt") && !fs->exists("Project Backups/Jungle One/~LIST.TMP"), "an empty backup");
         Bytes pat = Files::get("Projects/Jungle One/patterns/pattern_12.mtp"); pat[300] ^= 1; put("Projects/Jungle One/patterns/pattern_12.mtp", pat); put("Projects/Jungle One/patterns/pattern_30.mtp", pat); f_unlink("Projects/Jungle One/instruments/1 Kick.pti");
-        CHECK(run(Op::kBackup, kJungle) == State::kDone && strstr(out->first, "Backup 2") && strstr(out->second, "1 new or changed"), "%s | %s", out->first, out->second); CHECK(filesIn((std::string(kPool) + "/Files").c_str()) == files + 1, "files");
+        CHECK(run(Op::kBackup, kJungle) == State::kDone && strstr(out->first, "Backup 2") && strstr(out->second, "1 new file"), "%s | %s", out->first, out->second); CHECK(filesIn((std::string(kPool) + "/Files").c_str()) == files + 1, "files");
         for (int v = 1; v <= 2; v++) CHECK(run(Op::kVerify, (std::string(kPool) + "/000" + char('0' + v) + ".txt").c_str()) == State::kDone && strstr(out->first, "is whole"), "%d: %s", v, out->first);
         CHECK(run(Op::kRestore, kPool) == State::kDone && strstr(out->ask1, "backup 2") && strstr(out->second, "Complete"), "%s | %s | %s", out->ask1, out->first, out->second); sameBut(below(kJungle, true), below("Projects/Jungle One_1", true), { "project.mt", "0.patch", "1.patch" }, "the last backup");
         CHECK(run(Op::kRestore, "Project Backups/Jungle One/0001.txt") == State::kDone && strstr(out->ask1, "backup 1"), "%s | %s", out->ask1, out->first); Tree old; for (auto& [n, v] : was) if (n.rfind(std::string(kJungle) + "/", 0) == 0) old[n.substr(strlen(kJungle) + 1)] = v; old.erase("instruments/._1 Kick.pti"); old.erase("patterns/twistedSounds"); old.erase("patterns/twistedSounds.bak"); sameBut(old, below("Projects/Jungle One_2", true), { "project.mt", "0.patch", "1.patch" }, "the first backup");
@@ -518,7 +557,7 @@ int main(int argc, char** argv)
     {
         if (kind == FM_FAT32) printf("FAT32\n"); else printf("exFAT\n");
         test("check", [&] { testCheck(kind); }); for (int how = 0; how < 3; how++) test("round", [&] { testRound(kind, how); });
-        test("parts", [&] { testParts(kind); }); test("damage", [&] { testDamage(kind); }); test("relink", [&] { testRelink(kind); }); test("places", [&] { testPlaces(kind); }); test("identity", [&] { testIdentity(kind); }); test("record", [&] { testRecord(kind, all); }); test("backup", [&] { testBackup(kind, all); }); test("old", [&] { testOld(kind); }); test("power", [&] { testPower(kind, all); });
+        test("parts", [&] { testParts(kind); }); test("damage", [&] { testDamage(kind); }); test("relink", [&] { testRelink(kind); }); test("places", [&] { testPlaces(kind); }); test("tidy", [&] { testTidy(kind, all); }); test("automatic", [&] { testAutomatic(kind); }); test("identity", [&] { testIdentity(kind); }); test("record", [&] { testRecord(kind, all); }); test("backup", [&] { testBackup(kind, all); }); test("old", [&] { testOld(kind); }); test("power", [&] { testPower(kind, all); });
     }
     printf("%d checks and starts here, %d failures. The job: %zu bytes on this computer\n", checks, failures, sizeof(ProjectJob)); return failures != 0;
 }

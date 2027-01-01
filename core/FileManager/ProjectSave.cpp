@@ -8,6 +8,7 @@
 #include "fileTransfer.h"
 
 #if FILEMANAGER_HANDLE_SYNTH == 1
+#include "AutoBackupService.h"
 #include "Synth.h"
 #include "engines/ProjectSounds.h"
 #endif
@@ -563,6 +564,7 @@ void ProjectSave::saveProjectFinish()
     //-----------------------------------
 
     mtProject.values.projectNotSavedFlag = 0;
+    auto_backup_service::saved(); // TG-170
 
     newFileManager.setStatus(fmSaveEnd);
     newFileManager.setCurrentOperation(fmNoOperation);
