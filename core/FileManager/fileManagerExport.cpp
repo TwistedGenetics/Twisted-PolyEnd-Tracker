@@ -1,4 +1,5 @@
 #include "fileManagerDefs.h"
+#include "SongPart.h"
 #include "mtStructs.h"
 #include <mtAudioExport.h>
 
@@ -169,19 +170,22 @@ uint8_t cFileManager::getExportProgress()
 
 static bool getSongExportFolderName(char* path)
 {
+    const char* const part = songExportPart.name; // TG-101, 102
     uint16_t fileCounter = 1;
 
     sprintf(path,
-            "Export/%s/%s_Song_%04d",
+            "Export/%s/%s_%s_%04d",
             newFileManager.getCurrentProjectName(),
             newFileManager.getCurrentProjectName(),
+            part,
             fileCounter++);
     while (newFileManager.getFileSystem()->exists(path))
     {
         sprintf(path,
-                "Export/%s/%s_Song_%04d",
+                "Export/%s/%s_%s_%04d",
                 newFileManager.getCurrentProjectName(),
                 newFileManager.getCurrentProjectName(),
+                part,
                 fileCounter++);
         if (fileCounter > 9999)
             return false; // jak ktos zapisze jeden projekt 10000 razy to należy mu się medal z
@@ -193,19 +197,22 @@ static bool getSongExportFolderName(char* path)
 
 static bool getSongStemsExportFolderName(char* path)
 {
+    const char* const part = songExportPart.name; // TG-101, 102
     uint16_t fileCounter = 1;
 
     sprintf(path,
-            "Export/%s/%s_Song_S%04d",
+            "Export/%s/%s_%s_S%04d",
             newFileManager.getCurrentProjectName(),
             newFileManager.getCurrentProjectName(),
+            part,
             fileCounter++);
     while (newFileManager.getFileSystem()->exists(path))
     {
         sprintf(path,
-                "Export/%s/%s_Song_S%04d",
+                "Export/%s/%s_%s_S%04d",
                 newFileManager.getCurrentProjectName(),
                 newFileManager.getCurrentProjectName(),
+                part,
                 fileCounter++);
         if (fileCounter > 9999)
             return false; // jak ktos zapisze jeden projekt 10000 razy to należy mu się medal z

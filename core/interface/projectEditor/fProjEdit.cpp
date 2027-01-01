@@ -1,3 +1,6 @@
+#include "SongPart.h"
+#include "TwistedSong.h"
+#include <cctype>
 #include "mtSliceDetector.h"
 #include <mtAudioExport.h>
 #include <mtRandomNameGenerator.h>
@@ -80,6 +83,7 @@ static void functOpenProjectMod();
 //****************************************************
 // Export
 static void functExportSong();
+static void functExportPart();
 static void functExportSongStems();
 static void functExportPattern();
 static void functExportPatternStems();
@@ -304,6 +308,7 @@ void cProjectEditor::setExportWindowFuncts()
     PE->ip->setButtonObj(interfaceButton4, buttonPress, functExportToMOD);
     PE->ip->setButtonObj(interfaceButton5, buttonPress, functExportSamples);
 
+    PE->ip->setButtonObj(interfaceButton6, buttonPress, functExportPart); // Twisted: TG-101, 102
     PE->ip->setButtonObj(interfaceButton7, buttonPress, functExportGoBack);
 
     PE->ip->clearButton(interfaceButtonPlay);
@@ -1357,6 +1362,52 @@ static void functExportSong()
     }
 
     PE->startExport(exportSong);
+}
+
+// Twisted (TG-101, 102): the whole song, or one of its sections after the other
+static int exportSection = -1;
+static void takeExportSection()
+{
+    TwistedSong* const song = newFileManager.getTwistedSong();
+    int length = 0;
+    while (length < SONG_MAX && mtProject.song.playlist[length] != 0)
+        length++;
+    while (exportSection >= 0 && exportSection < song->getSectionCount() && song->getSectionStart(exportSection) >= length)
+        exportSection++; // behind the end
+    SongPart part;
+    if (exportSection < 0 || exportSection >= song->getSectionCount())
+        exportSection = -1;
+    else
+    {
+        uint8_t first, last;
+        song->getSectionRange(song->getSectionStart(exportSection), length, &first, &last);
+        part.first = first;
+        part.last = last;
+        int n = 0;
+        for (const char* c = song->getSectionName(exportSection); *c != 0 && n < (int)sizeof(part.name) - 1; c++)
+            part.name[n++] = isalnum((unsigned char)*c) || *c == '-' ? *c : '_';
+        part.name[n] = 0;
+        if (n == 0)
+            snprintf(part.name, sizeof(part.name), "Part_%d", exportSection + 1);
+    }
+    songExportPart = part;
+}
+
+const char* cProjectEditor::exportPartText()
+{
+    takeExportSection(); // the song may have changed since
+    return exportSection < 0 ? "Whole Song" : newFileManager.getTwistedSong()->getSectionName(exportSection);
+}
+
+static void functExportPart()
+{
+    if (newFileManager.getTwistedSong()->getSectionCount() == 0)
+    {
+        mtPopups.show(0, "This song has no sections", "Song screen: give a slot a section name");
+        return;
+    }
+    exportSection++;
+    PE->showExportWindow();
 }
 
 static void functExportSongStems()

@@ -33,6 +33,7 @@ class cProjectEditor : public ModuleBase
 
     //-------------------------------------------------------------
     void showExportWindow();
+    static const char* exportPartText(); // Twisted: TG-101, 102
     void setExportWindowFuncts();
     void showLabelDuringExport();
 

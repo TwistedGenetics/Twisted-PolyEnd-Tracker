@@ -1,6 +1,7 @@
 // Twisted (TG-022, 023, 069 to 077, 080, 085, 090, 091): pattern tools and track lengths, played by the firmware's own
 // sequencer (seq_trace.cpp). "Heard" means: the note-on that reached the sample player or the MIDI output, by tick.
 #define TRACE_LIB
+#include "SongPart.h"
 #include "seq_trace.cpp"
 #include "PatternTools.h"
 #include <algorithm>
@@ -192,6 +193,14 @@ int main()
       CHECK("repeats: the row gets longer or shorter, sections, the rest of the song and the place that plays move along", ok && changes > 8000); }
     { setUp(); for (int p = 1; p <= 3; p++) { card[p] = empty(4); put(card[p], 0, 0, 50 + p); } const uint8_t song[] = { 1, 2, 3 }; memcpy(mtProject.song.playlist, song, 3); TwistedSong ts; ts.init(nullptr); uint16_t length = 3; *sequencer.getActualPattern() = card[1]; sequencer.player.songMode = 1; sequencer.play(); run(kStepTicks); uint8_t s = 1; ts.setRepeats(s, length, 3); run(4 * 8 * kStepTicks); s = 2; ts.setRepeats(s, length, 2); run(12 * kStepTicks); std::string heard; for (auto& n : played) heard += char('0' + n.note - 50); CHECK("repeats changed while it plays: the song goes on in time", length == 4 && heard.substr(0, 4) == "1222" && heard[4] == '3'); if (heard[4] != '3') puts(heard.c_str()); }
     { setUp(); for (int p = 1; p <= 4; p++) { card[p] = empty(4); put(card[p], 0, 0, 50 + p); } const uint8_t song[] = { 1, 2, 3, 4 }; memcpy(mtProject.song.playlist, song, 4); TwistedSong ts; ts.init(nullptr); ts.setSection(0, "A"); ts.setSection(2, "B"); ts.setSection(3, "C"); *sequencer.getActualPattern() = card[1]; sequencer.player.songMode = 1; sequencer.play(); run(kStepTicks); uint8_t s = 0; ts.moveSection(true, s, 4); run(27 * kStepTicks); std::string heard; for (auto& n : played) heard += char('0' + n.note - 50); CHECK("a section moved while it plays: the song goes on from there in the new order", heard == "1243124"); }
+
+    // ---- one section rendered (TG-101, 102): exactly its slots, and then the end; without a part the whole song, as always
+    { bool ok = true; static int ends; int parts = 0; for (int i = 0; i < 600; i++) { setUp(); const int length = 1 + rnd(9); int first = rnd(length), last = first + rnd(length - first); const bool whole = i % 5 == 0; if (whole) { first = 0; last = length - 1; } std::vector<int> want;
+        for (int k = 0; k < length; k++) { const int n = 1 + rnd(5); const int steps = 1 + rnd(4); if (!card.count(n) || true) { card[n] = empty(steps); put(card[n], 0, 0, 50 + n); } mtProject.song.playlist[k] = uint8_t(n); } for (int k = first; k <= last; k++) want.push_back(50 + mtProject.song.playlist[k]);
+        songExportPart = {}; if (!whole) { songExportPart.first = int16_t(first); songExportPart.last = int16_t(last); parts++; } if (i % 7 == 0) newFileManager.setSongLoop(0, 0); // a loop that was left on means nothing here
+        ends = 0; sequencer.detachFromTimer(); sequencer.setOnSongEnd([] { ends++; sequencer.stop(); }); mtProject.values.actualPattern = mtProject.song.playlist[first]; *sequencer.getActualPattern() = card[mtProject.song.playlist[first]]; sequencer.playSongFromPosition(uint8_t(first)); for (int k = 0; k < 60 && !ends; k++) run(kStepTicks); run(8 * kStepTicks);
+        std::vector<int> heard; for (auto& n : played) heard.push_back(n.note); const bool right = ends == 1 && heard == want; if (!right && ok) printf("  song %d, slots %d to %d of %d: %d ends, %zu notes of %zu\n", i, first, last, length, ends, heard.size(), want.size()); if (!right && ok) { for (int x : want) printf(" %d", x); printf(" |"); for (auto& n : played) printf(" %d@%ld", n.note, n.tick); printf("\n"); } ok &= right; sequencer.attachToTimer(); sequencer.setOnSongEnd([] {}); newFileManager.setSongLoop(-1, -1); songExportPart = {}; }
+      CHECK("export of a section: its slots and nothing else, then the end", ok && parts > 400); }
 
     printf("%s: %d failed\n", failed ? "FAILED" : "passed", failed);
     return failed ? 1 : 0;

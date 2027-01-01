@@ -1,3 +1,4 @@
+#include "SongPart.h"
 #include "mtAudioExport.h"
 #include "AutoBackupService.h"
 #include "VoiceStreamManager.h"
@@ -288,8 +289,14 @@ void mtAudioExport::runSequence()
             songLength = 0;
             while (mtProject.song.playlist[songLength] && songLength < SONG_MAX)
                 songLength++;
+            songFirst = 0;
+            if (!songExportPart.whole() && songExportPart.last < songLength) // Twisted: TG-101, 102
+            {
+                songFirst = songExportPart.first;
+                songLength = songExportPart.last - songFirst + 1;
+            }
 
-            sequencer.playSongFromPosition(0);
+            sequencer.playSongFromPosition(songFirst);
 
             break;
 
@@ -840,8 +847,8 @@ uint8_t mtAudioExport::getProgress()
               mapClamped<int>(sequencer.getActualPos(),
                               0,
                               sequencer.getPatternLength() - 1,
-                              (mtProject.song.playlistPos * 100) / (songLength),
-                              ((mtProject.song.playlistPos + 1) * 100) / (songLength));
+                              ((mtProject.song.playlistPos - songFirst) * 100) / (songLength),
+                              ((mtProject.song.playlistPos - songFirst + 1) * 100) / (songLength));
             if (exportOnlyMaster())
             {
                 return renderProgress;

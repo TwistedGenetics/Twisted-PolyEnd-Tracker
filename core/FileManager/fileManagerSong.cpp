@@ -1,3 +1,4 @@
+#include "SongPart.h"
 #include "fileManagerDefs.h"
 #include "config.h"
 #include "mtStructs.h"
@@ -111,11 +112,14 @@ void cFileManager::setSongPos(uint8_t pos)
     songLatchedNext = -1;
 }
 
+SongPart songExportPart;
+
 bool cFileManager::switchNextPatternInSong()
 {
     strSong* song = &mtProject.song;
     bool songEnded = false;
     int16_t next = songLatchedNext;
+    const bool partEnds = !songExportPart.whole() && sequencer.isRenderMode() && song->playlistPos == songExportPart.last; // TG-101
 
     if (isSongPosValid(song, next))
     {
@@ -138,7 +142,7 @@ bool cFileManager::switchNextPatternInSong()
     }
 
     song->playlistPos = (uint8_t)next;
-    return !songEnded;
+    return !songEnded && !partEnds;
 }
 
 void cFileManager::setSongLoop(int16_t start, int16_t end)

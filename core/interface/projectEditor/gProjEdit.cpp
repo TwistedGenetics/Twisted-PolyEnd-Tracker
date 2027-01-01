@@ -690,7 +690,8 @@ void cProjectEditor::showExportWindow()
     display.setControlText2(label[4], "As .it");
     display.setControlText(label[5], "Export");
     display.setControlText2(label[5], "Samples");
-    display.setControlText(label[6], "");
+    display.setControlText(label[6], "Part of Song"); // Twisted: TG-101, 102
+    display.setControlText2(label[6], exportPartText());
     display.setControlText(label[7], "Back");
 
     for (uint8_t i = 0; i < 8; i++)
@@ -702,7 +703,6 @@ void cProjectEditor::showExportWindow()
         display.refreshControl(label[i]);
     }
 
-    display.setControlValue(label[6], 0);
     display.setControlValue(label[7], 0);
 
     display.setControlValue(bgLabel, 255);
@@ -730,6 +730,7 @@ void cProjectEditor::showLabelDuringExport()
     display.setControlText2(label[4], "");
     display.setControlText(label[5], "");
     display.setControlText2(label[5], "");
+    display.setControlText2(label[6], "");
     display.setControlText(label[6], "");
     display.setControlText(label[7], "Cancel");
 

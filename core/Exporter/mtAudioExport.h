@@ -92,6 +92,7 @@ class mtAudioExport
     enExportType selectedMode = exportPattern;
 
     uint16_t songLength = 1;
+    uint8_t songFirst = 0;
 
     uint16_t maxBlocksForStem = numOfAudioBlocksInPacket;
 
