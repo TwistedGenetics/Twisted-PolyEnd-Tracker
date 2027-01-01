@@ -333,6 +333,20 @@ static void testRelink(int kind)
     start(a, [&] { sounds("Projects/Two Parts"); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "relinked, it sounds different"); const long sectors = 60;
     for (long k = 0; k < sectors; k += 3) { Card* c = copyOf(moved); start(c, [&] { run(Op::kRelink, "Projects/Two Parts"); }, k); start(c, [&] { CHECK(run(Op::kRelink, "Projects/Two Parts") == State::kDone && (strstr(out->first, "0 still") || strstr(out->first, "Nothing")), "cut at %ld: %s", k, out->first); }); start(c, [&] { sounds("Projects/Two Parts"); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "cut at %ld: sound", k); freeCard(c); }
     start(a, [&] { f_unlink("Crafty/Wavetables/New Place/Reese.wav"); put("Crafty/Wavetables/One/Reese.wav", wave(30)); put("Crafty/Wavetables/Two/Reese.wav", wave(31)); }); start(a, [&] { CHECK(run(Op::kRelink, "Projects/Two Parts") == State::kDone && !out->asked && strstr(out->first, "0 relinked, 2 still"), "%s", out->first); CHECK(readText(out->report).find("2 files have this name") != std::string::npos, "report"); });
+    { // nowhere on the card, but in an archive or in a backup; several of its name, one of them in its folder
+        constexpr char kTwo[] = "Projects/Two Parts"; Card* b = newCard(kind); fillSource(b); uint64_t was[2]; start(b, [&] { openProject(kTwo); saveProject(kTwo); sounds(kTwo); }); memcpy(was, out->sound, sizeof was);
+        for (const bool archive : { true, false })
+        {
+            Card* c = copyOf(b); start(c, [&] { CHECK(run(archive ? Op::kCollect : Op::kBackup, kTwo) == State::kDone, "%s", out->first); f_unlink("Crafty/Wavetables/Reese.wav"); if (!archive) { put("Projects/Two Parts/more.txt", noise(99, 1)); } }); Card* lost = copyOf(c);
+            start(c, [&] { if (!archive) run(Op::kBackup, kTwo); const Tree t = tree("Projects"); CHECK(run(Op::kRelink, kTwo, false) == State::kIdle && strstr(out->ask2, archive ? "Bring it back from Two Parts" : "Bring it back from backup 1"), "%s | %s", out->ask1, out->ask2); CHECK(!fs->exists("Crafty/Wavetables/Reese.wav"), "without a yes");
+                CHECK(run(Op::kRelink, kTwo) == State::kDone && strstr(out->first, "1 brought back, 0 relinked, 0 missing"), "%s | %s\n%s", out->first, out->second, readText(out->report).c_str()); CHECK(fs->exists("Crafty/Wavetables/Reese.wav") && tree("Projects") == t, "the project itself stays"); });
+            start(c, [&] { sounds(kTwo); }); CHECK(out->sound[0] == was[0] && out->sound[1] == was[1], "brought back, it sounds different");
+            for (long k = 0; k < 40; k += 3) { Card* d = copyOf(lost); start(d, [&] { run(Op::kRelink, kTwo); }, k); start(d, [&] { CHECK(run(Op::kRelink, kTwo) == State::kDone && (strstr(out->first, "1 brought back") || strstr(out->first, "Nothing")), "cut %ld: %s", k, out->first); }); start(d, [&] { sounds(kTwo); }); CHECK(out->sound[0] == was[0] && out->sound[1] == was[1], "cut %ld", k); freeCard(d); }
+            if (archive) start(lost, [&] { put("Project Archives/Two Parts/Assets/Crafty/Wavetables/Reese.wav", wave(77)); CHECK(run(Op::kRelink, kTwo) == State::kDone && !out->asked && strstr(out->first, "still missing"), "another file of this name was offered: %s", out->ask2); });
+            freeCard(lost); freeCard(c);
+        }
+        freeCard(b);
+    }
     freeCard(moved); freeCard(a);
 }
 

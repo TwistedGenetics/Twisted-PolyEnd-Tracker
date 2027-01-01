@@ -104,6 +104,10 @@ class ProjectJob
         kRelinkFind,
         kRelinkRecord,
         kRelinkUse,
+        kRelinkLook, // in the archives, then in the project's backups
+        kRelinkBring,
+        kRelinkPlace,
+        kRelinkSettle,
         // collect
         kMeasure,
         kBeginArchive,
@@ -182,6 +186,8 @@ class ProjectJob
     void checkPatch(int part);
     void verdict();
     void findRelink();
+    void lookForLost();
+    bool setPool(); // of this project's backups. false: the path is too long
     bool readPatch(const char* path, int part, int& type, int& count);
     int believeRecord(int part, int type, int count, int n);
     bool soundOf(int i);
@@ -303,6 +309,7 @@ class ProjectJob
     uint64_t addedBytes = 0;
     bool hashing = false;
     uint8_t phase = 0;
+    int broughtBack = 0;
     int candidate = 0; // relink: the number of the file that is asked for
     // ZIP
     struct

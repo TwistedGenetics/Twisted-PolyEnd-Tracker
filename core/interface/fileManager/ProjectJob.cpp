@@ -651,6 +651,44 @@ void ProjectJob::stepCheck()
             line("  The record of its sounds is written anew, from what is at their places on this card");
             work = Work::kRelinkFind;
             break;
+        case Work::kRelinkLook: lookForLost(); break;
+        case Work::kRelinkBring: // yes
+        {
+            pool[0] = '\0';
+            snprintf(other, sizeof(other), "%s/%s", kTables, ref[at].path);
+            char making[kMaxFilePathLen + 1], from[kMaxFilePathLen + 1];
+            polystrncpy(from, path, sizeof(from));
+            if (!makeFolders(other) || !FileRecovery::besideTarget(other, FileRecovery::kPartName, making) || !FileRecovery::begin(fs, FileRecovery::Step::kCopy, other))
+                return fail("Can't write on the card");
+            work = Work::kRelinkPlace;
+            copy(from, making, false, 0);
+            break;
+        }
+        case Work::kRelinkPlace:
+        {
+            char making[kMaxFilePathLen + 1];
+            snprintf(other, sizeof(other), "%s/%s", kTables, ref[at].path);
+            const bool ok = FileRecovery::besideTarget(other, FileRecovery::kPartName, making) && FileRecovery::takePlace(fs, making, other);
+            FileRecovery::end(fs, ok);
+            if (!ok)
+                return fail("Can't write on the card");
+            line("  Brought back %s", other);
+            broughtBack++;
+            for (int k = refs - 1; k >= at; k--)
+                if (ref[k].kind == Kind::kTable && strcmp(ref[k].path, ref[at].path) == 0)
+                    ref[k].here = true;
+            at++;
+            twisted_tables::rescanNow();
+            waited = 0;
+            work = Work::kRelinkSettle;
+            break;
+        }
+        case Work::kRelinkSettle:
+            if (project_engines::settled())
+                work = Work::kRelinkFind;
+            else if (++waited > kWaitSteps)
+                fail("The card's lists can't be read", "The new files stay. Try again");
+            break;
         case Work::kRelinkUse: // yes
             newPlace[at] = candidate;
             line("  Relinked %s: now %s", ref[at].path, twisted_tables::path(candidate));
@@ -679,22 +717,55 @@ void ProjectJob::findRelink()
         const Ref& r = ref[at];
         if (r.here)
             continue;
-        int count = 0;
+        int count = 0, best = -1, sure = 0; // of those with the same name, the one whose folders are the same, from the last one on
+        const auto sameEnd = [](const char* a, const char* b)
+        {
+            int folders = 0;
+            const char *x = a + strlen(a), *y = b + strlen(b);
+            while (x > a && y > b && strncasecmp(x - 1, y - 1, 1) == 0)
+            {
+                x--;
+                y--;
+                folders += *x == '/';
+            }
+            return folders + (x == a && y > b && y[-1] == '/') + (y == b && x > a && x[-1] == '/');
+        };
         for (int id = 1; id <= twisted_tables::total() && r.kind == Kind::kTable && r.path[0] != '\0'; id++)
         {
             const char* const p = twisted_tables::path(id);
             if (p == nullptr || strcasecmp(nameOf(p), nameOf(r.path)) != 0 || !twisted_tables::isPresent(id))
                 continue;
-            if (count++ == 0)
+            count++;
+            if (const int same = sameEnd(p, r.path); same >= best)
+            {
+                sure = same > best ? 1 : sure + 1;
+                best = same;
                 candidate = id;
+            }
             line("  Found    %s", p);
         }
+        const int found = count;
+        count = count > 1 && sure == 1 ? 1 : count;
         for (int k = 0; k < at && count == 1; k++)
             if (newPlace[k] == candidate && ref[k].kind == Kind::kTable && ref[k].value == r.value)
             {
                 newPlace[at] = candidate; // the same for another part or oscillator
                 count = 0;
             }
+        if (found == 0 && newPlace[at] < 0 && r.kind == Kind::kTable && r.path[0] != '\0') // nowhere on the card, but perhaps in an archive or a backup
+        {
+            bool tried = false;
+            for (int k = 0; k < at; k++)
+                tried |= ref[k].kind == Kind::kTable && !ref[k].here && strcmp(ref[k].path, r.path) == 0;
+            snprintf(other, sizeof(other), "%s/%s", kTables, r.path);
+            if (!tried && !fs->exists(other))
+            {
+                phase = 0;
+                candidate = 0;
+                work = Work::kRelinkLook;
+                return;
+            }
+        }
         if (newPlace[at] >= 0 || count != 1)
         {
             if (count > 1)
@@ -731,10 +802,87 @@ void ProjectJob::findRelink()
         if (!writeRecord(project))
             return;
     }
-    snprintf(first, sizeof(first), recordAnew && changed == 0 ? "The record is new" : changed == 0 && open == 0 ? "Nothing is missing" : "%d relinked, %d still missing", changed, open);
-    snprintf(second, sizeof(second), changed > 0 || recordAnew ? "Open the project again to hear it" : "The project is as it was");
+    if (broughtBack > 0)
+        snprintf(first, sizeof(first), "%d brought back, %d relinked, %d missing", broughtBack, changed, open);
+    else
+        snprintf(first, sizeof(first), recordAnew && changed == 0 ? "The record is new" : changed == 0 && open == 0 ? "Nothing is missing" : "%d relinked, %d still missing", changed, open);
+    snprintf(second, sizeof(second), changed > 0 || recordAnew || broughtBack > 0 ? "Open the project again to hear it" : "The project is as it was");
     line("  => %s\r\n", first);
     finish();
+}
+
+// An archive has the file at its own path; a backup's list tells which of its files it is. The newest first. The one of the
+// right size and content, if the project knows them
+void ProjectJob::lookForLost()
+{
+    const Ref& r = ref[at];
+    const auto fits = [&](const char* file)
+    { return fs->exists(file) && (r.bytes == 0 || (fs->getFileSize(file) == r.bytes && (r.whole == 0 || project_sounds::wholeMark(fs, file, io) == r.whole))); };
+    const auto ask = [&](const char* where)
+    {
+        snprintf(first, sizeof(first), "Missing: %.40s", r.name);
+        snprintf(second, sizeof(second), "Bring it back from %.40s?", where);
+        line("  In       %s", path);
+        work = Work::kRelinkBring;
+        state = State::kAsk;
+    };
+    if (phase == 0) // one archive a step
+    {
+        char name[kMaxFilePathLen + 1];
+        uint8_t isDir = 0, isHidden = 0;
+        uint32_t bytes = 0;
+        int i = 0;
+        bool is = false;
+        if (fs->exists(kArchiveFolder) && fs->nesDir_open(kArchiveFolder))
+        {
+            while ((is = fs->nesDir_readItem(name, &isDir, &isHidden, &bytes)) && i++ < candidate) {}
+            fs->nesDir_close();
+        }
+        candidate++;
+        if (is)
+        {
+            if (isDir && snprintf(path, sizeof(path), "%s/%.100s/%s/%s/%s", kArchiveFolder, name, kAssets, kTables, r.path) < static_cast<int>(sizeof(path)) && fits(path))
+                ask(name);
+            return;
+        }
+        phase = 1;
+        candidate = setPool() ? isBackup(fs, pool) : 0;
+        return;
+    }
+    if (candidate <= 0)
+    {
+        pool[0] = '\0';
+        at++;
+        work = Work::kRelinkFind;
+        return;
+    }
+    const int number = candidate--; // one backup a step
+    snprintf(path, sizeof(path), "%.240s/%04d.txt", pool, number);
+    if (!fs->exists(path))
+        return;
+    auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
+    if (!isOpen)
+        return;
+    manifest = file;
+    manifestCrc = bufferAt = bufferFill = 0;
+    snprintf(other, sizeof(other), "%s/%s/%s", kAssets, kTables, r.path);
+    bool is = false;
+    while (!is && nextLine() && strncmp(text, "end\t", 4) != 0)
+    {
+        if (strncmp(text, "file\t", 5) != 0)
+            continue;
+        char* f = text + 5;
+        const uint32_t crc = strtoul(field(f), nullptr, 16), bytes = strtoul(field(f), nullptr, 10);
+        is = strcasecmp(field(f), other) == 0 && poolFile(crc, bytes, path, sizeof(path)) && fits(path);
+    }
+    if (state != State::kRunning) // a damaged list
+        return;
+    fs->closeFile(manifest);
+    manifest = nullptr;
+    char where[24];
+    snprintf(where, sizeof(where), "backup %d", number);
+    if (is)
+        ask(where);
 }
 
 void ProjectJob::checkProjectFile()
@@ -1305,6 +1453,19 @@ void ProjectJob::intoPool(const char* from)
     phase = 3;
 }
 
+// one folder for each project, by its place below Projects: two may have the same name
+bool ProjectJob::setPool()
+{
+    const char* below = isBelow(ownPath(), kProjectFolder) ? ownPath() + strlen(kProjectFolder) + 1 : ownPath();
+    const int n = snprintf(pool, sizeof(pool), "%s/%s", kBackupFolder, below);
+    for (char* c = pool + strlen(kBackupFolder) + 1; *c != '\0'; c++)
+        if (*c == '/')
+            *c = '~';
+    while (strlen(pool) < sizeof(pool) - 40 && FileOpsWorker::isProject(fs, pool)) // a copy of the project, made by hand: not ours
+        strcat(pool, "~");
+    return n >= 0 && n <= static_cast<int>(sizeof(pool)) - 40 && strlen(pool) < sizeof(pool) - 40;
+}
+
 void ProjectJob::stepBackup()
 {
     char from[kMaxFilePathLen + 1];
@@ -1323,17 +1484,9 @@ void ProjectJob::stepBackup()
         case Work::kBeginBackup:
         {
             snprintf(titleText, sizeof(titleText), "Backing up %.28s...", nameOf(ownPath()));
-            // one folder for each project, by its place below Projects: two may have the same name
-            const char* below = isBelow(ownPath(), kProjectFolder) ? ownPath() + strlen(kProjectFolder) + 1 : ownPath();
-            const int n = snprintf(pool, sizeof(pool), "%s/%s", kBackupFolder, below);
-            for (char* c = pool + strlen(kBackupFolder) + 1; *c != '\0'; c++)
-                if (*c == '/')
-                    *c = '~';
-            while (strlen(pool) < sizeof(pool) - 40 && FileOpsWorker::isProject(fs, pool)) // a copy of the project, made by hand: not ours
-                strcat(pool, "~");
-            FileOpsWorker::joinPath(pool, "Files/x", other, sizeof(other));
-            if (n < 0 || n > static_cast<int>(sizeof(pool)) - 40 || strlen(pool) >= sizeof(pool) - 40)
+            if (!setPool())
                 return fail("A path is too long");
+            FileOpsWorker::joinPath(pool, "Files/x", other, sizeof(other));
             if (!makeFolders(other))
                 return fail("Can't write on the card");
             version = isBackup(fs, pool);
