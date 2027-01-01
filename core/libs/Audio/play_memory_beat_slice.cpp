@@ -41,23 +41,23 @@ AUDIO_CORE_FLASH void AudioPlayMemory::playBeatSlice(uint8_t instrIdx, int8_t no
     if (sliceForcedFlag)
     {
         startSlice = (mtProject.instrument[instrIdx].sliceNumber > 0)
-                       ? mtProject.instrument[instrIdx].slices[forcedSlice]
+                       ? sliceAt(mtProject.instrument[instrIdx], forcedSlice)
                        : 0;
         endSlice = (!mtProject.instrument[instrIdx].slicePlayThru &&
                     (mtProject.instrument[instrIdx].sliceNumber > 1) &&
                     ((mtProject.instrument[instrIdx].sliceNumber - 1) != forcedSlice))
-                     ? mtProject.instrument[instrIdx].slices[forcedSlice + 1]
+                     ? sliceAt(mtProject.instrument[instrIdx], forcedSlice + 1)
                      : MAX_16BIT;
     }
     else
     {
         startSlice = (mtProject.instrument[instrIdx].sliceNumber > 0)
-                       ? mtProject.instrument[instrIdx].slices[localSlice]
+                       ? sliceAt(mtProject.instrument[instrIdx], localSlice)
                        : 0;
         endSlice = (!mtProject.instrument[instrIdx].slicePlayThru &&
                     (mtProject.instrument[instrIdx].sliceNumber > 1) &&
                     ((mtProject.instrument[instrIdx].sliceNumber - 1) != localSlice))
-                     ? mtProject.instrument[instrIdx].slices[localSlice + 1]
+                     ? sliceAt(mtProject.instrument[instrIdx], localSlice + 1)
                      : MAX_16BIT;
     }
 

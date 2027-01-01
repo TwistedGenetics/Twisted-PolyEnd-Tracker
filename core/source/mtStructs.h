@@ -339,7 +339,13 @@ const uint8_t LIMITER_SIDECHAIN_MAX = 10;
 #endif
 const uint8_t LIMITER_SIDECHAIN_DEFAULT = 0;
 
-const uint8_t MAX_SLICE_NUMBER = 48;
+// Twisted (TG-013): an instrument file holds 48. In a project on the Tracker+ and Mini there can be more: strProjectInstrument
+constexpr uint8_t kFileSlices = 48;
+#ifdef PLATFORM_IMX
+const uint8_t MAX_SLICE_NUMBER = 64;
+#else
+const uint8_t MAX_SLICE_NUMBER = kFileSlices;
+#endif
 
 const uint8_t CONFIG_EEPROM_ADDRESS = 0;
 
@@ -661,7 +667,7 @@ struct strInstrument
     uint8_t delaySend;
     uint8_t slicePlayThru; // 0 = stop at next slice (default), 1 = play through to sample end
 
-    uint16_t slices[MAX_SLICE_NUMBER];
+    uint16_t slices[kFileSlices]; // through sliceAt()
     uint8_t sliceNumber;
     uint8_t selectedSlice;
 
@@ -734,6 +740,30 @@ struct strInstrument
     }
 };
 static_assert(sizeof(strInstrument) == 372, "strInstrument size must remain 372 bytes");
+
+// Twisted (TG-013): an instrument of the open project. What the file has no room for follows its data, and goes along with
+// every copy from one place of the project to another. MoreSlices.h keeps it on the card
+struct strProjectInstrument : strInstrument
+{
+#ifdef PLATFORM_IMX
+    uint16_t moreSlices[MAX_SLICE_NUMBER - kFileSlices];
+#endif
+    strProjectInstrument& operator=(const strInstrument& other)
+    {
+        strInstrument::operator=(other);
+        return *this;
+    }
+};
+// `in` must be one of the project's when i is 48 or more: no other has so many
+inline const uint16_t& sliceAt(const strInstrument& in, int i)
+{
+#ifdef PLATFORM_IMX
+    if (i >= kFileSlices)
+        return static_cast<const strProjectInstrument&>(in).moreSlices[i - kFileSlices];
+#endif
+    return in.slices[i];
+}
+inline uint16_t& sliceAt(strInstrument& in, int i) { return const_cast<uint16_t&>(sliceAt(static_cast<const strInstrument&>(in), i)); }
 
 //----------------------------------------------------------------------------------
 // Akaizer play mode settings. The instrument file has no spare room, so Akaizer keeps its
@@ -1095,7 +1125,7 @@ struct strMtProjectRemote
 //----------------------------------------------------------------------------------
 struct strMtProject
 {
-    strInstrument instrument[kSampleInstrumentsCount];
+    strProjectInstrument instrument[kSampleInstrumentsCount];
     uint8_t instruments_count; // uzywane tylko do oblizania postepu w czasie ladowania
     uint8_t patterns_count;    // nie uzywane
 

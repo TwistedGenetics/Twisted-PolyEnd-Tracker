@@ -720,7 +720,7 @@ void cSamplePlayback::showSlicesAdjustValue()
         float timeValue = samplePosToTime(editorInstrument->sample.length);
         uint16_t slice = (editorInstrument->sliceNumber == 0)
                            ? 0
-                           : editorInstrument->slices[editorInstrument->selectedSlice];
+                           : sliceAt(*editorInstrument, editorInstrument->selectedSlice);
         float currentSlice = (timeValue * slice) / MAX_16BIT;
 
         sprintf(sliceAdjustTextValue, "%.3f s", currentSlice);

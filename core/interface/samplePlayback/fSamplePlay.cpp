@@ -277,7 +277,7 @@ void cSamplePlayback::start(uint32_t options)
         {
             SP->zoom.zoomPosition =
               (SP->editorInstrument->sliceNumber > 0)
-                ? SP->editorInstrument->slices[SP->editorInstrument->selectedSlice]
+                ? sliceAt(*SP->editorInstrument, SP->editorInstrument->selectedSlice)
                 : 0;
             processSlicePoints();
         }
@@ -474,13 +474,13 @@ void cSamplePlayback::processSlicePoints()
 
     for (uint8_t i = 0; i < slicePoints.sliceCount; i++)
     {
-        if (editorInstrument->slices[i] >= zoom.zoomStart &&
-            editorInstrument->slices[i] <= zoom.zoomEnd)
+        if (sliceAt(*editorInstrument, i) >= zoom.zoomStart &&
+            sliceAt(*editorInstrument, i) <= zoom.zoomEnd)
         {
             slicePoints.slice[i] =
-              ((editorInstrument->slices[i] - zoom.zoomStart) * 599) / zoom.zoomWidth;
+              ((sliceAt(*editorInstrument, i) - zoom.zoomStart) * 599) / zoom.zoomWidth;
             slicePoints.isSliceZerocrossed[i] =
-              playerEngine::isZeroInPointZone(editorInstrument->slices[i],
+              playerEngine::isZeroInPointZone(sliceAt(*editorInstrument, i),
                                               editorInstrument->sample.length,
                                               editorInstrument->sample.address);
         }
@@ -715,7 +715,7 @@ void cSamplePlayback::lightUpPadBoard()
     if (isBeatSlice && mtProject.instrument[mtProject.values.lastUsedInstrument].sliceNumber > 0)
     {
         for (uint8_t pad = 0;
-             pad < mtProject.instrument[mtProject.values.lastUsedInstrument].sliceNumber;
+             pad < 48 && pad < mtProject.instrument[mtProject.values.lastUsedInstrument].sliceNumber;
              pad++)
         {
             padsBacklight.setBackLayer(1, mtConfig.values.padsLightBack, pad);
@@ -794,7 +794,7 @@ static void functPads(uint8_t pad, uint8_t state, int16_t velo)
         if (isBeatSlice)
         {
 #ifndef TRACKER_MINI
-            modSliceSelect(pad, true);
+            modSliceSelect(noteFromPad - FIRST_BEAT_SLICE_NOTE, true);
 #endif
         }
     }
@@ -2064,7 +2064,7 @@ static void changePlayModeSelection(int16_t value)
 
         SP->zoom.zoomPosition =
           (SP->editorInstrument->sliceNumber > 0)
-            ? SP->editorInstrument->slices[SP->editorInstrument->selectedSlice]
+            ? sliceAt(*SP->editorInstrument, SP->editorInstrument->selectedSlice)
             : 0;
 
         SP->refreshSlicePoints = 1;
@@ -2440,7 +2440,7 @@ static void modSliceSelect(int16_t value, bool set)
     {
         SP->zoom.zoomPosition =
           (SP->editorInstrument->sliceNumber > 0)
-            ? SP->editorInstrument->slices[SP->editorInstrument->selectedSlice]
+            ? sliceAt(*SP->editorInstrument, SP->editorInstrument->selectedSlice)
             : 0;
         if ((SP->zoom.zoomPosition > SP->zoom.zoomEnd) ||
             (SP->zoom.zoomPosition < SP->zoom.zoomStart))
@@ -2474,7 +2474,7 @@ static void modSliceAdjust(int16_t value)
     {
         SP->zoom.zoomPosition =
           (SP->editorInstrument->sliceNumber > 0)
-            ? SP->editorInstrument->slices[SP->editorInstrument->selectedSlice]
+            ? sliceAt(*SP->editorInstrument, SP->editorInstrument->selectedSlice)
             : 0;
         if ((SP->zoom.zoomPosition > SP->zoom.zoomEnd) ||
             (SP->zoom.zoomPosition < SP->zoom.zoomStart))
@@ -2500,7 +2500,7 @@ static void functAddSlice()
     {
         SP->zoom.zoomPosition =
           (SP->editorInstrument->sliceNumber > 0)
-            ? SP->editorInstrument->slices[SP->editorInstrument->selectedSlice]
+            ? sliceAt(*SP->editorInstrument, SP->editorInstrument->selectedSlice)
             : 0;
         if ((SP->zoom.zoomPosition > SP->zoom.zoomEnd) ||
             (SP->zoom.zoomPosition < SP->zoom.zoomStart))
@@ -2532,7 +2532,7 @@ static void functRemoveSlice()
     {
         SP->zoom.zoomPosition =
           (SP->editorInstrument->sliceNumber > 0)
-            ? SP->editorInstrument->slices[SP->editorInstrument->selectedSlice]
+            ? sliceAt(*SP->editorInstrument, SP->editorInstrument->selectedSlice)
             : 0;
         if ((SP->zoom.zoomPosition > SP->zoom.zoomEnd) ||
             (SP->zoom.zoomPosition < SP->zoom.zoomStart))
@@ -2582,7 +2582,7 @@ static void functAutoSlicConfirmOverwrite()
     {
         SP->zoom.zoomPosition =
           (SP->editorInstrument->sliceNumber > 0)
-            ? SP->editorInstrument->slices[SP->editorInstrument->selectedSlice]
+            ? sliceAt(*SP->editorInstrument, SP->editorInstrument->selectedSlice)
             : 0;
         if ((SP->zoom.zoomPosition > SP->zoom.zoomEnd) ||
             (SP->zoom.zoomPosition < SP->zoom.zoomStart))
@@ -2754,9 +2754,9 @@ void cSamplePlayback::calcPlayProgressValue()
 
 void cSamplePlayback::modEqualSliceNumber(int16_t val)
 {
-    if (mtConfig.common.equalSliceNumber + val > 48)
+    if (mtConfig.common.equalSliceNumber + val > MAX_SLICE_NUMBER)
     {
-        mtConfig.common.equalSliceNumber = 48;
+        mtConfig.common.equalSliceNumber = MAX_SLICE_NUMBER;
     }
     else if (mtConfig.common.equalSliceNumber + val < 1)
     {
@@ -3067,7 +3067,7 @@ void cSamplePlayback::setDefaultSelectedSlice()
     {
         SP->zoom.zoomPosition =
           (SP->editorInstrument->sliceNumber > 0)
-            ? SP->editorInstrument->slices[SP->editorInstrument->selectedSlice]
+            ? sliceAt(*SP->editorInstrument, SP->editorInstrument->selectedSlice)
             : 0;
         if ((SP->zoom.zoomPosition > SP->zoom.zoomEnd) ||
             (SP->zoom.zoomPosition < SP->zoom.zoomStart))

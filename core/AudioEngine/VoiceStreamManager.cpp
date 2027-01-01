@@ -623,7 +623,7 @@ void VoiceStreamManager::refreshInstrumentSliceCache(int instrIdx)
     for (uint8_t s = 0; s < sliceCount; ++s)
     {
         uint32_t rawStart =
-          (uint32_t)((float)instr.slices[s] * ((float)totalFrames / MAX_16BIT));
+          (uint32_t)((float)sliceAt(instr, s) * ((float)totalFrames / MAX_16BIT));
         if (rawStart >= totalFrames)
         {
             rawStart = totalFrames - 1;
@@ -725,7 +725,7 @@ void VoiceStreamManager::refreshInstrumentSingleSliceCache(int instrIdx, uint8_t
     }
 
     uint32_t rawStart =
-      (uint32_t)((float)instr.slices[sliceIdx] * ((float)totalFrames / MAX_16BIT));
+      (uint32_t)((float)sliceAt(instr, sliceIdx) * ((float)totalFrames / MAX_16BIT));
     if (rawStart >= totalFrames)
     {
         rawStart = totalFrames - 1;

@@ -360,6 +360,10 @@ void ProjectOpen::openProjectFinish()
     //------------ Break Lab's settings
     snprintf(srcFilePath, pathSize, cProjectsBreakLabFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
     BreakLabMemory::copyFile(srcFilePath, cWorkspaceBreakLabFilePath);
+    snprintf(srcFilePath, pathSize, cProjectsBreakLab64FileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    BreakLabMemory::copyFile(srcFilePath, cWorkspaceBreakLab64FilePath);
+    snprintf(srcFilePath, pathSize, cProjectsMoreSlicesFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    BreakLabMemory::copyFile(srcFilePath, cWorkspaceMoreSlicesFilePath);
 #endif
 #if TW_PATTERN_TOOLS
     snprintf(srcFilePath, pathSize, cProjectsPathFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());

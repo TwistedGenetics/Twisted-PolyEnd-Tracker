@@ -1,4 +1,5 @@
 #include "breakLab.h"
+#include "MoreSlices.h"
 #include "breakLabMemory.h"
 
 #include "core/graphicProcessing.h"
@@ -16,6 +17,7 @@
 #include "fileManager.h"
 #include "mtAudioEngine.h"
 #include "mtPadBoard.h"
+#include "padToBeatNoteConverter.h"
 #include "mtPadsBacklight.h"
 #include "mtSequencer.h"
 
@@ -64,6 +66,7 @@ struct Session
     Slices undo;          // before Reset or To All
     uint8_t undoButton;   // the button that brings it back (0: none)
     uint8_t cut, sensitivity, fade, beats, slice, quantise;
+    uint8_t firstPad;     // the slice on the first pad
     float foundBpm;
     // TG-014, 030
     DrumSound drum[kMaxSlices];
@@ -156,7 +159,7 @@ bool layerReady()
     const strInstrument& instrument = mtProject.instrument[i];
     uint32_t markers = instrument.sliceNumber;
     for (int k = 0; k < instrument.sliceNumber && k < kMaxSlices; k++)
-        markers = markers * 16777619u ^ instrument.slices[k];
+        markers = markers * 16777619u ^ sliceAt(instrument, k);
     if (layer.listened == i && layer.hash == mtProject.sampleMemory[i].sampleHash && layer.markers == markers)
         return layer.usable;
     layer.listened = (int8_t)i;
@@ -173,8 +176,8 @@ bool layerReady()
     h.any = count == 0;
     for (int k = 0; k < count; k++)
     {
-        const uint32_t from = fromInstrument(instrument.slices[k], length);
-        const uint32_t to = k + 1 < count ? fromInstrument(instrument.slices[k + 1], length) : length;
+        const uint32_t from = fromInstrument(sliceAt(instrument, k), length);
+        const uint32_t to = k + 1 < count ? fromInstrument(sliceAt(instrument, k + 1), length) : length;
         if (to <= from + kClosest || to > length)
             continue;
         h.from[h.count] = from;
@@ -302,8 +305,9 @@ static void functButton(uint8_t button, uint8_t state)
         breakLab.press(button - interfaceButton0);
 }
 static void functJog(int16_t value) { breakLab.turn(value); }
-static void functLeft() { breakLab.selectSliceBy(-1); }
-static void functRight() { breakLab.selectSliceBy(1); }
+// With Shift 16 at once, which also takes the pads to the slices behind 48 and back (TG-013)
+static void functLeft() { breakLab.selectSliceBy(breakLab.withShift() ? -16 : -1); }
+static void functRight() { breakLab.selectSliceBy(breakLab.withShift() ? 16 : 1); }
 static void functAdd() { breakLab.addSlice(); }
 static void functRemove() { breakLab.removeSlice(); }
 static void functPlay() { breakLab.playAll(); }
@@ -312,7 +316,7 @@ static void functPads(uint8_t pad, uint8_t state, int16_t)
     if (state == buttonPress)
     {
         padsBacklight.setFrontLayer(1, mtConfig.values.padsLightFront, pad);
-        breakLab.playSlice(pad, pad);
+        breakLab.playSlice(breakLab.firstPadSlice() + pad, pad);
     }
     else if (state == buttonRelease)
     {
@@ -413,6 +417,7 @@ void cBreakLab::start(uint32_t)
         s.fade = 2;
         s.beats = 0;
         s.slice = 0;
+        s.firstPad = 0;
         s.quantise = 0;
         s.before.valid = false;
         s.cycle = kCycleDefault;
@@ -424,7 +429,7 @@ void cBreakLab::start(uint32_t)
         s.hash = memory.sampleHash;
         // the markers the instrument has already
         for (int k = 0; k < instrument.sliceNumber && k < kMaxSlices; k++)
-            s.slices.insert(fromInstrument(instrument.slices[k], length), kClosest);
+            s.slices.insert(fromInstrument(sliceAt(instrument, k), length), kClosest);
         recall();
     }
     if (!layerThere)
@@ -763,7 +768,11 @@ static uint32_t instrumentMarkers()
 {
     const strInstrument& instrument = mtProject.instrument[s.instrument];
     const int count = std::min<int>(instrument.sliceNumber, kMaxSlices);
-    return BreakLabMemory::sum(instrument.slices, count * sizeof(instrument.slices[0])) + count;
+    uint32_t h = 2166136261u; // as sum() over the 48 of before
+    for (int i = 0; i < count; i++)
+        for (const int b : { sliceAt(instrument, i) & 255, sliceAt(instrument, i) >> 8 })
+            h = (h ^ static_cast<uint32_t>(b)) * 16777619u;
+    return h + count;
 }
 
 void cBreakLab::remember()
@@ -850,11 +859,20 @@ void cBreakLab::cut()
 }
 
 // one click of the jog, one hit; ten with Shift (TG-156)
+bool cBreakLab::withShift() { return buttons->isButtonPressed(interfaceButtonShift); }
+
+int cBreakLab::firstPadSlice()
+{
+    s.firstPad = PadToBeatNoteConverter::firstSlice(s.firstPad, s.slice, s.slices.count);
+    return s.firstPad;
+}
+
 void cBreakLab::selectSliceBy(int steps) { selectSlice(s.slice + steps); }
 
 void cBreakLab::selectSlice(int slice)
 {
     s.slice = std::clamp<int>(slice, 0, std::max(s.slices.count - 1, 0));
+    (void)firstPadSlice();
     refresh();
 }
 
@@ -881,7 +899,7 @@ void cBreakLab::addSlice()
     s.undoButton = 0;
     if (s.slices.count >= kMaxSlices)
     {
-        say("48 slices is the most");
+        say("64 slices is the most");
         return;
     }
     const uint32_t from = s.slices.count > 0 ? s.slices.position[s.slice] : 0;
@@ -1314,8 +1332,12 @@ void cBreakLab::playRendered()
 bool cBreakLab::keptUnchanged() const
 {
     const strInstrument& instrument = mtProject.instrument[s.instrument];
-    return s.before.valid && instrument.sliceNumber == s.before.keptNumber &&
-           memcmp(instrument.slices, s.before.kept, s.before.keptNumber * sizeof(uint16_t)) == 0;
+    if (!s.before.valid || instrument.sliceNumber != s.before.keptNumber)
+        return false;
+    for (int i = 0; i < s.before.keptNumber; i++)
+        if (sliceAt(instrument, i) != s.before.kept[i])
+            return false;
+    return true;
 }
 
 // ... and there is nothing newer here to keep: the button undoes
@@ -1332,7 +1354,8 @@ bool cBreakLab::canUndoKeep() const
 void cBreakLab::undoKeep()
 {
     strInstrument& instrument = mtProject.instrument[s.instrument];
-    memcpy(instrument.slices, s.before.slices, sizeof(s.before.slices));
+    for (int i = 0; i < kMaxSlices; i++)
+        sliceAt(instrument, i) = s.before.slices[i];
     instrument.sliceNumber = s.before.sliceNumber;
     instrument.selectedSlice = s.before.selectedSlice;
     instrument.playMode = s.before.playMode;
@@ -1353,16 +1376,19 @@ bool cBreakLab::keepSlices()
     Session::Before& b = s.before;
     if (!keptUnchanged()) // kept twice: undo still goes back to what was there before the first time
     {
-        memcpy(b.slices, instrument.slices, sizeof(b.slices));
+        for (int i = 0; i < kMaxSlices; i++)
+            b.slices[i] = sliceAt(instrument, i);
         b.sliceNumber = instrument.sliceNumber;
         b.selectedSlice = instrument.selectedSlice;
         b.playMode = instrument.playMode;
     }
     for (int i = 0; i < s.slices.count; i++)
-        instrument.slices[i] = toInstrument(s.slices.position[i], s.length);
-    memcpy(b.kept, instrument.slices, sizeof(b.kept));
+        sliceAt(instrument, i) = toInstrument(s.slices.position[i], s.length);
+    for (int i = 0; i < kMaxSlices; i++)
+        b.kept[i] = sliceAt(instrument, i);
     b.keptNumber = s.slices.count;
     b.valid = true;
+    MoreSlices::warn(instrument.sliceNumber, s.slices.count);
     instrument.sliceNumber = s.slices.count;
     instrument.selectedSlice = s.slice;
     if (instrument.playMode != playModeSlice)
@@ -1598,7 +1624,7 @@ void cBreakLab::beginSave()
         newFileManager.setDefaultActiveInstrument(&dst);
         snprintf(dst.sample.file_name, SAMPLE_NAME_SIZE, "%.24s lab", old.sample.file_name);
         for (int i = 0; i < s.slices.count; i++)
-            dst.slices[i] = toInstrument(s.slices.shaped() ? shaped.position(i) : s.slices.position[i], s.outLength);
+            sliceAt(dst, i) = toInstrument(s.slices.shaped() ? shaped.position(i) : s.slices.position[i], s.outLength);
         dst.sliceNumber = s.slices.count;
         dst.selectedSlice = s.slice;
         dst.playMode = playModeBeatSlice;

@@ -1,4 +1,5 @@
 #include "AutoBackupService.h"
+#include "MoreSlices.h"
 #include "ProjectSoundsService.h"
 #include "WorkspaceProjectLoad.h"
 
@@ -190,6 +191,7 @@ void WorkspaceProjectLoad::loadProjectFromWorkspaceFinish()
     auto_backup_service::opened();
 #endif
 
+    MoreSlices::opened(); // Twisted (TG-013)
     newFileManager.loadProjectValues();
 
     if (newFileManager.needImportModFileAfterNewProject())

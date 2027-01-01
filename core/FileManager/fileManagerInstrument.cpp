@@ -1,4 +1,5 @@
 #include "mtSequencer.h"
+#include "MoreSlices.h"
 #include "mtStructs.h"
 
 #include "Platform.h"
@@ -654,6 +655,7 @@ bool cFileManager::saveInstrumentStructToWorkspace(int idx)
         return false;
     }
 
+    MoreSlices::beforeSave(idx); // Twisted (TG-013)
     strInstrumentFile fileManagerInstrumentBuffer;
     writeInstrumentToFileStruct(&mtProject.instrument[idx], &fileManagerInstrumentBuffer);
 
@@ -671,6 +673,7 @@ bool cFileManager::saveInstrumentStructToWorkspace(int idx)
 
     if (saveStatus == fileTransferEnd)
     {
+        MoreSlices::saved(idx);
         clearInstrumentChanged(idx);
         return true;
     }
@@ -681,6 +684,7 @@ bool cFileManager::saveInstrumentStructToWorkspace(int idx)
 // na potrzeby innych modułów - modów
 uint8_t cFileManager::saveInstrument(uint8_t idx)
 {
+    MoreSlices::beforeSave(idx);
     strInstrumentFile fileManagerInstrumentBuffer;
 
     writeInstrumentToFileStruct(&mtProject.instrument[idx], &fileManagerInstrumentBuffer);
@@ -706,6 +710,7 @@ uint8_t cFileManager::saveInstrument(uint8_t idx)
 
     if (saveStatus == fileTransferEnd)
     {
+        MoreSlices::saved(idx);
         return 1;
     }
     else // if(saveStatus >= fileTransferError)
@@ -766,11 +771,11 @@ bool cFileManager::loadInstrumentFormFileStruct(strInstrument* instrument,
 
     memcpy(instrument, &instrumentFile->instrumentDataAndHeader.instrument, sizeof(strInstrument));
 
-    // The slice table and everything sized after it have MAX_SLICE_NUMBER entries, and the
+    // The slice table and everything sized after it have kFileSlices entries, and the
     // code that walks them takes these two counters as they are.
-    if (instrument->sliceNumber > MAX_SLICE_NUMBER)
+    if (instrument->sliceNumber > kFileSlices)
     {
-        instrument->sliceNumber = MAX_SLICE_NUMBER;
+        instrument->sliceNumber = kFileSlices;
     }
     if (instrument->selectedSlice >= instrument->sliceNumber)
     {
@@ -785,6 +790,11 @@ void cFileManager::writeInstrumentToFileStruct(strInstrument* instrument,
 {
 
     memcpy(&instrumentFile->instrumentDataAndHeader.instrument, instrument, sizeof(strInstrument));
+    strInstrument& inFile = instrumentFile->instrumentDataAndHeader.instrument; // Twisted (TG-013): the others are in MoreSlices
+    if (inFile.sliceNumber > kFileSlices)
+        inFile.sliceNumber = kFileSlices;
+    if (inFile.sliceNumber > 0 && inFile.selectedSlice >= inFile.sliceNumber)
+        inFile.selectedSlice = inFile.sliceNumber - 1;
 
     instrumentFile->instrumentDataAndHeader.instrHeader.id_file[0] = 'T';
     instrumentFile->instrumentDataAndHeader.instrHeader.id_file[1] = 'I';
@@ -885,7 +895,7 @@ bool cFileManager::saveInstrumentToPtiFile(uint8_t idx, const char* destPath)
     if (ok)
     {
         fileSystem->remove(destPath);
-        ok = fileSystem->rename(part.c_str(), destPath);
+        ok = fileSystem->rename(part.c_str(), destPath) && MoreSlices::exported(idx, destPath);
     }
     else
         fileSystem->remove(part.c_str());

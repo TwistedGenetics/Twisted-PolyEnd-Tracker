@@ -481,7 +481,7 @@ void checkConfig()
     // common ----------------------------------------
     if (mtConfig.common.equalSliceNumber < 1)
         mtConfig.common.equalSliceNumber = 8;
-    else if (mtConfig.common.equalSliceNumber > 48)
+    else if (mtConfig.common.equalSliceNumber > MAX_SLICE_NUMBER)
         mtConfig.common.equalSliceNumber = 8;
 
     if (mtConfig.common.usbAudioMode >= 4)

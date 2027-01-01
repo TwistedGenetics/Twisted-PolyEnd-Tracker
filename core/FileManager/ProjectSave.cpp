@@ -546,6 +546,10 @@ void ProjectSave::saveProjectFinish()
     //------------ Break Lab's settings
     snprintf(destFilePath, pathSize, cProjectsBreakLabFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
     BreakLabMemory::copyFile(cWorkspaceBreakLabFilePath, destFilePath);
+    snprintf(destFilePath, pathSize, cProjectsBreakLab64FileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    BreakLabMemory::copyFile(cWorkspaceBreakLab64FilePath, destFilePath);
+    snprintf(destFilePath, pathSize, cProjectsMoreSlicesFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    BreakLabMemory::copyFile(cWorkspaceMoreSlicesFilePath, destFilePath);
 #endif
 #if TW_PATTERN_TOOLS
     snprintf(destFilePath, pathSize, cProjectsPathFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());

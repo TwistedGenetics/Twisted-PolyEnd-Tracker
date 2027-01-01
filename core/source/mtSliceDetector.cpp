@@ -1,4 +1,5 @@
 #include "mtSliceDetector.h"
+#include "MoreSlices.h"
 
 #include "VoiceStreamManager.h"
 #include "breakCore.h"
@@ -48,7 +49,7 @@ const int16_t* piece(uint32_t from, uint32_t count)
 }
 } // namespace
 
-void mtSliceDetector::start(int16_t* addr, uint32_t len, uint16_t* sliceTab, uint8_t* sliceNumber, int streamed)
+void mtSliceDetector::start(int16_t* addr, uint32_t len, strInstrument* instrument, int streamed)
 {
     state = detectState::ended;
     if (len == 0)
@@ -56,8 +57,7 @@ void mtSliceDetector::start(int16_t* addr, uint32_t len, uint16_t* sliceTab, uin
     streamedInstrument = streamed;
     readFailed = false;
     length = len;
-    slice = sliceTab;
-    sliceNumberToWrite = sliceNumber;
+    target = instrument;
     finder().start(addr, len, streamed >= 0 ? piece : nullptr);
     state = detectState::inProgress;
 }
@@ -80,11 +80,11 @@ void mtSliceDetector::update()
         return;
     breaklab::Slices found;
     breaklab::sliceAuto(found, finder(), kSensitivity);
-    memset(slice, 0, MAX_SLICE_NUMBER * sizeof(slice[0]));
     const int count = std::min<int>(found.count, MAX_SLICE_NUMBER);
-    for (int i = 0; i < count; i++)
-        slice[i] = breaklab::toInstrument(found.position[i], length);
-    *sliceNumberToWrite = (uint8_t)count;
+    for (int i = 0; i < MAX_SLICE_NUMBER; i++)
+        sliceAt(*target, i) = i < count ? breaklab::toInstrument(found.position[i], length) : 0;
+    MoreSlices::warn(target->sliceNumber, count);
+    target->sliceNumber = (uint8_t)count;
 }
 
 uint8_t mtSliceDetector::getState()

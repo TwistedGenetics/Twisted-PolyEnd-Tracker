@@ -4503,7 +4503,7 @@ void cPatternEditor::lightUpPadBoard()
                 if (isBeatSlice)
                 {
                     for (uint8_t pad = 0;
-                         pad <
+                         pad < 48 && pad <
                          mtProject.instrument[mtProject.values.lastUsedInstrument].sliceNumber;
                          pad++)
                     {
