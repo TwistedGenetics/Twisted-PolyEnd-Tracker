@@ -28,3 +28,4 @@ TG-178	Clean-card acceptance test of a complete archive	F	Spec 2.8: restored on 
 TG-179	Safe Boot, and recovery from starts that fail	F	Shift at the start, or two failed starts: the last project isn't opened by itself; nothing on the card is changed or deleted	Jamie, 31 Dec 2026, 15:03
 TG-180	Names for backups	B	A backup can be given a name that is shown in its history	Jamie, 1 Jan 2027, 13:25
 TG-181	A missing wavetable stays visible	B	Warning every time the patch is opened; the name marked and greyed until the file is back or another one is chosen	Jamie, 1 Jan 2027, 13:25
+TG-182	Auto preview in the sample browser	B	The sample that the list rests on plays by itself; can be switched off	Jamie, 1 Jan 2027, 13:33

@@ -1,6 +1,6 @@
 # Development register
 
-All 208 roadmap IDs and 29 added later (`tools/roadmap/additions.tsv`). Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)
+All 208 roadmap IDs and 30 added later (`tools/roadmap/additions.tsv`). Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)
 and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read this file whole.**
 
 **Released** = in the published firmware, or a finished document. **Hardware-verified** = tried by Jamie on a Tracker, not published yet. **Computer-tested** = on a branch, automated or emulated tests only: never a proof for the hardware. **Implemented** = written, tests missing. **Partially implemented** = something named is missing. **Proposed** = not approved to build.
@@ -9,7 +9,7 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 |---|---|
 | Released | 101 |
 | Hardware-verified | 18 |
-| Computer-tested | 29 |
+| Computer-tested | 30 |
 | Implemented | 0 |
 | Partially implemented | 16 |
 | In development | 2 |
@@ -19,7 +19,7 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 101 of 237 (43 %). Computer-tested: 29 more (12 %).** Partially implemented items are not counted.
+**Released or closed: 101 of 238 (42 %). Computer-tested: 30 more (13 %).** Partially implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -345,3 +345,4 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-179 | Safe Boot, and recovery from starts that fail (Jamie, 31 Dec 2026, 15:03) | Partially implemented | F |  | v1.23.1: by hand with Shift works on the Tracker (31 Dec); by itself after failed starts only tested on the computer; docs/tasks/twp-086-start-freeze.md | Shift at the start, or two failed starts: the last project isn't opened by itself; nothing on the card is changed or deleted |
 | TG-180 | Names for backups (Jamie, 1 Jan 2027, 13:25) | Approved | B |  | Asked for by Jamie in check 10 | A backup can be given a name that is shown in its history |
 | TG-181 | A missing wavetable stays visible (Jamie, 1 Jan 2027, 13:25) | Approved | B |  | Asked for by Jamie in check 12 | Warning every time the patch is opened; the name marked and greyed until the file is back or another one is chosen |
+| TG-182 | Auto preview in the sample browser (Jamie, 1 Jan 2027, 13:33) | Computer-tested | B |  | feature/v1.25.0 2fa961a1: Shift + Preview in the Sample Loader; docs/tasks/release-1.25.0.md | The sample that the list rests on plays by itself; can be switched off |

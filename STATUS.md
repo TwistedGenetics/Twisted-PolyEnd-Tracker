@@ -10,7 +10,7 @@ _Updated 1 Jan 2027. Rulings: TASK.md, latest 1 Jan 09:40. Roadmap: docs/MASTER_
 | **Next: v1.24.0** | `release/1.24.0` | `2ab5e127` | **Final candidate**, firmware source `315c7ae8`, both integrity issues of the review resolved: v1.23.1, Milestones 10 and 11, Slice Auto, Project Archive, backups, TWP-090. docs/tasks/release-1.24.0.md. First build 53077860725 failed before compiling (a stray link, removed). Build 53114307514 on the Tracker, 1 Jan: **11 pass, 1 problem (TWP-091, library search), 1 skipped.** Repair `fix/1.24.0-search-pads` `e1971780`; a new build needs Jamie's yes |
 | Parts of it | `feature/project-archive` `a445dde5`, `fix/slice-auto` `93c9c846` | | Merged into v1.24.0; go on there. docs/tasks/project-archive.md, docs/tasks/twp-089-slice-auto.md |
 | Older development | `feature/milestone-11` | `8827eb1c` | In v1.24.0. On top of `feature/milestone-10` `69a2d7a9` |
-| **In development: v1.25.0** | `feature/v1.25.0` | `6d7bdf54` | On v1.24.0. Automatic backups, 12 creative functions. Suite 61 of 61. Checkpoint for review: docs/tasks/release-1.25.0.md |
+| **In development: v1.25.0** | `feature/v1.25.0` | `2fa961a1` | On v1.24.0 with the search repair. Automatic backups, 12 creative functions. Suite 61 of 61. Checkpoint for review: docs/tasks/release-1.25.0.md |
 | Plugin synths | `feature/psyn-prototype` | `147f3b27` | Isolated, on v1.24.0. New: memory protection (MPU). Guard and fence wait for independent review: docs/tasks/psyn-prototype.md |
 | These records | `feature/phase2-candidate` | | Docs and register only |
 | Recovery | `recovery-files/v1.20.1` | `2258276` | Never delete, nor `built/v1.21.0` |

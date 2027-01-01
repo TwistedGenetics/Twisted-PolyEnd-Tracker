@@ -109,3 +109,5 @@ The first backup of a project is a full copy of it, so Back Up All on everything
 | 13 Spare card | Skipped: restoring on another card is untested on hardware |
 
 **TWP-091** (medium): the library's search opened the keyboard but left the pads with the synth's notes. The screen test put the text in directly, so it did not notice. Repair `fix/1.24.0-search-pads` `e1971780`: the pads type, Delete removes a letter, afterwards the pads play again. The test now types with the pads, fails on the old source and passes on the new one. Way round until then: arrow keys, then Enter. Merged into `feature/v1.25.0` and `feature/psyn-prototype`.
+
+**Full suite on the repaired source `e1971780`, 1 Jan 2027: 58 of 58.** ITC and stack unchanged.

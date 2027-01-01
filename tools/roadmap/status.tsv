@@ -173,3 +173,4 @@ TG-096	Done			Covered by the named song sections in the published firmware: 32, 
 TG-176	In progress			Study done, practical without more memory: docs/tasks/zip-archive-study.md; nothing built yet	
 TG-180	Approved, not started			Asked for by Jamie in check 10	
 TG-181	Approved, not started			Asked for by Jamie in check 12	
+TG-182	Built, not tried on a Tracker			feature/v1.25.0 2fa961a1: Shift + Preview in the Sample Loader; docs/tasks/release-1.25.0.md	
