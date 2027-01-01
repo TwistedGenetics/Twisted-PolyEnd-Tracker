@@ -18,5 +18,5 @@ int emptyPlace(Kind, int) { return -1; }
 void rescan() {}
 bool settled() { return true; }
 }
-namespace twisted_tables { int reserve(const char*) { return 0; } int total() { return 0; } const char* path(int) { return nullptr; } bool isPresent(int) { return false; } void rescanNow() {} }
+namespace twisted_tables { int reserve(const char*) { return 0; } int total() { return 0; } const char* path(int) { return nullptr; } bool isPresent(int) { return false; } void rescanNow() {} bool known() { return true; } int idOf(const char*) { return 0; } void fullPath(int, char* out, size_t n) { if (n) *out = 0; } }
 namespace crafty_library { TableFit tableIdOf(FileSystem*, const crafty_banks::TableRef&, int& id) { id = 0; return TableFit::kMissing; } TableFit tableRefOf(FileSystem*, int, crafty_banks::TableRef&) { return TableFit::kMissing; } }

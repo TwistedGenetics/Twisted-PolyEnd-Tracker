@@ -32,6 +32,7 @@ struct Ref
     uint16_t param = 0;
     int32_t value = 0;     // the number or place, from 0
     uint32_t bytes = 0, mark = 0; // of its content
+    uint32_t whole = 0;    // kTable: of every byte of the file (`mark` looks at 8 KB of it). 0: not known
     char name[48] = "";    // for the player
     char path[kPathBytes] = ""; // kTable: below /Crafty/Wavetables. kVoice: empty
 };

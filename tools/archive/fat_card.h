@@ -18,6 +18,7 @@ struct Image { uint32_t sectors = 0; std::vector<uint8_t> bytes; };
 struct Undo { uint32_t sector; uint8_t data[512]; };
 inline Image* inserted = nullptr;
 inline std::vector<Undo>* undoLog = nullptr;
+inline long failIn = -1, failFor = 1; // writes until the card refuses some, and how many; -1: none
 inline long powerFor = -1, sectorsWritten = 0; // sectors until the power goes; -1: it stays
 extern "C" {
 DSTATUS disk_initialize(BYTE) { return 0; }
@@ -25,6 +26,7 @@ DSTATUS disk_status(BYTE) { return 0; }
 DRESULT disk_read(BYTE, BYTE* to, LBA_t s, UINT n) { if (powerFor == 0) return RES_ERROR; memcpy(to, &inserted->bytes[s * 512ull], n * 512ull); return RES_OK; }
 DRESULT disk_write(BYTE, const BYTE* from, LBA_t s, UINT n)
 {
+    if (failIn > 0) failIn--; else if (failIn == 0 && failFor > 0) { failFor--; return RES_ERROR; }
     for (UINT i = 0; i < n; i++)
     {
         if (powerFor == 0) return RES_ERROR;

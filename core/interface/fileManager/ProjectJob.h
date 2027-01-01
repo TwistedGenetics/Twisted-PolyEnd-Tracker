@@ -90,6 +90,7 @@ class ProjectJob
         kInstruments,
         kPatches,
         kRelinkFind,
+        kRelinkRecord,
         kRelinkUse,
         // collect
         kMeasure,
@@ -225,6 +226,9 @@ class ProjectJob
     } soundAt[project_engines::kMaxRefs]{};
     float rawValue[project_engines::kMaxRefs]{}; // of the parameter in the patch
     bool rawSet[project_engines::kMaxRefs]{};
+    char soundFile[8]{};         // which of the record's files is whole: added to its name
+    bool recordDamaged = false;  // and none of them is
+    bool recordAnew = false;     // the player wants it written again
 
     uint64_t total = 0, moved = 0, needed = 0;
     uint32_t cluster = 0;

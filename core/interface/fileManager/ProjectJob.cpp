@@ -9,6 +9,7 @@
 #include "util_string.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -560,6 +561,11 @@ void ProjectJob::stepCheck()
                 verdict();
             break;
         case Work::kRelinkFind: findRelink(); break;
+        case Work::kRelinkRecord: // yes
+            recordAnew = true;
+            line("  The record of its sounds is written anew, from what is at their places on this card");
+            work = Work::kRelinkFind;
+            break;
         case Work::kRelinkUse: // yes
             newPlace[at] = candidate;
             line("  Relinked %s: now %s", ref[at].path, twisted_tables::path(candidate));
@@ -575,6 +581,14 @@ void ProjectJob::findRelink()
 {
     if (at == 0)
         std::fill(std::begin(newPlace), std::end(newPlace), -1);
+    if (recordDamaged && !recordAnew)
+    {
+        snprintf(first, sizeof(first), "The record of its sounds is damaged");
+        snprintf(second, sizeof(second), "Does it sound right? Make a new one?");
+        work = Work::kRelinkRecord;
+        state = State::kAsk;
+        return;
+    }
     for (; at < refs; at++)
     {
         const Ref& r = ref[at];
@@ -614,7 +628,7 @@ void ProjectJob::findRelink()
         changed += newPlace[i] >= 0;
         open += !ref[i].here && newPlace[i] < 0;
     }
-    if (changed > 0)
+    if (changed > 0 || recordAnew)
     {
         if (!rewritePatches(project))
             return;
@@ -626,13 +640,14 @@ void ProjectJob::findRelink()
             ref[i].here = true;
             ref[i].bytes = file.bytes;
             ref[i].mark = file.crc;
+            ref[i].whole = 0;
             snprintf(ref[i].path, sizeof(ref[i].path), "%s", file.path);
         }
         if (!writeRecord(project))
             return;
     }
-    snprintf(first, sizeof(first), changed == 0 && open == 0 ? "Nothing is missing" : "%d relinked, %d still missing", changed, open);
-    snprintf(second, sizeof(second), changed > 0 ? "Open the project again to hear it" : "The project is as it was");
+    snprintf(first, sizeof(first), recordAnew && changed == 0 ? "The record is new" : changed == 0 && open == 0 ? "Nothing is missing" : "%d relinked, %d still missing", changed, open);
+    snprintf(second, sizeof(second), changed > 0 || recordAnew ? "Open the project again to hear it" : "The project is as it was");
     line("  => %s\r\n", first);
     finish();
 }
@@ -641,6 +656,8 @@ void ProjectJob::checkProjectFile()
 {
     found = Found();
     refs = 0;
+    recordDamaged = false;
+    soundFile[0] = '\0';
     at = 1;
     projectVersion = 0;
     line("%s", project);
@@ -874,26 +891,31 @@ int ProjectJob::believeRecord(int part, int type, int count, int n)
     static_assert(kIoBytes >= project_sounds::kMost * sizeof(Entry));
     for (int i = refs; i < refs + n; i++)
         soundAt[i].at = 0;
-    if (!FileOpsWorker::joinPath(project, project_sounds::kFileName, path, sizeof(path)) || !fs->exists(path))
+    if (!FileOpsWorker::joinPath(project, project_sounds::kFileName, other, sizeof(other)))
+        return n;
+    const auto health = project_sounds::best(fs, other, path, sizeof(path));
+    if (health == project_sounds::Health::kNone)
         return n;
     Entry* const was = reinterpret_cast<Entry*>(io); // the patch file in it is read already
-    const int all = project_sounds::load(fs, path, was, project_sounds::kMost);
+    const int all = health == project_sounds::Health::kGood ? project_sounds::load(fs, path, was, project_sounds::kMost) : -1;
     if (all < 0)
     {
-        if (part == 0)
-        {
-            line("  Note     the project's record of its sounds is damaged: the places on this card count");
-            found.notes++;
-        }
+        if (!recordDamaged)
+            problem("the project's record of its sounds is damaged. The sounds at their places on this card may be others");
+        recordDamaged = true;
         return n;
     }
+    snprintf(soundFile, sizeof(soundFile), "%s", path + strlen(other));
     int mine = 0;
     for (int i = 0; i < all; i++)
     {
         const Entry& e = was[i];
         if (e.ref.part != part)
             continue;
-        if (e.type != type || e.ref.param >= count || set[e.ref.param] != e.isSet || (e.isSet && value[e.ref.param] != e.raw) || refs + mine >= project_engines::kMaxRefs)
+        const int p = e.ref.param;
+        const bool same = p < count && ((set[p] == e.isSet && (!e.isSet || value[p] == e.raw)) ||
+                                        (e.hadBefore && set[p] == e.beforeSet && (!e.beforeSet || value[p] == e.before)));
+        if (e.type != type || !same || refs + mine >= project_engines::kMaxRefs)
             return n; // changed since, by other firmware
         mine++;
     }
@@ -908,15 +930,13 @@ int ProjectJob::believeRecord(int part, int type, int count, int n)
             if (ref[k].kind == Kind::kTable && ref[k].path[0] != '\0')
             {
                 // the file itself is on the card, not in the project
-                crafty_banks::TableRef file{};
-                snprintf(file.path, sizeof(file.path), "%s", ref[k].path);
-                file.bytes = ref[k].bytes;
-                file.crc = ref[k].mark;
                 int id = 0;
-                const auto fit = crafty_library::tableIdOf(fs, file, id);
-                ref[k].here = ref[k].here && (fit == crafty_library::TableFit::kSame || fit == crafty_library::TableFit::kMoved || fit == crafty_library::TableFit::kAmbiguous);
+                const auto t = project_sounds::findTable(fs, ref[k], true, io + 8 * 1024, id);
+                ref[k].here = ref[k].bytes != 0 && t == project_sounds::Table::kFound;
                 if (ref[k].here)
                     snprintf(ref[k].path, sizeof(ref[k].path), "%s", twisted_tables::path(id));
+                else if (t == project_sounds::Table::kChanged)
+                    line("  Note     %s is another file now than the one this project was made with", ref[k].path);
             }
             k++;
         }
@@ -930,8 +950,9 @@ bool ProjectJob::soundOf(int i)
     if (soundAt[i].at == 0)
         return project_engines::content(r.kind, r.value, io);
     char file[kMaxFilePathLen + 1];
-    if (!FileOpsWorker::joinPath(project, project_sounds::kFileName, file, sizeof(file)))
+    if (!FileOpsWorker::joinPath(project, project_sounds::kFileName, file, sizeof(file) - sizeof(soundFile)))
         return false;
+    strcat(file, soundFile);
     auto [isOpen, h] = fs->openFile(file, FileSystem::kRead);
     if (!isOpen)
         return false;
@@ -1005,8 +1026,8 @@ void ProjectJob::writeHead(const char* what)
             r.bytes = project_engines::contentBytes(r.kind);
             r.mark = crcOf(0, io, r.bytes);
         }
-        entry("needs\t%d\t%d\t%s\t%ld\t%d\t%d\t%lu\t%08lx\t%s\t%s", r.part, r.param, project_engines::kindName(r.kind), static_cast<long>(r.value),
-              r.here, r.fromPreset, static_cast<unsigned long>(r.bytes), static_cast<unsigned long>(r.mark), r.path, r.name);
+        entry("needs\t%d\t%d\t%s\t%ld\t%d\t%d\t%lu\t%08lx\t%s\t%s\t%08lx", r.part, r.param, project_engines::kindName(r.kind), static_cast<long>(r.value),
+              r.here, r.fromPreset, static_cast<unsigned long>(r.bytes), static_cast<unsigned long>(r.mark), r.path, r.name, static_cast<unsigned long>(r.whole));
     }
 }
 
@@ -1523,6 +1544,7 @@ void ProjectJob::takeRef(char* f)
     r.mark = strtoul(field(f), nullptr, 16);
     snprintf(r.path, sizeof(r.path), "%s", field(f));
     snprintf(r.name, sizeof(r.name), "%s", field(f));
+    r.whole = strtoul(field(f), nullptr, 16);
     if (!known || r.part > 2 || r.param >= project_engines::kMaxParams || r.value < 0 || strstr(r.path, "..") != nullptr || (r.kind == Kind::kTable && r.here && r.path[0] == '\0'))
         return fail("This archive needs newer firmware", r.name);
     newPlace[refs] = -1;
@@ -1781,13 +1803,10 @@ void ProjectJob::resolveRefs()
                 }
                 continue;
             }
-            crafty_banks::TableRef file{};
-            snprintf(file.path, sizeof(file.path), "%s", r.path);
-            file.bytes = r.bytes;
-            file.crc = r.mark;
             int id = 0;
-            const auto fit = crafty_library::tableIdOf(fs, file, id);
-            if (fit == crafty_library::TableFit::kSame || fit == crafty_library::TableFit::kMoved || fit == crafty_library::TableFit::kAmbiguous)
+            if (r.whole == 0 && assetFile(i, other, sizeof(other)))
+                ref[i].whole = project_sounds::wholeMark(fs, other, io); // every byte has to be the same
+            if (r.bytes != 0 && project_sounds::findTable(fs, r, true, io, id) == project_sounds::Table::kFound)
                 newPlace[i] = id;
             continue;
         }
@@ -1865,11 +1884,20 @@ bool ProjectJob::writeRecord(const char* dir)
         e.type = engineType[r.part];
         e.isSet = rawSet[i];
         e.raw = rawValue[i];
+        e.standIn = r.kind == Kind::kTable ? !r.here && r.bytes != 0 : e.isSet && lround(e.raw) != lround(project_engines::paramValue(r, e.ref.value));
+        if (r.kind == Kind::kTable && r.here && r.whole == 0)
+        {
+            snprintf(other, sizeof(other), "%s/%s", kTables, r.path);
+            e.ref.whole = project_sounds::wholeMark(fs, other, io);
+        }
     }
     if (!FileOpsWorker::joinPath(dir, project_sounds::kFileName, path, sizeof(path)))
         return fail("A path is too long"), false;
+    // A damaged one stays as it is until the player decides (Relink Missing): these places may be wrong
+    if (char whole[kMaxFilePathLen + 1]; !recordAnew && project_sounds::best(fs, path, whole, sizeof(whole)) == project_sounds::Health::kDamaged)
+        return true;
     if (n == 0)
-        return !fs->exists(path) || fs->remove(path) || (fail("Can't write on the card"), false);
+        return project_sounds::clear(fs, path) || (fail("Can't write on the card"), false);
     struct Assets : project_sounds::Source
     {
         ProjectJob* job;
@@ -1903,7 +1931,6 @@ bool ProjectJob::rewritePatches(const char* dir)
         bool any = false, mine = false;
         for (int i = 0; i < refs; i++)
         {
-            any |= ref[i].part == part3 && newPlace[i] >= 0 && newPlace[i] != ref[i].value;
             mine |= ref[i].part == part3;
         }
         if (!mine)
@@ -1921,8 +1948,9 @@ bool ProjectJob::rewritePatches(const char* dir)
                 continue;
             rawSet[i] = r.param < count && set[r.param];
             rawValue[i] = rawSet[i] ? value[r.param] : 0.0f;
-            if (newPlace[i] < 0 || newPlace[i] == r.value)
+            if (newPlace[i] < 0 || (newPlace[i] == r.value && (!rawSet[i] || lround(rawValue[i]) == lround(project_engines::paramValue(r, newPlace[i])))))
                 continue;
+            any = true;
             if (place[r.param] == 0)
             {
                 newPlace[i] = -1; // told at the end

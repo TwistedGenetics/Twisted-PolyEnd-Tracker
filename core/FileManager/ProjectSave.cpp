@@ -9,6 +9,7 @@
 
 #if FILEMANAGER_HANDLE_SYNTH == 1
 #include "Synth.h"
+#include "engines/ProjectSounds.h"
 #endif
 
 #include "log.h"
@@ -549,7 +550,7 @@ void ProjectSave::saveProjectFinish()
 #if FILEMANAGER_HANDLE_SYNTH == 1
     project_sounds_service::beforeSave(); // TG-177
     snprintf(destFilePath, pathSize, cProjectsTwistedSoundsFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
-    BreakLabMemory::copyFile(cWorkspaceTwistedSoundsFilePath, destFilePath);
+    (void)project_sounds::copy(newFileManager.getFileSystem(), cWorkspaceTwistedSoundsFilePath, destFilePath, false);
     snprintf(destFilePath,
              pathSize,
              cProjectsPathFormat,

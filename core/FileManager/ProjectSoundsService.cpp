@@ -5,6 +5,7 @@
 #include "Tracker.h"
 #include "core/interfacePopups.h"
 #include "engines/CraftySynthVoice.h"
+#include "engines/CraftyTables.h"
 #include "engines/ProjectSounds.h"
 #include "fileManager.h"
 #include "fileManagerDefs.h"
@@ -26,6 +27,9 @@ void* work() { return reinterpret_cast<void*>((reinterpret_cast<uintptr_t>(exter
 
 bool waiting = false;     // the project's sounds are not compared yet: nothing may be written down
 bool wantRecord = false;
+bool opening = false;     // not compared while stopped since the project was opened: every byte of its wavetables
+bool walking = false;     // through the wavetable folders
+int toldLost = 0;         // the player knows of so many
 uint32_t seen = 0;        // project_engines::generation() at that time
 
 struct Live : project_sounds::Parts
@@ -63,7 +67,9 @@ bool settled() { return project_engines::placesSettled(); }
 
 void opened()
 {
-    waiting = true;
+    waiting = opening = true;
+    toldLost = 0;
+    project_sounds::forget();
     project_engines::forgetKept();
 }
 void changed() { wantRecord = true; }
@@ -73,25 +79,42 @@ void service()
     if (!settled())
         return;
     const uint32_t now = project_engines::generation();
+    const bool stopped = !sequencer.isPlay(), wasWalking = walking;
+    walking = twisted_tables::scanning() || (wasWalking && !stopped); // looked at when it has ended, and nothing plays
     Live parts;
-    if (waiting || now != seen)
+    if (waiting || now != seen || (stopped && (opening || (wasWalking && !walking))))
     {
+        const auto r = project_sounds::put(newFileManager.getFileSystem(), cWorkspaceTwistedSoundsFilePath, parts, work(), waiting || opening, stopped && (opening || now != seen));
         seen = now;
         waiting = false;
-        const auto r = project_sounds::put(newFileManager.getFileSystem(), cWorkspaceTwistedSoundsFilePath, parts, work());
+        opening = opening && !stopped;
         wantRecord = true;
-        if (r.lost > 0)
+        static char text[40];
+        if (r.damaged && toldLost >= 0)
         {
-            static char text[40];
+            toldLost = -1;
+            mtPopups.show(0, "Its record of sounds is damaged", "File Manager: Relink Missing");
+        }
+        else if (r.lost > toldLost && toldLost >= 0)
+        {
             snprintf(text, sizeof(text), "%d of the project's sounds %s missing", r.lost, r.lost == 1 ? "is" : "are");
             mtPopups.show(0, text, "File Manager: Check Project");
         }
+        toldLost = toldLost < 0 ? toldLost : r.lost;
     }
     else if (wantRecord && !sequencer.isPlay()) // it reads and writes the card
     {
         wantRecord = false;
         (void)project_sounds::record(newFileManager.getFileSystem(), cWorkspaceTwistedSoundsFilePath, parts, work());
     }
+}
+
+void beforePatch()
+{
+    if (waiting || !project_sounds::isPending())
+        return;
+    Live parts;
+    (void)project_sounds::record(newFileManager.getFileSystem(), cWorkspaceTwistedSoundsFilePath, parts, work());
 }
 
 void beforeSave()

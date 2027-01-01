@@ -9,6 +9,7 @@
 #include "Tracker.h"
 #include "engines/CraftySynthVoice.h"
 #include "engines/CraftyTables.h"
+#include "engines/CraftyBanks.h"
 #include "engines/CraftyUser.h"
 #include "engines/DxBanks.h"
 #include "engines/FmSynthVoice.h"
@@ -150,14 +151,16 @@ struct Files : project_sounds::Parts
     void write(int p, int param, float value) override { const Bytes b = get(file(p)); if (b.size() < 2) return; Bytes n(b.begin(), b.begin() + 2); int k = 0; for (size_t i = 2; i < b.size(); k++) { if (k == param) { n.insert(n.end(), { 0x32, 5, 0x0D }); n.insert(n.end(), (uint8_t*)&value, (uint8_t*)&value + 4); } else n.insert(n.end(), b.begin() + i, b.begin() + i + 2 + b[i + 1]); i += 2 + b[i + 1]; } put(file(p), n); }
 };
 static void* const workBytes = aligned_alloc(32, 32 * 1024);
+constexpr char kRecord[] = "Workspace/patterns/twistedSounds";
+static project_sounds::Result again() { wait(); project_sounds::forget(); project_engines::forgetKept(); Files parts("Workspace"); return project_sounds::put(fs, kRecord, parts, workBytes); } // the Tracker starts with this workspace
 static project_sounds::Result openProject(const char* dir)
 {
-    wait(); f_mkdir("Workspace"); f_mkdir("Workspace/patterns"); for (const char* n : { "/0.patch", "/1.patch", "/2.patch", "/patterns/twistedSounds" }) { const Bytes b = Files::get(std::string(dir) + n); f_unlink((std::string("Workspace") + n).c_str()); if (!b.empty()) put(std::string("Workspace") + n, b); }
-    project_engines::forgetKept(); Files parts("Workspace"); return project_sounds::put(fs, "Workspace/patterns/twistedSounds", parts, workBytes);
+    wait(); f_mkdir("Workspace"); f_mkdir("Workspace/patterns"); project_sounds::copy(fs, (std::string(dir) + "/patterns/twistedSounds").c_str(), kRecord, true); for (const char* n : { "/0.patch", "/1.patch", "/2.patch" }) { const Bytes b = Files::get(std::string(dir) + n); f_unlink((std::string("Workspace") + n).c_str()); if (!b.empty()) put(std::string("Workspace") + n, b); }
+    return again();
 }
 static void saveProject(const char* dir) // with what is in the workspace
 {
-    Files parts("Workspace"); CHECK(project_sounds::record(fs, "Workspace/patterns/twistedSounds", parts, workBytes), "record"); for (const char* n : { "/0.patch", "/1.patch", "/2.patch", "/patterns/twistedSounds" }) { const Bytes b = Files::get(std::string("Workspace") + n); if (!b.empty()) put(std::string(dir) + n, b); }
+    Files parts("Workspace"); CHECK(project_sounds::record(fs, kRecord, parts, workBytes), "record"); f_mkdir("Projects"); f_mkdir(dir); f_mkdir((std::string(dir) + "/patterns").c_str()); project_sounds::copy(fs, kRecord, (std::string(dir) + "/patterns/twistedSounds").c_str(), false); for (const char* n : { "/0.patch", "/1.patch", "/2.patch" }) { const Bytes b = Files::get(std::string("Workspace") + n); if (!b.empty()) put(std::string(dir) + n, b); }
 }
 static project_sounds::Result sounds(const char* dir) { const auto r = openProject(dir); for (int i = 0; i < 2; i++) out->sound[i] = sound(std::string("Workspace/") + char('0' + i) + ".patch"); return r; }
 
@@ -188,7 +191,7 @@ static void sameBut(const Tree& a, const Tree& b, const std::vector<std::string>
     CHECK(a.size() == b.size(), "%s: %zu files, %zu before", what, b.size(), a.size());
     for (auto& [n, v] : a) { auto i = b.find(n); CHECK(i != b.end(), "%s: %s is gone", what, n.c_str()); if (i == b.end()) continue; bool may = false; for (auto& p : patches) may |= n == p; CHECK(may ? i->second.size() == v.size() : i->second == v, "%s: %s has changed", what, n.c_str()); }
 }
-static Tree below(const char* dir, bool project = false) { Tree t, r = tree(dir); for (auto& [n, v] : r) { const std::string s = n.substr(strlen(dir) + 1); if (project && (s.rfind("Assets", 0) == 0 || s == "archive.txt" || s == "patterns/twistedSounds" || s.find("/._") != std::string::npos)) continue; t[s] = v; } return t; }
+static Tree below(const char* dir, bool project = false) { Tree t, r = tree(dir); for (auto& [n, v] : r) { const std::string s = n.substr(strlen(dir) + 1); if (project && (s.rfind("Assets", 0) == 0 || s == "archive.txt" || s.rfind("patterns/twistedSounds", 0) == 0 || s.find("/._") != std::string::npos)) continue; t[s] = v; } return t; }
 
 // An archive's folder is carried to another card
 static void carry(Card* from, Card* to, const char* folder)
@@ -322,7 +325,7 @@ static void testRelink(int kind)
     start(a, [&] { CHECK(run(Op::kRelink, "Projects/Two Parts") == State::kDone && !out->asked && strstr(out->first, "Nothing is missing"), "%s", out->first); f_mkdir("Crafty/Wavetables/New Place"); CHECK(f_rename("Crafty/Wavetables/Reese.wav", "Crafty/Wavetables/New Place/Reese.wav") == FR_OK, "rename"); });
     Card* moved = copyOf(a);
     start(a, [&] { wait(); Tree was = tree(""); was.erase("Project Reports/Two Parts.txt"); CHECK(run(Op::kRelink, "Projects/Two Parts", false) == State::kIdle && out->asked && strstr(out->ask2, "New Place/Reese.wav"), "%s | %s", out->ask1, out->ask2); sameBut(was, [] { Tree t = tree(""); t.erase("Project Reports/Two Parts.txt"); return t; }(), {}, "not relinked"); });
-    start(a, [&] { const Tree was = tree("Projects"); CHECK(run(Op::kRelink, "Projects/Two Parts") == State::kDone && strstr(out->first, "2 relinked, 0 still"), "%s | %s", out->first, out->second); Tree now = tree("Projects"); CHECK(now.erase("Projects/Two Parts/patterns/twistedSounds") == 1, "no record of its sounds"); sameBut(was, now, { "Projects/Two Parts/0.patch", "Projects/Two Parts/1.patch" }, "relinked"); });
+    start(a, [&] { const Tree was = tree("Projects"); CHECK(run(Op::kRelink, "Projects/Two Parts") == State::kDone && strstr(out->first, "2 relinked, 0 still"), "%s | %s", out->first, out->second); Tree now = tree("Projects"); CHECK(now.erase("Projects/Two Parts/patterns/twistedSounds") == 1 && now.erase("Projects/Two Parts/patterns/twistedSounds.bak") == 1, "no record of its sounds"); sameBut(was, now, { "Projects/Two Parts/0.patch", "Projects/Two Parts/1.patch" }, "relinked"); });
     start(a, [&] { sounds("Projects/Two Parts"); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "relinked, it sounds different"); const long sectors = 60;
     for (long k = 0; k < sectors; k += 3) { Card* c = copyOf(moved); start(c, [&] { run(Op::kRelink, "Projects/Two Parts"); }, k); start(c, [&] { CHECK(run(Op::kRelink, "Projects/Two Parts") == State::kDone && (strstr(out->first, "0 still") || strstr(out->first, "Nothing")), "cut at %ld: %s", k, out->first); }); start(c, [&] { sounds("Projects/Two Parts"); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "cut at %ld: sound", k); freeCard(c); }
     start(a, [&] { f_unlink("Crafty/Wavetables/New Place/Reese.wav"); put("Crafty/Wavetables/One/Reese.wav", wave(30)); put("Crafty/Wavetables/Two/Reese.wav", wave(31)); }); start(a, [&] { CHECK(run(Op::kRelink, "Projects/Two Parts") == State::kDone && !out->asked && strstr(out->first, "0 relinked, 2 still"), "%s", out->first); CHECK(readText(out->report).find("2 files have this name") != std::string::npos, "report"); });
@@ -371,6 +374,95 @@ static void testPlaces(int kind)
     for (long k = 0; k < sectors; k += 3) { Card* c = copyOf(a); start(c, [&] { openProject(kJungle); Files p("Workspace"); p.write(1, 0, float(twisted_dx::factory() + 40)); project_sounds::record(fs, "Workspace/patterns/twistedSounds", p, workBytes); }, k); r = play(c, kJungle); CHECK(got[0] == want[0] && got[1] == want[1], "power cut at %ld", k); start(c, [&] { static project_sounds::Entry e[project_sounds::kMost]; const int n = project_sounds::load(fs, "Workspace/patterns/twistedSounds", e, project_sounds::kMost); CHECK(n == 4 || n == -1, "%d", n); }); freeCard(c); }
     for (Card* c : { a, plain, moved, live, full, other }) freeCard(c);
 }
+// The original stays known, whatever plays for it. A wavetable is its content, not its path
+static float value(int part, int param) { Files p("Workspace"); int t, c; static float v[256]; static bool set[256]; return p.read(part, t, v, set, c) && param < c && set[param] ? v[param] : -1; }
+static bool record() { Files p("Workspace"); return project_sounds::record(fs, kRecord, p, workBytes); }
+static void testIdentity(int kind)
+{
+    constexpr char kGrowl[] = "Crafty/Wavetables/Basses/Growl.wav"; static project_sounds::Result* const r = shared<project_sounds::Result>(4096); uint64_t want[2], got[2]; Card* a = newCard(kind); fillSource(a);
+    const auto play = [&](Card* c, const char* dir) { start(c, [&, dir] { *r = sounds(dir); CHECK(record(), "record"); CHECK(!project_sounds::isPending(), "pending"); }); memcpy(got, out->sound, sizeof got); };
+    play(a, kJungle); memcpy(want, got, sizeof want); start(a, [&] { openProject(kJungle); saveProject(kJungle); });
+    for (int how = 0; how < 6; how++)
+    {
+        Card* c = copyOf(a);
+        start(c, [&] {
+            const Bytes was = Files::get(kGrowl); put("keep.wav", was); Bytes b = was;
+            if (how == 0) b = wave(40); // the same length, other sound
+            if (how == 1) { uint32_t x, y, m, n; crafty_banks::fileMark(fs, kGrowl, x, m); for (size_t i = 600; i < 1000; i++) b[i] ^= 0x10; put(kGrowl, b); crafty_banks::fileMark(fs, kGrowl, y, n); CHECK(x == y && m == n, "the test's change is not between the blocks that the mark reads"); }
+            if (how == 2) b = wave(40, 7);
+            if (how == 3) b = noise(3000, 3); // no WAV at all
+            if (how < 4) put(kGrowl, b); else f_unlink(kGrowl);
+            if (how == 5) put("Crafty/Wavetables/Elsewhere/Growl.wav", wave(41));
+        });
+        play(c, kJungle); CHECK(r->lost == 1, "%d: lost %d moved %d", how, r->lost, r->moved); CHECK(got[0] != want[0] && got[1] == want[1], "%d: the original can't play, or the other part changed", how); const uint64_t instead = got[0];
+        start(c, [&] { CHECK(how >= 4 || value(0, kTable1) == 0, "%d: another file plays: %f", how, value(0, kTable1)); });
+        // saved again and again, opened, saved under another name, backed up, checked: it is never taken for the original
+        for (int k = 0; k < 2; k++) start(c, [&] { CHECK(openProject(kJungle).lost == 1, "%d: not told", how); saveProject(kJungle); saveProject("Projects/As"); *r = again(); CHECK(r->lost == 1, "%d: not told after a start", how); CHECK(record(), "record"); });
+        play(c, "Projects/As"); CHECK(got[0] == instead && r->lost == 1, "%d: saved under another name", how);
+        start(c, [&] { CHECK(run(Op::kCheck, kJungle) == State::kDone && strstr(out->second, "1 missing"), "%d: %s | %s", how, out->first, out->second); CHECK((readText(out->report).find("another file now") != std::string::npos) == (how < 4), "%d: %s", how, readText(out->report).c_str()); CHECK(run(Op::kCollect, kJungle) == State::kDone && strstr(out->second, "1 missing"), "%d: %s", how, out->second); CHECK(!fs->exists("Project Archives/Jungle One/Assets/Crafty/Wavetables/Basses/Growl.wav"), "%d: the other file is in the archive", how); CHECK(run(Op::kBackup, kJungle) == State::kDone && strstr(out->second, "1 missing"), "%d: backup %s", how, out->second); });
+        // an archive without it, on a card that has it, and one that has another
+        for (int k = 0; k < 2; k++) { Card* b = newCard(kind); start(b, [&] { put(k ? kGrowl : "Crafty/Wavetables/Here/Growl.wav", k ? wave(44) : wave(2)); }); carry(c, b, kArchive); start(b, [&] { CHECK(run(Op::kRestore, kArchive) == State::kDone, "%s", out->first); }); play(b, kJungle); CHECK((got[0] == want[0]) == (k == 0) && got[1] == want[1] && r->lost == k, "%d %d: restored without the file: lost %d", how, k, r->lost); freeCard(b); }
+        // it comes back: at its place, and for half of them somewhere else. Nothing has to be done
+        start(c, [&] { const Bytes was = Files::get("keep.wav"); if (how % 2) put("Crafty/Wavetables/Back/Growl.wav", was); else put(kGrowl, was); });
+        for (const char* n : { kJungle, "Projects/As" }) { play(c, n); CHECK(got[0] == want[0] && got[1] == want[1] && r->lost == 0, "%d: %s: the file is back and it sounds different, lost %d", how, n, r->lost); }
+        start(c, [&] { openProject("Projects/As"); saveProject("Projects/As"); }); play(c, "Projects/As"); CHECK(got[0] == want[0] && r->lost == 0, "%d: saved after it came back", how); freeCard(c);
+    }
+    { // the player takes the new file on purpose: that is the project's then
+        Card* c = copyOf(a); start(c, [&] { put(kGrowl, wave(40)); wait(); openProject(kJungle); CHECK(record(), "record"); Files p("Workspace"); p.write(0, kTable1, float(twisted_tables::idOf("Basses/Growl.wav"))); saveProject(kJungle); }); play(c, kJungle); CHECK(r->lost == 0 && value(0, kTable1) != 0, "chosen by hand, lost %d", r->lost); const uint64_t mine = got[0]; play(c, kJungle); CHECK(got[0] == mine && mine != want[0], "chosen by hand"); freeCard(c); }
+    { // the same by Relink Missing
+        Card* c = copyOf(a); start(c, [&] { put(kGrowl, wave(40)); wait(); CHECK(run(Op::kRelink, kJungle) == State::kDone && strstr(out->first, "1 relinked, 0 still"), "%s", out->first); CHECK(strstr(out->ask2, "Growl"), "%s", out->ask2); }); play(c, kJungle); CHECK(r->lost == 0 && got[0] != want[0], "relinked, lost %d", r->lost); freeCard(c); }
+    { // the file changes while the project is open
+        Card* c = copyOf(a); start(c, [&] { openProject(kJungle); CHECK(record(), "record"); put(kGrowl, wave(40)); CHECK(record(), "record"); saveProject(kJungle); twisted_tables::rescanNow(); wait(); Files p("Workspace"); *r = project_sounds::put(fs, kRecord, p, workBytes, false, false); CHECK(r->lost == 1 && value(0, kTable1) == 0, "lost %d", r->lost); CHECK(record(), "record"); put(kGrowl, wave(2)); twisted_tables::rescanNow(); wait(); *r = project_sounds::put(fs, kRecord, p, workBytes, false, false); CHECK(r->lost == 0 && value(0, kTable1) > 0, "back: lost %d", r->lost); }); play(c, kJungle); CHECK(got[0] == want[0], "changed while it was open"); freeCard(c); }
+    // No place for its preset, bank and voice: stand-ins. They are saved, a place gets free, and all are back
+    Card* full = newCard(kind); start(full, [&] { Bytes u = userFile(0, 0, 1); for (int i = 0; i < (int)CR_NUSER; i++) { cr_patch_t p; (void)cr_preset_get(nullptr, i % 64, &p); snprintf(p.name, sizeof p.name, "F%d", i); memcpy(&u[CR_FL_PRESETS + i * CR_PATCH_BYTES], &p, sizeof p); } for (int i = 0; i < (int)CR_NUBANK; i++) memcpy(&u[CR_FL_BANKS + i * CR_SECTOR], &userFile(0, 0, 5 + i)[CR_FL_BANKS], CR_SECTOR); put("Crafty/Crafty Synth.user", u); put(kGrowl, wave(2)); put("DX7/x.syx", dxBank(9)); }); carry(a, full, kJungle);
+    play(full, kJungle); CHECK(r->lost == 2 && r->kept == 1, "full: lost %d kept %d", r->lost, r->kept); CHECK(got[0] != want[0] && got[1] == want[1], "full"); start(full, [&] { CHECK(value(0, 0) == 0 && value(0, CR_W2BANK + 1) == 1, "stand-ins %f %f", value(0, 0), value(0, CR_W2BANK + 1)); });
+    for (int k = 0; k < 2; k++) start(full, [&] { CHECK(openProject(kJungle).lost == 2, "not told"); saveProject(kJungle); saveProject("Projects/As"); });
+    start(full, [&] { f_unlink("Crafty/Crafty Synth.user"); }); for (const char* n : { kJungle, "Projects/As" }) { play(full, n); CHECK(r->lost == 0 && got[0] == want[0] && got[1] == want[1], "%s: there is room again: lost %d", n, r->lost); }
+    // The power goes between the patch and the record, in either order
+    for (int how = 0; how < 2; how++) { Card* c = copyOf(a); start(c, [&] { put(kGrowl, wave(40)); wait(); openProject(kJungle); const Bytes patch = Files::get("Workspace/0.patch"); CHECK(record(), "record"); if (how == 0) { const Bytes p = Files::get(std::string(kJungle) + "/0.patch"); put("Workspace/0.patch", p); CHECK(p != patch, "patch"); } }); start(c, [&] { *r = again(); CHECK(r->lost == 1 && value(0, kTable1) == 0, "%d: lost %d", how, r->lost); CHECK(record(), "record"); put(kGrowl, wave(2)); twisted_tables::rescanNow(); wait(); *r = again(); CHECK(r->lost == 0, "lost"); for (int i = 0; i < 2; i++) out->sound[i] = sound(std::string("Workspace/") + char('0' + i) + ".patch"); }); CHECK(out->sound[0] == want[0], "%d: after a power cut the original is not known any more", how); freeCard(c); }
+    freeCard(full); freeCard(a);
+}
+
+// The record file: at every moment there is a whole one, and a damaged one is not written over
+static project_sounds::Health health(const char* file) { char from[300]; return project_sounds::best(fs, file, from, sizeof from); }
+static void testRecord(int kind, bool all)
+{
+    using project_sounds::Health; static const std::string mine = std::string(kJungle) + "/patterns/twistedSounds"; static project_sounds::Result* const r = shared<project_sounds::Result>(4096); uint64_t want[2], got[2]; Card* a = newCard(kind); fillSource(a);
+    const auto play = [&](Card* c, const char* dir) { start(c, [&, dir] { *r = sounds(dir); }); memcpy(got, out->sound, sizeof got); };
+    play(a, kJungle); memcpy(want, got, sizeof want); start(a, [&] { CHECK(health(mine.c_str()) == Health::kNone && health(kRecord) == Health::kNone, "a project of older firmware"); openProject(kJungle); saveProject(kJungle); CHECK(health(mine.c_str()) == Health::kGood && fs->exists((mine + ".bak").c_str()) && !fs->exists((mine + ".new").c_str()), "two records"); });
+    static const int kOther = twisted_dx::factory() + 40; const auto edit = [] { openProject(kJungle); record(); Files p("Workspace"); p.write(1, 0, float(kOther)); };
+    // Cut and failing card at every write, while a changed record replaces one, and while the project is saved
+    for (int job = 0; job < 3; job++)
+    {
+        Card* ready = copyOf(a); start(ready, [&] { if (job == 1) { openProject(kJungle); record(); return; } edit(); if (job == 2) record(); }); Card* c = copyOf(ready);
+        const auto work = [&] { if (job == 1) openProject("Projects/Two Parts"); else if (job == 2) project_sounds::copy(fs, kRecord, mine.c_str(), false); else record(); }; const char* const file = job == 2 ? mine.c_str() : kRecord; start(c, work); const long sectors = out->sectors; freeCard(c); int cuts = 0;
+        for (long k = 0; k < sectors; k += all ? 1 : sectors / 60 + 1) for (int how = 0; how < 3; how++) // power; one write refused; all from there
+        {
+            if (how && k > 60 && !all) continue;
+            c = copyOf(ready); cuts++; start(c, [&] { if (how) { failIn = k; failFor = how == 1 ? 1 : 1000000; } work(); if (how) { failIn = -1; fs->openFiles = 0; } }, how ? -1 : k);
+            start(c, [&] { const Health h = health(file); CHECK(h == Health::kGood || job == 1, "job %d, %s at %ld: the record is %s", job, how ? "card error" : "cut", k, h == Health::kNone ? "gone" : "damaged");
+                if (job == 1) { for (const char* p : { "Projects/Two Parts", kJungle }) { *r = openProject(p); CHECK(health(kRecord) == (p == kJungle ? Health::kGood : Health::kNone) && r->lost == 0 && !r->damaged, "opened again at %ld: %s", k, p); } for (int i = 0; i < 2; i++) CHECK(sound(std::string("Workspace/") + char('0' + i) + ".patch") == want[i], "opened again at %ld", k); return; } char from[300]; (void)project_sounds::best(fs, file, from, sizeof from); static project_sounds::Entry e[project_sounds::kMost]; CHECK(project_sounds::load(fs, from, e, project_sounds::kMost) == 4, "entries");
+                if (job == 0) { CHECK(record(), "the next one"); CHECK(health(kRecord) == Health::kGood && !fs->exists("Workspace/patterns/twistedSounds.new"), "the next one"); *r = again(); CHECK(r->lost == 0, "lost %d", r->lost); } });
+            if (job == 2) { play(c, kJungle); CHECK(got[0] == want[0] && got[1] == want[1], "job 2, %d at %ld: the saved project sounds different", how, k); }
+            freeCard(c);
+        }
+        printf("  %d cuts and card errors, %s\n", cuts, job == 0 ? "a changed record" : job == 1 ? "another project is opened" : "the project is saved"); freeCard(ready);
+    }
+    { // a full card
+        Card* tiny = newCard(kind, 40 * 2048); carry(a, tiny, kJungle); carry(a, tiny, "Crafty"); carry(a, tiny, "DX7"); start(tiny, [&] { edit(); for (int i = 0; put("f" + std::to_string(i), Bytes(1 << 20, 7)); i++) {} for (int i = 0; put("g" + std::to_string(i), Bytes(512, 7)); i++) {} const Bytes was = Files::get(kRecord); CHECK(!record(), "a full card, and it is written"); CHECK(was == Files::get(kRecord) && health(kRecord) == Health::kGood, "full card: the one before is gone"); CHECK(!project_sounds::copy(fs, kRecord, (std::string("Projects/New") + "").c_str(), false), "copy"); }); freeCard(tiny); }
+    // one of the two is damaged or gone: the other one counts, and is there twice again
+    for (int how = 0; how < 4; how++) { Card* c = copyOf(a); start(c, [&] { const std::string f = how % 2 ? mine + ".bak" : mine; Bytes b = Files::get(f); if (how < 2) { b[700] ^= 4; put(f, b); } else f_unlink(f.c_str()); CHECK(health(mine.c_str()) == Health::kGood, "%d", how); }); play(c, kJungle); CHECK(got[0] == want[0] && got[1] == want[1] && !r->damaged, "one of two, %d", how); start(c, [&] { openProject(kJungle); saveProject(kJungle); CHECK(Files::get(mine) == Files::get(mine + ".bak") && Files::get(mine).size() > 1000, "%d: not twice again", how); }); freeCard(c); }
+    // both: that is not a project without a record
+    Card* bad = copyOf(a); start(bad, [&] { for (const char* e : { "", ".bak" }) { Bytes b = Files::get(mine + e); b[700] ^= 4; put(mine + e, b); } Files::get(mine); put("DX7/aaa.syx", dxBank(4)); }); // and the places are others' by now
+    start(bad, [&] {
+        const Tree was = tree(kJungle); CHECK(health(mine.c_str()) == Health::kDamaged, "not noticed"); for (int k = 0; k < 2; k++) { *r = openProject(kJungle); CHECK(r->damaged && r->lost == 0, "not told"); CHECK(record(), "record"); CHECK(health(kRecord) == Health::kDamaged, "a new record over a damaged one"); saveProject(kJungle); *r = again(); CHECK(r->damaged, "after a start"); }
+        sameBut(was, tree(kJungle), {}, "the damaged record"); saveProject("Projects/As"); CHECK(health("Projects/As/patterns/twistedSounds") == Health::kDamaged, "under another name it looks whole");
+        openProject("Projects/Two Parts"); CHECK(record() && health(kRecord) == Health::kGood, "the next project");
+        CHECK(run(Op::kCheck, kJungle) == State::kDone && strstr(out->second, "1 damaged"), "%s | %s", out->first, out->second); CHECK(run(Op::kCollect, kJungle) == State::kDone && strstr(out->second, "1 damaged"), "%s", out->second); CHECK(run(Op::kRestore, kArchive) == State::kDone, "%s", out->first); CHECK(health("Projects/Jungle One_1/patterns/twistedSounds") == Health::kDamaged, "restored it looks whole"); sameBut(was, tree(kJungle), {}, "the damaged record");
+        CHECK(run(Op::kRelink, kJungle, false) == State::kIdle && strstr(out->ask1, "damaged"), "%s", out->ask1); sameBut(was, tree(kJungle), {}, "answered with no");
+    });
+    start(bad, [&] { f_unlink("DX7/aaa.syx"); wait(); CHECK(run(Op::kRelink, kJungle) == State::kDone && strstr(out->first, "record is new"), "%s | %s", out->first, out->second); CHECK(health(mine.c_str()) == Health::kGood, "repaired"); }); play(bad, kJungle); CHECK(got[0] == want[0] && got[1] == want[1] && !r->damaged, "repaired"); freeCard(bad); freeCard(a);
+}
 // TG-168, 169, 173, 174: a project's backups. Every file once, however many backups there are
 static int filesIn(const char* dir) { return (int)tree(dir).size(); }
 static void testBackup(int kind, bool all)
@@ -384,7 +476,7 @@ static void testBackup(int kind, bool all)
         CHECK(run(Op::kBackup, kJungle) == State::kDone && strstr(out->first, "Backup 2") && strstr(out->second, "1 new or changed"), "%s | %s", out->first, out->second); CHECK(filesIn((std::string(kPool) + "/Files").c_str()) == files + 1, "files");
         for (int v = 1; v <= 2; v++) CHECK(run(Op::kVerify, (std::string(kPool) + "/000" + char('0' + v) + ".txt").c_str()) == State::kDone && strstr(out->first, "is whole"), "%d: %s", v, out->first);
         CHECK(run(Op::kRestore, kPool) == State::kDone && strstr(out->ask1, "backup 2") && strstr(out->second, "Complete"), "%s | %s | %s", out->ask1, out->first, out->second); sameBut(below(kJungle, true), below("Projects/Jungle One_1", true), { "project.mt", "0.patch", "1.patch" }, "the last backup");
-        CHECK(run(Op::kRestore, "Project Backups/Jungle One/0001.txt") == State::kDone && strstr(out->ask1, "backup 1"), "%s | %s", out->ask1, out->first); Tree old; for (auto& [n, v] : was) if (n.rfind(std::string(kJungle) + "/", 0) == 0) old[n.substr(strlen(kJungle) + 1)] = v; old.erase("instruments/._1 Kick.pti"); old.erase("patterns/twistedSounds"); sameBut(old, below("Projects/Jungle One_2", true), { "project.mt", "0.patch", "1.patch" }, "the first backup");
+        CHECK(run(Op::kRestore, "Project Backups/Jungle One/0001.txt") == State::kDone && strstr(out->ask1, "backup 1"), "%s | %s", out->ask1, out->first); Tree old; for (auto& [n, v] : was) if (n.rfind(std::string(kJungle) + "/", 0) == 0) old[n.substr(strlen(kJungle) + 1)] = v; old.erase("instruments/._1 Kick.pti"); old.erase("patterns/twistedSounds"); old.erase("patterns/twistedSounds.bak"); sameBut(old, below("Projects/Jungle One_2", true), { "project.mt", "0.patch", "1.patch" }, "the first backup");
     });
     start(a, [&] { sounds("Projects/Jungle One_2"); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "the first backup sounds different");
     // on a card that has nothing, and one where everything is something else
@@ -426,7 +518,7 @@ int main(int argc, char** argv)
     {
         if (kind == FM_FAT32) printf("FAT32\n"); else printf("exFAT\n");
         test("check", [&] { testCheck(kind); }); for (int how = 0; how < 3; how++) test("round", [&] { testRound(kind, how); });
-        test("parts", [&] { testParts(kind); }); test("damage", [&] { testDamage(kind); }); test("relink", [&] { testRelink(kind); }); test("places", [&] { testPlaces(kind); }); test("backup", [&] { testBackup(kind, all); }); test("old", [&] { testOld(kind); }); test("power", [&] { testPower(kind, all); });
+        test("parts", [&] { testParts(kind); }); test("damage", [&] { testDamage(kind); }); test("relink", [&] { testRelink(kind); }); test("places", [&] { testPlaces(kind); }); test("identity", [&] { testIdentity(kind); }); test("record", [&] { testRecord(kind, all); }); test("backup", [&] { testBackup(kind, all); }); test("old", [&] { testOld(kind); }); test("power", [&] { testPower(kind, all); });
     }
     printf("%d checks and starts here, %d failures. The job: %zu bytes on this computer\n", checks, failures, sizeof(ProjectJob)); return failures != 0;
 }
