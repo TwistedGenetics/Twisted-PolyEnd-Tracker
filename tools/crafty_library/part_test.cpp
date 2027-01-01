@@ -8,6 +8,7 @@
 #include "CraftyLibrary.h"
 #include "CraftyPatchModel.h"
 #include "CraftySynthVoice.h"
+#include "CraftyUser.h"
 #include "PolySynth/Patch.h"
 #include "fake_patch.h"
 
@@ -57,6 +58,51 @@ static std::vector<float> played(const FakePatch& p)
         out.insert(out.end(), lr, lr + 256);
     }
     return out;
+}
+
+// TG-112, 113: the wave on the screen is the oscillator's: between two of the table's five, at the position that plays
+static void waveView()
+{
+    int8_t points[64];
+    uint8_t place = 0, waves = 0;
+    for (int bank = 0; bank < static_cast<int>(CR_NBANK); bank++)
+        for (int table = 0; table < 2; table++)
+            for (int pos : { 0, 31, 32, 64, 100, 127 })
+            {
+                FakePatch p;
+                p.v[0] = 1;
+                cr_patch_t preset, now;
+                polysynth::craftyPresetPatch(1, &preset);
+                const int bankId = table ? CR_W2BANK : CR_W1BANK, posId = table ? CR_W2POS : CR_W1POS;
+                p.v[posId + 1] = static_cast<float>(pos - preset.p[posId]);
+                for (int v = -127; v <= 127; v++) // the knob that gives this bank
+                {
+                    p.v[bankId + 1] = static_cast<float>(v);
+                    effectivePatch(p, now);
+                    if (static_cast<int>(cr_bank_of(now.p[bankId], table)) == bank)
+                        break;
+                }
+                if (static_cast<int>(cr_bank_of(now.p[bankId], table)) != bank)
+                    continue; // noise is on Wave 2 only
+                EXPECT(twistedCraftyWave(p, table, points, 64, place, waves), "bank %d: no wave", bank);
+                EXPECT(place == now.p[posId] && waves == (bank == static_cast<int>(CR_BANK_NOISE) ? 1 : 5), "bank %d: place %d of %d, %d waves", bank, place, now.p[posId], waves);
+                const auto* w = cr_wt_factory(static_cast<uint32_t>(bank));
+                const float at = waves == 1 ? 0.0f : static_cast<float>(place) * 4.0f / 127.0f;
+                const int k = std::min(3, static_cast<int>(at));
+                int peak = 1, worst = 0, high = 0;
+                const auto sample = [&](int i) { return static_cast<float>(w[k][i]) + (static_cast<float>(w[k + 1][i]) - static_cast<float>(w[k][i])) * (at - static_cast<float>(k)); };
+                for (int i = 0; i < static_cast<int>(CR_WT_N); i++)
+                    peak = std::max(peak, static_cast<int>(std::abs(sample(i))));
+                for (int i = 0; i < 64; i++)
+                {
+                    worst = std::max(worst, std::abs(points[i] - static_cast<int>(std::lround(sample(i * static_cast<int>(CR_WT_N) / 64) * 127.0f / static_cast<float>(peak)))));
+                    high = std::max(high, std::abs(static_cast<int>(points[i])));
+                }
+                EXPECT(worst <= 1 && high > 20, "bank %d table %d pos %d: %d off, highest %d", bank, table, pos, worst, high);
+            }
+    FakePatch p;
+    p.v[0] = 1;
+    EXPECT(twistedCraftyTableOfParam(p, CR_W1POS + 1) == 0 && twistedCraftyTableOfParam(p, CR_W2POS + 1) == 1 && twistedCraftyTableOfParam(p, CR_NP + 2) == 1 && twistedCraftyTableOfParam(p, CR_CUT + 1) == -1, "which table");
 }
 
 // TWP-075: modulation slots aimed at their own source
@@ -219,6 +265,7 @@ int main(int argc, char** argv)
             parts++;
         }
     selfTargets(fs, scratch);
+    waveView();
     // what a part cannot hold is still said, and named
     cr_patch_t w;
     polysynth::craftyPresetPatch(0, &w);

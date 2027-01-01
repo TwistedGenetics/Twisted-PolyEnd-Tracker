@@ -9,8 +9,8 @@ struct FakePatch : polysynth::Patch
     using O = optional_paramvalue_t;
     Metadata m;
     std::map<int, float> v;
-    FakePatch() = default;
-    FakePatch(const FakePatch& o) : v(o.v) {}
+    FakePatch() { m.instrumentTypeId = static_cast<int>(polysynth::InstrumentTypeId::kCraftySynth); }
+    FakePatch(const FakePatch& o) : FakePatch() { v = o.v; }
     const Metadata& getMetadata() const override { return m; }
     O getParamValue(int id) const override
     {
