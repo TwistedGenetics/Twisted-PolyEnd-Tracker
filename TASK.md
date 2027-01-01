@@ -211,3 +211,10 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - All other approved workstreams go on; the live Akaizer is protected; risks are warnings with solutions.
 - **Ask before the paid GitHub build, publishing, or merging into `main`.** At the checkpoint: branches and commits, IDs, results, limits, memory and CPU, percentage, scope, one checklist, decisions.
 - **Result:** docs/tasks/release-1.24.0.md, docs/tasks/project-archive.md, docs/tasks/psyn-prototype.md.
+
+## Ruling of 1 Jan 2027, 01:36 (sent by Jamie): v1.24.0 final engineering review
+- `c269708b` **provisionally accepted**. Before the build, two issues: (1) wavetables by content, the original stays known when a file is missing, changed or unreadable, no silent substitute, no fallback over the original; (2) `patterns/twistedSounds` survives interrupted writes, failed renames, full cards and power loss; legacy and damaged are told apart; a damaged one is not written over automatically. Regression tests on FAT32 and exFAT.
+- Scope of v1.24.0 stays. Then all checks, the exact commit, and **ask for one GitHub build. Do not publish or merge.** One checklist for new and changed functions only, with a spare card, and backups during playback on test projects first.
+- Plugins: `fecfe232` provisionally accepted; go on isolated (load, deadlines, memory protection, false alarms, identity and versions, presets, recall, archives). Production and hardware wait for the review of the protection.
+- The whole roadmap goes on in parallel: CE 1.1.1, Break Lab and jungle tools, groove, vintage sampling, sequencer and Song Mode, automatic backups, synths, memory and CPU. Concerns as warnings with solutions; no repeated permission for routine work.
+- **Result:** both resolved in `1e18baeb`, docs/tasks/release-1.24.0.md.

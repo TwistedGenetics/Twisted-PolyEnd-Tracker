@@ -86,7 +86,20 @@ Before, each plugin had its own limit, but three at 50 % each could still take t
 - **This is still not a guaranteed deadline.** Not covered: a single call that overruns after starting just below 75 %, a hang with interrupts off or inside our own code, and a plugin that writes into other memory.
 - Memory with it: ITC 129,792, DTC 358,824 (1,624 B free), external RAM 67,087,704 B. The branch still stands on v1.24.0's older base.
 
+## 1 Jan, later: identity, versions, project recall, archives (`21d8f648`)
+`fecfe232` provisionally accepted by ChatGPT (1 Jan 01:36). The branch now stands on the v1.24.0 candidate.
+
+- **A plugin is its content** (size and a checksum of every byte), not only its file name. The project keeps it in `synthplugins.bin`, version 2.
+- **Another version** under the same name: it plays, a message says that it may sound different, and the project keeps knowing the first one. If both versions are on the card (`System/Synths` and `Synths`), the project's own is used.
+- **Another plugin** under the name: silent, patch kept. Before, it was loaded and the values were cut to its limits.
+- **A damaged name file** is kept as it is. Before, saving removed it.
+- **Check Project** lists the plugin, its version or that it is missing; **Restore** counts a missing or other version. The `.psyn` file itself is **not** put into archives (Polyend's licence); the report names the file the other card needs. (TG-166, 167)
+- Tests: project recall with two real plugins on the emulated processor, 0 failed; archives on FAT32 and exFAT, 0 failed; start-up audit passes. The mandatory suite has not been repeated on this branch.
+- Memory: ITC 129,792, **DTC 358,928 (1,520 B free)**, external RAM 67,084,944 B.
+
 ## Still open
+- **Memory protection:** a plugin that writes into other memory is still not stopped. Proposed next: the processor's own protection (MPU), read-only for everything outside the plugin while it runs. It has to be designed together with the guard, as both act on the same interrupt.
+- Combined load, deadlines and false alarms need measured times of a real Tracker; the emulator can't give them.
 - Review of the freeze guard, before any hardware test.
 - **Processor load on a Tracker.** Emulator: 36,000 to 54,000 instructions for one voice and block, up to 181,000 (PERC). A block has 2.09 million clock cycles. Instructions are not cycles, so this is an estimate only.
 - Done 31 Dec: when a plugin is stopped, a message says once which part and why (stopped responding, or used too much CPU), on any screen. All seven plugins checked again after the merge. DTC with the host: 358,752 B, 1,696 B left.

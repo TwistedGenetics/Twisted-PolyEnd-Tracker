@@ -1,15 +1,34 @@
 # v1.24.0: consolidated candidate for engineering review (1 Jan 2027)
-**State: for ChatGPT's review. Not built on GitHub, not published, not merged. Nothing new here has run on a Tracker.** Tracker+ only. Instruction: docs/specs/INTEGRATION_INSTRUCTION_2026-12-31.md.
+**State: `c269708b` provisionally accepted (ChatGPT, 1 Jan 01:36) with two integrity issues to resolve. Both are resolved in this candidate. Not built on GitHub, not published, not merged. Nothing new here has run on a Tracker.** Tracker+ only. Instruction: docs/specs/INTEGRATION_INSTRUCTION_2026-12-31.md.
 
 | | |
 |---|---|
-| Branch | `release/1.24.0` `c269708b` |
-| Firmware source | `4b8d2fef`; after it only release checks, manual and notes |
+| Branch | `release/1.24.0` `1e18baeb` |
+| Firmware source | `987998f0`; after it only release checks, manual and notes |
 | On top of | v1.23.1 `5f3e8eb1`, published, in full |
 | Contains | Milestone 10 and 11 · Slice Auto `93c9c846` (TWP-089) · Project Archive (TG-157 to 165, 177, 178) · backups (TG-168, 169, 173, 174) · TWP-090 |
 | Not in it | Plugin synths (own branch) · automatic backups (TG-170, 171) |
 
-## New since your last review
+## The two integrity issues of your review of `c269708b`
+Both were real. What was wrong, and what it is now:
+
+| Concern | Before | Now |
+|---|---|---|
+| **Wavetable contents** | A file at the same path was taken as the right one. The check looked at 8 KB of it | The record has a checksum of **every byte**. Another file of the same name, even one that differs only between the 8 KB, is never taken. If the right one is elsewhere on the card, it is found past the look-alike |
+| **Silent substitutes** | A replaced file simply played | The part plays its bank instead, and a message says so. Check Project names the file |
+| **Fallback over the original** | After a stand-in was saved, the original was forgotten | The record keeps the original beside the stand-in, through any number of saves, Save As, Collect and Restore. When the file, a place or the bank is back, the sound is back by itself |
+| **Power cut between patch and record** | Could lose the link between the two | The record is written first and holds both values; either order is understood |
+| **Replacing the record** | The old one was deleted before the new one had its name; after a failed rename the new one was deleted too | Written under another name, read again, then renamed, then a second copy. A whole record exists at every moment |
+| **Legacy or damaged** | The same: "no record" | Told apart. Legacy: recorded on first use, as before. Damaged: the second copy is used; if both are damaged a message says so and **nothing is written over it**, also not by Save, Collect or Restore. Only the player can make a new one (Relink Missing, with a question) |
+
+**Tests**, FAT32 and exFAT, in the mandatory suite (`run_archive_tests.py identity record`): six ways to replace or remove a wavetable, each through save, Save As, backup, archive and two other cards; full preset and voice banks; 588 power cuts, single card errors and failed cards while a record changes, a project is opened or saved; full card; one or both copies damaged.
+
+**Limits:**
+- A project that no firmware since TG-177 has saved has no record. What lies at its places when it is first opened is taken as right; nothing can know better.
+- While a project is open and plays, a file that is replaced by computer is noticed at the next stop, or at the next opening.
+- Opening a project reads its wavetable files completely, usually 1 to 2 MB each, up to six. Time on a Tracker: not measured.
+
+## New before that, in `c269708b`
 | Item | What | Evidence |
 |---|---|---|
 | **Projects keep their sounds** (TG-177) | DX7 voices, CRAFTY banks and presets by content. Restore no longer writes into `/DX7` or CRAFTY's user file | Moved, changed and deleted banks: the same samples to the bit |
@@ -27,9 +46,9 @@ CRAFTY search without a limit, drum recognition (99 % on made-up breaks, **no re
 | | v1.23.1 | v1.24.0 | Free |
 |---|---|---|---|
 | ITC | 129,792 B | 129,792 B | 1,272 B |
-| DTC | 358,416 | 358,536 B (+120) | **1,912 B, the next limit** |
+| DTC | 358,416 | 358,544 B (+128) | **1,904 B, the next limit** |
 | OC RAM | 28,840 | 28,840 B | 3,928 B |
-| External RAM, program part | 67,070,860 | 67,083,452 B (+12.3 KB) | 25 KB |
+| External RAM, program part | 67,070,860 | 67,083,692 B (+12.5 KB) | 25 KB |
 | Sample memory | | unchanged | |
 | Deepest CRAFTY library stack | 7,264 | 7,272 B: exactly the accepted exception | 0 |
 
@@ -44,19 +63,21 @@ CRAFTY search without a limit, drum recognition (99 % on made-up breaks, **no re
 ## Please look at
 1. **New file in the project folder:** `patterns/twistedSounds`, versioned and with a checksum. Older firmware ignores it; no existing file changes its format.
 2. TWP-090 is repaired here and not on a `fix/*` branch of its own, as it needs parts of TG-177, and v1.24.0 is the next release anyway.
-3. Automatic backups would need 16 of the 25 KB external RAM that are free, and card time during playback. I suggest measuring a backup during playback (step 6) first.
+3. Automatic backups would need 16 of the 25 KB external RAM that are free, and card time during playback. I suggest measuring a backup during playback (step 5) first.
 
 ## The one hardware checklist
-Not repeated: everything Jamie accepted on v1.22.0 and v1.23.1.
+New and changed functions only. **First copy the whole card to a computer.** Steps 5 to 7 use copies or test projects, not your real work.
 
 | | Do | Right when |
 |---|---|---|
-| 1 | Install, restart, play a busy project for 3 minutes | Config > Firmware shows 1.24.0; it sounds as before |
+| 1 | Install, restart, play a busy project for 3 minutes | Config > Firmware shows 1.24.0; it sounds as before; no "sounds are missing" message |
 | 2 | **Slice Auto** on the Amun Re break, then play it with Beat Slice | Every kick and snare has a marker |
-| 3 | **Break Lab** on the same break: look at the colours. Then **Write Beat** three times on an empty track of 64 steps | Most colours are right (how many wrong, of how many?); three different beats |
-| 4 | Break Lab **Layer** with a single kick, Play, **Save New**. Then **Shift + Finetune** on a bass sample | The new instrument sounds the same; C plays a C |
-| 5 | CRAFTY library, **Search** "reese" | Results within a few seconds |
-| 6 | File Manager, highlight `Projects`, Shift + **Project Tools**, **Back Up All**, while a project plays. Then once more | Note the time, and any dropout. The second time it says that nothing has changed |
-| 7 | Change a few notes, save, **Back Up Project**. In `Project Backups`, **Restore Backup** of `0001.txt`, open the new project | It is the state before the change |
-| 8 | A project with a DX7 voice and a CRAFTY preset **of your own**: save it, restart, play. Then **Collect All & Save**, **Verify**, **Restore** | Sounds right after the restart, and the restored one sounds the same |
-| 9 | Random Slices, Ratchets, **Revert**; the five new effects once each | You hear the change, Revert brings it back; the effects finish |
+| 3 | **Break Lab** on the same break: look at the colours. **Write Beat** three times on an empty track of 64 steps. **Layer** with a single kick, **Save New** | How many colours are wrong, of how many? Three different beats; the new instrument sounds like the preview |
+| 4 | **Shift + Finetune** on a bass sample. CRAFTY library, **Search** "reese". Random Slices, Ratchets, **Revert**. The five new effects, once each | C plays a C; results in a few seconds; Revert brings it back; the effects finish |
+| 5 | Make a folder `Projects/Test` and save two or three projects into it. Highlight `Test`, Shift + **Project Tools**, **Back Up All**, first stopped, then while a project plays. Once more after changing a few notes in one of them | Note both times and any dropout. The last time only that project has a new backup |
+| 6 | In `Project Backups`, highlight `0001.txt` of the changed project, **Restore Backup**, open the new project | It is the state before the change |
+| 7 | A test project with a CRAFTY wavetable, a CRAFTY preset **of your own** and a DX7 voice **of your own**: save, restart, play | The same sounds after the restart |
+| 8 | The same project: on the computer rename its wavetable file. Open the project, save it. Rename the file back, open it again | First a message, and a plain sound. Then the right sound is back |
+| 9 | **Collect All & Save**, then copy its folder in `Project Archives` to a **spare card**. There: **Restore Project**, open it | It sounds the same on the spare card |
+
+The first backup of a project is a full copy of it, so Back Up All on everything needs that much free space. Do that after this test.

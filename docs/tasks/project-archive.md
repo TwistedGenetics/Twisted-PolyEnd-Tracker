@@ -1,5 +1,5 @@
 # Project Archive & Recovery (1 Jan 2027)
-**State: works in the computer tests, for ChatGPT's review. Nothing here has run on a Tracker.** In the v1.24.0 candidate, `release/1.24.0` `c269708b` (docs/tasks/release-1.24.0.md). `feature/project-archive` `a445dde5` is the first part only. Specification: docs/specs/PROJECT_ARCHIVE_AND_RECOVERY.md
+**State: works in the computer tests, for ChatGPT's review. Nothing here has run on a Tracker.** In the v1.24.0 candidate, `release/1.24.0` `1e18baeb` (docs/tasks/release-1.24.0.md). `feature/project-archive` `a445dde5` is the first part only. Specification: docs/specs/PROJECT_ARCHIVE_AND_RECOVERY.md
 
 ## What a project needs from the card
 | | Where it is | In danger on another card |
@@ -20,7 +20,8 @@ Saving a project also writes a small file, `patterns/twistedSounds`, into its fo
 | Is where it was | As always |
 | Has moved on the card | The project uses its new place |
 | Is not on the card, or was changed there | The project plays its own copy, from memory. The card's banks aren't touched. DX7 shows it as "Project 1 NAME" |
-| Has no room (3 DX7 voices, free CRAFTY places), or a wavetable is missing | The factory's first sound, and the message "N of the project's sounds are missing" |
+| Has no room (3 DX7 voices, free CRAFTY places), or a wavetable is missing or **has other content** | A plain sound of the factory's, and the message "N of the project's sounds are missing". **The original stays in the record** and is back as soon as the card has it |
+| The record itself is damaged | Its second copy (`twistedSounds.bak`). If both are damaged: a message, and nothing is written over them (Relink Missing makes a new one, if the player says Yes) |
 
 A project that was never saved with this version has no such file: it plays by place, as before, until it is saved once. Nothing has to be resaved: **Collect All and the backups make the record themselves.** They can only record what is at the old place at that moment, so make them before you change your banks.
 
