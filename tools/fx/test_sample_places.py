@@ -31,8 +31,8 @@ TEST = r"""
 #define CHECK(x) do { if (!(x)) { printf("line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 using namespace SamplePlaces;
 static uint32_t seed = 7; static int rnd(int n) { seed = seed * 1664525u + 1013904223u; return int((seed >> 8) % unsigned(n)); }
-struct Plain { std::vector<std::pair<std::string, int>> f, r; bool operator==(const Plain&) const = default; };
-static Plain read(FileSystem& c) { Plain p; static Row rows[kRows]; const int n = list(&c, rows); CHECK(n <= kRows); for (int i = 0; i < n; i++) { char path[kPath]; uint16_t o; bool fav; CHECK(get(&c, i, path, o, fav) && fav == rows[i].favourite); const std::string s = path, name = s.substr(s.rfind('/') + !fav); CHECK(o || std::string(rows[i].name) == name.substr(0, 46)); (fav ? p.f : p.r).push_back({ s, o }); CHECK(!fav || p.r.empty()); } char path[kPath]; uint16_t o; bool fav; CHECK(!get(&c, n, path, o, fav) && !get(&c, -1, path, o, fav)); CHECK(c.handles.empty()); return p; }
+struct Plain { bool on = false; std::vector<std::pair<std::string, int>> f, r; bool operator==(const Plain&) const = default; };
+static Plain read(FileSystem& c) { Plain p; p.on = autoPreview(&c); static Row rows[kRows]; const int n = list(&c, rows); CHECK(n <= kRows); for (int i = 0; i < n; i++) { char path[kPath]; uint16_t o; bool fav; CHECK(get(&c, i, path, o, fav) && fav == rows[i].favourite); const std::string s = path, name = s.substr(s.rfind('/') + !fav); CHECK(o || std::string(rows[i].name) == name.substr(0, 46)); (fav ? p.f : p.r).push_back({ s, o }); CHECK(!fav || p.r.empty()); } char path[kPath]; uint16_t o; bool fav; CHECK(!get(&c, n, path, o, fav) && !get(&c, -1, path, o, fav)); CHECK(c.handles.empty()); return p; }
 static std::string any() { std::string s; for (int k = 1 + rnd(3); k--;) { s += "/"; for (int i = 1 + rnd(rnd(20) ? 12 : 70); i--;) s += "abc d(1)"[rnd(8)]; } return s; }
 // ---- the explorer
 constexpr int PREVIOUS_POSITION_LIFO = 20; enum { fmIdle, fmSavingProjectToWorkspace, fmNoOperation, fmSaveWorkspaceProject, fmBusy };
@@ -49,10 +49,11 @@ int main()
         {
             const std::string p = pool[rnd((int)pool.size())]; const int o = rnd(5) ? 0 : 499; const Plain before = want; const bool dies = !rnd(6), full = !dies && !rnd(12); bool ok = true;
             if (dies) card.left = rnd(70); if (full) card.room = rnd(200);
-            switch (rnd(4))
+            switch (rnd(5))
             {
                 case 0: { const bool there = std::count(want.f.begin(), want.f.end(), std::pair<std::string, int>(p, o)); const Added a = addFavourite(&card, p.c_str(), (uint16_t)o); if (there) CHECK(a == Added::already); else if (want.f.size() == kFavourites) CHECK(a == Added::full); else { want.f.push_back({ p, o }); ok = a == Added::yes; CHECK(ok || a == Added::notSaved); } break; }
                 case 1: { const int n = int(want.f.size() + want.r.size()); if (!n) break; const int i = rnd(n); if (i < (int)want.f.size()) want.f.erase(want.f.begin() + i); else want.r.erase(want.r.begin() + i - (long)want.f.size()); ok = remove(&card, i); break; }
+                case 2: { const int writes = card.writes; const bool same = rnd(2); if (!same) want.on = !want.on; ok = setAutoPreview(&card, want.on); CHECK(!same || card.writes == writes); break; } // TG-182
                 default: { const int writes = card.writes; const bool top = !want.r.empty() && want.r[0] == std::pair<std::string, int>(p, o); std::erase_if(want.r, [&](auto& x) { return x.first == p; }); want.r.insert(want.r.begin(), { p, o }); if (want.r.size() > kRecent) want.r.pop_back(); ok = used(&card, p.c_str(), (uint16_t)o); CHECK(!top || card.writes == writes); }
             }
             CHECK(ok || dies || full); card.left = -1; card.room = 1 << 30; const Plain now = read(card);

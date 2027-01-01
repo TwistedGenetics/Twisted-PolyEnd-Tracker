@@ -552,6 +552,7 @@ void cSampleImporter::previewColorControl()
     }
 
     display.setControlColors(label[2], colors);
+    showPreviewLabel(buttons->isButtonPressed(interfaceButtonShift)); // Twisted (TG-182)
     display.refreshControl(label[2]);
 }
 

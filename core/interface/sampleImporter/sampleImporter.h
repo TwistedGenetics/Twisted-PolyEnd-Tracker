@@ -48,6 +48,13 @@ class cSampleImporter : public ModuleBase
     void removePlace();
     void enterPlace();
     void standOnWanted();
+    // TG-182: the sample that the list rests on plays by itself. Shift + Preview
+    void switchAutoPreview();
+    void autoPreviewMoved(); // the list has moved
+    void updateAutoPreview();
+    void showPreviewLabel(bool shift);
+    bool autoPreviewOn = false, autoPreviewRead = false, autoPreviewWaits = false;
+    elapsedMillis autoPreviewTime;
     void loadingSamples(int first, int last);
     void samplesLoaded();
 

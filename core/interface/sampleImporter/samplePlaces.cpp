@@ -43,6 +43,7 @@ void cSampleImporter::openPlaces()
     }
     playFromPads(INTERFACE_BUTTON_PREVIEW, buttonRelease, -1);
     placesOpen = true;
+    autoPreviewWaits = false;
     delayRefreshGUI = false;
     at = 0;
 
@@ -189,14 +190,57 @@ void cSampleImporter::standOnWanted()
         if (isFileRow(i) && strcmp(explorerRowName(i), wanted) == 0)
         {
             selectedFile = i;
+            autoPreviewMoved();
             return;
         }
     }
     show("The sample is not here now");
 }
 
+void cSampleImporter::showPreviewLabel(bool shift)
+{
+    display.setControlText(label[2], shift ? "Auto" : "Preview");
+    display.setControlText2(label[2], shift ? (autoPreviewOn ? "Turn off" : "Turn on") : autoPreviewOn ? "Auto" : "");
+    display.setControlValue(label[2], shift || autoPreviewOn);
+    display.refreshControl(label[2]);
+}
+
+void cSampleImporter::switchAutoPreview()
+{
+    const bool on = !autoPreviewOn;
+    autoPreviewWaits = false;
+    stopPlayingAll();
+    autoPreviewOn = on; // also if the card does not keep it
+    const bool kept = setAutoPreview(platform->getFileSystem(), on);
+    show(on ? "Auto preview on" : "Auto preview off", kept ? nullptr : "Card error: only until you switch off");
+    showPreviewLabel(buttons->isButtonPressed(interfaceButtonShift));
+    display.synchronizeRefresh();
+}
+
+void cSampleImporter::autoPreviewMoved()
+{
+    if (!autoPreviewOn || buttons->isButtonPressed(commonPreviewButton)) // held Preview plays each one already
+        return;
+    stopPlayingAll(); // the last one ends at once
+    autoPreviewWaits = true;
+    autoPreviewTime = 0;
+}
+
+void cSampleImporter::updateAutoPreview()
+{
+    if (!autoPreviewWaits || autoPreviewTime < 200) // turned fast: none of those on the way
+        return;
+    if (newFileManager.getStatus() != fmIdle) // the card is busy: a moment later
+        return;
+    autoPreviewWaits = false;
+    if (autoPreviewOn && !placesOpen && selectedPlace == 0 && isFileRow(selectedFile) && !keyboardManager.getState() &&
+        !buttons->isButtonPressed(interfaceButtonShift)) // Shift: several are being selected
+        playSelectedSdFile(0, MAX_16BIT);
+}
+
 void cSampleImporter::loadingSamples(int first, int last)
 {
+    autoPreviewWaits = false;
     firstUsed = first;
     lastUsed = last;
 }

@@ -22,7 +22,7 @@ struct Line
 
 // Calls each(line) for every whole line until it returns false. false: the card can't be read
 template <typename Each>
-bool forEach(FileSystem* fs, Each each)
+bool forEach(FileSystem* fs, Each each, bool* autoOn = nullptr)
 {
     const char* const from = fs->exists(kFile) ? kFile : kNew; // the new one alone: the power went while it was renamed
     if (!fs->exists(from))
@@ -49,6 +49,8 @@ bool forEach(FileSystem* fs, Each each)
                 continue;
             }
             text[length] = 0;
+            if (autoOn != nullptr && strcmp(text, "A 1 /") == 0)
+                *autoOn = true;
             Line line;
             char* path = nullptr;
             const unsigned long offset = length > 4 && text[1] == ' ' ? strtoul(text + 2, &path, 10) : 0;
@@ -70,8 +72,13 @@ bool forEach(FileSystem* fs, Each each)
 
 // The file again, without the lines that leave() names, with one more at the end of its kind's or on top of the samples
 template <typename Leave>
-bool rewrite(FileSystem* fs, Leave leave, const Line* add)
+bool rewrite(FileSystem* fs, Leave leave, const Line* add, const bool* newAuto = nullptr)
 {
+    bool on = false;
+    if (!forEach(fs, [](const Line&) { return true; }, &on))
+        return false;
+    if (newAuto != nullptr)
+        on = *newAuto;
     if (!fs->exists(kFile) && fs->exists(kNew) && !fs->rename(kNew, kFile)) // the only one there is
         return false;
     if (fs->exists(kNew) && !fs->remove(kNew))
@@ -79,7 +86,7 @@ bool rewrite(FileSystem* fs, Leave leave, const Line* add)
     auto [open, file] = fs->openFile(kNew, FileSystem::FileOpenMode::kWriteCreateNew);
     if (!open)
         return false;
-    bool good = true;
+    bool good = !on || fs->writeFile("A 1 /\n", 6, file) == 6;
     int recent = 0;
     const auto write = [&, &file = file](const Line& line)
     {
@@ -211,6 +218,18 @@ bool used(FileSystem* fs, const char* file, uint16_t offset)
                 return false;
             });
     return onTop || rewrite(fs, [&](const Line& l) { return !l.favourite && samePath(l.path, file); }, &line);
+}
+
+bool autoPreview(FileSystem* fs)
+{
+    bool on = false;
+    forEach(fs, [](const Line&) { return true; }, &on);
+    return on;
+}
+
+bool setAutoPreview(FileSystem* fs, bool on)
+{
+    return autoPreview(fs) == on || rewrite(fs, [](const Line&) { return false; }, nullptr, &on);
 }
 
 bool remove(FileSystem* fs, int row)

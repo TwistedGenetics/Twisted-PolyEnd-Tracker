@@ -1,6 +1,7 @@
 #include "fileManager.h"
 #include "fileManagerDefs.h"
 #include "sampleImporter/sampleImporter.h"
+#include "SamplePlaces.h"
 
 #include "core/interfaceMenuPopup.h"
 #include "core/interfacePopups.h"
@@ -97,6 +98,7 @@ void cSampleImporter::update()
     }
 
     uint8_t managerStatus = newFileManager.getStatus();
+    updateAutoPreview();
 
     if (managerStatus == fmBrowseSamplesEnd)
     {
@@ -124,6 +126,8 @@ void cSampleImporter::update()
         ip->unblockAllInputs();
 
         importSampleSamplesCount = newFileManager.getImportingSamplesCount();
+
+        autoPreviewWaits = false; // this screen has its own preview
 
         // start ekranu importu
         calcImportFreeMem();
@@ -318,6 +322,12 @@ void cSampleImporter::start(uint32_t options)
 
     ip->setButtonObj(interfaceButtonMiniMenu, functMenu);
 
+    if (!autoPreviewRead)
+    {
+        autoPreviewRead = true;
+        autoPreviewOn = SamplePlaces::autoPreview(platform->getFileSystem());
+    }
+
     showDefaultScreen();
     setDefaultScreenFunct();
 
@@ -332,6 +342,7 @@ void cSampleImporter::stop()
 {
     cancelNormalise();
     placesOpen = false;
+    autoPreviewWaits = false;
 
     mtPopups.hideInfoPopup();
 
@@ -1154,6 +1165,7 @@ static void functShift(uint8_t state)
 
         SI->selectionActive[SI->selectedPlace] = 1;
         SI->showAddOrEnter(true);
+        SI->showPreviewLabel(true);
 
         //		if(SI->currSelectPlace != SI->selectedPlace)
         //		{
@@ -1189,6 +1201,7 @@ static void functShift(uint8_t state)
     {
         SI->selectionActive[SI->selectedPlace] = 0;
         SI->showAddOrEnter(false);
+        SI->showPreviewLabel(false);
     }
 }
 
@@ -1363,6 +1376,7 @@ uint8_t cSampleImporter::changeFileSelection(int16_t value)
     display.refreshControl(explorerListControl);
 
     refreshGuiAfterDelay();
+    autoPreviewMoved();
 
     if (SI->buttons->isButtonPressed(commonPreviewButton))
     {
@@ -1793,6 +1807,12 @@ void cSampleImporter::stopPlayingAll()
 
 static void functPreviewFile(uint8_t state)
 {
+    SI->autoPreviewWaits = false;
+    if (state == buttonPress && SI->buttons->isButtonPressed(interfaceButtonShift)) // TG-182
+    {
+        SI->switchAutoPreview();
+        return;
+    }
     SI->playFromPads(INTERFACE_BUTTON_PREVIEW, state, -1);
 }
 
