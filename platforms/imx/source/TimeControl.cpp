@@ -1,3 +1,4 @@
+#include "WatchdogSteps.h"
 #include "TimeControl.h"
 #include "clock_config.h"
 
@@ -146,24 +147,22 @@ extern "C"
     // interrupts off and doesn't come back. The 1 ms interrupt itself feeds it, so whatever our own code does meanwhile, for
     // however long, is no reason. The low-power clock of 32 kHz; the largest count is 2 s
     static volatile bool watchdogOn = false;
-    void twWatchdog(bool on)
+    bool twWatchdog(bool on) // false: it is not as asked; then no plugin may run
     {
         if (on == watchdogOn)
-            return;
+            return true;
+        const uint32_t mask = __get_PRIMASK();
         __disable_irq();
-        watchdogOn = false;
-        RTWDOG->CNT = 0xD928C520u; // unlocks it for a moment
-        RTWDOG->WIN = 0;
-        RTWDOG->TOVAL = 0xFFFFu;
-        RTWDOG->CS = RTWDOG_CS_CMD32EN_MASK | RTWDOG_CS_UPDATE_MASK | RTWDOG_CS_CLK(1) | (on ? RTWDOG_CS_EN_MASK : 0u);
-        watchdogOn = on;
-        __enable_irq();
+        const bool done = watchdog::set(*RTWDOG, on);
+        watchdogOn = (RTWDOG->CS & RTWDOG_CS_EN_MASK) != 0; // whatever it is: an interrupt that feeds it is never wrong
+        __set_PRIMASK(mask);
+        return done;
     }
 
     __attribute__((used)) void twSysTickBody(uint32_t* frame)
     {
         if (watchdogOn)
-            RTWDOG->CNT = 0xB480A602u;
+            watchdog::feed(*RTWDOG);
         msTicks++;
         cyclesTicks = DWT->CYCCNT;
         twCrashTick(frame);

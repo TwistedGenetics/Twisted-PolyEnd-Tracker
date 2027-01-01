@@ -10,8 +10,8 @@ namespace
 volatile uint32_t& reg(uint32_t address) { return *reinterpret_cast<volatile uint32_t*>(address); }
 constexpr uint32_t kVtor = 0xE000ED08, kMpuType = 0xE000ED90, kMpuCtrl = 0xE000ED94, kRnr = 0xE000ED98, kRbar = 0xE000ED9C, kRasr = 0xE000EDA0;
 
-// The regions of board.c that can be written: fast memory (ITC, DTC, OCRAM), external memory, devices
-constexpr uint8_t kOurs[] = { 5, 6, 7, 8, 10 };
+// The regions of board.c that can be written: around the flash, fast memory (ITC, DTC, OCRAM), external memory, devices
+constexpr uint8_t kOurs[] = { 2, 5, 6, 7, 8, 10 };
 constexpr int kOursCount = sizeof(kOurs);
 uint32_t normal[kOursCount];   // their RASR as board.c set it
 uint32_t ourVectors = 0;       // 0: no fence
@@ -224,8 +224,18 @@ bool fenceFor(FenceRegions& r, uint32_t from, uint32_t bytes)
     return bytes != 0 && from >= end;
 }
 
+#ifdef TW_PSYN_TEST
+} // namespace twpsyn
+bool noFence = false; // the emulator's test of a protection that does nothing
+namespace twpsyn
+{
+#endif
 void fenceClose(const FenceRegions& r)
 {
+#ifdef TW_PSYN_TEST
+    if (noFence)
+        return;
+#endif
     const Masked masked;
     reg(kVtor) = (uint32_t)reinterpret_cast<uintptr_t>(fenceVectors);
     __asm volatile("dmb" ::: "memory");
@@ -265,6 +275,28 @@ bool fenceOpen()
     if (!as)
         strange = true;
     return true;
+}
+
+bool fenceReads(const FenceRegions& r)
+{
+    if (ourVectors == 0)
+        return false;
+    const Masked masked;
+    bool good = reg(kVtor) == ourVectors && (reg(kMpuCtrl) & 1u) != 0;
+    for (int i = 0; i < kOursCount; i++) // what will be made read-only: there, switched on, and writable now
+    {
+        reg(kRnr) = kOurs[i];
+        good &= reg(kRasr) == normal[i] && (normal[i] & 1u) != 0 && (normal[i] & kAccess) == kFull;
+    }
+    for (int i = 0; i < FenceRegions::kCount; i++)
+    {
+        reg(kRbar) = r.rbar[i] | 1u << 4 | (uint32_t)(FenceRegions::kFirst + i);
+        reg(kRasr) = r.rasr[i];
+        good &= reg(kRasr) == r.rasr[i] && ((r.rasr[i] & 1u) == 0 || (reg(kRbar) & ~31u) == (r.rbar[i] & ~31u));
+        reg(kRasr) = 0;
+    }
+    barrier();
+    return good;
 }
 
 bool fenceCaught()
@@ -372,6 +404,7 @@ bool fenceReady() { return false; }
 bool fenceFor(FenceRegions&, uint32_t, uint32_t) { return false; }
 void fenceClose(const FenceRegions&) {}
 bool fenceOpen() { return false; }
+bool fenceReads(const FenceRegions&) { return false; }
 bool fenceCaught() { return false; }
 #endif
 } // namespace twpsyn

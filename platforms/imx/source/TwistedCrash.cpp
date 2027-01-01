@@ -163,6 +163,8 @@ namespace twpsyn
 bool guardFault(uint32_t* frame, uint32_t cause); // synth/psyn/PluginGuard.cpp
 }
 
+uint32_t twResetReason() { return resetReason; } // plugin test firmware
+
 extern "C"
 {
     // frame: the stacked registers of the code that was running (r0 r1 r2 r3 r12 lr pc xpsr), or 0

@@ -34,6 +34,9 @@ void fenceInit(void (*tick)(uint32_t* frame));
 bool fenceReady();
 bool fenceFor(FenceRegions& r, uint32_t from, uint32_t bytes); // false: not on the borders, or too long
 
+// Before a plugin is loaded: the protection is as it was at the start, and takes these regions. false: nothing may run
+bool fenceReads(const FenceRegions& r);
+
 void fenceClose(const FenceRegions& r);
 bool fenceOpen(); // true: it was closed
 bool fenceCaught(); // once after a fault: the fence was closed when it happened

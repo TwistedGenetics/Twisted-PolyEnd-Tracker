@@ -9,7 +9,7 @@ for h in config.h fileManager.h interruptsControl.h mtSampleEditorEngine.h mtStr
 "$TC/arm-none-eabi-g++" $F $X -c "$B/engine.cpp" -o "$B/e.o"
 "$TC/arm-none-eabi-g++" $F $X -c "$ROOT/core/synth/psyn/PsynImage.cpp" -o "$B/i.o"
 "$TC/arm-none-eabi-g++" $F $X -c "$ROOT/core/synth/psyn/PluginGuard.cpp" -o "$B/g.o"
-"$TC/arm-none-eabi-g++" $F $X -c "$ROOT/core/synth/psyn/PluginFence.cpp" -o "$B/h.o"
+"$TC/arm-none-eabi-g++" $F $X -DTW_PSYN_TEST -c "$ROOT/core/synth/psyn/PluginFence.cpp" -o "$B/h.o"
 "$TC/arm-none-eabi-g++" $F $X -includeengine_stub.h -c "$ROOT/core/synth/psyn/PluginCheck.cpp" -o "$B/c.o"
 "$TC/arm-none-eabi-g++" $F $X -c "$ROOT/tools/psyn/engine_check.cpp" -o "$B/b.o"
 "$TC/arm-none-eabi-gcc" $F -c "$A/startup.c" -o "$B/s.o"

@@ -58,7 +58,7 @@ static uint32_t mpuState() { uint32_t h = mpu(0xE000ED08) * 31u + mpu(0xE000ED94
 static void startMpu()
 {
     const auto region = [](uint32_t n, uint32_t base, int power, uint32_t type) { mpu(0xE000ED98) = n; mpu(0xE000ED9C) = base; mpu(0xE000EDA0) = 3u << 24 | type << 16 | (uint32_t)(power - 1) << 1 | 1u; };
-    region(5, 0x00000000u, 22, 3); region(6, 0x20000000u, 22, 3); region(8, 0x60000000u, 24, 3); region(10, 0x40000000u, 20, 16); mpu(0xE000ED94) = 5u; __asm volatile("dsb\nisb");
+    region(2, 0x60000000u, 29, 16); region(5, 0x00000000u, 22, 3); region(6, 0x20000000u, 22, 3); region(7, 0x20200000u, 18, 3); region(8, 0x60000000u, 24, 3); region(10, 0x40000000u, 20, 16); mpu(0xE000ED94) = 5u; __asm volatile("dsb\nisb");
 }
 static void startTimers()
 {
@@ -283,6 +283,20 @@ int main()
     closePlugin(1);
     { check(sampleMemoryLimit() < SAMPLE_MEMORY_SIZE, "still loaded"); }
     closePlugin(0); closePlugin(2); check(sampleMemoryLimit() == SAMPLE_MEMORY_SIZE, "all closed: every byte is back");
-    { static char text[1536]; reportText(text, sizeof(text)); printf("%s", text); check(strstr(text, "fence: GOOD; 12 writes outside, 12 stopped, 12 left") != nullptr, "the check before the first plugin: everything was stopped"); }
+    // the check with a fence that does not hold: it says so, no plugin is loaded, and nothing but the memory kept for it has changed
+    { closePlugin(0); closePlugin(1); closePlugin(2); uint8_t* const free = (uint8_t*)((uint32_t)(externalRamScratchBuff + 200000) & ~16383u); bool good = checkFence(free, kCheckBytes).good(); int bad = 0; const uint32_t left = tw_timer_now(); (void)left;
+      const auto around = [&] { uint32_t h = 0; for (int k = 1; k <= 4096; k++) h = h * 31u + ((uint32_t*)free)[-k] + ((uint32_t*)(free + kCheckBytes))[k - 1]; return h * 31u + sampleSum(SAMPLE_MEMORY_SIZE); };
+      for (int how = 0; how < 6; how++)
+      {
+          const uint32_t was = around(); const uint32_t region[] = { 6, 8, 5, 10, 0, 0 }; uint32_t old = 0;
+          if (how < 4) { mpu(0xE000ED98) = region[how]; old = mpu(0xE000EDA0); mpu(0xE000EDA0) = how == 3 ? old & ~1u : (old & ~(7u << 24)) | 1u << 24; } // another access than at the start; switched off
+          else if (how == 4) mpu(0xE000ED94) = 4u; // all of the protection off
+          __asm volatile("dsb\nisb"); const FenceCheck c = how == 5 ? checkFence(free + 1024, kCheckBytes) : checkFence(free, kCheckBytes); if (how < 4) { mpu(0xE000ED98) = region[how]; mpu(0xE000EDA0) = old; } else if (how == 4) mpu(0xE000ED94) = 5u; __asm volatile("dsb\nisb");
+          const bool right = !c.good() && around() == was && mpuState() == mpuWas; if (!right) printf("      how %d: good %d same %d mpu %d\n", how, c.good(), around() == was, mpuState() == mpuWas); bad += right;
+      }
+      // the protection takes every register, and still does nothing: the writes and the stack get through. Only the kept memory may change
+      extern bool noFence; const uint32_t was = around(); noFence = true; const FenceCheck c = checkFence(free, kCheckBytes); noFence = false; uint32_t m; __asm volatile("mrs %0, basepri" : "=r"(m));
+      check(good && bad == 6 && !c.good() && c.tried == 1 && c.stopped == 0 && around() == was && m == 0, "a protection that is wrong, switched off, or takes its settings and does nothing: no plugin, and nothing outside the kept memory has changed"); }
+    { static char text[1536]; reportText(text, sizeof(text)); printf("%s", text); check(strstr(text, "fence: GOOD; 10 writes outside, 10 stopped, 10 left") != nullptr, "the check before the first plugin: everything was stopped"); }
     check(mpuState() == mpuWas, "the memory protection is as it was at the start"); printf("plugin engine: %d failed\n", failed); return failed != 0;
 }

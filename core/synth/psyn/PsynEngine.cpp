@@ -27,7 +27,7 @@ extern uint8_t externalRamScratchBuff[];
 
 #if defined(__arm__)
 extern "C" __attribute__((weak)) void twSysTickBody(uint32_t* frame); // TimeControl.cpp
-extern "C" __attribute__((weak)) void twWatchdog(bool on);           // a restart if the 1 ms interrupt itself stops
+extern "C" __attribute__((weak)) bool twWatchdog(bool on);           // a restart if the 1 ms interrupt itself stops
 #endif
 
 namespace twpsyn
@@ -472,7 +472,8 @@ static Result loadInto(Slot& s, const char* path, void* room, uint32_t roomBytes
     s.room = (uint32_t)reinterpret_cast<uintptr_t>(room);
     s.roomBytes = roomBytes;
     s.sound = reinterpret_cast<float*>(static_cast<uint8_t*>(room) + roomBytes - kSoundBytes);
-    if (fenceReady() && !fenceFor(s.fence, s.room, roomBytes))
+    // no protection, no plugin: also if the stacks would not lie in the room
+    if (fenceReady() && (!fenceFor(s.fence, s.room, roomBytes) || !fenceReads(s.fence) || roomBytes < 2 * kStacks))
     {
         card->closeFile(handle);
         return Result::kNoMemory;
@@ -527,15 +528,32 @@ static Result tryVoices(Slot& s)
     return !back ? Result::kRefused : all ? Result::kOk : Result::kNoMemory;
 }
 
+static bool watched(bool on) // before the first instruction of a plugin runs, until the last one is closed
+{
+#if defined(__arm__)
+    return twWatchdog == nullptr || twWatchdog(on);
+#else
+    (void)on;
+    return true;
+#endif
+}
+
 Result measure(const char* path, Info& info)
 {
+    struct Watched
+    {
+        const bool good = watched(true);
+        ~Watched() { (void)watched(pluginMemory.taken() != 0); }
+    } const watch;
+    if (!watch.good)
+        return Result::kRefused;
     Slot& s = slot(kTrial);
     const uint32_t skip = (0u - (uint32_t)reinterpret_cast<uintptr_t>(externalRamScratchBuff)) % PluginMemory::kUnit;
     const uint32_t most = std::min((SHARED_SCRATCH_MEMORY_SIZE - skip) & ~(PluginMemory::kUnit - 1u), kFenceMost - kFenceUnit);
     if (!fenceTried) // before the first plugin of this start
     {
         fenceTried = true;
-        fenceCheck = checkFence(externalRamScratchBuff + skip + PluginMemory::kUnit);
+        fenceCheck = checkFence(externalRamScratchBuff + skip, SHARED_SCRATCH_MEMORY_SIZE - skip);
     }
 #ifndef TW_PSYN_NO_FENCE // the host's and the emulator's tests without memory protection
     if (!fenceCheck.good())
@@ -579,10 +597,7 @@ uint32_t sampleMemoryFree()
 
 static void limitChanged()
 {
-#if defined(__arm__)
-    if (twWatchdog != nullptr)
-        twWatchdog(pluginMemory.taken() != 0);
-#endif
+    (void)watched(pluginMemory.taken() != 0);
     mtProject.max_memory = pluginMemory.limit();
     // the Sample Editor's and Break Lab's work area ends where the samples' room ends
     externalRamEffectsBuff = externalRamSampleMemory + (EDIT_BUFF_OFFSET - pluginMemory.taken()) / 2;
@@ -602,6 +617,11 @@ Result openPlugin(int part, const char* path)
     const int piece = pluginMemory.take(info.bytes, samplesUse(), (uint32_t)reinterpret_cast<uintptr_t>(externalRamSampleMemory));
     if (piece < 0)
         return Result::kNoMemory;
+    if (!watched(true)) // the piece is taken: it stays on until that is given back
+    {
+        pluginMemory.giveBack(piece);
+        return Result::kRefused;
+    }
     Slot& s = slot(part);
     r = loadInto(s, path, reinterpret_cast<uint8_t*>(externalRamSampleMemory) + pluginMemory.from(piece), pluginMemory.bytes(piece));
     if (r == Result::kOk)
@@ -611,6 +631,7 @@ Result openPlugin(int part, const char* path)
         s.plugin = {};
         s.arena.init(nullptr, 0);
         pluginMemory.giveBack(piece);
+        (void)watched(pluginMemory.taken() != 0);
         return r;
     }
     s.info.bytes = pluginMemory.bytes(piece);

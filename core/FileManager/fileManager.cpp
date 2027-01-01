@@ -118,6 +118,59 @@ static void twistedWriteCrashReport()
 }
 
 #ifdef FEATURE_SYNTH
+extern "C" bool twWatchdog(bool on);
+uint32_t twResetReason(); // TwistedCrash.cpp
+// Plugin test firmware: proves the watchdog once, if the word "watchdog" is in System/PluginTest.txt. No plugin and no project
+// takes part: it notes on the card that it begins, switches the interrupts off and waits. The next start says how that ended
+static void pluginWatchdogTest(FileSystem* fs)
+{
+    static constexpr char kBegun[] = "/PluginWatchdogBegun.txt", kDone[] = "/PluginWatchdog.txt";
+    static bool looked = false;
+    if (looked)
+        return;
+    looked = true;
+    const auto put = [fs](const char* path, const char* text)
+    {
+        auto [isOpen, file] = fs->openFile(path, FileSystem::FileOpenMode::kWriteCreateNew);
+        if (!isOpen)
+            return false;
+        const int32_t n = strlen(text);
+        const bool ok = fs->writeFile(text, n, file) == n;
+        fs->closeFile(file);
+        return ok && fs->getFileSize(path) == (size_t)n;
+    };
+    if (fs->exists(kBegun))
+    {
+        const uint32_t why = twResetReason();
+        static char text[96];
+        snprintf(text, sizeof(text), "watchdog: %s (reset reason %08lx)\r\n", (why & 0x80u) != 0 ? "WORKS, it restarted the Tracker" : "DID NOT restart the Tracker", (unsigned long)why); // SRC_SRSR.wdog3
+        put(kDone, text);
+        fs->remove(kBegun);
+        mtPopups.show(0, text);
+        return;
+    }
+    char word[9] = "";
+    if (fs->exists(kDone) || !fs->exists(twpsyn::PluginTrial::kTestFile))
+        return;
+    if (auto [isOpen, file] = fs->openFile(twpsyn::PluginTrial::kTestFile); isOpen)
+    {
+        fs->readFile(word, 8, file);
+        fs->closeFile(file);
+    }
+    if (strcmp(word, "watchdog") != 0 || !put(kBegun, "begun\r\n"))
+        return;
+    if (!twWatchdog(true))
+    {
+        put(kDone, "watchdog: does not take its settings\r\n");
+        fs->remove(kBegun);
+        return;
+    }
+    __asm volatile("cpsid i");
+    for (;;)
+    {
+    }
+}
+
 static void writePluginReport(FileSystem* fs) // plugin test firmware: after playback, never during it
 {
     static constexpr char kPath[] = "/PluginTest.txt";
@@ -176,6 +229,7 @@ void cFileManager::update()
         static elapsedMillis running;
         if (currentOperation == fmNoOperation && !sequencer.isRenderMode())
         {
+            pluginWatchdogTest(fileSystem);
             synth->pluginTrial().update(fileSystem, running);
             if (twpsyn::reportDue(sequencer.getSeqState() != Sequencer::SEQ_STATE_STOP))
                 writePluginReport(fileSystem);

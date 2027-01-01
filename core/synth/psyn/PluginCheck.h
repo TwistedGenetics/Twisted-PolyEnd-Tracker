@@ -14,8 +14,12 @@ struct FenceCheck
     uint32_t cost = 0, costBrief = 0;          // cycles for a call that does nothing, more than without the fence
     bool good() const { return tried > 0 && stopped == tried && unchanged == tried && inside && overrun && registers; }
 };
-// room: 64 KB on a border of kFenceUnit, with memory on both sides that is not used at the moment. Main loop, nothing plays
-FenceCheck checkFence(uint8_t* room);
+// Every write, and a stack that runs over, aims at memory that is kept for this check alone: a band of 32 KB below the room and
+// one of 16 KB above it, both inside `free`, and a few words of fast memory that nothing else uses. So if the fence does not hold,
+// nothing that lives is touched: no variable, no sample, no stack of ours. The first step that fails ends the check.
+// free: kCheckBytes that nobody uses at the moment, on a border of kFenceUnit. Main loop, nothing plays
+constexpr uint32_t kBandBelow = 32 * 1024, kCheckRoom = 64 * 1024, kBandAbove = 16 * 1024, kCheckBytes = kBandBelow + kCheckRoom + kBandAbove;
+FenceCheck checkFence(uint8_t* free, uint32_t bytes);
 
 struct CallTimes // of one part, in the audio interrupt, short questions left out
 {

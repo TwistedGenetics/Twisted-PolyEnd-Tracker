@@ -135,6 +135,7 @@ effects_test() { python3 tools/fx/test_effects.py; }
 [[ -f tools/fx/test_break_lab.py ]] && run "Break Lab screen against stand-ins: buttons, saving, pattern, card errors, random use" python3 tools/fx/test_break_lab.py
 [[ -f tools/fx/test_auto_slice.py ]] && run "Auto Slice of a streamed sample: same slices, no use of the edit buffers (TWP-081)" python3 tools/fx/test_auto_slice.py
 psyn_test() { local b; b=$(mktemp); g++ -std=gnu++20 -O1 -g -Wno-missing-field-initializers -fsanitize=address,undefined -fno-sanitize-recover=undefined -Icore/synth/psyn tools/psyn/test_psyn_memory.cpp core/synth/psyn/PsynImage.cpp -o "$b" && "$b"; }
+[[ -f tools/psyn/test_watchdog.cpp ]] && run "watchdog: the steps of its manual, never while the 1 ms interrupt runs (CE-009)" host_test tools/psyn/test_watchdog.cpp
 [[ -f tools/psyn/test_psyn_memory.cpp ]] && run "synth plugins: memory only from what no sample uses (CE-009)" psyn_test
 [[ -f tools/fx/test_file_ops.py ]] && run "file manager: copy, move, delete on a card that fails, fills up or is cancelled (CE-026 to 028)" python3 tools/fx/test_file_ops.py
 [[ -f tools/fx/test_file_powercut.py ]] && run "file manager: the power goes after every sector written, FAT32 and exFAT, and again during the next start (CE-026 to 030)" python3 tools/fx/test_file_powercut.py
