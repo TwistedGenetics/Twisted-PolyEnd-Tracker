@@ -252,3 +252,10 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **v1.26.0:** conditions, scenes, macro snapshots, freeze and bounce, filter picture, envelope, variable-rate resampling, snapshots, ducking, **continuous preset morphing where possible**, EQ feasibility, rest of CE 1.1.
 - No routine permissions. Paid builds, publishing and release promotion: only with Jamie's explicit yes. Hardware checks in few, meaningful steps. Register of 238 items stays complete. Next: the review package of section 9.
 - **State, night:** all points answered in docs/tasks/review-package-2027-01-01.md. Open from the list: freeze and bounce, drawing envelopes by hand, EQ (studied).
+
+## Ruling of 1 Jan 2027, 22:44 (sent by Jamie): second review and next phase
+- Full text: docs/specs/DEVELOPMENT_INSTRUCTION_2027-01-01_second_review.md. Provisionally accepted for continued development: v1.26.0 `196877f6`, 64 slices, `diag/plugins` `0fa3f3e4`. New Chance numbers accepted; say clearly that older firmware plays those notes every time.
+- **64 slices:** `toProject()` must act on an unreadable or damaged companion; no stale slices on a replaced instrument, even with the same length and first 48; tests for save, export, Collect All, ZIP, restore.
+- **Plugins:** no plugin on hardware without fence, own stacks and a working watchdog (nullable functions in PluginGuard, PsynEngine); unprotected only in named computer tests. Hardware order: watchdog, self-test, one plugin, several, load and recall.
+- **v1.26.0 next:** freeze and bounce (TG-119, 135) first; then Break Lab, synths, master EQ (off by default, in exports), memory recovery, archive.
+- One GitHub build of v1.26.0 when ready, only with Jamie's yes. No build of v1.25.0 without a defect.
