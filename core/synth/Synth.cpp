@@ -232,6 +232,50 @@ bool Synth::loadPatchFromWorkspace(int part, std::optional<std::string> override
     return fileLoaded;
 }
 
+bool Synth::isComparing(int part)
+{
+    const Part& p = parts[part];
+    return p.heard >= 0 && patchStoreWorkspace->loadPatchInstrumentType(fmt::format("{}{}", p.heard == 0 ? 'B' : 'A', part)) == p.instrumentTypeId;
+}
+
+Synth::Compare Synth::compare(int part, SynthPartSettings& settings, bool keep)
+{
+    Part& p = parts[part];
+    const auto file = [part](int which) { return fmt::format("{}{}", which == 0 ? 'A' : 'B', part); };
+    const auto remember = [&](int which)
+    {
+        if (!patchStoreWorkspace->savePatch(file(which), *p.patch))
+            return false;
+        (*p.compared)[which].name = p.patchName;
+        std::copy(std::begin(settings.macroValue), std::end(settings.macroValue), std::begin((*p.compared)[which].macros));
+        return true;
+    };
+    if (keep || !isComparing(part)) // also after another project or another model
+    {
+        p.heard = -1;
+        if (p.compared == nullptr)
+            p.compared = std::make_unique<std::array<Part::Other, 2>>();
+        if (!remember(0))
+            return Compare::kNotSaved;
+        p.heard = 1;
+        return Compare::kKept;
+    }
+    const int other = 1 - p.heard;
+    if (!remember(p.heard))
+        return Compare::kNotSaved;
+    if (!patchStoreWorkspace->loadPatch(file(other), *p.patch, true))
+    {
+        (void)patchStoreWorkspace->loadPatch(file(p.heard), *p.patch, true);
+        p.heard = -1;
+        return Compare::kLost;
+    }
+    p.heard = static_cast<int8_t>(other);
+    p.patchName = (*p.compared)[other].name;
+    std::copy(std::begin((*p.compared)[other].macros), std::end((*p.compared)[other].macros), std::begin(settings.macroValue));
+    p.patchDirty = true;
+    return other == 0 ? Compare::kNowA : Compare::kNowB;
+}
+
 void Synth::saveDirtyWorkspacePatches()
 {
     for (int part = 0; part < kSynthParts; part++)
@@ -278,6 +322,7 @@ void Synth::setInstrumentType(int partIdx, polysynth::InstrumentTypeId typeId)
     if (part.instrumentTypeId != typeId)
     {
         part.instrumentTypeId = typeId;
+        part.heard = -1; // TG-108: nothing to compare with
         setPatch(partIdx, patchStore->createPatch(*typeId), kInitPatchName);
 
         if (part.instrument->getVoiceCount() > getMaxVoiceCount(partIdx))

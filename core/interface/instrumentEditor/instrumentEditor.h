@@ -535,6 +535,12 @@ class cInstrumentEditor : public ModuleBase
     bool twAnyFavourite() { return twStepFavourites(-1, 1) >= 0; } // else the wheel goes through all
     bool twOnlyFavourites = false;
     bool twTableTexts(); // true: one has changed
+    // Twisted: with Shift in the patch editor
+    void twStepPreset(int way);  // TG-107: the presets of the engine, then your saved patches; favourites only if chosen
+    void twCompare(bool keep);   // TG-108
+    void twMutate();             // TG-103: a little different, every engine (CRAFTY has a page of its own)
+    void twPatchTaken();         // the part has another patch: knobs, name, screen
+    void twShiftLabels(bool on);
     void twUpdate();
     int twSteps = 0;     // the turn being handled, in items
     bool twFavView[2] = {}; // the Folder row stands on Favourites

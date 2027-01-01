@@ -1380,6 +1380,7 @@ void mutSetButtons()
     for (uint8_t b = interfaceButton0; b <= interfaceButton7; b++)
         IE->ip->setButtonObj(b, buttonPress, mutButtons);
     IE->ip->setPotObj(interfacePot0, mutEncoder);
+    IE->ip->clearButton(interfaceButtonShift); // it is for the patch editor's buttons
 }
 } // namespace
 
