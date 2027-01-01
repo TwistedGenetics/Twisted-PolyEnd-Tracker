@@ -101,7 +101,8 @@ static int numberIn(const char* path) { const char* p = strrchr(path, '_'); retu
 bool cFileManager::readPatternFile(const char* path, Sequencer::strPattern* p) { const int n = numberIn(path); if (!card.count(n)) return 0; *p = card[n]; return 1; }
 bool cFileManager::writePatternFile(const char* path, Sequencer::strPattern* p) { card[numberIn(path)] = *p; return true; }
 void cFileManager::onPatternFileWritten(uint8_t) {}
-void cFileManager::setProjectStructChanged() {}
+static int projectMarks = 0; // how often the project was marked as changed
+void cFileManager::setProjectStructChanged() { projectMarks++; }
 bool cFileManager::saveWorkspacePatternNow(uint8_t n) { card[n] = *sequencer.getActualPattern(); return true; }
 bool cFileManager::loadWorkspacePatternNow(uint8_t n) { *sequencer.getPatternToLoadFromFile() = card[n]; loadedPattern = n; return true; }
 bool cFileManager::loadPerformanceTrackToBuffer(uint8_t n, uint8_t t)

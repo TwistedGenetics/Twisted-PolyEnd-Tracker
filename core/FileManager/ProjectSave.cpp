@@ -2,6 +2,7 @@
 
 #include "VoiceStreamManager.h"
 #include "ProjectSoundsService.h"
+#include "PatternStore.h"
 #include "breakLab/breakLabMemory.h"
 #include "fileManager.h"
 #include "fileManagerDefs.h"
@@ -545,6 +546,10 @@ void ProjectSave::saveProjectFinish()
     //------------ Break Lab's settings
     snprintf(destFilePath, pathSize, cProjectsBreakLabFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
     BreakLabMemory::copyFile(cWorkspaceBreakLabFilePath, destFilePath);
+#endif
+#if TW_PATTERN_TOOLS
+    snprintf(destFilePath, pathSize, cProjectsPathFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    PatternStore::copySnapshots(cWorkspacePath, destFilePath); // TG-086
 #endif
     //------------ synth patches
 

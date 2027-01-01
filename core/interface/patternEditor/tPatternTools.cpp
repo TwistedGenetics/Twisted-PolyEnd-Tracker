@@ -6,6 +6,7 @@
 
 #include "core/interfacePopups.h"
 #include "GrooveStore.h"
+#include "PatternStore.h"
 #include "fileManager.h"
 #include "mtSequencer.h"
 #include "mtStructs.h"
@@ -30,14 +31,14 @@ static const Pattern& original(bool touched)
 
 namespace
 {
-enum class Kind : uint8_t { none, steps, time, percent, take, onOff, locked, moves, rate, fade, length, groove, get, block, hold, ticks, pattern, together, choice, most, where };
+enum class Kind : uint8_t { none, steps, time, percent, take, onOff, locked, moves, rate, fade, length, groove, get, block, hold, ticks, pattern, together, choice, most, where, condition, slot, store, tracks };
 struct Setting
 {
     const char* name;
     Kind kind;
     int16_t start;
 };
-const Setting kSettings[14][6] = {
+const Setting kSettings[17][6] = {
     {}, // no tool
     {}, // the menu
     { { "Rotate by", Kind::steps, 0 }, { "What", Kind::moves, 0 } },
@@ -52,8 +53,12 @@ const Setting kSettings[14][6] = {
     { { "Amount", Kind::percent, 0 }, { "With", Kind::pattern, 1 }, { "Take", Kind::take, 1 }, { "Block", Kind::block, 2 }, { "Tracks", Kind::together, 0 } },
     { { "Amount", Kind::percent, 0 }, { "Take", Kind::take, 1 }, { "Choose", Kind::choice, 0 }, { "Keep", Kind::hold, 1 } },
     { { "Amount", Kind::percent, 0 }, { "Take", Kind::take, 1 }, { "Most", Kind::most, 2 }, { "Where", Kind::where, 0 } },
+    { { "Amount", Kind::percent, 0 }, { "Take", Kind::take, 1 }, { "Plays", Kind::condition, 4 }, { "Where", Kind::where, 0 } },
+    { { "Snapshot", Kind::slot, 0 }, { "Keep This", Kind::store, 0 }, { "Tracks", Kind::tracks, 0 } },
+    { { "Clip", Kind::slot, 0 }, { "Copy Here", Kind::store, 0 }, { "Fill", Kind::onOff, 0 } },
 };
-constexpr int kFirstPage = 6, kTools = 12;
+constexpr int kFirstPage = 6, kTools = 15, kPages = (kTools + kFirstPage - 1) / kFirstPage;
+const char* const kPageNames[kPages] = { "1 / 3", "2 / 3", "3 / 3" };
 constexpr int kFromBreak = PatternTools::kGrooves, kMine = kFromBreak + 1, kGrooveChoices = kMine + GrooveStore::kSlots;
 const char* const kHolds[3] = { "Nothing", "Beat 1", "1, 2 and 4" };
 
@@ -75,7 +80,8 @@ bool chosenGroove(int which, PatternTools::Groove& to)
     return mine != nullptr;
 }
 const char* const kToolNames[kTools][2] = { { "Rotate", "" }, { "Shift", "Time" }, { "Humanise", "" }, { "Mutate", "" }, { "Roll", "" }, { "Track", "Length" },
-                                             { "Groove", "" }, { "Cut Up", "" }, { "Ghost", "Notes" }, { "Morph", "" }, { "Random", "Slices" }, { "Ratchets", "" } };
+                                             { "Groove", "" }, { "Cut Up", "" }, { "Ghost", "Notes" }, { "Morph", "" }, { "Random", "Slices" }, { "Ratchets", "" },
+                                             { "Conditions", "" }, { "Snapshots", "" }, { "Clips", "" } };
 const char* const kChoices[3] = { "Any", "As played", "Near" };
 const char* const kWheres[3] = { "All notes", "Off beats", "Last beat" };
 const char* const kMoves[3] = { "All", "Notes", "Effects" };
@@ -125,6 +131,7 @@ void cPatternEditor::openTools()
 
     // The selection, or else the whole track
     const bool selected = trackerPattern.selectState == 2;
+    toolSelected = selected;
     const int last = sequencer.getPatternToUI()->track[0].length;
     toolArea.firstTrack = selected ? std::min(trackerPattern.selectStartTrack, trackerPattern.selectEndTrack) : trackerPattern.actualTrack;
     toolArea.lastTrack = selected ? std::max(trackerPattern.selectStartTrack, trackerPattern.selectEndTrack) : trackerPattern.actualTrack;
@@ -174,6 +181,14 @@ void cPatternEditor::openTool(Tool which)
     {
         GrooveStore::load();
     }
+    if (which == Tool::snapshots || which == Tool::clips)
+    {
+        PatternStore::open(which == Tool::clips ? PatternStore::Shelf::clips : PatternStore::Shelf::snapshots);
+    }
+    if (which == Tool::snapshots)
+    {
+        toolValue[2] = toolSelected; // without a selection: the whole pattern
+    }
     if (which == Tool::morph)
     {
         toolValue[1] = toolPattern < PATTERN_INDEX_MAX ? toolPattern + 1 : toolPattern - 1;
@@ -192,7 +207,7 @@ void cPatternEditor::toolButton(uint8_t place)
         }
         else if (place == 6)
         {
-            toolPage ^= 1;
+            toolPage = (toolPage + 1) % kPages;
             showToolLabels();
         }
         else if (place == 7)
@@ -216,8 +231,13 @@ void cPatternEditor::toolButton(uint8_t place)
         takeToolGroove();
         return;
     }
+    if (kind == Kind::store)
+    {
+        storeToolPattern();
+        return;
+    }
     toolPlace = place;
-    if (kind == Kind::onOff || kind == Kind::locked || kind == Kind::together)
+    if (kind == Kind::onOff || kind == Kind::locked || kind == Kind::together || kind == Kind::tracks)
     {
         toolTurn(toolValue[place] ? -1 : 1);
         return;
@@ -237,7 +257,7 @@ void cPatternEditor::toolMove(int value)
         return;
     }
     const int place = toolPlace + value;
-    if (place >= 0 && place < 6 && kSettings[(int)tool][place].kind != Kind::none && kSettings[(int)tool][place].kind != Kind::get)
+    if (place >= 0 && place < 6 && kSettings[(int)tool][place].kind != Kind::none && kSettings[(int)tool][place].kind != Kind::get && kSettings[(int)tool][place].kind != Kind::store)
     {
         toolPlace = (uint8_t)place;
         showToolLabels();
@@ -268,6 +288,14 @@ void cPatternEditor::toolTurn(int value)
             break;
         case Kind::groove:
             high = kGrooveChoices - 1;
+            value = std::clamp(value, -1, 1);
+            break;
+        case Kind::condition:
+            high = PatternTools::kConditions - 1;
+            value = std::clamp(value, -1, 1);
+            break;
+        case Kind::slot: // 0: the pattern as it is
+            high = PatternStore::kSlots;
             value = std::clamp(value, -1, 1);
             break;
         case Kind::block:
@@ -374,6 +402,25 @@ void cPatternEditor::applyTool()
                 mtPopups.show(0, "No slices to change here", "For Slice and Beat Slice instruments");
             }
             break;
+        case Tool::conditions: PatternTools::conditions(toolResult, toolOriginal, toolArea, v[0], (uint32_t)v[1], v[2], v[3]); break;
+        case Tool::snapshots:
+        case Tool::clips:
+        {
+            const bool clip = tool == Tool::clips;
+            if (v[0] == 0)
+                break;
+            Area held;
+            Pattern& other = *newFileManager.getSecondScratchPattern();
+            if (!PatternStore::has(clip ? PatternStore::Shelf::clips : PatternStore::Shelf::snapshots, v[0] - 1))
+                break; // the label says so
+            if (!PatternStore::get(clip ? PatternStore::Shelf::clips : PatternStore::Shelf::snapshots, v[0] - 1, other, held))
+                mtPopups.show(0, clip ? "This clip can't be read" : "This snapshot can't be read");
+            else if (!clip)
+                bringBack(toolResult, toolOriginal, other, snapshotArea());
+            else if (paste(toolResult, toolOriginal, other, held, toolArea, v[2] != 0) == 0)
+                mtPopups.show(0, "This clip is for other tracks", held.firstTrack < kSampleTracks ? "Go to tracks 1 to 8" : "Go to tracks 9 to 16");
+            break;
+        }
         case Tool::ratchets: PatternTools::ratchets(toolResult, toolOriginal, toolArea, v[0], (uint32_t)v[1], v[2], v[3]); break;
         case Tool::morph:
         {
@@ -390,9 +437,47 @@ void cPatternEditor::applyTool()
         }
         default: break;
     }
-    sequencer.replacePattern(&toolResult, toolArea.firstTrack, toolArea.lastTrack);
+    sequencer.replacePattern(&toolResult, firstReplaced(tool), lastReplaced(tool));
     newFileManager.setActualPatternStructChanged();
     refreshPattern();
+}
+
+// A snapshot is for the whole pattern or for the selection; a clip may reach over the tracks after the cursor's
+PatternTools::Area cPatternEditor::snapshotArea() const
+{
+    if (toolValue[2] != 0)
+        return toolArea;
+    return { 0, kAllTracks - 1, 0, sequencer.getActualPattern()->track[0].length };
+}
+uint8_t cPatternEditor::firstReplaced(Tool which) const { return which == Tool::snapshots ? 0 : toolArea.firstTrack; }
+uint8_t cPatternEditor::lastReplaced(Tool which) const { return which == Tool::snapshots || which == Tool::clips ? kAllTracks - 1 : toolArea.lastTrack; }
+
+// Snapshots: the whole pattern as it was before this tool. Clips: the selection. Into the chosen place, or else a free one
+void cPatternEditor::storeToolPattern()
+{
+    const bool clip = tool == Tool::clips;
+    const auto shelf = clip ? PatternStore::Shelf::clips : PatternStore::Shelf::snapshots;
+    const int slot = toolValue[0] > 0 ? toolValue[0] - 1 : PatternStore::firstEmpty(shelf);
+    if (slot < 0)
+    {
+        mtPopups.show(0, "All eight places are used", "Turn to the one to replace");
+        return;
+    }
+    const Pattern& now = original(toolTouched);
+    const PatternTools::Area whole = { 0, kAllTracks - 1, 0, now.track[0].length };
+    const bool saved = PatternStore::put(shelf, slot, now, clip ? toolArea : whole);
+    if (saved && !clip)
+    {
+        newFileManager.setProjectStructChanged(); // it goes into the project with the next save
+    }
+    static char text[24];
+    snprintf(text, sizeof(text), "%s %d kept", clip ? "Clip" : "Snapshot", slot + 1);
+    mtPopups.show(0, saved ? text : "Not kept: SD card", saved ? (clip ? "For all projects" : "With this project") : nullptr);
+    if (toolTouched && toolValue[0] > 0)
+    {
+        applyTool();
+    }
+    showToolLabels();
 }
 
 // The groove of the selected notes as they were before this tool: into the chosen place of your own, or else a free one
@@ -436,7 +521,7 @@ void cPatternEditor::endTools(bool keep)
     toolTouched = false;
     if (!keep)
     {
-        sequencer.replacePattern(&original(true), toolArea.firstTrack, toolArea.lastTrack);
+        sequencer.replacePattern(&original(true), firstReplaced(was), lastReplaced(was));
         newFileManager.dropPatternUndoRevision();
         newFileManager.setActualPatternStructChanged();
     }
@@ -486,7 +571,7 @@ void cPatternEditor::showToolLabels()
             const int which = i + toolPage * kFirstPage;
             const bool there = i < kFirstPage && which < kTools;
             name = there ? kToolNames[which][0] : i == 6 ? "More" : i == 7 ? "Back" : empty;
-            value = there ? kToolNames[which][1] : i == 6 ? (toolPage ? "2 / 2" : "1 / 2") : empty;
+            value = there ? kToolNames[which][1] : i == 6 ? kPageNames[toolPage] : empty;
         }
         else if (i >= 6)
         {
@@ -511,6 +596,23 @@ void cPatternEditor::showToolLabels()
                 case Kind::fade: snprintf(text, size, "%s", kFades[v]); break;
                 case Kind::choice: snprintf(text, size, "%s", kChoices[v]); break;
                 case Kind::where: snprintf(text, size, "%s", kWheres[v]); break;
+                case Kind::condition: snprintf(text, size, "%s", PatternTools::kConditionNames[v]); break;
+                case Kind::tracks: snprintf(text, size, "%s", v ? "Selected" : "All"); break;
+                case Kind::slot:
+                    if (v == 0)
+                        snprintf(text, size, "Now");
+                    else
+                        snprintf(text, size, "%d%s", v, PatternStore::has(tool == Tool::clips ? PatternStore::Shelf::clips : PatternStore::Shelf::snapshots, v - 1) ? "" : " empty");
+                    break;
+                case Kind::store:
+                {
+                    const int to = toolValue[0] > 0 ? toolValue[0] : 1 + PatternStore::firstEmpty(tool == Tool::clips ? PatternStore::Shelf::clips : PatternStore::Shelf::snapshots);
+                    if (to == 0)
+                        snprintf(text, size, "All used");
+                    else
+                        snprintf(text, size, "As %d", to);
+                    break;
+                }
                 case Kind::most: snprintf(text, size, "%s hits", PatternTools::kRatchetNames[v]); break;
                 case Kind::groove:
                 {

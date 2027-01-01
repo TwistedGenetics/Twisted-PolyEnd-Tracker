@@ -178,6 +178,7 @@ dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840
 arm_test() { bash tools/perf/arm/compare_arm.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/arm_equivalence.txt"; }
 [[ -f tools/perf/arm/compare_arm.sh ]] && command -v qemu-system-arm >/dev/null && run "engines on the firmware's compiler (emulated Cortex-M7): baseline against candidate" arm_test
 [[ -f tools/song/test_groove_store.py ]] && run "your own grooves on the card: power cuts, full card, damaged file (TG-074)" python3 tools/song/test_groove_store.py
+[[ -f tools/song/test_pattern_store.py ]] && run "pattern snapshots and clips on the card: power cuts, full card, damaged file (TG-086, 087)" python3 tools/song/test_pattern_store.py
 [[ -f tools/fx/test_effects_arm.py ]] && command -v qemu-system-arm >/dev/null && run "built effect files (.ptfx) on an emulated Cortex-M7, from any address" python3 tools/fx/test_effects_arm.py
 [[ -f tools/fx/test_subfolders.py ]] && run "effects, themes and fonts in subfolders (CE-029)" python3 tools/fx/test_subfolders.py
 [[ -f tools/fx/test_dx_banks.py ]] && run "DX7 banks in subfolders (CE-029)" python3 tools/fx/test_dx_banks.py

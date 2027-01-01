@@ -53,6 +53,11 @@ Sequencer::strPattern* cFileManager::getScratchPattern()
     return &variationChildBuffer;
 }
 
+Sequencer::strPattern* cFileManager::getSecondScratchPattern()
+{
+    return &variationParentBuffer;
+}
+
 // Beside the scratch pattern, for the same call. nullptr: there is none, or it can't be read
 const Sequencer::strPattern* cFileManager::readPatternForTools(uint8_t patternIdx)
 {
