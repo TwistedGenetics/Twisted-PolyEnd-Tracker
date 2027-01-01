@@ -1805,7 +1805,7 @@
 <tr><td><strong>Back Up Project</strong></td><td>A numbered backup in <code>Project Backups</code>. Only what has changed is written</td></tr>
 <tr><td><strong>Verify</strong></td><td>Reads every byte of an archive or backup and compares</td></tr>
 <tr><td><strong>Restore</strong></td><td>Makes a new project from an archive or backup. Nothing is ever replaced: if the name is taken, the new one gets a number</td></tr>
-<tr><td><strong>Relink Missing</strong></td><td>A wavetable file was moved? If exactly one file has the same name, it asks whether to use it</td></tr>
+<tr><td><strong>Relink Missing</strong></td><td>A wavetable file is missing or was replaced? If exactly one file has the same name, it asks whether to use it. Also makes a new record of sounds if that is damaged</td></tr>
 </table>
 <h3>Back up all projects</h3>
 <p>Highlight the folder <code>Projects</code>, or a folder in it, then <strong>Back Up</strong> or <strong>Collect All</strong>. You don't have to open or save any project. Your sample library is not copied: each project has its own samples in its folder already.</p>
@@ -1823,7 +1823,9 @@
 <li>Highlight it there, <strong>Restore Project</strong>, and open it from <code>Projects</code>.</li>
 </ol>
 <h3>Projects keep their sounds</h3>
-<p>A project saved with 1.24.0 also keeps the DX7 voices, CRAFTY banks and CRAFTY presets of your own that it uses. If you later change, move or delete your banks, the project still sounds the same. A DX7 name that begins with <strong>Project 1</strong>, 2 or 3 exists only in this project. Wavetable files are not kept in the project, only in archives and backups. If one is missing, a message says so, and <strong>Check Project</strong> names it.</p>
+<p>A project saved with 1.24.0 also keeps the DX7 voices, CRAFTY banks and CRAFTY presets of your own that it uses. If you later change, move or delete your banks, the project still sounds the same. A DX7 name that begins with <strong>Project 1</strong>, 2 or 3 exists only in this project. Wavetable files are not kept in the project, only in archives and backups.</p>
+<p><strong>If a sound is missing</strong>, or a wavetable file has been replaced by another one of the same name, a message says so and <strong>Check Project</strong> names it. The part then plays a plain sound instead, never a wrong one without telling you. The project remembers the original, also when you save: put the file back, anywhere in <code>Crafty/Wavetables</code>, open the project, and it plays again. If you replaced the file on purpose, choose it once more in the synth, or use <strong>Relink Missing</strong>.</p>
+<p><strong>"Its record of sounds is damaged"</strong>: the list of the project's sounds can't be read. Nothing is written over it. Listen to the synth parts. If they are right, use <strong>Relink Missing</strong> and answer Yes. If not, restore a backup.</p>
 <p>A backup on the same card doesn't help if the card is lost. Copy <code>Project Backups</code> to a computer now and then.</p>
   <p class="footer-note">Twisted PolyEnd Tracker is an unofficial community fork of Polyend Tracker Community Edition. It is not made or supported by Polyend. Polyend and Tracker are trademarks of their owners. Use at your own risk and keep backups of your projects.</p>
 </section>

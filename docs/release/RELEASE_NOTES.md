@@ -8,7 +8,7 @@ Firmware for the **Polyend Tracker+ only**. Build `__BUILD__`.
 |---|---|
 | `TrackerPlus_Twisted___VER__.ptf` | The firmware |
 | `Twisted___VER___SD_Card.zip` | The same firmware, the 2,048 CRAFTY presets and the reverb spaces, ready to unpack onto the SD card |
-| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 17 of them new since v1.22.0. Copy its `Effects` folder to the card |
+| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 17 of them new since v1.22.0. Copy its `Effects` folder to the card; if you moved to the System folder, into `System/Effects` |
 | `INSTALL_AND_RECOVERY.html` | Backup, install, going back, recovery |
 | `Twisted_Song_Mode_Manual.pdf` | The manual |
 | `Recovery_Card_v1.20.1.zip` | The older v1.20.1, for a second, emergency SD card. Don't unpack it onto your normal card |
@@ -24,7 +24,8 @@ Firmware SHA-256: `__FW_SHA__`
 - **Tune a sample:** Shift + Finetune finds its note and makes C play a C.
 - **Backups:** File Manager, Shift + Project Tools. One project or all of them; only what has changed is written, and every earlier backup stays. Go back to any of them.
 - **Take a project to another card** with all its wavetables, CRAFTY banks and DX7 voices: Collect All, then Restore. Check Project says what is missing.
-- **Projects keep their sounds:** the DX7 voices, CRAFTY banks and presets of your own that a project uses are saved in it. Changing your banks no longer changes older projects, once they were saved, backed up or collected with this version.
+- **Projects keep their sounds:** the DX7 voices, CRAFTY banks and presets of your own that a project uses are saved in it. Changing your banks no longer changes older projects, once they were saved with this version.
+- **Never a wrong sound without a word:** if a sound is missing, or a wavetable file was replaced, a message says so and a plain sound plays instead. The project remembers the original, and it is back as soon as the file is.
 - **Pattern Tools:** Random Slices and Ratchets.
 - **5 new sample effects:** Reverse Reverb, Granular Cloud, Spectral Freeze, Parallel Compressor and Wavetable Maker.
 
