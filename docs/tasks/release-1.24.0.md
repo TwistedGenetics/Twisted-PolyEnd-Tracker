@@ -14,6 +14,10 @@ Run 53077860725 (1 Jan 02:46, approved by Jamie, `1e18baeb`) stopped after 37 se
 
 Now: the link is removed and ignored. **No firmware file changed** (core, synth, platforms, util: identical to `987998f0`). Then every step of the GitHub workflow was run in order on a fresh clone from GitHub, with the rest of the workspace hidden, GCC 11, Python 3.10 and numpy 1.21 as on GitHub: build, effects, start-up gate, 58 tests, reports, packaging 14 of 14. One test (impulse responses) first failed there because numpy was set up wrongly in the rehearsal; repeated with it, it passes. This rehearsal comes before every build request from now on.
 
+## Second GitHub build: passed
+Run 53114307514 (1 Jan, approved by Jamie at 08:39), `2ab5e127`. Mandatory tests 58 of 58, release checks 14 of 14, start-up audit passes. Read from the log: ITC 129,792, DTC 358,548, OC 28,840, external RAM 67,083,692 B; deepest CRAFTY library stack 7,272 B.
+Firmware `TrackerPlus_Twisted_1.24.0.ptf`, SHA-256 `f3f165132f4b77fdcbe05c7eb94e1f8006c6a12847189cf35baf6d0fb7983c81`. **Not published, not merged. Hardware test: open.**
+
 ## The two integrity issues of your review of `c269708b`
 Both were real. What was wrong, and what it is now:
 
