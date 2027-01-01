@@ -1,5 +1,5 @@
 # Local toolchain
-agt/
+agt
 
 # Build outputs
 /build/
