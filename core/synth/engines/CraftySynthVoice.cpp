@@ -393,6 +393,7 @@ struct Scan
     char* names[kMaxFiles] = {};
     int count = 0, next = 0, bank = 0;
     uint32_t signature = 0; // the folder and user file as last read
+    bool again = false;     // read them also when they look the same (TG-165)
 } scan;
 
 struct WavInfo
@@ -652,6 +653,16 @@ void craftyRequestScanImpl()
     scan.requested = true;
 }
 
+uint32_t craftyGeneration = 0; // counts the times that the user area was read
+void craftyUserChanged() // every CRAFTY instrument plays the new banks
+{
+    for (int i = 0; i < kPoolSize; i++)
+    {
+        if (craftyPoolUsed[i])
+            cr_inst_set_user(reinterpret_cast<cr_inst_t*>(craftyPool[i]), craftyUser);
+    }
+}
+
 // a bank the mod matrix, a knob or a CC moved to: built here, never in the audio interrupt (see cr_inst.c)
 void craftyBuildTablesImpl()
 {
@@ -718,7 +729,7 @@ void craftyServiceImpl()
         {
             signature = (signature ^ 0xA5A5A5A5u) * 16777619u;
         }
-        if (craftyUserReady && signature == scan.signature)
+        if (craftyUserReady && signature == scan.signature && !scan.again)
         {
             for (int i = 0; i < scan.count; i++)
             {
@@ -729,6 +740,7 @@ void craftyServiceImpl()
             return;
         }
         scan.signature = signature;
+        scan.again = false;
 
         // changed: an empty user area, the plugin's user file if there is one, then the folder's tables
         std::memset(craftyUser, 0xFF, sizeof(craftyUser));
@@ -769,11 +781,8 @@ void craftyServiceImpl()
         scan.names[i] = nullptr;
     }
     craftyUserReady = true;
-    for (int i = 0; i < kPoolSize; i++)
-    {
-        if (craftyPoolUsed[i])
-            cr_inst_set_user(reinterpret_cast<cr_inst_t*>(craftyPool[i]), craftyUser);
-    }
+    craftyUserChanged();
+    craftyGeneration++;
     scan.stage = 0;
 }
 
@@ -1221,6 +1230,27 @@ void twistedCraftyBuildTables()
 void twistedCraftyRequestScan()
 {
     polysynth::craftyRequestScan();
+}
+const uint8_t* twistedCraftyUserArea()
+{
+    return polysynth::userArea();
+}
+uint32_t twistedCraftyGeneration() { return polysynth::craftyGeneration; }
+void twistedCraftyPlace(uint32_t at, const uint8_t* bytes, uint32_t n)
+{
+    if (!polysynth::craftyUserReady || at + n > sizeof(polysynth::craftyUser))
+        return;
+    bytes != nullptr ? (void)std::memcpy(polysynth::craftyUser + at, bytes, n) : (void)std::memset(polysynth::craftyUser + at, 0xFF, n);
+    polysynth::craftyUserChanged();
+}
+void twistedCraftyReadAgain()
+{
+    polysynth::scan.again = true;
+    polysynth::craftyRequestScan();
+}
+bool twistedCraftyUserSettled()
+{
+    return polysynth::craftyUserReady && polysynth::scan.stage == 0 && !polysynth::scan.requested;
 }
 
 #endif

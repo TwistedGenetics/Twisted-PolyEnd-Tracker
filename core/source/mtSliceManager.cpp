@@ -107,7 +107,6 @@ void mtSliceManager::adjustSlice(strInstrument* instr, int32_t val)
 }
 void mtSliceManager::autoSlice(strInstrument* instr)
 {
-    memset(instr->slices, 0, MAX_SLICE_NUMBER * 2);
     instr->selectedSlice = 0;
 
     int instrIdx = (int)(instr - mtProject.instrument);

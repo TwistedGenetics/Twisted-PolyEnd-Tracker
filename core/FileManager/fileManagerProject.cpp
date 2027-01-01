@@ -773,7 +773,7 @@ bool cFileManager::updateProjectFileMetadata(const char* projectDirPath, const c
         return false;
     }
 
-    strProjectFile projectFile{};
+    __NOINIT(EXTERNAL_RAM) static strProjectFile projectFile; // Twisted: 2.3 KB less stack below a file operation. Read whole before use
     const int32_t bytesRead = fileSystem->readFile(&projectFile, sizeof(strProjectFile), fileHandle);
     if (bytesRead != static_cast<int32_t>(sizeof(strProjectFile)))
     {

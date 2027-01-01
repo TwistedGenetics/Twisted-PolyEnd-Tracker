@@ -8,7 +8,7 @@ Firmware for the **Polyend Tracker+ only**. Build `__BUILD__`.
 |---|---|
 | `TrackerPlus_Twisted___VER__.ptf` | The firmware |
 | `Twisted___VER___SD_Card.zip` | The same firmware, the 2,048 CRAFTY presets and the reverb spaces, ready to unpack onto the SD card |
-| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 12 of them new. Copy its `Effects` folder to the card |
+| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 17 of them new since v1.22.0. Copy its `Effects` folder to the card |
 | `INSTALL_AND_RECOVERY.html` | Backup, install, going back, recovery |
 | `Twisted_Song_Mode_Manual.pdf` | The manual |
 | `Recovery_Card_v1.20.1.zip` | The older v1.20.1, for a second, emergency SD card. Don't unpack it onto your normal card |
@@ -16,7 +16,20 @@ Firmware for the **Polyend Tracker+ only**. Build `__BUILD__`.
 
 Firmware SHA-256: `__FW_SHA__`
 
-## New
+## New in 1.24.0
+- **Break Lab hears the drums:** kicks, snares and hats get their own colours. You can change a slice by hand.
+- **Write Beat:** eight jungle, roller, half-time and garage beats from the slices of your break. Press again for another take.
+- **Layer:** the hits of a second break, or one drum sample, under the same drums of the first.
+- **CRAFTY library, Search:** find presets by a part of their name. Bank back is now Shift + Bank, or Left.
+- **Tune a sample:** Shift + Finetune finds its note and makes C play a C.
+- **Backups:** File Manager, Shift + Project Tools. One project or all of them; only what has changed is written, and every earlier backup stays. Go back to any of them.
+- **Take a project to another card** with all its wavetables, CRAFTY banks and DX7 voices: Collect All, then Restore. Check Project says what is missing.
+- **Projects keep their sounds:** the DX7 voices, CRAFTY banks and presets of your own that a project uses are saved in it. Changing your banks no longer changes older projects, once they were saved, backed up or collected with this version.
+- **Pattern Tools:** Random Slices and Ratchets.
+- **5 new sample effects:** Reverse Reverb, Granular Cloud, Spectral Freeze, Parallel Compressor and Wavetable Maker.
+
+## New since 1.22.0, first in 1.23.1
+- **Safe Boot:** hold **Shift** while switching on until the message comes. The Tracker asks before it opens the last project: screen button 1 opens it, 8 starts a new one. After two starts that failed it asks by itself. Your last state is never deleted: with button 8 it stays on the card as `Workspace_kept_01`. In Safe Boot your own wavetables and DX7 banks are not read; start again normally to have them back.
 - **File Manager:** two folders side by side. Copy, move, rename, delete, and look at texts and pictures. A power cut during a copy is tidied up at the next start.
 - **System folder (optional):** copies the Tracker's own folders to where Polyend's CE 1.1.1 keeps them, and back.
 - **Pattern Tools:** Rotate, Shift Time, Humanise, Mutate, Roll, Groove, Cut Up, Ghost Notes and Morph, while the pattern plays.
@@ -30,6 +43,9 @@ Firmware SHA-256: `__FW_SHA__`
 - **Subfolders** for effects, themes, fonts and DX7 banks.
 
 ## Fixed
+- **Slice Auto** missed hits that came less than a quarter of a second after another one, so most fast breaks lost some.
+- A DX7 voice from one of your own banks could play as the plain default voice after switching on.
+- File Manager: when the card failed for a moment during a copy, a folder `~COPYING.TMP` could stay behind. Pattern Mutate could let a roll run on after the selection.
 - **Akaizer in the Sample Editor, stereo samples:** at about half of all settings, 150 % and 200 % among them, left and right swapped from grain to grain. It now sounds like the Akaizer play mode. Mono samples were right. **All earlier versions with this effect have the fault.** Samples you have already stretched don't change.
 - The same effect on samples imported at half rate used grains twice too long.
 - The wavetable list no longer shows files as missing while the card is read again, and a full or failing card can no longer mix up its numbers.
@@ -39,6 +55,10 @@ Firmware SHA-256: `__FW_SHA__`
 - Patterns, songs and patches without the new functions are meant to sound exactly as in v1.22.0.
 
 ## Known limits
+- Backups are made when you press the button, not by themselves. They use your last saved state. Old ones are not deleted automatically.
+- A project keeps up to three DX7 voices that are not on the card, and CRAFTY banks as far as there is room. Wavetable files are only in archives and backups.
+- Break Lab's drums were tested on made-up breaks only. Check the colours on yours.
+- A layer is not kept with the project; **Save New** writes it into the new sample.
 - An instrument holds 48 slices. The changes of slices are heard in the instrument only after **Save New**.
 - Long Reverb leaves out the treble above 10 or 5 kHz in its reverb.
 - The new CRAFTY presets were chosen by measurement, not by ear.
@@ -47,6 +67,7 @@ Firmware SHA-256: `__FW_SHA__`
 - Saving, Mutate or loading a patch can keep the SD card busy for about a second. A long sample streamed from the card could drop out then.
 
 ## Going back to an older version
+- Older versions open projects of __VER__, but don't know the sounds kept in them: they use what lies at the old place in your banks.
 - v1.22.0 opens projects saved in __VER__. It plays every track at track 1's length and all 16 tracks. If you save a pattern there, its own track lengths are gone. This has not been tried on a Tracker: keep your backup.
 - If you moved to the System folder, press **Old Folders** in the File Manager first.
 - **v1.20.1 does not have SUB2.** Open the copy of the project from your backup, or change those parts to another synth first.

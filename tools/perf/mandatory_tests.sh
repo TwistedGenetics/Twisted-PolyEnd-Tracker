@@ -183,6 +183,7 @@ arm_test() { bash tools/perf/arm/compare_arm.sh 0129fc188a3bb5d425eff8beb6840b94
 [[ -f tools/fx/test_effects_arm.py ]] && command -v qemu-system-arm >/dev/null && run "built effect files (.ptfx) on an emulated Cortex-M7, from any address" python3 tools/fx/test_effects_arm.py
 [[ -f tools/fx/test_subfolders.py ]] && run "effects, themes and fonts in subfolders (CE-029)" python3 tools/fx/test_subfolders.py
 [[ -f tools/fx/test_dx_banks.py ]] && run "DX7 banks in subfolders (CE-029)" python3 tools/fx/test_dx_banks.py
+[[ -f tools/archive/run_archive_tests.py ]] && run "projects: check, collect, restore on another card with the same sound; damage, full card, power cuts (TG-157 to 163, 178)" python3 tools/archive/run_archive_tests.py
 [[ -f tools/perf/display/test_dma_cache.py ]] && run "display DMA against a write-back data cache: every list whole, nothing waits for ever; v1.23.0's driver fails (TWP-086)" bash -c "python3 tools/perf/display/test_dma_cache.py && python3 tools/perf/display/test_dma_cache.py 29d76f2c"
 [[ -f tools/perf/test_safe_boot.py ]] && run "Safe Boot: asks after two crashes or with Shift; the last project is never changed or deleted (TG-179)" python3 tools/perf/test_safe_boot.py
 [[ -f tools/perf/display/test_display.sh ]] && command -v qemu-system-arm >/dev/null && run "display lists: 400 random screen actions, failing transfers, little memory (CE-001)" bash tools/perf/display/test_display.sh

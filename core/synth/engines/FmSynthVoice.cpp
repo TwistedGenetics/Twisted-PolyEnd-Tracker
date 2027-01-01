@@ -65,14 +65,29 @@ constexpr int kBankVoices = 32;
 constexpr const char* kDxFolder = "/DX7";
 __NOINIT(EXTERNAL_RAM) uint8_t dxBanks[kBanks][kBankVoices * DN_FM_PACKED] __attribute__((aligned(4)));
 int dxBankCount = 0;      // banks loaded
+uint32_t dxGeneration = 0; // counts the times that the banks were read
+// TG-177: one voice for each synth part that the project brings along, for when the card doesn't have it. After the banks
+constexpr int kOwn = 3, kOwnFrom = kBanks * kBankVoices;
+__NOINIT(EXTERNAL_RAM) uint8_t dxOwn[kOwn][DN_FM_PACKED] __attribute__((aligned(4)));
+bool dxOwnUsed[kOwn] = {};
 int dxBankLoading = 0;    // (while scanning)
 bool dxScanRequested = true;
+bool dxReadAgain = false; // also when the list of files looks the same
+bool dxKnown = false;     // read at least once
 int dxScanStage = 0;
 char* dxNames[64] = {};
 int dxNameCount = 0, dxRootNames = 0, dxNext = 0;
 
 int factoryCount() { return static_cast<int>(dn_fm_factory_count()); }
-int presetTotal() { return factoryCount() + kBanks * kBankVoices; }
+int presetTotal() { return factoryCount() + kOwnFrom + kOwn; }
+
+// a packed voice by its place among those of the card and the project; nullptr: none there
+const uint8_t* packedAt(int place)
+{
+    if (place >= kOwnFrom)
+        return place < kOwnFrom + kOwn && dxOwnUsed[place - kOwnFrom] ? dxOwn[place - kOwnFrom] : nullptr;
+    return place >= 0 && place < dxBankCount * kBankVoices ? &dxBanks[place / kBankVoices][(place % kBankVoices) * DN_FM_PACKED] : nullptr;
+}
 
 // a preset's unpacked voice; false: an empty bank slot
 bool presetVoice(int i, uint8_t* patch)
@@ -82,15 +97,9 @@ bool presetVoice(int i, uint8_t* patch)
         dn_fm_factory(static_cast<uint32_t>(i), patch);
         return true;
     }
-    i -= factoryCount();
-    const int bank = i / kBankVoices;
-    if (bank >= dxBankCount)
-    {
-        dn_fm_patch_init(patch);
-        return false;
-    }
-    dn_fm_unpack(&dxBanks[bank][(i % kBankVoices) * DN_FM_PACKED], patch);
-    return true;
+    const uint8_t* const packed = packedAt(i - factoryCount());
+    packed != nullptr ? dn_fm_unpack(packed, patch) : dn_fm_patch_init(patch);
+    return packed != nullptr;
 }
 
 std::string presetText(int i)
@@ -100,17 +109,20 @@ std::string presetText(int i)
         return dn_fm_factory_name(static_cast<uint32_t>(i));
     const int j = i - factoryCount();
     const int bank = j / kBankVoices, slot = j % kBankVoices;
-    if (bank >= dxBankCount)
+    char at[12];
+    j >= kOwnFrom ? snprintf(at, sizeof(at), "Project %d", slot + 1) : snprintf(at, sizeof(at), "B%d-%02d", bank + 1, slot + 1);
+    const uint8_t* const packed = packedAt(j);
+    if (packed == nullptr)
     {
-        snprintf(b, sizeof(b), "B%d-%02d (empty)", bank + 1, slot + 1);
+        snprintf(b, sizeof(b), "%s (empty)", at);
         return b;
     }
     char name[11] = {};
-    std::memcpy(name, &dxBanks[bank][slot * DN_FM_PACKED + 118], 10);
+    std::memcpy(name, packed + 118, 10);
     for (char& c : name)
         if (c != 0 && (c < ' ' || c > '~'))
             c = ' ';
-    snprintf(b, sizeof(b), "B%d-%02d %s", bank + 1, slot + 1, name);
+    snprintf(b, sizeof(b), "%s %s", at, name);
     return b;
 }
 
@@ -142,6 +154,8 @@ bool loadBank(FileSystem* fs, const char* name, uint8_t* dest)
     fs->closeFile(fh);
     return ok;
 }
+
+volatile uint32_t dxVoices = 0; // counts every change of the voices above. Read by the audio interrupt
 
 enum class FmParamId : int
 {
@@ -181,7 +195,7 @@ class FmSynthVoice : public sdk::CustomSynthVoice<FmSynthVoice, FmParamId>
     {
         if (!s)
             return;
-        if (stale)
+        if (voicesSeen != dxVoices) // the banks have been read since: with a project's start they come after its patches (TWP-090)
             load();
         current = std::clamp(static_cast<int>(note) + transpose, 0, 127);
         dn_fm_note_on(s, static_cast<uint32_t>(current),
@@ -246,8 +260,6 @@ class FmSynthVoice : public sdk::CustomSynthVoice<FmSynthVoice, FmParamId>
     static void setTranspose(FmSynthVoice& v, float x) { v.transpose = static_cast<int>(std::lround(x)); }
     static void setVolume(FmSynthVoice& v, float x) { v.gain = sdk::dbToAmplitude(x); }
 
-    void markStale() { stale = true; }
-
   private:
     dn_fm_t* s = nullptr;
     int preset = 0;
@@ -256,12 +268,13 @@ class FmSynthVoice : public sdk::CustomSynthVoice<FmSynthVoice, FmParamId>
     int transpose = 0;
     float gain = 1.0f;
     int current = 60;
-    bool stale = false;
+    uint32_t voicesSeen = 0;
 
     void load()
     {
         if (!s)
             return;
+        const uint32_t seen = dxVoices;
         uint8_t base[DN_FM_PATCH], patch[DN_FM_PATCH];
         presetVoice(preset, base);
         dn_fm_apply(base, &macro, patch);
@@ -273,7 +286,7 @@ class FmSynthVoice : public sdk::CustomSynthVoice<FmSynthVoice, FmParamId>
         patch[DN_FMV_LPMD] = static_cast<uint8_t>(std::clamp(patch[DN_FMV_LPMD] + over[4], 0, 99));
         patch[DN_FMV_LAMD] = static_cast<uint8_t>(std::clamp(patch[DN_FMV_LAMD] + overAmd, 0, 99));
         dn_fm_voice_load(s, patch);
-        stale = false;
+        voicesSeen = seen;
     }
 
   public:
@@ -501,7 +514,7 @@ void dxService()
                                        signature = (signature ^ static_cast<uint8_t>(*c)) * 16777619u;
                                    return true;
                                });
-        if (scannedOnce && signature == lastSignature) // the folder hasn't changed: the banks are already in
+        if (scannedOnce && signature == lastSignature && !dxReadAgain) // the folder hasn't changed: the banks are already in
         {
             for (int i = 0; i < dxNameCount; i++)
             {
@@ -511,6 +524,7 @@ void dxService()
             dxNameCount = 0;
             return;
         }
+        dxReadAgain = false;
         scannedOnce = true;
         lastSignature = signature;
         std::sort(dxNames, dxNames + dxRootNames, dxNameLess);
@@ -530,6 +544,7 @@ void dxService()
             dxBankLoading++;
             if (dxBankLoading > dxBankCount)
                 dxBankCount = dxBankLoading; // a bank shows as soon as it is in
+            dxVoices = dxVoices + 1;
         }
         return;
     }
@@ -539,7 +554,10 @@ void dxService()
         dxNames[i] = nullptr;
     }
     dxBankCount = dxBankLoading;
+    dxVoices = dxVoices + 1;
+    dxGeneration++;
     dxScanStage = 0;
+    dxKnown = true;
 }
 
 } // namespace polysynth
@@ -548,5 +566,31 @@ void twistedDxService()
 {
     polysynth::dxService();
 }
+
+// TG-165: the banks as they were read. place: from the first voice of the first bank on
+namespace twisted_dx
+{
+int factory() { return polysynth::factoryCount(); }
+int places() { return polysynth::dxBankCount * polysynth::kBankVoices; }
+bool settled() { return polysynth::dxKnown && polysynth::dxScanStage == 0 && !polysynth::dxScanRequested; }
+bool known() { return polysynth::dxKnown; }
+const uint8_t* voice(int place) { return polysynth::packedAt(place); }
+uint32_t generation() { return polysynth::dxGeneration; }
+int ownPlace(int part) { return polysynth::kOwnFrom + part; }
+int keep(int part, const uint8_t* packed) // nullptr: none
+{
+    if (part < 0 || part >= polysynth::kOwn)
+        return -1;
+    if (packed != nullptr)
+        std::memcpy(polysynth::dxOwn[part], packed, DN_FM_PACKED);
+    polysynth::dxOwnUsed[part] = packed != nullptr;
+    polysynth::dxVoices = polysynth::dxVoices + 1;
+    return ownPlace(part);
+}
+void readAgain()
+{
+    polysynth::dxReadAgain = polysynth::dxScanRequested = true;
+}
+} // namespace twisted_dx
 
 #endif

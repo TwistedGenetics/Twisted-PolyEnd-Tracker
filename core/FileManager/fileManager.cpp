@@ -13,6 +13,7 @@
 #ifdef TWISTED_PERF
 #include "Profiler.h"
 #endif
+#include "ProjectSoundsService.h"
 #include "Tracker.h"
 #include "core/interfacePopups.h"
 #include "engines/CraftyUser.h"
@@ -145,6 +146,7 @@ void cFileManager::update()
         {
             twistedCraftyService(); // Twisted: CRAFTY's wavetable folder
             twistedDxService();     // Twisted: the DX7 engine's /DX7 banks
+            project_sounds_service::service(); // TG-177
         }
         twistedPluginNotice();  // Twisted (CE-009)
 

@@ -7,6 +7,7 @@
 
 #if FILEMANAGER_HANDLE_SYNTH == 1
 #include "Synth.h"
+#include "engines/ProjectSounds.h"
 #endif
 
 #include "log.h"
@@ -362,6 +363,8 @@ void ProjectOpen::openProjectFinish()
     //------------ synth patches
 
 #if FILEMANAGER_HANDLE_SYNTH == 1
+    snprintf(srcFilePath, pathSize, cProjectsTwistedSoundsFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    (void)project_sounds::copy(newFileManager.getFileSystem(), srcFilePath, cWorkspaceTwistedSoundsFilePath, true); // TG-177
     snprintf(srcFilePath,
              pathSize,
              cProjectsPathFormat,

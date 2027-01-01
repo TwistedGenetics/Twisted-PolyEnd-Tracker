@@ -1,13 +1,13 @@
 # Twisted release: the release that this one is compared with, and what must be equal: the source (check_source.sh) and the
 # memory (MEMORY below). Sourced by make_release_package.sh, which sets WORK (a temporary folder), T (tools/release), TC
 # (toolchain prefix) and the image names. verify_saved_build.sh, for the v1.21.0 build only, has its own copy.
-ACCEPTED=33a6eb6891f7ad9fc44105f48d994b99f3dd4688
-ACCEPTED_VER=1.22.0                                   # published 30 Dec 2026, tested by the owner: 10 of 10
-ACCEPTED_RUN=52828914988                              # the run that built it
-ACCEPTED_SHA=bcb699c519eddc132ac7caab7580414b4e29ebbf9425883f42c7010bcdfcd810   # its firmware file, all 64 characters
+ACCEPTED=5f3e8eb14fdd4766071e67092d3545a247b6d628
+ACCEPTED_VER=1.23.1                                   # published 31 Dec 2026, tested by the owner: 6 of 6 and 12 of 12
+ACCEPTED_RUN=53011807764                              # the run that built it
+ACCEPTED_SHA=e2fd9595a161b9109f0c053df01ba0b982e23685b016dc6d46068c9674ebf4c7   # its firmware file, all 64 characters
 STACK_ACCEPTED=7272                                   # documented exception for the CRAFTY library chain; the limit stays 6144
-SOURCE=5c9e5cad5afadd090ef47b8b848349a6df540914          # 1.23.0: Milestones 3 to 9 with TWP-085
-MEMORY="ITC=129792 DTC=358440..358456 OC=28840 EXT=67076708"   # of that source, as the linker counts it. DTC is a range: the C library in
+SOURCE=4b8d2fefce80653912242aa1eb526a0cc37fed18          # 1.24.0: Milestones 10 and 11, Slice Auto, Project Archive and backups, on 1.23.1
+MEMORY="ITC=129792 DTC=358536..358552 OC=28840 EXT=67083452"   # of that source, as the linker counts it. DTC is a range: the C library in
 # GitHub's compiler package takes 4 bytes more than the one used for the review (docs/tasks/release-1.22.0.md)
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 one() { # folder path-ending: the one file whose path ends like that

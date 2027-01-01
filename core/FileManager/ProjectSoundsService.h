@@ -1,0 +1,23 @@
+#pragma once
+// Twisted (TG-177): when the open project's sounds are compared with the card and written down (engines/ProjectSounds.h)
+#include "config.h"
+#ifdef FEATURE_SYNTH
+namespace project_sounds_service
+{
+void opened();  // a project has been loaded into the workspace
+void changed(); // a synth part was saved there
+void service(); // file manager idle time
+void beforePatch(); // a patch is about to be written to the workspace: what put() changed in it is written down first
+void beforeSave(); // the workspace is about to be copied to the project
+bool projectOnly(int part); // the part plays a voice that only this project has
+} // namespace project_sounds_service
+#else
+namespace project_sounds_service
+{
+inline void opened() {}
+inline void changed() {}
+inline void service() {}
+inline void beforePatch() {}
+inline void beforeSave() {}
+} // namespace project_sounds_service
+#endif

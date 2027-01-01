@@ -4,6 +4,7 @@
 
 #include "FileBrowser.h"
 #include "FileOpsWorker.h"
+#include "ProjectJob.h"
 #include "SystemFolder.h"
 #include "core/modulesBase.h"
 #include "mtKeyboardManager.h"
@@ -31,7 +32,8 @@ class cFileManagerModule : public ModuleBase
         kKeyboardNewFolder,
         kKeyboardRename,
         kInfoPopup,
-        kPreviewVolume
+        kPreviewVolume,
+        kProjectTools // Twisted (TG-157)
     };
 
     void setMainFunctions();
@@ -61,11 +63,13 @@ class cFileManagerModule : public ModuleBase
         SystemFolder systemFolder; // Twisted (CE-024)
 #endif
         uint8_t* copyIo = nullptr;
+        ProjectJob* projectJob = nullptr; // Twisted (TG-157): in the worker's scratch memory, which is free meanwhile
+        bool projectJobInUse = false;
+        char toolsPath[kMaxFilePathLen + 1];  // the project or archive that Project Tools are for
         char clipboardSrcDir[kMaxFilePathLen + 1];
         char renameOrigPath[kMaxFilePathLen + 1];
         char renameOrigName[kMaxFileNameLen + 1];
         bool renameOrigIsFolder = false;
-        bool backup = false; // Twisted (TG-005): the copy that runs is a project's backup
         char pendingOpSrcDir[kMaxFilePathLen + 1];
         char pendingOpDstDir[kMaxFilePathLen + 1];
         char popupLine1[80];
@@ -123,7 +127,21 @@ class cFileManagerModule : public ModuleBase
     void triggerTransfer(FileOpsWorker::OpType op);
     void triggerPaste();
     void triggerDelete();
-    void triggerBackup();
+    enum class ToolsTarget : uint8_t
+    {
+        kNone,
+        kProject,
+        kArchive,
+        kBackup, // one version, or the folder of a project's backups
+        kFolder  // Projects, or a folder in it
+    };
+    ToolsTarget toolsTarget(const char* path) const;
+    void showProjectTools();
+    void handleProjectToolsButton(uint8_t button);
+    void startProjectJob(uint8_t op, const char* path);
+    void updateProjectJob();
+    void cancelProjectJob();
+    bool isProjectJobBusy() const;
     void triggerSystemFolder();
     void updateSystemFolder();
     void cancelSystemFolder();
@@ -138,7 +156,7 @@ class cFileManagerModule : public ModuleBase
                           const FileOpsWorker::BatchItem* items,
                           int count);
 
-    void showConfirmDeletePopup(const char* line1, const char* line2);
+    void showConfirmDeletePopup(const char* line1, const char* line2, const char* no = "Cancel", const char* yes = "Yes");
     void showCollisionPopup();
     void showInfoPopup();
     void showProgressUI();

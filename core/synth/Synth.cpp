@@ -1,5 +1,6 @@
 #ifdef FEATURE_SYNTH
 
+#include "ProjectSoundsService.h"
 #include "Synth.h"
 #include "SdPaths.h"
 #include "FileSystemAdapter.h"
@@ -211,7 +212,9 @@ void Synth::savePatchToWorkspace(int part)
         parts[part].patchDirty = false;
         return;
     }
+    project_sounds_service::beforePatch(); // TG-177
     patchStoreWorkspace->savePatch(fmt::format("{}", part), *parts[part].patch);
+    project_sounds_service::changed(); // TG-177
     parts[part].patchDirty = false;
 }
 
