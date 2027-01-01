@@ -18,7 +18,7 @@ constexpr uint32_t kFrom = 4410, kTo = 44100; // samples: 0.1 s .. 1.0 s
 constexpr uint32_t kBlocks = (kTo + CR_INST_FRAMES - 1) / CR_INST_FRAMES;
 
 // `in`: an instance just set up by cr_inst_init (its state after the call is used; set it up again before reuse)
-inline float measure(cr_inst_t* in, const uint8_t* user, const cr_patch_t& patch)
+inline float measure(cr_inst_t* in, const uint8_t* user, const cr_patch_t& patch, void (*between)() = nullptr)
 {
     cr_patch_t p = patch;
     cr_inst_set_user(in, user);
@@ -30,6 +30,8 @@ inline float measure(cr_inst_t* in, const uint8_t* user, const cr_patch_t& patch
     double sum = 0.0;
     for (uint32_t b = 0; b < kBlocks; b++)
     {
+        if (between != nullptr && b % 8 == 7)
+            between();
         if (b == 0)
             cr_inst_note(in, kNote, kVelocity);
         while (cr_inst_tables_pending(in))

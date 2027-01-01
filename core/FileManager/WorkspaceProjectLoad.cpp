@@ -1,3 +1,4 @@
+#include "AutoBackupService.h"
 #include "ProjectSoundsService.h"
 #include "WorkspaceProjectLoad.h"
 
@@ -208,6 +209,7 @@ void WorkspaceProjectLoad::loadProjectFromWorkspaceFinish()
         }
     }
     project_sounds_service::opened(); // TG-177
+    auto_backup_service::opened();
 #endif
 
     newFileManager.loadProjectValues();

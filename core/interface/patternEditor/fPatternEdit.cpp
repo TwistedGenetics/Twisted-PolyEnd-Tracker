@@ -1,3 +1,4 @@
+#include "samplePlayback/samplePlayback.h"
 #include "mtStructs.h"
 #include "patternEditor/patternEditor.h"
 #include <algorithm>
@@ -97,6 +98,7 @@ static void functAutoNameKeyboard();
 static void functCancelKeyboard();
 static void functConfirmExport();
 static void functConfirmExportLoad();
+static void functConfirmExportSlice();
 static void functEnterKeyExport();
 static void functLeftKeyboard();
 static void functRightKeyboard();
@@ -203,6 +205,16 @@ void cPatternEditor::update()
         interfaceGlobals.refreshFileExplorer = true;
 
         uint8_t button = interfaceButtonSampleLoad;
+        const int slotLoaded = PTE->firstFreeInstrumentSlotFound;
+        if (isSliceAfterLoad && slotLoaded >= 0 && slotLoaded < kSampleInstrumentsCount && mtProject.instrument[slotLoaded].isActive) // TG-029
+        {
+            button = interfaceButtonSamplePlay; // it finds the hits when it opens
+            mtProject.values.lastUsedInstrument = slotLoaded;
+            mtProject.instrument[slotLoaded].playMode = playModeBeatSlice;
+            samplePlayback.sliceWhenShown = true;
+            newFileManager.setInstrumentStructChanged(slotLoaded);
+        }
+        isSliceAfterLoad = false;
         PTE->firstFreeInstrumentSlotFound++;
         // The handler reads the options through a uint32_t pointer.
         uint32_t slot = static_cast<uint8_t>(PTE->firstFreeInstrumentSlotFound);
@@ -1234,6 +1246,7 @@ void cPatternEditor::setKeyboardExportFunctions()
     ip->setButtonObj(interfaceButton0, buttonPress, functEnterKeyExport);
     ip->setButtonObj(interfaceButton1, buttonPress, functAutoNameKeyboard);
     ip->setButtonObj(interfaceButton5, buttonPress, functCancelKeyboard);
+    ip->setButtonObj(interfaceButton4, buttonPress, functConfirmExportSlice);
     ip->setButtonObj(interfaceButton6, buttonPress, functConfirmExportLoad);
     ip->setButtonObj(interfaceButton7, buttonPress, functConfirmExport);
 
@@ -2070,6 +2083,7 @@ void cPatternEditor::endExportSelection()
     }
 
     // if not import or error just end here
+    isSliceAfterLoad = false;
     ip->unblockAllInputs();
     start(0);
 }
@@ -3898,6 +3912,12 @@ static void functConfirmExportLoad()
     PTE->isLoadAfterSave = true;
 }
 
+static void functConfirmExportSlice() // Twisted (TG-029)
+{
+    functConfirmExportLoad();
+    PTE->isSliceAfterLoad = true;
+}
+
 // Zatwierdzenie znaku w klawiaturze
 static void functEnterKeyExport()
 {
@@ -3972,6 +3992,7 @@ static void functCancelOverwriteExportFile()
     }
 
     PTE->isLoadAfterSave = false;
+    PTE->isSliceAfterLoad = false;
     PTE->keyboardManager.fillName(keyboardName);
     PTE->keyboardManager.activateKeyboard(PROJECT_NAME_SIZE - 1);
 

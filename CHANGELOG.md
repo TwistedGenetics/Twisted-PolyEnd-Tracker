@@ -4,6 +4,17 @@ All notable changes to the **Polyend Tracker Community Edition (CE)** firmware a
 
 ---
 
+## [Twisted 1.25.0] - Tracker+ only
+
+The full text is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).
+
+* **Added:** Conditions, Snapshots and Clips; packed Undo; song repeats; Render & Slice; Places and auto preview; A/B, Mutate and preset kinds on every synth; wave view and marks for missing wavetables in CRAFTY; automatic and named backups, Delete Older, ZIP files, lost wavetables from archives and backups; Break Enhancer, Wavetable Morph.
+* **Changed:** Parallel Compressor rebuilt, with new settings.
+* **Fixed:** typing with the pads in the CRAFTY library's search (TWP-091); streamed samples are refilled during long work of the main loop (TWP-077).
+* **Untested:** MIDI clock in and out; Tracker Mini (no files published).
+
+---
+
 ## [Twisted 1.24.0] - Tracker+ only
 
 Changes since Twisted 1.23.1; the full text is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).

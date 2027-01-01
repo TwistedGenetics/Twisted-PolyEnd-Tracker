@@ -158,6 +158,11 @@ song_test() { # source flag
 [[ -f tools/song/compare_seq.py ]] && run "sequencer: 3,000 random projects note for note as Milestone 3 (TG-069)" python3 tools/song/compare_seq.py 80ecf07f 3000
 [[ -f tools/song/test_max_tracks.py ]] && run "projects with 4, 8 or 12 tracks: hidden tracks are silent (CE-047)" python3 tools/song/test_max_tracks.py
 [[ -f tools/song/test_pattern_tools.cpp ]] && run "pattern tools, track lengths and song sections, heard through the real sequencer (TG-022, 023, 069 to 077, 079 to 082, 085, 093, 094)" song_test tools/song/test_pattern_tools.cpp -DREAL_SONG
+pattern_history_test() {
+  rm -f /tmp/tw_ph
+  g++ -std=gnu++20 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=undefined -Icore/FileManager tools/song/test_pattern_history.cpp -o /tmp/tw_ph && /tmp/tw_ph
+}
+[[ -f tools/song/test_pattern_history.cpp ]] && run "packed Undo and Redo of patterns against whole copies (TG-088)" pattern_history_test
 [[ -f tools/song/test_pattern_screen.cpp ]] && run "Pattern Tools screen: buttons at random, Undo, Revert and Keep, while it plays" song_test tools/song/test_pattern_screen.cpp -DPATTERN_SCREEN
 
 seq_clock_test() {
@@ -180,6 +185,9 @@ dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840
 arm_test() { bash tools/perf/arm/compare_arm.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/arm_equivalence.txt"; }
 [[ -f tools/perf/arm/compare_arm.sh ]] && command -v qemu-system-arm >/dev/null && run "engines on the firmware's compiler (emulated Cortex-M7): baseline against candidate" arm_test
 [[ -f tools/song/test_groove_store.py ]] && run "your own grooves on the card: power cuts, full card, damaged file (TG-074)" python3 tools/song/test_groove_store.py
+[[ -f tools/song/test_pattern_store.py ]] && run "pattern snapshots and clips on the card: power cuts, full card, damaged file (TG-086, 087)" python3 tools/song/test_pattern_store.py
+[[ -f tools/song/test_preset_tools.py ]] && run "preset steps, A/B compare on a failing card, Mutate for every synth (TG-103, 107, 108)" python3 tools/song/test_preset_tools.py
+[[ -f tools/fx/test_sample_places.py ]] && run "favourite sample folders and samples used last: power cuts, full card, a file made by hand (TG-001, 002)" python3 tools/fx/test_sample_places.py
 [[ -f tools/fx/test_effects_arm.py ]] && command -v qemu-system-arm >/dev/null && run "built effect files (.ptfx) on an emulated Cortex-M7, from any address" python3 tools/fx/test_effects_arm.py
 [[ -f tools/fx/test_subfolders.py ]] && run "effects, themes and fonts in subfolders (CE-029)" python3 tools/fx/test_subfolders.py
 [[ -f tools/fx/test_dx_banks.py ]] && run "DX7 banks in subfolders (CE-029)" python3 tools/fx/test_dx_banks.py

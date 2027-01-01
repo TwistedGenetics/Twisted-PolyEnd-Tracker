@@ -2,12 +2,14 @@
 
 #include "VoiceStreamManager.h"
 #include "ProjectSoundsService.h"
+#include "PatternStore.h"
 #include "breakLab/breakLabMemory.h"
 #include "fileManager.h"
 #include "fileManagerDefs.h"
 #include "fileTransfer.h"
 
 #if FILEMANAGER_HANDLE_SYNTH == 1
+#include "AutoBackupService.h"
 #include "Synth.h"
 #include "engines/ProjectSounds.h"
 #endif
@@ -545,6 +547,10 @@ void ProjectSave::saveProjectFinish()
     snprintf(destFilePath, pathSize, cProjectsBreakLabFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
     BreakLabMemory::copyFile(cWorkspaceBreakLabFilePath, destFilePath);
 #endif
+#if TW_PATTERN_TOOLS
+    snprintf(destFilePath, pathSize, cProjectsPathFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    PatternStore::copySnapshots(cWorkspacePath, destFilePath); // TG-086
+#endif
     //------------ synth patches
 
 #if FILEMANAGER_HANDLE_SYNTH == 1
@@ -563,6 +569,7 @@ void ProjectSave::saveProjectFinish()
     //-----------------------------------
 
     mtProject.values.projectNotSavedFlag = 0;
+    auto_backup_service::saved(); // TG-170
 
     newFileManager.setStatus(fmSaveEnd);
     newFileManager.setCurrentOperation(fmNoOperation);

@@ -1,3 +1,4 @@
+#include "PresetStep.h"
 #include "instrumentEditor/instrumentEditor.h"
 #if GUI_HANDLE_SYNTH
 
@@ -1059,12 +1060,75 @@ void cInstrumentEditor::randomizeCurrentPatch(bool keepTables)
     mtPopups.show(0, keepTables ? "Random patch (tables kept)" : "Random patch");
 }
 
+// Twisted (TG-103): a small step away from the sound as it is, on every model. What Random leaves alone stays here too, and the
+// preset and the wavetables as well. Shift + Init goes back to the sound before the first one.
+void cInstrumentEditor::twMutate()
+{
+    const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
+    if (part < 0 || part >= kSynthInstrumentsCount)
+        return;
+    if (!getSynth()->isComparing(part))
+        (void)getSynth()->compare(part, mtProject.values.synthPart[part], false);
+
+    auto& patch = getSynth()->getPatch(part);
+    const auto& params = patch.getMetadata().params;
+    std::vector<std::pair<int, float>> knobs, choices;
+    knobs.reserve(params.size());
+    for (int tries = 0; tries < 8 && knobs.empty() && choices.empty(); tries++)
+    {
+        for (int i = 0; i < std::ssize(params); i++)
+        {
+            const auto& p = params[i];
+            if (p.displayName.empty() || p.maxValue <= p.minValue || p.invalidatesOtherMetadata || twIsPresetParam(i))
+                continue;
+            const std::string name = twLower(p.displayName);
+            if (twKeepAsIs(name) || name.find("table") != std::string::npos || name.find("bank") != std::string::npos)
+                continue;
+            const float chance = twRand01(), by = twRand01();
+            if (p.isEnum)
+            {
+                const int last = static_cast<int>(std::lround(p.maxValue - p.minValue));
+                const int now = static_cast<int>(std::lround(patch.getParamValue(i).value_or(p.minValue) - p.minValue));
+                const int to = twisted_preset::choice(now, last, chance, by);
+                const float v = static_cast<float>(p.minValue) + static_cast<float>(to);
+                if (to != now && !(p.valueFormatter && twHoldsAmpOpen(twLower(p.valueFormatter(patch, v)))))
+                    choices.emplace_back(i, v);
+            }
+            else
+            {
+                const float now = patch.getParamValueEditMapped(i).value_or(0.0f);
+                const float to = twisted_preset::knob(now, chance, by);
+                if (to != now)
+                    knobs.emplace_back(i, to);
+            }
+        }
+    }
+
+    DISABLE_AUDIO_INTERRUPTS();
+    patch.startBatchUpdate();
+    for (const auto& [id, v] : choices)
+        patch.setParamValue(id, v, polysynth::Patch::ParamChangeSource::kKnob);
+    for (const auto& [id, v] : knobs)
+    {
+        patch.setParamValueEditMapped(id, v, polysynth::Patch::ParamChangeSource::kKnob);
+        if (params[id].maxValue >= 100.0f) // whole numbers, as Random: the offsets of the preset engines
+            patch.setParamValue(id, std::round(patch.getParamValue(id).value_or(0.0f)), polysynth::Patch::ParamChangeSource::kKnob);
+    }
+    patch.finishBatchUpdate();
+    ENABLE_AUDIO_INTERRUPTS();
+
+    getSynth()->setPatchDirty(part);
+    newFileManager.setProjectStructChanged();
+    mtPopups.show(0, "Mutated", "Shift + Init: the sound before");
+}
+
 // ------------------------------------------------------------------------------------------
 // ------------------------------       GUI     ---------------------------------------------
 // ------------------------------------------------------------------------------------------
 
 void cInstrumentEditor::showSynthParamsScreen()
 {
+    twWarnWanted = true; // TG-181
     showTitleBar();
     refreshFramePosition();
 
@@ -1146,6 +1210,7 @@ void cInstrumentEditor::showSynthParamsScreen()
     display.setControlHide(list4Control);
     display.setControlHide(paramsListControl);
     display.setControlHide(imgGridControl);
+    display.setControlHide(waveControl);
 
     display.setControlHide(barControl[0]);
     display.setControlShow(barControl[1]);
@@ -1288,8 +1353,8 @@ void cInstrumentEditor::showSynthDelaySend(uint8_t syntPartIdx)
 
 void cInstrumentEditor::showSynthPatchName(uint8_t synthPart)
 {
-    polystrncpy(
-      synthPatchNameText, synth->getPatchName(synthPart).c_str(), sizeof(synthPatchNameText));
+    snprintf(synthPatchNameText, sizeof(synthPatchNameText), "%s%s", twPartIsLost(synthPart) ? "! " : "",
+             synth->getPatchName(synthPart).c_str()); // Twisted (TG-181)
     display.setControlText2(noteLabel, synthPatchNameText);
     display.setControlShow(noteLabel);
     display.refreshControl(noteLabel);

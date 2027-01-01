@@ -94,6 +94,15 @@ void slices(Pattern& to, const Pattern& from, const Area& area, int amount, uint
 // Single notes become rolls of one step (TG-079): up to `most` hits, a place in kRatchets. where: 0 any note, 1 between the
 // beats, 2 the last beat of a bar
 constexpr int kRatchets = 6;
+// Some notes only play in some passes of the pattern, with the sequencer's own Chance effect. Notes that have one keep it
+constexpr int kConditions = 10; // the last one: any of the first
+extern const char* const kConditionNames[kConditions];
+void conditions(Pattern& to, const Pattern& from, const Area& area, int amount, uint32_t take, int which, int where);
+// A snapshot: the area as it was in `other`, with the tracks' own lengths if it is all the steps. The pattern keeps its length
+void bringBack(Pattern& to, const Pattern& from, const Pattern& other, const Area& area);
+// A clip: what `held` names in `clip`, from the area's first track and step on. fill: again and again up to the area's end.
+// A track only goes to one of its kind (samples, or MIDI and synths). Returns the tracks written
+int paste(Pattern& to, const Pattern& from, const Pattern& clip, const Area& held, const Area& area, bool fill);
 extern const char* const kRatchetNames[kRatchets];
 void ratchets(Pattern& to, const Pattern& from, const Area& area, int amount, uint32_t take, int most, int where);
 // From one pattern to another (TG-085): at 100 % the area is the other's. block: steps that change together, on every track

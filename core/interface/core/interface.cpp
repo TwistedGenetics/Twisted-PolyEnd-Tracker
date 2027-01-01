@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "core/interface.h"
+#include "AutoBackupService.h"
 #include "TwistedCrash.h"
 #include "ThemeManager.h"
 #include "configEditor/configEditor.h"
@@ -405,6 +406,7 @@ void Interface::handlePowerButtonAction(uint8_t state) // 1 = przycisk wcisniety
             return;
         }
 
+        auto_backup_service::letGo();
         operatingMode = mtOperatingModePowerOffSequence;
         lowPower.startPowerOffSequence();
 
@@ -458,6 +460,7 @@ void Interface::handleFileTransferMode(uint8_t state)
             sequencer.stop();
         }
         sequencer.stopManualNotes();
+        auto_backup_service::letGo();
 
         // Also the check that no other file operation is using the card.
         if (!newFileManager.flushWorkspaceSave())
@@ -537,6 +540,10 @@ void Interface::activateModule(hModule module, uint32_t options)
     if (module != &patternEditor)
     {
         songTimer.show();
+    }
+    if (module == &fileManagerModule || module == &sampleEditor)
+    {
+        auto_backup_service::letGo(); // Twisted (TG-170): they need the memory that it borrows
     }
     module->initDisplayControls();
 

@@ -14,17 +14,18 @@
 #include "core/interface.h"
 #include "core/interfaceMenuPopup.h"
 #endif
+#include "AutoBackupService.h"
 
 // clang-format off
 
 #ifdef TRACKER_MINI
 constexpr uint8_t baseMenuGroupCount = 8;
 constexpr uint8_t projectMenuGroupCount = 11;
-constexpr uint8_t generalMenuGroupCount = 10;
+constexpr uint8_t generalMenuGroupCount = 12;
 #elif defined(PLATFORM_IMX)
 constexpr uint8_t baseMenuGroupCount = 7;
 constexpr uint8_t projectMenuGroupCount = 11;
-constexpr uint8_t generalMenuGroupCount = 13;
+constexpr uint8_t generalMenuGroupCount = 15;
 #else
 constexpr uint8_t baseMenuGroupCount = 6;
 constexpr uint8_t projectMenuGroupCount = 11;
@@ -100,6 +101,11 @@ void refreshThemeAndFontMenuOptions()
 }
 
 const strItemTypeListTextWithAction setupPadsBrightness{ &mtConfig.general.padsBrightness, 3, brightness, setPadsBrightness };
+#ifdef PLATFORM_IMX // Twisted: TG-170, 171
+static const char* const backupMinutesTexts[5] = { "Off", "5 minutes", "10 minutes", "15 minutes", "30 minutes" };
+const strItemTypeListTextWithAction setupBackupOnSave{ &auto_backup_service::menuOnSave, 2, onOffStateTexts, auto_backup_service::setFromMenu };
+const strItemTypeListTextWithAction setupBackupTimed{ &auto_backup_service::menuMinutes, 5, backupMinutesTexts, auto_backup_service::setFromMenu };
+#endif
 const strItemTypeListText setupRecQuantization{ &mtConfig.general.recOptions, 4, recOptionsTexts };
 const strItemTypeListText setupRecThreshold{ &mtConfig.general.recThreshold, recThreshold_count, recThresholdTexts };
 const strItemTypeListText setupHexMode{ &mtConfig.general.numberingMode, std::size(numberingModeTexts), numberingModeTexts };
@@ -169,6 +175,10 @@ cMenuItem melPatternInfo(menuGeneral,
                          patternInfo,
                          menuTypeItemListText,
                          &setupPatternInfo);
+#ifdef PLATFORM_IMX
+cMenuItem melBackupOnSave(menuGeneral, "Back up after saving", backupOnSaveDesc, menuTypeItemListTextWithAction, &setupBackupOnSave);
+cMenuItem melBackupTimed(menuGeneral, "Timed backup", backupTimedDesc, menuTypeItemListTextWithAction, &setupBackupTimed);
+#endif
 cMenuItem melNoteDisplayMode(menuGeneral,
                              "Note display",
                              noteDisplayModeDesc,

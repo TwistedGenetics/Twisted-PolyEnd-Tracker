@@ -3,6 +3,7 @@
 
 #if TW_PROJECT_JOB
 #include "FileRecovery.h"
+#include "ProjectJobText.h"
 #include "engines/CraftyTableRefs.h"
 #include "engines/CraftyTables.h"
 #include "instrumentFileValidation.h"
@@ -20,6 +21,7 @@
 
 using project_engines::Kind;
 using project_engines::Ref;
+using namespace project_job_text;
 
 namespace
 {
@@ -28,34 +30,24 @@ constexpr uint32_t kProjectBytes = 2324, kFileHeader = 16, kInstrumentBytes = 37
 constexpr int kProjectVersion = 17, kNewestProject = 18, kInstrumentVersion = 9; // 18: Polyend's, which we read too
 constexpr int kNameAt = 5, kLengthAt = 44, kStreamAt = 56 + 3;                   // in strInstrument
 constexpr int kWaitSteps = 60000;
-constexpr const char* kTables = "Crafty/Wavetables";
-constexpr const char* kAssets = "Assets";
 constexpr const char* kListName = "~LIST.TMP"; // of a backup, until it is complete
 
-uint32_t u32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | static_cast<uint32_t>(p[3]) << 24; }
-uint16_t u16(const uint8_t* p) { return static_cast<uint16_t>(p[0] | p[1] << 8); }
-const char* nameOf(const char* path)
+// The number in "0003 Before the mix.txt". 0: not such a name
+int namedNumber(const char* name)
 {
-    const char* s = strrchr(path, '/');
-    return s != nullptr ? s + 1 : path;
+    char* end;
+    const long n = strtol(name, &end, 10);
+    const size_t length = strlen(name);
+    return end == name + 4 && *end == ' ' && length > 9 && strcasecmp(name + length - 4, ".txt") == 0 && n > 0 ? static_cast<int>(n) : 0;
 }
-bool isBelow(const char* path, const char* folder)
+// The folder that a backup is in, or `path` itself
+const char* backupFolder(const char* path, char* to, size_t size)
 {
-    const size_t n = strlen(folder);
-    return strncasecmp(path, folder, n) == 0 && (path[n] == '/' || path[n] == '\0');
-}
-void size(uint64_t bytes, char* out, size_t n)
-{
-    const double mb = static_cast<double>(bytes) / (1024.0 * 1024.0);
-    mb >= 1000.0 ? snprintf(out, n, "%.1f GB", mb / 1024.0) : mb >= 10.0 ? snprintf(out, n, "%.0f MB", mb) : snprintf(out, n, "%.1f MB", mb);
-}
-// The next field of a line, which is cut there
-char* field(char*& rest)
-{
-    char* const f = rest != nullptr ? rest : const_cast<char*>("");
-    if (rest != nullptr && (rest = strchr(rest, '\t')) != nullptr)
-        *rest++ = '\0';
-    return f;
+    polystrncpy(to, path, size);
+    const size_t n = strlen(to);
+    if (char* const slash = strrchr(to, '/'); slash != nullptr && n > 4 && strcasecmp(to + n - 4, ".txt") == 0)
+        *slash = '\0';
+    return to;
 }
 } // namespace
 
@@ -74,9 +66,11 @@ uint32_t ProjectJob::crcOf(uint32_t crc, const void* data, uint32_t n) // CRC-32
 }
 
 //====================================================================================================== start and end
-void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_t* buffer32k, const Host& h)
+void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_t* buffer32k, const Host& h, const char* as)
 {
     new (this) ProjectJob(); // in its place: it is too big for the stack
+    if (as != nullptr)
+        FileOpsWorker::normalizePath(as, asProject, sizeof(asProject));
     fs = fileSystem;
     io = buffer32k;
     host = h;
@@ -99,7 +93,13 @@ void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_
         case Op::kBackup:
         case Op::kBackupAll:
         case Op::kCollectAll: snprintf(titleText, sizeof(titleText), "Looking at the projects..."); break;
+        case Op::kTidy: snprintf(titleText, sizeof(titleText), "Looking at the backups..."); break;
+        case Op::kZip: snprintf(titleText, sizeof(titleText), "Looking at the archive..."); break;
+        case Op::kUnzip:
+        case Op::kTestZip: snprintf(titleText, sizeof(titleText), "Reading the ZIP..."); break;
     }
+    if (op >= Op::kZip)
+        return startZip();
     if (isBatch())
     {
         begin(projects, project);
@@ -117,6 +117,20 @@ void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_
         if (char* const end = strrchr(pool, '.'); end != nullptr && strcasecmp(end, ".txt") == 0)
             *strrchr(pool, '/') = '\0';
         snprintf(titleText, sizeof(titleText), "Checking backup %d...", version);
+    }
+    else if (op == Op::kTidy)
+    {
+        const int number = isBackup(fs, project);
+        polystrncpy(pool, project, sizeof(pool));
+        if (char* const end = strrchr(pool, '.'); end != nullptr && strcasecmp(end, ".txt") == 0)
+        {
+            *strrchr(pool, '/') = '\0';
+            at = number; // the first one that stays
+        }
+        version = isBackup(fs, pool);
+        if (number == 0)
+            fail("This is not a backup", nameOf(project));
+        work = Work::kTidyFiles;
     }
     else if (op == Op::kVerify || op == Op::kRestore ? !isArchive(fs, project) : !FileOpsWorker::isProject(fs, project))
         fail(op == Op::kVerify || op == Op::kRestore ? "This is not an archive" : "This is not a project", nameOf(project));
@@ -136,6 +150,12 @@ int ProjectJob::isBackup(FileSystem* fs, const char* path)
         const long n = strtol(name, &end, 10);
         return end == name + 4 && strcasecmp(end, ".txt") == 0 && n > 0 ? static_cast<int>(n) : 0;
     };
+    if (const int named = namedNumber(nameOf(path)); named > 0)
+    {
+        char list[kMaxFilePathLen + 1];
+        snprintf(list, sizeof(list), "%.*s%04d.txt", static_cast<int>(nameOf(path) - path), path, named);
+        return isBackup(fs, list);
+    }
     char dir[kMaxFilePathLen + 1], file[kMaxFilePathLen + 1];
     polystrncpy(dir, path, sizeof(dir));
     int number = numberOf(nameOf(path));
@@ -155,6 +175,65 @@ int ProjectJob::isBackup(FileSystem* fs, const char* path)
             number = std::max(number, numberOf(name));
     fs->nesDir_close();
     return number;
+}
+
+bool ProjectJob::backupName(FileSystem* fs, const char* path, char* out, int size)
+{
+    out[0] = '\0';
+    const int number = isBackup(fs, path);
+    char dir[kMaxFilePathLen + 1], name[kMaxFilePathLen + 1];
+    if (number == 0 || !fs->nesDir_open(backupFolder(path, dir, sizeof(dir))))
+        return false;
+    uint8_t isDir, isHidden;
+    uint32_t bytes;
+    bool is = false;
+    while (!is && fs->nesDir_readItem(name, &isDir, &isHidden, &bytes))
+    {
+        is = !isDir && namedNumber(name) == number;
+        if (is)
+            snprintf(out, size, "%.*s", static_cast<int>(strlen(name)) - 9, name + 5);
+    }
+    fs->nesDir_close();
+    return is;
+}
+
+const char* ProjectJob::nameBackup(FileSystem* fs, const char* path, const char* name)
+{
+    const int number = isBackup(fs, path);
+    if (number == 0)
+        return "This is not a backup";
+    while (*name == ' ')
+        name++;
+    int length = static_cast<int>(strlen(name));
+    while (length > 0 && (name[length - 1] == ' ' || name[length - 1] == '.'))
+        length--;
+    if (length > kNameLength)
+        return "The name is too long";
+    char dir[kMaxFilePathLen + 1], old[kNameLength + 30], file[kMaxFilePathLen + 1], fresh[kMaxFilePathLen + 1];
+    const bool had = backupName(fs, path, old, sizeof(old));
+    backupFolder(path, dir, sizeof(dir));
+    if (length > 0)
+    {
+        if (snprintf(fresh, sizeof(fresh), "%s/%04d %.*s.txt", dir, number, length, name) >= static_cast<int>(sizeof(fresh)))
+            return "A path is too long";
+        if (fs->exists(fresh)) // it has this name, whatever the capitals
+            return nullptr;
+        auto [isOpen, to] = fs->openFile(fresh, FileSystem::kWriteCreateNew);
+        bool ok = isOpen;
+        if (isOpen)
+        {
+            const int n = snprintf(file, sizeof(file), "The name of the backup %04d.txt beside this file.\r\n", number);
+            ok = fs->writeFile(file, n, to) == n;
+            fs->closeFile(to);
+            if (!ok)
+                fs->remove(fresh);
+        }
+        if (!ok)
+            return "Can't write on the card";
+    }
+    if (had && snprintf(file, sizeof(file), "%s/%04d %s.txt", dir, number, old) < static_cast<int>(sizeof(file)) && !fs->remove(file))
+        return "Can't write on the card";
+    return nullptr;
 }
 
 void ProjectJob::closeAll()
@@ -199,11 +278,11 @@ void ProjectJob::cancel()
     closeAll();
     if (part[0] != '\0')
     {
-        fs->exists(part) && fs->removeDirWithFiles(part);
+        fs->exists(part) && (op == Op::kZip ? fs->remove(part) : fs->removeDirWithFiles(part));
         FileRecovery::end(fs, !fs->exists(part));
         part[0] = '\0';
     }
-    if (pool[0] != '\0' && op != Op::kVerify && op != Op::kRestore) // files that have arrived stay: the next backup uses them
+    if (pool[0] != '\0' && op != Op::kVerify && op != Op::kRestore && op != Op::kTidy) // files that have arrived stay: the next backup uses them
     {
         if (FileOpsWorker::joinPath(pool, kListName, other, sizeof(other)) && fs->exists(other))
             fs->remove(other);
@@ -273,8 +352,14 @@ void ProjectJob::step()
         stepCollect();
     else if (work < Work::kManifestHead)
         stepBackup();
-    else
+    else if (work < Work::kTidyFiles)
         stepRestore();
+    else if (work < Work::kZipList)
+        stepTidy();
+    else if (work < Work::kUnzipOpen)
+        stepZip();
+    else
+        stepUnzip();
 }
 
 //====================================================================================================== text
@@ -567,6 +652,44 @@ void ProjectJob::stepCheck()
             line("  The record of its sounds is written anew, from what is at their places on this card");
             work = Work::kRelinkFind;
             break;
+        case Work::kRelinkLook: lookForLost(); break;
+        case Work::kRelinkBring: // yes
+        {
+            pool[0] = '\0';
+            snprintf(other, sizeof(other), "%s/%s", kTables, ref[at].path);
+            char making[kMaxFilePathLen + 1], from[kMaxFilePathLen + 1];
+            polystrncpy(from, path, sizeof(from));
+            if (!makeFolders(other) || !FileRecovery::besideTarget(other, FileRecovery::kPartName, making) || !FileRecovery::begin(fs, FileRecovery::Step::kCopy, other))
+                return fail("Can't write on the card");
+            work = Work::kRelinkPlace;
+            copy(from, making, false, 0);
+            break;
+        }
+        case Work::kRelinkPlace:
+        {
+            char making[kMaxFilePathLen + 1];
+            snprintf(other, sizeof(other), "%s/%s", kTables, ref[at].path);
+            const bool ok = FileRecovery::besideTarget(other, FileRecovery::kPartName, making) && FileRecovery::takePlace(fs, making, other);
+            FileRecovery::end(fs, ok);
+            if (!ok)
+                return fail("Can't write on the card");
+            line("  Brought back %s", other);
+            broughtBack++;
+            for (int k = refs - 1; k >= at; k--)
+                if (ref[k].kind == Kind::kTable && strcmp(ref[k].path, ref[at].path) == 0)
+                    ref[k].here = true;
+            at++;
+            twisted_tables::rescanNow();
+            waited = 0;
+            work = Work::kRelinkSettle;
+            break;
+        }
+        case Work::kRelinkSettle:
+            if (project_engines::settled())
+                work = Work::kRelinkFind;
+            else if (++waited > kWaitSteps)
+                fail("The card's lists can't be read", "The new files stay. Try again");
+            break;
         case Work::kRelinkUse: // yes
             newPlace[at] = candidate;
             line("  Relinked %s: now %s", ref[at].path, twisted_tables::path(candidate));
@@ -595,22 +718,55 @@ void ProjectJob::findRelink()
         const Ref& r = ref[at];
         if (r.here)
             continue;
-        int count = 0;
+        int count = 0, best = -1, sure = 0; // of those with the same name, the one whose folders are the same, from the last one on
+        const auto sameEnd = [](const char* a, const char* b)
+        {
+            int folders = 0;
+            const char *x = a + strlen(a), *y = b + strlen(b);
+            while (x > a && y > b && strncasecmp(x - 1, y - 1, 1) == 0)
+            {
+                x--;
+                y--;
+                folders += *x == '/';
+            }
+            return folders + (x == a && y > b && y[-1] == '/') + (y == b && x > a && x[-1] == '/');
+        };
         for (int id = 1; id <= twisted_tables::total() && r.kind == Kind::kTable && r.path[0] != '\0'; id++)
         {
             const char* const p = twisted_tables::path(id);
             if (p == nullptr || strcasecmp(nameOf(p), nameOf(r.path)) != 0 || !twisted_tables::isPresent(id))
                 continue;
-            if (count++ == 0)
+            count++;
+            if (const int same = sameEnd(p, r.path); same >= best)
+            {
+                sure = same > best ? 1 : sure + 1;
+                best = same;
                 candidate = id;
+            }
             line("  Found    %s", p);
         }
+        const int found = count;
+        count = count > 1 && sure == 1 ? 1 : count;
         for (int k = 0; k < at && count == 1; k++)
             if (newPlace[k] == candidate && ref[k].kind == Kind::kTable && ref[k].value == r.value)
             {
                 newPlace[at] = candidate; // the same for another part or oscillator
                 count = 0;
             }
+        if (found == 0 && newPlace[at] < 0 && r.kind == Kind::kTable && r.path[0] != '\0') // nowhere on the card, but perhaps in an archive or a backup
+        {
+            bool tried = false;
+            for (int k = 0; k < at; k++)
+                tried |= ref[k].kind == Kind::kTable && !ref[k].here && strcmp(ref[k].path, r.path) == 0;
+            snprintf(other, sizeof(other), "%s/%s", kTables, r.path);
+            if (!tried && !fs->exists(other))
+            {
+                phase = 0;
+                candidate = 0;
+                work = Work::kRelinkLook;
+                return;
+            }
+        }
         if (newPlace[at] >= 0 || count != 1)
         {
             if (count > 1)
@@ -647,10 +803,87 @@ void ProjectJob::findRelink()
         if (!writeRecord(project))
             return;
     }
-    snprintf(first, sizeof(first), recordAnew && changed == 0 ? "The record is new" : changed == 0 && open == 0 ? "Nothing is missing" : "%d relinked, %d still missing", changed, open);
-    snprintf(second, sizeof(second), changed > 0 || recordAnew ? "Open the project again to hear it" : "The project is as it was");
+    if (broughtBack > 0)
+        snprintf(first, sizeof(first), "%d brought back, %d relinked, %d missing", broughtBack, changed, open);
+    else
+        snprintf(first, sizeof(first), recordAnew && changed == 0 ? "The record is new" : changed == 0 && open == 0 ? "Nothing is missing" : "%d relinked, %d still missing", changed, open);
+    snprintf(second, sizeof(second), changed > 0 || recordAnew || broughtBack > 0 ? "Open the project again to hear it" : "The project is as it was");
     line("  => %s\r\n", first);
     finish();
+}
+
+// An archive has the file at its own path; a backup's list tells which of its files it is. The newest first. The one of the
+// right size and content, if the project knows them
+void ProjectJob::lookForLost()
+{
+    const Ref& r = ref[at];
+    const auto fits = [&](const char* file)
+    { return fs->exists(file) && (r.bytes == 0 || (fs->getFileSize(file) == r.bytes && (r.whole == 0 || project_sounds::wholeMark(fs, file, io) == r.whole))); };
+    const auto ask = [&](const char* where)
+    {
+        snprintf(first, sizeof(first), "Missing: %.40s", r.name);
+        snprintf(second, sizeof(second), "Bring it back from %.40s?", where);
+        line("  In       %s", path);
+        work = Work::kRelinkBring;
+        state = State::kAsk;
+    };
+    if (phase == 0) // one archive a step
+    {
+        char name[kMaxFilePathLen + 1];
+        uint8_t isDir = 0, isHidden = 0;
+        uint32_t bytes = 0;
+        int i = 0;
+        bool is = false;
+        if (fs->exists(kArchiveFolder) && fs->nesDir_open(kArchiveFolder))
+        {
+            while ((is = fs->nesDir_readItem(name, &isDir, &isHidden, &bytes)) && i++ < candidate) {}
+            fs->nesDir_close();
+        }
+        candidate++;
+        if (is)
+        {
+            if (isDir && snprintf(path, sizeof(path), "%s/%.100s/%s/%s/%s", kArchiveFolder, name, kAssets, kTables, r.path) < static_cast<int>(sizeof(path)) && fits(path))
+                ask(name);
+            return;
+        }
+        phase = 1;
+        candidate = setPool() ? isBackup(fs, pool) : 0;
+        return;
+    }
+    if (candidate <= 0)
+    {
+        pool[0] = '\0';
+        at++;
+        work = Work::kRelinkFind;
+        return;
+    }
+    const int number = candidate--; // one backup a step
+    snprintf(path, sizeof(path), "%.240s/%04d.txt", pool, number);
+    if (!fs->exists(path))
+        return;
+    auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
+    if (!isOpen)
+        return;
+    manifest = file;
+    manifestCrc = bufferAt = bufferFill = 0;
+    snprintf(other, sizeof(other), "%s/%s/%s", kAssets, kTables, r.path);
+    bool is = false;
+    while (!is && nextLine() && strncmp(text, "end\t", 4) != 0)
+    {
+        if (strncmp(text, "file\t", 5) != 0)
+            continue;
+        char* f = text + 5;
+        const uint32_t crc = strtoul(field(f), nullptr, 16), bytes = strtoul(field(f), nullptr, 10);
+        is = strcasecmp(field(f), other) == 0 && poolFile(crc, bytes, path, sizeof(path)) && fits(path);
+    }
+    if (state != State::kRunning) // a damaged list
+        return;
+    fs->closeFile(manifest);
+    manifest = nullptr;
+    char where[24];
+    snprintf(where, sizeof(where), "backup %d", number);
+    if (is)
+        ask(where);
 }
 
 void ProjectJob::checkProjectFile()
@@ -1033,7 +1266,7 @@ bool ProjectJob::assetPath(const Ref& r, char* to, int bytes) const
 void ProjectJob::writeHead(const char* what)
 {
     entry("twisted project %s\t%d", what, kFormat);
-    entry("project\t%s\t%s", nameOf(project), project);
+    entry("project\t%s\t%s", nameOf(ownPath()), ownPath());
     entry("firmware\t%s\t%d", host.firmware, projectVersion);
     entry("size\t%d\t%llu", fileCount, static_cast<unsigned long long>(total / (work == Work::kBeginBackup ? 3 : 2)));
     for (int i = 0; i < 3; i++)
@@ -1243,6 +1476,19 @@ void ProjectJob::intoPool(const char* from)
     phase = 3;
 }
 
+// one folder for each project, by its place below Projects: two may have the same name
+bool ProjectJob::setPool()
+{
+    const char* below = isBelow(ownPath(), kProjectFolder) ? ownPath() + strlen(kProjectFolder) + 1 : ownPath();
+    const int n = snprintf(pool, sizeof(pool), "%s/%s", kBackupFolder, below);
+    for (char* c = pool + strlen(kBackupFolder) + 1; *c != '\0'; c++)
+        if (*c == '/')
+            *c = '~';
+    while (strlen(pool) < sizeof(pool) - 40 && FileOpsWorker::isProject(fs, pool)) // a copy of the project, made by hand: not ours
+        strcat(pool, "~");
+    return n >= 0 && n <= static_cast<int>(sizeof(pool)) - 40 && strlen(pool) < sizeof(pool) - 40;
+}
+
 void ProjectJob::stepBackup()
 {
     char from[kMaxFilePathLen + 1];
@@ -1260,18 +1506,10 @@ void ProjectJob::stepBackup()
     {
         case Work::kBeginBackup:
         {
-            snprintf(titleText, sizeof(titleText), "Backing up %.28s...", nameOf(project));
-            // one folder for each project, by its place below Projects: two may have the same name
-            const char* below = isBelow(project, kProjectFolder) ? project + strlen(kProjectFolder) + 1 : project;
-            const int n = snprintf(pool, sizeof(pool), "%s/%s", kBackupFolder, below);
-            for (char* c = pool + strlen(kBackupFolder) + 1; *c != '\0'; c++)
-                if (*c == '/')
-                    *c = '~';
-            while (strlen(pool) < sizeof(pool) - 40 && FileOpsWorker::isProject(fs, pool)) // a copy of the project, made by hand: not ours
-                strcat(pool, "~");
-            FileOpsWorker::joinPath(pool, "Files/x", other, sizeof(other));
-            if (n < 0 || n > static_cast<int>(sizeof(pool)) - 40 || strlen(pool) >= sizeof(pool) - 40)
+            snprintf(titleText, sizeof(titleText), "Backing up %.28s...", nameOf(ownPath()));
+            if (!setPool())
                 return fail("A path is too long");
+            FileOpsWorker::joinPath(pool, "Files/x", other, sizeof(other));
             if (!makeFolders(other))
                 return fail("Can't write on the card");
             version = isBackup(fs, pool);
@@ -1417,7 +1655,7 @@ void ProjectJob::stepBackup()
             if (version > 0 && listCrc == lastCrc)
             {
                 fs->remove(making);
-                snprintf(first, sizeof(first), "%.36s has not changed", nameOf(project));
+                snprintf(first, sizeof(first), "%.36s has not changed", nameOf(ownPath()));
                 snprintf(second, sizeof(second), "Backup %d is up to date", version);
                 pool[0] = '\0';
                 return projectDone();
@@ -1428,11 +1666,11 @@ void ProjectJob::stepBackup()
             if (!ok)
                 return fail("Can't write on the card");
             size(addedBytes, mb, sizeof(mb));
-            snprintf(first, sizeof(first), "Backup %d of %.36s", version + 1, nameOf(project));
+            snprintf(first, sizeof(first), "Backup %d of %.36s", version + 1, nameOf(ownPath()));
             if (found.problems + found.missing > 0)
                 snprintf(second, sizeof(second), "Not complete: %d damaged, %d missing", found.problems, found.missing);
             else
-                snprintf(second, sizeof(second), "%d new or changed files, %s", added, mb);
+                snprintf(second, sizeof(second), "%d new file%s, %s, on this card", added, added == 1 ? "" : "s", mb);
             pool[0] = '\0';
             projectDone();
             break;
@@ -1460,6 +1698,176 @@ bool ProjectJob::tellArchive()
     }
     fs->closeFile(file);
     return ok;
+}
+
+// TG-172. Nothing is ever deleted by itself: the player highlights the oldest backup that is to stay, and is asked.
+// Lists go first, then the files that no list names any more: a power cut leaves files too many, never one too few
+void ProjectJob::stepTidy()
+{
+    struct Held
+    {
+        uint32_t crc, bytes;
+    };
+    Held* const held = reinterpret_cast<Held*>(io);
+    constexpr int kMostHeld = (kIoBytes - kIoBytes / 8) / sizeof(Held);
+    uint8_t* const used = io + kMostHeld * sizeof(Held); // a bit for each: a list that stays names it
+    uint8_t* const named = used + kIoBytes / 16; // a bit for each number up to 9999
+    static_assert(kMostHeld / 8 <= static_cast<int>(kIoBytes / 16) && 10000 / 8 <= kIoBytes / 16);
+    const auto hasName = [named](int number) { return number <= 9999 && (named[number / 8] >> (number % 8) & 1); };
+    const auto isLess = [](const Held& a, const Held& b) { return a.crc != b.crc ? a.crc < b.crc : a.bytes < b.bytes; };
+    char mb[16], freed[16];
+    switch (work)
+    {
+        case Work::kTidyFiles: // all at once: 4 bytes of a folder's sector for each name
+        {
+            FileOpsWorker::joinPath(pool, "Files", other, sizeof(other));
+            if (!fs->nesDir_open(other))
+                return fail("Can't read a folder", "Files");
+            char name[kMaxFilePathLen + 1];
+            uint8_t isDir, isHidden;
+            uint32_t bytes;
+            while (fs->nesDir_readItem(name, &isDir, &isHidden, &bytes))
+            {
+                char* end;
+                const uint32_t crc = strtoul(name, &end, 16);
+                if (isDir || end != name + 8 || *end != '_')
+                    continue;
+                if (fileCount < kMostHeld)
+                    held[fileCount] = { crc, static_cast<uint32_t>(strtoul(end + 1, nullptr, 10)) };
+                fileCount++;
+                total += bytes;
+            }
+            fs->nesDir_close();
+            memset(used, 0, kIoBytes / 8);
+            if (!fs->nesDir_open(pool)) // TG-180: those with a name stay
+                return fail("Can't read a folder", nameOf(pool));
+            while (fs->nesDir_readItem(name, &isDir, &isHidden, &bytes))
+                if (const int number = isDir ? 0 : namedNumber(name); number > 0)
+                    named[number / 8] |= 1 << (number % 8);
+            fs->nesDir_close();
+            if (at > 0 && fileCount > kMostHeld)
+                return fail("Too many files for this", "Delete the whole folder instead");
+            if (at > 0)
+                std::sort(held, held + fileCount, isLess);
+            projectCount = 1; // the number that is looked for
+            work = Work::kTidyLists;
+            break;
+        }
+        case Work::kTidyLists:
+        {
+            if (manifest != nullptr)
+            {
+                for (int i = 0; i < 64; i++)
+                {
+                    if (!nextLine())
+                        return; // damaged or cut: nothing is deleted
+                    char* f = text;
+                    const char* const what = field(f);
+                    if (strcmp(what, "end") == 0)
+                    {
+                        if (strtoul(field(f), nullptr, 16) != manifestCrc)
+                            return fail("A list is damaged. Nothing deleted", nameOf(path));
+                        fs->closeFile(manifest);
+                        manifest = nullptr;
+                        return;
+                    }
+                    if (strcmp(what, "file") != 0)
+                        continue;
+                    Held h;
+                    h.crc = strtoul(field(f), nullptr, 16);
+                    h.bytes = strtoul(field(f), nullptr, 10);
+                    const Held* const there = std::lower_bound(held, held + fileCount, h, isLess);
+                    if (there != held + fileCount && there->crc == h.crc && there->bytes == h.bytes)
+                        used[(there - held) / 8] |= 1 << ((there - held) % 8);
+                }
+                return;
+            }
+            for (int i = 0; i < 64 && projectCount <= version; i++)
+            {
+                const int number = projectCount++;
+                snprintf(path, sizeof(path), "%.240s/%04d.txt", pool, number);
+                if (!fs->exists(path))
+                    continue;
+                if (at == 0 || (number < at && !hasName(number)))
+                {
+                    added++; // would go
+                    continue;
+                }
+                projectsBad++; // stays
+                auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
+                if (!isOpen)
+                    return fail("Can't read a list. Nothing deleted", nameOf(path));
+                manifest = file;
+                manifestCrc = bufferAt = bufferFill = 0;
+                return;
+            }
+            if (projectCount <= version)
+                return;
+            size(total, mb, sizeof(mb));
+            if (at == 0)
+            {
+                snprintf(first, sizeof(first), "%d backup%s of %.32s, %s", added, added == 1 ? "" : "s", nameOf(pool), mb);
+                snprintf(second, sizeof(second), "All on this card: copy them to a computer too");
+                pool[0] = '\0';
+                state = State::kDone;
+                return;
+            }
+            for (int i = 0; i < fileCount; i++)
+                addedBytes += used[i / 8] >> (i % 8) & 1 ? 0 : held[i].bytes;
+            size(addedBytes, freed, sizeof(freed));
+            if (added == 0 && addedBytes == 0)
+            {
+                snprintf(first, sizeof(first), "Nothing is older than backup %d", at);
+                snprintf(second, sizeof(second), "%d stay, %s", projectsBad, mb);
+                pool[0] = '\0';
+                state = State::kDone;
+                return;
+            }
+            snprintf(first, sizeof(first), "Delete %d backup%s older than %d?", added, added == 1 ? "" : "s", at);
+            for (int i = 1; i < at; i++)
+                named[0] |= hasName(i); // bit 0 is no backup's
+            snprintf(second, sizeof(second), named[0] & 1 ? "%d stay, also named ones. Frees %s. No Undo" : "%d stay. %s free again. No Undo", projectsBad, freed);
+            snprintf(titleText, sizeof(titleText), "Deleting old backups...");
+            projectCount = 1;
+            total = moved = 0;
+            work = Work::kTidyDelete;
+            state = State::kAsk;
+            break;
+        }
+        case Work::kTidyDelete:
+        {
+            for (int i = 0; i < 16; i++)
+            {
+                if (projectCount < at)
+                {
+                    const int number = projectCount++;
+                    if (hasName(number))
+                        continue;
+                    snprintf(path, sizeof(path), "%.240s/%04d.txt", pool, number);
+                    if (fs->exists(path) && !fs->remove(path))
+                        return fail("Can't write on the card");
+                    continue;
+                }
+                const int k = projectCount - at;
+                if (k >= fileCount)
+                {
+                    size(addedBytes, freed, sizeof(freed));
+                    snprintf(first, sizeof(first), "%d old backup%s deleted", added, added == 1 ? "" : "s");
+                    snprintf(second, sizeof(second), "%d stay. %s free again", projectsBad, freed);
+                    pool[0] = '\0';
+                    state = State::kDone;
+                    return;
+                }
+                projectCount++;
+                if (used[k / 8] >> (k % 8) & 1)
+                    continue;
+                if (!poolFile(held[k].crc, held[k].bytes, path, sizeof(path)) || (fs->exists(path) && !fs->remove(path)))
+                    return fail("Can't write on the card");
+            }
+            break;
+        }
+        default: break;
+    }
 }
 
 void ProjectJob::collectAsset()

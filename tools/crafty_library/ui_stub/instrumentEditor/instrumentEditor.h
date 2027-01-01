@@ -58,7 +58,7 @@ struct TitleBar { void setTitle(const char*) {} };
 struct cInstrumentEditor
 {
     static constexpr int kSynthPreviewNote1 = 36, kSynthPreviewNote2 = 60;
-    int label[8] = { 1, 2, 3, 4, 5, 6, 7, 8 }, barControl[8] = {}, bgLabel = 20, list1Control = 21, list2Control = 22, modelListControl = 23, paramsListControl = 24;
+    int label[8] = { 1, 2, 3, 4, 5, 6, 7, 8 }, barControl[8] = {}, bgLabel = 20, list1Control = 21, list2Control = 22, modelListControl = 23, waveControl = 25, paramsListControl = 24;
     List list1Data, list2Data; Ip ipObj, *ip = &ipObj; Buttons b, *buttons = &b; Synth synth; TitleBar tb, *titleBar = &tb; Keyboard keyboardManager;
     twisted_browse::Rest twPatchRest; int reverted = 0, closed = 0, padNotes = 0; void playSynthNoteByPad(uint8_t, uint8_t state) { padNotes += state == buttonPress; }
     Synth* getSynth() { return &synth; }

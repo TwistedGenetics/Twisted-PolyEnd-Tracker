@@ -45,6 +45,7 @@ class Interface
     void update();
     void setOperatingMode(uint8_t mode);
 
+    bool isOnScreenModule(ModuleBase* module);
     void activateModule(hModule module, uint32_t options);
     hModule getPreviousModule() const { return previousModule; }
     uint32_t getPreviousModuleOptions() const { return previousModuleOptions; }
@@ -145,7 +146,6 @@ class Interface
     void doStartTasks();
     void processStartScreen();
     void processPowerOffSequence();
-    bool isOnScreenModule(ModuleBase* module);
 
     static const uint8_t modulesCount;
     static const hModule modules[];

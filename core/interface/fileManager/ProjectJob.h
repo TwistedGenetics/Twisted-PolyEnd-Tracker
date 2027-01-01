@@ -37,6 +37,11 @@ class ProjectJob
         kBackup, // TG-168, 169: what has changed since the last one
         kBackupAll,  // TG-174. path: the folder with the projects
         kCollectAll,
+        kTidy, // TG-172. path: a backup folder: how many and how big. 0008.txt: those before it can go, after a question
+        // TG-176 (ProjectZip.cpp)
+        kZip,     // an archive's folder into one file beside it
+        kUnzip,   // any ZIP file with a project or an archive in it
+        kTestZip, // reads every byte of it
     };
     enum class State : uint8_t
     {
@@ -62,7 +67,8 @@ class ProjectJob
     static constexpr int kFormat = 1;
 
     // io: kIoBytes, 32-bit aligned
-    void start(Op op, FileSystem* fs, const char* path, uint8_t* io, const Host& host);
+    // as: the project that `path` is the unsaved state of ("Workspace"), for its backups
+    void start(Op op, FileSystem* fs, const char* path, uint8_t* io, const Host& host, const char* as = nullptr);
     void step();
     void go();
     void cancel(); // whatever was begun goes away again
@@ -75,8 +81,14 @@ class ProjectJob
     const char* line2() const { return second; }
     const char* reportPath() const { return report; } // "": none was written
     static bool isArchive(FileSystem* fs, const char* path);
+    static bool isZip(const char* path);
     // One version of a backup (0003.txt), or the folder of a project's backups: then its last one. Returns its number, 0: no backup
     static int isBackup(FileSystem* fs, const char* path);
+    // TG-180: a version's own name. It is a small file beside its list, "0003 Before the mix.txt", which older firmware does
+    // not look at; `path` may be it, too. A backup with a name stays when older ones are deleted.
+    static constexpr int kNameLength = 40;
+    static bool backupName(FileSystem* fs, const char* path, char* out, int size); // false: it has none
+    static const char* nameBackup(FileSystem* fs, const char* path, const char* name); // "": no name again. nullptr: done
 
   private:
     enum class Work : uint8_t
@@ -92,6 +104,10 @@ class ProjectJob
         kRelinkFind,
         kRelinkRecord,
         kRelinkUse,
+        kRelinkLook, // in the archives, then in the project's backups
+        kRelinkBring,
+        kRelinkPlace,
+        kRelinkSettle,
         // collect
         kMeasure,
         kBeginArchive,
@@ -111,6 +127,23 @@ class ProjectJob
         kBeginProject,
         kProjectFiles,
         kEndProject,
+        // tidy
+        kTidyFiles,
+        kTidyLists,
+        kTidyDelete,
+        // ZIP
+        kZipList,
+        kZipMeasure,
+        kZipBegin,
+        kZipFiles,
+        kZipData,
+        kZipIndex,
+        kUnzipOpen,
+        kUnzipLook,
+        kUnzipBegin,
+        kUnzipFiles,
+        kUnzipData,
+        kUnzipEnd,
     };
     static constexpr int kDepth = 8;
     static constexpr int kInstruments = 48, kPatterns = 255;
@@ -153,6 +186,8 @@ class ProjectJob
     void checkPatch(int part);
     void verdict();
     void findRelink();
+    void lookForLost();
+    bool setPool(); // of this project's backups. false: the path is too long
     bool readPatch(const char* path, int part, int& type, int& count);
     int believeRecord(int part, int type, int count, int n);
     bool soundOf(int i);
@@ -173,6 +208,28 @@ class ProjectJob
     bool assetPath(const project_engines::Ref& r, char* to, int size) const;
 
     void stepRestore();
+    void stepTidy();
+    // ZIP
+    struct ZipEntry
+    {
+        uint32_t crc, packed, bytes, at, nameCrc;
+        uint16_t method;
+        char name[kMaxFilePathLen + 1];
+    };
+    void startZip();
+    void stepZip();
+    void stepUnzip();
+    void zipHeader(uint32_t crc, uint32_t bytes, const char* below); // and then its data
+    bool put(const void* data, uint32_t n);                         // into the ZIP
+    bool nextZipEntry(ZipEntry& e);                                 // of the index at its end. false: fail()
+    bool rewindIndex();
+    int inflate(); // into io, until it is full or the file ends. Returns how many bytes are new, -1: damaged
+    int inBits(int n);
+    int inSymbol(const uint16_t* count, const uint16_t* symbol);
+    bool inTables();
+    static int buildTable(uint16_t* count, uint16_t* symbol, const uint8_t* length, int n); // codes left over. Below 0: too many
+
+    const char* ownPath() const { return asProject[0] != '\0' ? asProject : project; }
     bool nextLine(); // of the manifest, into text. false: its end, or fail()
     void takeRef(char* fields);
     void installRef();
@@ -199,6 +256,7 @@ class ProjectJob
 
     char project[kMaxFilePathLen + 1]{}; // that is read
     char target[kMaxFilePathLen + 1]{};  // that is made
+    char asProject[kMaxFilePathLen + 1]{}; // "": `project` itself
     char part[kMaxFilePathLen + 1]{};    // while it is made; "": nothing begun
     char path[kMaxFilePathLen + 1]{}, other[kMaxFilePathLen + 1]{};
     char report[kMaxFilePathLen + 1]{};
@@ -251,7 +309,25 @@ class ProjectJob
     uint64_t addedBytes = 0;
     bool hashing = false;
     uint8_t phase = 0;
+    int broughtBack = 0;
     int candidate = 0; // relink: the number of the file that is asked for
+    // ZIP
+    struct
+    {
+        uint32_t indexAt, indexSize, listBytes, listCrc;
+        uint32_t written, packedLeft, before;
+        int entries, top;      // top: of every name, the length of the folder that all are in
+        uint16_t method;
+        bool whole;            // the last pass: what was written is read again
+        uint32_t bits;
+        int bitCount, mode;    // 0: a block begins, 1: stored, 2: symbols
+        bool last;
+        uint32_t left, distance, windowAt;
+        uint32_t inAt, inFill;
+        uint16_t lengthCount[16], lengthSymbol[288], distanceCount[16], distanceSymbol[30];
+        ZipEntry entry;
+        alignas(4) uint8_t in[4096];
+    } z{};
 };
 
 #endif

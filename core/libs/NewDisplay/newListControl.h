@@ -13,7 +13,8 @@ struct strNewListData
     enum class Style
     {
         kNoStyle = 0,
-        kHeadline
+        kHeadline,
+        kGrey // Twisted (TG-181): what it names is not there
     };
 
     bool selectionActive = false;

@@ -15,6 +15,7 @@
 #include "mtAudioEngine.h"
 #include "engines/CraftyTables.h"
 #include "engines/CraftyUser.h"
+#include "PresetStep.h"
 #include "engines/Favourites.h"
 #include "TwistedCrash.h"
 #include "Platform.h"
@@ -78,12 +79,34 @@ static void functSynthRandom() // Twisted: a new random patch every press
     if (twCraftyOpenMutate([]() { IE->setSynthPatchEditorScreenFunct(); }))
         return;
 #endif
-    IE->randomizeCurrentPatch(IE->buttons->isButtonPressed(interfaceButtonShift));
+    if (IE->buttons->isButtonPressed(interfaceButtonShift))
+        IE->twMutate(); // TG-103
+    else
+        IE->randomizeCurrentPatch();
     IE->showSynthPatchEditorScreen();
 }
 
 static void functSynthInitConfirm();
 static void functSynthInitCancel();
+
+static bool shiftWithPatch() // the buttons mean something else: not on the keyboard
+{
+    return !IE->keyboardManager.getState() && IE->mode == mtInstEditModeSynthPatchEdit && IE->buttons->isButtonPressed(interfaceButtonShift);
+}
+
+static void functSynthPatchShift(uint8_t state)
+{
+    if ((state != buttonPress && state != buttonRelease) || IE->mode != mtInstEditModeSynthPatchEdit || IE->keyboardManager.getState())
+    {
+        return;
+    }
+    if (mtPopups.isNoteKeyboardPopupActive()) // as on the synth's first screen
+    {
+        mtPopups.toggleNoteKeyboardPopup(state == buttonPress ? InterfacePopups::noteKeyboardOption::kShowEditButtons
+                                                              : InterfacePopups::noteKeyboardOption::kForceShow);
+    }
+    IE->twShiftLabels(state == buttonPress);
+}
 
 void cInstrumentEditor::cleanPatchEditorResources()
 {
@@ -180,6 +203,7 @@ void cInstrumentEditor::setSynthPatchEditorScreenFunct()
 
     ip->setButtonObj(interfaceButtonDelete, buttonPress, functSynthPatchEditDelete);
     ip->setButtonObj(interfaceButtonInsert, buttonPress, functSynthPatchEditInsert);
+    ip->setButtonObj(interfaceButtonShift, functSynthPatchShift);
 
     ip->setButtonObj(interfaceButtonMiniMiddle, functSynthPatchEditMiniMiddle);
 
@@ -269,6 +293,11 @@ static void functSynthPatchEditLeft()
         IE->keyboardManager.makeMove('a');
         return;
     }
+    if (shiftWithPatch())
+    {
+        IE->twStepPreset(-1);
+        return;
+    }
 
     if (IE->selectedPlace[mtInstEditModeSynthPatchEdit] == 0)
     {
@@ -291,6 +320,11 @@ static void functSynthPatchEditRight()
     if (IE->keyboardManager.getState())
     {
         IE->keyboardManager.makeMove('d');
+        return;
+    }
+    if (shiftWithPatch())
+    {
+        IE->twStepPreset(1);
         return;
     }
 
@@ -377,7 +411,7 @@ static void functSynthPatchEditInsert()
     // only at favourites
     if (IE->buttons->isButtonPressed(interfaceButtonShift))
     {
-        IE->twPresetOnlyFavourites();
+        IE->twPresetFilter();
     }
     else if (!IE->twTableFavourite())
     {
@@ -519,6 +553,11 @@ static void functSynthActionButtons(uint8_t button)
 static void functSynthSave()
 {
     IE->twFlushSaved();
+    if (shiftWithPatch())
+    {
+        IE->twCompare(true);
+        return;
+    }
     uint8_t syntPartIdx = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
 
     auto result = IE->getSynth()->savePatch(syntPartIdx);
@@ -548,6 +587,12 @@ static void functSynthSaveAs()
 
 static void functSynthInit()
 {
+    if (shiftWithPatch())
+    {
+        IE->twFlushSaved();
+        IE->twCompare(false);
+        return;
+    }
     IE->showSynthPatchInitPopup();
     IE->setSynthPatchInitPopupFunct();
 }
@@ -613,13 +658,15 @@ void cInstrumentEditor::twUpdate()
     {
         twLoadSavedFromList(paramValueListPos - twSavedBase);
     }
+    twWarnLost();
     if (mode != mtInstEditModeSynthPatchEdit || paramListValues == nullptr || keyboardManager.getState() || isMacroSelected() ||
         ms - twStatusMs < 200)
     {
         return;
     }
     twStatusMs = ms;
-    if (twTableTexts())
+    const bool wave = twWaveChanged();
+    if (twTableTexts() || wave)
     {
         display.refreshControl(paramsListControl);
         display.synchronizeRefresh();
@@ -745,6 +792,13 @@ bool cInstrumentEditor::twTableFavourite()
     return true;
 }
 
+// Which synth a favourite belongs to: a plugin by its name, as its number is only the part
+static std::string twEngineKey(int part)
+{
+    Synth* const synth = IE->getSynth();
+    return synth->isPlugin(part) ? std::string("PLUG-") + synth->pluginName(part) : std::to_string(synth->getPatch(part).getMetadata().instrumentTypeId);
+}
+
 // A preset's name for the favourites: its engine and its text in the list. (A DX7 voice's text has its bank's number: when the
 // banks on the card change, a favourite is lost rather than given to another voice.)
 std::string cInstrumentEditor::twPresetKey(int index)
@@ -752,7 +806,7 @@ std::string cInstrumentEditor::twPresetKey(int index)
     const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
     const auto& patch = getSynth()->getPatch(part);
     const auto& metadata = patch.getMetadata();
-    std::string name = (getSynth()->isPlugin(part) ? std::string("PLUG-") + getSynth()->pluginName(part) : std::to_string(metadata.instrumentTypeId)) + "/"; // a plugin by its name: its number is only the part
+    std::string name = twEngineKey(part) + "/";
     if (twSavedBase >= 0 && index >= twSavedBase)
     {
         const size_t saved = static_cast<size_t>(index - twSavedBase);
@@ -793,29 +847,154 @@ bool cInstrumentEditor::twPresetFavourite()
     return true;
 }
 
-void cInstrumentEditor::twPresetOnlyFavourites()
+void cInstrumentEditor::twPatchTaken()
+{
+    const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
+    SynthPartSettings& settings = mtProject.values.synthPart[part];
+    engine.refreshSynthInstrumentParams(settings, part);
+    polystrncpy(settings.patchName, getSynth()->getPatchName(part).c_str(), sizeof(settings.patchName));
+    newFileManager.setProjectStructChanged();
+    showSynthPatchEditorScreen();
+    twShiftLabels(true); // Shift is still held
+}
+
+void cInstrumentEditor::twShiftLabels(bool on)
+{
+    const bool sure = on && buttons->isButtonPressed(interfaceButtonShift);
+    display.setControlText(label[0], sure ? "Keep" : "Save");
+    display.setControlText2(label[0], sure ? "As A" : "");
+    display.setControlText(label[2], sure ? "A / B" : "Init");
+    display.setControlText2(label[2], sure ? "Compare" : "Patch");
+    display.setControlText(label[3], sure ? "Mutate" : "Random");
+    for (int i : { 0, 2, 3 })
+    {
+        display.refreshControl(label[i]);
+    }
+    display.synchronizeRefresh();
+}
+
+void cInstrumentEditor::twCompare(bool keep)
+{
+    const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
+    switch (getSynth()->compare(part, mtProject.values.synthPart[part], keep))
+    {
+        case Synth::Compare::kKept: mtPopups.show(0, "This sound is A now", "Change it: that is B. Shift + Init compares"); return;
+        case Synth::Compare::kNotSaved: mtPopups.show(0, "Card error: not kept"); return;
+        case Synth::Compare::kNowA: mtPopups.show(0, "A"); break;
+        case Synth::Compare::kNowB: mtPopups.show(0, "B"); break;
+        case Synth::Compare::kLost: mtPopups.show(0, "The other sound can't be read"); break;
+    }
+    twSavedSelected = -1;
+    twPatchTaken();
+}
+
+void cInstrumentEditor::twStepPreset(int way)
+{
+    const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
+    twFlushSaved();
+    FileSystem* fs = Tracker::getInstance()->getPlatform()->getFileSystem();
+    twisted_favourites::load(fs);
+    auto& patch = getSynth()->getPatch(part);
+    const auto& params = patch.getMetadata().params;
+    int preset = -1;
+    for (int i = 0; i < std::ssize(params) && preset < 0; i++)
+    {
+        preset = twIsPresetParam(i) ? i : -1;
+    }
+    const int built = preset >= 0 ? static_cast<int>(params[preset].maxValue) + 1 : 0;
+    std::vector<std::string> saved;
+    for (const auto& name : getSynth()->getPatchList(part))
+    {
+        if (name != Synth::kInitPatchName)
+        {
+            saved.emplace_back(name);
+        }
+    }
+    const std::string name = getSynth()->getPatchName(part), engineKey = twEngineKey(part) + "/";
+    int at = preset >= 0 ? static_cast<int>(std::lround(patch.getParamValue(preset).value_or(0))) : -1;
+    if (preset < 0 || twSavedSelected >= 0) // the saved one it plays, by its name
+    {
+        const auto found = std::ranges::find(saved, name);
+        at = found != saved.end() ? built + static_cast<int>(found - saved.begin()) : at;
+    }
+    const auto textOf = [&](int i) { return params[preset].valueFormatter ? params[preset].valueFormatter(patch, static_cast<float>(i)) : std::to_string(i); };
+    const int to = twisted_preset::step(at, way, built + static_cast<int>(saved.size()),
+                                        [&](int i)
+                                        {
+                                            const std::string text = i < built ? textOf(i) : "> " + saved[i - built];
+                                            if (twFilter != twisted_preset::kAll)
+                                                return twPassesFilter(twFilter, text.c_str(), twisted_favourites::has("synth", (engineKey + text).c_str()));
+                                            return i >= built || (text.find("empty") == std::string::npos && text.find("Empty") == std::string::npos &&
+                                                                  text.find("EMPTY") == std::string::npos);
+                                        });
+    if (to == at)
+    {
+        mtPopups.show(0, built + saved.size() == 0 ? "No presets or saved patches" : way > 0 ? "The last one" : "The first one", twisted_preset::filterText(twFilter));
+        return;
+    }
+    static char text[kMaxFileNameLen + 1]; // drawn later
+    if (to >= built)
+    {
+        if (!getSynth()->loadPatch(part, saved[to - built].c_str()))
+        {
+            mtPopups.show(0, "Error loading patch");
+            return;
+        }
+        getSynth()->initSynthPartMacrosValues(part, mtProject.values.synthPart[part]);
+        snprintf(text, sizeof(text), "%s", saved[to - built].c_str());
+        twSavedSelected = preset >= 0 ? to - built : -1;
+    }
+    else
+    {
+        snprintf(text, sizeof(text), "%s", textOf(to).c_str());
+        DISABLE_AUDIO_INTERRUPTS();
+        patch.setParamValue(preset, static_cast<float>(to), polysynth::Patch::ParamChangeSource::kKnob);
+        ENABLE_AUDIO_INTERRUPTS();
+        twSavedSelected = -1;
+    }
+    getSynth()->setPatchDirty(part);
+    mtPopups.show(0, text);
+    twPatchTaken();
+}
+
+bool cInstrumentEditor::twPassesFilter(uint8_t filter, const char* text, bool favourite)
+{
+    if (filter <= twisted_preset::kFavourites)
+        return filter == twisted_preset::kAll || favourite;
+    const auto type = static_cast<polysynth::InstrumentTypeId>(getSynth()->getPatch(mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX).getMetadata().instrumentTypeId);
+    const auto fallback = type == polysynth::InstrumentTypeId::kReeseSynth                                                         ? twisted_preset::kReeses
+                          : type == polysynth::InstrumentTypeId::kSubSynth || type == polysynth::InstrumentTypeId::kSub2Synth ? twisted_preset::kBasses
+                                                                                                                                 : twisted_preset::kOthers;
+    return !twisted_preset::isEmpty(text) && twisted_preset::categoryOf(text, fallback) == filter - twisted_preset::kFirstCategory;
+}
+
+void cInstrumentEditor::twPresetFilter()
 {
     if (isMacroSelected() || paramValueMode != kList || !twIsPresetParam(sectionParamsIds[paramListPos]))
     {
         return;
     }
-    if (!twOnlyFavourites && !twAnyFavourite())
+    // the next one that has anything in this list
+    do
     {
-        mtPopups.show(0, "No favourites here yet", "Insert makes one");
-        return;
-    }
-    twOnlyFavourites = !twOnlyFavourites;
-    mtPopups.show(0, twOnlyFavourites ? "Only favourites" : "All presets");
+        twFilter = twFilter + 1 < twisted_preset::kFirstCategory + twisted_preset::kCategories ? twFilter + 1 : twisted_preset::kAll;
+    } while (twFilter != twisted_preset::kAll && !twAnyPasses(twFilter));
+    if (twFilter == twisted_preset::kAll)
+        mtPopups.show(0, "All presets");
+    else
+        mtPopups.show(0, twisted_preset::filterText(twFilter), "Only these, for the wheel and Shift + Left, Right");
 }
 
 // The next favourite that way in the list as it is shown; where it was when there is no more
-int cInstrumentEditor::twStepFavourites(int from, int steps)
+int cInstrumentEditor::twStepFiltered(uint8_t filter, int from, int steps)
 {
     const int way = steps > 0 ? 1 : -1;
     int last = from;
     for (int i = from + way; steps != 0 && i >= 0 && i < modelListData.length; i += way)
     {
-        if (paramValueListNames[i][0] == '*' && paramValueListNames[i][1] == ' ')
+        const char* const text = paramValueListNames[i];
+        const bool favourite = text[0] == '*' && text[1] == ' ';
+        if (twPassesFilter(filter, favourite ? text + 2 : text, favourite))
         {
             last = i;
             steps -= way;
@@ -859,7 +1038,23 @@ bool cInstrumentEditor::twTableTexts()
             put(pos, text);
         }
         twisted_tables::fileText(id, text, kMaxSynthListStringLen);
-        put(pos + 1, text);
+        const bool lost = twTableIsLost(id, table); // TG-181: the name of what you don't hear
+        if (lost)
+        {
+            char marked[kMaxSynthListStringLen];
+            snprintf(marked, sizeof marked, "! %.*s", kMaxSynthListStringLen - 3, text);
+            put(pos + 1, marked);
+        }
+        else
+        {
+            put(pos + 1, text);
+        }
+        const auto style = lost ? strNewListData::Style::kGrey : strNewListData::Style::kNoStyle;
+        for (int row = pos; row <= pos + 1; row++)
+        {
+            changed |= twRowStyles[row] != style;
+            twRowStyles[row] = style;
+        }
 
         const auto at = twFavView[table] ? twisted_tables::placeInFavourites(id) : twisted_tables::place(id);
         const TableState state = twistedCraftyTableState(id, table);
@@ -1176,8 +1371,8 @@ void cInstrumentEditor::changeSynthPatchParamValue(int16_t value)
         {
             if (paramValueMode == kList)
             {
-                paramValueListPos = twOnlyFavourites && twIsPresetParam(paramIdx) && twAnyFavourite()
-                                      ? twStepFavourites(paramValueListPos, value)
+                paramValueListPos = twFilter != twisted_preset::kAll && twIsPresetParam(paramIdx) && twAnyPasses(twFilter)
+                                      ? twStepFiltered(twFilter, paramValueListPos, value)
                                       : clamp(paramValueListPos + value,
                                               0,
                                               modelListData.length ? modelListData.length - 1 : 0);
@@ -1355,6 +1550,7 @@ void cInstrumentEditor::setSection(int sectionIdx)
 void cInstrumentEditor::showSynthPatchEditorScreen()
 {
     twCrashCrumb(kCrumbEditorShow);
+    twWarnWanted = true; // TG-181
     assert(mtProject.values.lastUsedInstrument >= SYNTH_INSTRUMENTS_START_IDX);
 
     showTitleBar();
@@ -1511,6 +1707,7 @@ void cInstrumentEditor::showSaveAsKeyboard()
     display.setControlHide(modelListControl);
     display.setControlHide(blankSpaceCover[1]);
     display.setControlHide(imgGridControl);
+    display.setControlHide(waveControl);
 
     for (uint8_t i = 0; i < 8; i++)
     {
@@ -1870,6 +2067,8 @@ void cInstrumentEditor::showSynthPatchSectionParam(bool refreshList)
             }
         }
 
+        for (auto& rowStyle : twRowStyles)
+            rowStyle = strNewListData::Style::kNoStyle;
         twTableTexts();
 
         paramListPos = clamp(paramListPos, 0, idx ? idx - 1 : 0);
@@ -1879,6 +2078,7 @@ void cInstrumentEditor::showSynthPatchSectionParam(bool refreshList)
         paramsListData.linesCount = std::min<uint16_t>(idx, 14);
         paramsListData.params = paramListNames;
         paramsListData.values = paramListValues;
+        paramsListData.styles = twRowStyles;
 
         display.setControlData(paramsListControl, &paramsListData);
     }
@@ -1997,6 +2197,7 @@ void cInstrumentEditor::showSynthPatchMacroParam(bool refreshList)
         paramsListData.linesCount = std::min<uint16_t>(idx, 14);
         paramsListData.params = paramListNames;
         paramsListData.values = paramListValues;
+        paramsListData.styles = nullptr;
 
         display.setControlData(paramsListControl, &paramsListData);
     }
@@ -2010,6 +2211,7 @@ void cInstrumentEditor::showSynthPatchMacroParam(bool refreshList)
 
 void cInstrumentEditor::showSynthPatchSectionParamValue(bool refreshList)
 {
+    twShowWave(-1);
     if (isMacroSelected())
     {
         return;
@@ -2032,6 +2234,7 @@ void cInstrumentEditor::showSynthPatchSectionParamValue(bool refreshList)
         display.setControlShow(barControl[7]);
         display.refreshControl(barControl[7]);
         display.setControlHide(modelListControl);
+        twShowWave(file); // TG-112
         display.synchronizeRefresh();
         return;
     }
@@ -2183,6 +2386,7 @@ void cInstrumentEditor::showSynthPatchSectionParamValue(bool refreshList)
         display.setControlShow(barControl[7]);
         display.refreshControl(barControl[7]);
         display.setControlHide(modelListControl);
+        twShowWave(paramIdx);
         display.synchronizeRefresh();
     }
     else

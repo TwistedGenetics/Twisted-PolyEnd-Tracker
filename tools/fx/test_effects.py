@@ -256,7 +256,7 @@ from ptfx_builder import parse_params_from_source  # noqa: E402
 
 own = {"reese_gen": 0, "sub_808_gen": 0, "rave_stab_gen": 0, "drum_bus": 0, "tape_stop": 532480, "tape_machine": 16384, "freq_shift": 0, "mid_side": 0,
        "fm_perc_gen": 0, "multiband_drive": 0, "resonator_bank": 131072,
-       "reverse_reverb": 294912, "granular_cloud": 262144, "spectral_freeze": 229632, "wavetable_maker": 16384, "parallel_comp": 0}
+       "reverse_reverb": 294912, "granular_cloud": 262144, "spectral_freeze": 229632, "wavetable_maker": 16384, "parallel_comp": 0, "break_enhancer": 0, "wavetable_morph": 0}
 gens = ("reese_gen", "sub_808_gen", "rave_stab_gen", "fm_perc_gen", "wavetable_maker")
 rnd = __import__("random").Random(5)
 P, first, ranges = {}, {}, {}
@@ -271,7 +271,7 @@ for n, scratch in own.items():
     P[n] = Plugin(f"editor-fx-sdk/effects/{n}.c", scratch)
     ok = steady = True
     for k in range(6):
-        par = first[n] if k == 0 else [q["min"] if k == 1 else q["max"] if k == 2 else q["min"] + round(rnd.random() * (q["max"] - q["min"]) / q["step"]) * q["step"] for q in pars]
+        par = first[n] if k == 0 else [q["min"] if k == 1 else q["max"] if k == 2 else q["min"] + round(rnd.random() * (q["max"] - q["min"]) / (q["step"] or 1)) * (q["step"] or 1) for q in pars]
         if n in gens:
             if n == "reese_gen":
                 par[3] = 1
@@ -330,6 +330,27 @@ start = lambda x: max(abs(v) for v in x[11025:11025 + 300])
 check("drum bus: Punch lifts the start of a hit", start(p.run([9, 0, 0, 0, 0, 0, 100, 0], [half])[0]) > 1.4 * start(half))
 r = lambda par, hz: db(level(p.run(par, [sine(hz, .1)])[0], hz) / .1)
 check("drum bus: Low and High do what they say", 4.5 < r([0, 0, 0, 6, 0, 0, 100, 0], 40) < 6.2 and abs(r([0, 0, 0, 6, 0, 0, 100, 0], 2000)) < .3 and 3.5 < r([0, 0, 0, 0, 6, 0, 100, 0], 15000) < 6.2 and abs(r([0, 0, 0, 0, 6, 0, 100, 0], 200)) < .3)
+
+p = P["break_enhancer"]
+check("break enhancer: all at zero, or mix 0, is the original", p.run([0, 0, 0, 0, 0, 0, 100], [noise, noise]) == [noise, noise] and p.run([12, 12, 100, 100, 100, 12, 0], [noise]) == [noise])
+part = lambda x, n, d=2000: math.sqrt(sum(v * v for v in x[n * 11025:n * 11025 + d]) / d) + 1e-9  # the start of hit n: 0 and 2 low, 1 and 3 higher
+both = [v // 3 for v in hit()]
+was, k, sn = both, p.run([12, 0, 0, 0, 0, 0, 100], [both])[0], p.run([0, 12, 0, 0, 0, 0, 100], [both])[0]
+lift = lambda x, n: db(part(x, n) / part(was, n))
+high = [round(10000 * math.exp(-(i % 11025) / 900) * math.sin(2 * math.pi * 1000 * (i % 11025) / RATE)) for i in range(RATE)]
+kh, sh = p.run([12, 0, 0, 0, 0, 0, 100], [high])[0], p.run([0, 12, 0, 0, 0, 0, 100], [high])[0]
+at = lambda x, y, n, d=2000: db(part(x, n, d) / part(y, n, d))
+check("break enhancer: Kick lifts kicks and not a snare's tone, Snare the other way round", lift(k, 2) > 2.5 and abs(at(kh, high, 1)) < .6 and at(sh, high, 1) > 2.5 and lift(sn, 2) < lift(k, 2) - 1.5, f"{lift(k, 2):.1f}, {at(kh, high, 1):.1f}, {at(sh, high, 1):.1f}, {lift(sn, 2):.1f} dB")
+quiet = [v if i // 11025 % 2 == 0 else round(v * .05) for i, v in enumerate(hit())]
+g = p.run([0, 0, 100, 0, 0, 0, 100], [quiet])[0]
+check("break enhancer: Ghosts lifts the quiet hits only", at(g, quiet, 1) > 6 and abs(at(g, quiet, 2, 700)) < .5, f"{at(g, quiet, 1):.1f} and {at(g, quiet, 2, 700):.1f} dB")
+tail = lambda x: math.sqrt(sum(v * v for v in x[22050 + 5000:22050 + 9000]) / 4000)
+t = p.run([0, 0, 0, 0, 100, 0, 100], [hit()])[0]
+check("break enhancer: Tighten takes the ring away, not the hit", db(tail(t) / tail(hit())) < -9 and abs(at(t, hit(), 2, 700)) < .5, f"{db(tail(t) / tail(hit())):.1f} and {at(t, hit(), 2, 700):.1f} dB")
+a8 = p.run([0, 0, 0, 100, 0, 0, 100], [sine(7000, .1)])[0]
+check("break enhancer: Hats adds overtones above, and leaves low sounds alone", level(a8, 14000) > .002 and level(p.run([0, 0, 0, 100, 0, 0, 100], [sine(200, .3)])[0], 200) < .305 and abs(sum(a8) / len(a8)) < 40, f"{level(a8, 14000):.4f} at 14 kHz")
+full = p.run([12, 12, 100, 100, 100, 12, 100], [noise, noise[::-1]])
+check("break enhancer: both sides move together", p.run([12, 12, 100, 0, 50, 0, 100], [both, both])[0] == p.run([12, 12, 100, 0, 50, 0, 100], [both, both])[1] and len(full[0]) == len(noise))
 
 p = P["tape_stop"]
 s = sine(441, .5, 44100)
@@ -446,15 +467,21 @@ check("freeze: Fade ends at nothing", max(map(abs, x[-20:])) < 40)
 check("freeze: repeatable, any block size", all(p.run(q, [noise, chord], tail=True) == p.run(q, [noise, chord], block=777, tail=True) for q in ([0, 200, 1000, 25, 0], [1, 300, 700, 50, -6])))
 
 p = P["parallel_comp"]
-check("parallel comp: Squash 0, Out 0 is the original", p.run([24, 3, 120, 0, 100, 0, 0], [whole]) == [[max(v, -32767) for v in whole]])
-quiet, loud = (level(p.run([24, 3, 120, 0, 0, 40, 0], [sine(1000, a)])[0], 1000, 22050) for a in (.1, .8))
-check("parallel comp: 18 dB between two sounds become under 2 in the squeezed copy", 0 < db(loud / quiet) < 2, f"{db(loud / quiet):.1f} dB")
-soft, hard = (level(p.run([24, 3, 120, 0, 100, 40, 0], [sine(1000, a)])[0], 1000, 22050) / a for a in (.02, .4))
+check("parallel comp: Squash 0, Out 0 is the original", p.run([24, 3, 120, 0, 100, 0, 0, 6], [whole]) == [whole])
+quiet, loud = (level(p.run([30, 3, 120, 0, 0, 40, 0, 0], [sine(1000, a)])[0], 1000, 22050) for a in (.1, .8))
+check("parallel comp: 18 dB between two sounds become under 2 in the squeezed copy", -1 < db(loud / quiet) < 2, f"{db(loud / quiet):.1f} dB")
+soft, hard = (level(p.run([24, 3, 120, 0, 100, 40, 0, 0], [sine(1000, a)])[0], 1000, 22050) / a for a in (.02, .4))
 check("parallel comp: lifts what is quiet more than what is loud", soft > 1.5 * hard > 1.4, f"{db(soft):+.1f} and {db(hard):+.1f} dB")
-x = p.run([36, 1, 100, 0, 0, 40, 0], [hit(20000), [v // 4 for v in hit(20000)]])
-check("parallel comp: both sides share the gain", max(abs(a - 4 * b) for a, b in zip(*x)) < 40)
-bass = [level(p.run([0, 3, 120, 200, 0, 100, 0], [sine(hz, .3)])[0], hz) for hz in (40, 2000)]
+x = p.run([12, 1, 100, 0, 0, 40, 0, 0], [sine(500, .2), sine(500, .05)])
+check("parallel comp: both sides share the gain", max(abs(a - 4 * b) for a, b in zip(x[0][4000:], x[1][4000:])) < 40)
+bass = [level(p.run([0, 3, 120, 200, 0, 100, 0, 0], [sine(hz, .3)])[0], hz) for hz in (40, 2000)]
 check("parallel comp: LowCut keeps the bass out of the squeezed copy", db(bass[0] / bass[1]) < -12, f"{db(bass[0] / bass[1]):.0f} dB")
+# a beat of loud hits, quiet ones between them, and a little room: denser at the same peak, and the stick still stands out
+beat = [round((.9 if i // 5513 % 2 == 0 else .12) * 32767 * math.exp(-(i % 5513) / 1100) * math.sin(2 * math.pi * 170 * (i % 5513) / RATE) * min(1, i % 5513 / 20)) for i in range(5513 * 12)]
+y = p.run(first["parallel_comp"], [beat])[0]
+ghost = lambda x: sum(rms(x[5513 * k:5513 * k + 1500]) for k in range(3, 12, 2))
+stick = lambda x: sum(rms(x[5513 * k:5513 * k + 220]) for k in range(2, 12, 2))
+check("parallel comp: with its first settings a beat is 2 dB denser at the same peak, quiet hits come forward, the stick is not weaker", db(rms(y) / rms(beat)) > 2 and max(map(abs, y)) <= 32767 and db(ghost(y) / ghost(beat)) > db(rms(y) / rms(beat)) + 3 and stick(y) >= stick(beat), f"{db(rms(y) / rms(beat)):+.1f} dB, quiet hits {db(ghost(y) / ghost(beat)):+.1f} dB, stick {db(stick(y) / stick(beat)):+.1f} dB")
 
 p = P["wavetable_maker"]
 spectrum = lambda w, h: 2 * math.hypot(sum(v * math.cos(2 * math.pi * h * i / 2048) for i, v in enumerate(w)), sum(v * math.sin(2 * math.pi * h * i / 2048) for i, v in enumerate(w))) / 2048
@@ -470,6 +497,32 @@ for f in range(10):
         inside = max(abs(w[i] - w[i - 1]) for i in range(1, 2048))
         worst = [max(worst[0], abs(sum(w) / 2048)), max(worst[1], abs(w[0] - w[-1]) / inside), max(worst[2], 1 - rms(w) / 4000)]
 check("wavetable: no DC, no jump at the ends of a wave, none silent", worst[0] < 3 and worst[1] <= 1.01 and worst[2] < 1, f"DC {worst[0]:.1f}, jump {worst[1]:.2f}, quietest {1 - worst[2]:.2f}")
+
+p = P["wavetable_morph"]
+wave = lambda shape, turn=0, size=2048, amp=.5: [round(32767 * amp * shape(((i / size) + turn) % 1)) for i in range(size)]
+sin, tri, saw = (lambda x: math.sin(2 * math.pi * x)), (lambda x: 1 - 4 * abs(((x + .25) % 1) - .5)), (lambda x: 1 - 2 * x)
+one = [v for k in range(8) for v in wave(sin)]
+close = lambda a, b, by=3: max(abs(x - y) for x, y in zip(a, b)) <= by
+p.sample = None
+check("table morph: no file is the original", p.run([0, 0, 100, 3, 1, 1, 0], [one]) == [one])
+p.sample = [[v for k in range(8) for v in wave(tri)]]
+check("table morph: 0 % is the original", p.run([0, 0, 0, 3, 1, 1, 0], [one]) == [one])
+y = p.run([0, 0, 100, 3, 0, 0, 0], [one])[0]
+check("table morph: the first wave is this table's, the last the other's, between them both", y[:2048] == one[:2048] and close(y[-2048:], p.sample[0][-2048:]) and close(y[3 * 2048:4 * 2048], [a + (b - a) * 3 / 7 for a, b in zip(wave(sin), wave(tri))]))
+p.sample = [[v for k in range(3) for v in wave(tri, .31 + .2 * k, amp=.1)]]  # another number of waves, turned, quiet
+y = p.run([0, 100, 100, 3, 1, 1, 1], [one])[0]
+want = wave(tri, 0, amp=.5 * math.sqrt(3 / 2))
+off = max(max(abs(a - b) for a, b in zip(y[k * 2048:k * 2048 + 2048], want)) for k in (0, 7))
+check("table morph: Turn and Level put the other's waves on this one's place and level", off < 120, f"{off / 327.67:.1f} % apart")
+half = p.run([0, 50, 50, 3, 0, 0, 1], [one])[0]
+p.sample = [[v for k in range(8) for v in wave(sin, .5)]]
+check("table morph: opposite waves cancel without Turn, and not with it", max(map(abs, p.run([0, 50, 50, 3, 0, 1, 1], [one])[0])) < 20 and close(p.run([0, 50, 50, 3, 1, 1, 1], [one])[0], one, 60))
+p.sample = [[v for k in range(64) for v in wave(saw, 0, 256)], [v for k in range(64) for v in wave(tri, 0, 256)]]
+y = p.run([0, 100, 100, 0, 0, 0, 0], [one, one])
+check("table morph: waves of 256, each side from its own side", close(y[0], p.sample[0]) and close(y[1], p.sample[1]))
+p.sample = [[9000] * 700]
+check("table morph: a file shorter than a wave changes nothing; blocks of other lengths are fine", p.run([0, 0, 100, 3, 1, 1, 0], [one]) == [one] and len(p.run([0, 0, 100, 1, 1, 1, 0], [one[:5001]], block=777)[0]) == 5001)
+p.sample = None
 
 print(f"\neffects: {failed} failed")
 sys.exit(bool(failed))

@@ -5,12 +5,11 @@
 
 #include "fileManager.h"
 #include "patternEditor/patternEditor.h"
-#include <algorithm>
-static cPatternEditor* PTE = &patternEditor;
+#include "PatternHistory.h"
 
-const uint8_t UNDO_CAPACITY = 20;
-__NOINIT(EXTERNAL_RAM) Sequencer::strPattern undoPatternBuffer[UNDO_CAPACITY];
-__NOINIT(EXTERNAL_RAM) uint8_t undoPatternBuffer_Indexes[UNDO_CAPACITY];
+#include <algorithm>
+#include <cstring>
+static cPatternEditor* PTE = &patternEditor;
 
 struct strUndoPatternBuffer_Selection
 {
@@ -25,17 +24,23 @@ struct strUndoPatternBuffer_Selection
     int16_t selectStartStep;
     int8_t selectEndTrack;
     int16_t selectEndStep;
+
+    uint8_t patternIndex;
 };
 
-__NOINIT(EXTERNAL_RAM) strUndoPatternBuffer_Selection undoPatternBufferSelection[UNDO_CAPACITY];
-
-struct strUndo
+// Twisted (TG-088): the memory of 20 patterns, for as many as fit
+using UndoHistory = PatternHistory<Sequencer::strPattern, strUndoPatternBuffer_Selection, 19 * sizeof(Sequencer::strPattern)>;
+__NOINIT(EXTERNAL_RAM) alignas(UndoHistory) static uint8_t undoHistoryMemory[sizeof(UndoHistory)];
+__NOINIT(EXTERNAL_RAM) static Sequencer::strPattern undoScratch;
+static UndoHistory& undoHistory()
 {
-    uint8_t currentIndex = 0;    // gdzie jesteśmy w tablicy
-    uint8_t storedCount = 0;     // ile razy zrzuciliśmy
-    uint8_t redoPossibility = 0; // ile razy zrzuciliśmy
-
-} static undo;
+    auto& history = *reinterpret_cast<UndoHistory*>(undoHistoryMemory);
+    static bool isNew = true;
+    if (isNew)
+        history.clear();
+    isNew = false;
+    return history;
+}
 
 const uint8_t UNDO_SONG_CAPACITY = 10;
 __NOINIT(EXTERNAL_RAM) Sequencer::strPattern undoSongBuffer[UNDO_SONG_CAPACITY];
@@ -48,9 +53,10 @@ struct strUndoSong
     uint8_t redoPossibility = 0; // ile razy zrzuciliśmy
 } static undoSong;
 
-void cFileManager::storePatternSelection(uint8_t index)
+static void storePatternSelection(strUndoPatternBuffer_Selection* dest)
 {
-    strUndoPatternBuffer_Selection* dest = &undoPatternBufferSelection[index];
+    memset(dest, 0, sizeof(*dest));
+    dest->patternIndex = mtProject.values.actualPattern;
     strTrackerPattern* src = &PTE->trackerPattern;
 
     dest->editParam_ = PTE->editParam;
@@ -65,10 +71,9 @@ void cFileManager::storePatternSelection(uint8_t index)
     dest->selectEndTrack = src->selectEndTrack;
     dest->selectEndStep = src->selectEndStep;
 }
-void cFileManager::restorePatternSelection(uint8_t index)
+static void restorePatternSelection(const strUndoPatternBuffer_Selection* src)
 {
     strTrackerPattern* dest = &PTE->trackerPattern;
-    strUndoPatternBuffer_Selection* src = &undoPatternBufferSelection[index];
     const uint8_t maxTracks = getProjectMaxTracks();
 
     PTE->editParam = src->editParam_;
@@ -99,45 +104,17 @@ void cFileManager::restorePatternSelection(uint8_t index)
 }
 void cFileManager::storePatternUndoRevision()
 {
-    if (undo.currentIndex > (UNDO_CAPACITY - 1))
-    {
-        // zabezpieczenie przed kraksą
-        undo.currentIndex = 0;
-        undo.storedCount = 0;
-    }
-
-    undoPatternBuffer[undo.currentIndex] = *sequencer.getActualPattern();
-    undoPatternBuffer_Indexes[undo.currentIndex] = mtProject.values.actualPattern;
-    storePatternSelection(undo.currentIndex);
-
-    undo.redoPossibility = 0;
-    if (undo.currentIndex >= (UNDO_CAPACITY - 1))
-    {
-        undo.currentIndex = 0;
-        undo.storedCount++;
-    }
-    else
-    {
-        undo.currentIndex++;
-        undo.storedCount++;
-    }
-    if (undo.storedCount >= (UNDO_CAPACITY - 1))
-        undo.storedCount =
-          UNDO_CAPACITY - 1; // jeden slot musi zostać na zbuforowanie ostatniego REDO
+    strUndoPatternBuffer_Selection note;
+    storePatternSelection(&note);
+    undoHistory().store(*sequencer.getActualPattern(), note);
 }
 
-void cFileManager::dropPatternUndoRevision()
-{
-    if (undo.storedCount > 0)
-    {
-        undo.storedCount--;
-        undo.currentIndex = undo.currentIndex > 0 ? undo.currentIndex - 1 : UNDO_CAPACITY - 1;
-    }
-}
+void cFileManager::dropPatternUndoRevision() { undoHistory().drop(); }
 
-const Sequencer::strPattern* cFileManager::getPatternUndoRevision()
+const Sequencer::strPattern* cFileManager::getPatternUndoRevision() // until the next call of any of these
 {
-    return &undoPatternBuffer[undo.currentIndex > 0 ? undo.currentIndex - 1 : UNDO_CAPACITY - 1];
+    (void)undoHistory().last(undoScratch);
+    return &undoScratch;
 }
 
 void cFileManager::storeSongUndoRevision(uint8_t patternIndex)
@@ -231,71 +208,30 @@ void cFileManager::undoSongPattern()
 #endif
 }
 
+static void takePattern(const strUndoPatternBuffer_Selection& note)
+{
+    *sequencer.getActualPattern() = undoScratch;
+    mtProject.values.actualPattern = note.patternIndex;
+    restorePatternSelection(&note);
+    newFileManager.setActualPatternStructChanged();
+}
+
 void cFileManager::undoPattern()
 {
-    bool doUndo = 0;
-    uint8_t oldIndex = undo.currentIndex;
-
-    if (undo.currentIndex > 0 && undo.storedCount > 0)
-    {
-        undo.currentIndex--;
-        undo.storedCount--;
-        doUndo = 1;
-    }
-    else if (undo.currentIndex == 0 && undo.storedCount > 0)
-    {
-        undo.currentIndex = UNDO_CAPACITY - 1;
-        undo.storedCount--;
-        doUndo = 1;
-    }
+    strUndoPatternBuffer_Selection now, then;
+    storePatternSelection(&now);
+    if (undoHistory().undo(*sequencer.getActualPattern(), now, undoScratch, then))
+        takePattern(then);
     else
-    {
         mtPopups.show(0, "No undo data.");
-    }
-
-    if (doUndo)
-    {
-
-        undoPatternBuffer[oldIndex] = *sequencer.getActualPattern();
-        undoPatternBuffer_Indexes[oldIndex] = mtProject.values.actualPattern;
-        storePatternSelection(oldIndex);
-
-        *sequencer.getActualPattern() = undoPatternBuffer[undo.currentIndex];
-        mtProject.values.actualPattern = undoPatternBuffer_Indexes[undo.currentIndex];
-        restorePatternSelection(undo.currentIndex);
-
-        setActualPatternStructChanged();
-        undo.redoPossibility++;
-    }
 }
+
 void cFileManager::redoPattern()
 {
-    bool doRedo = 0;
-
-    if (undo.currentIndex < UNDO_CAPACITY - 1 && undo.redoPossibility > 0)
-    {
-        undo.currentIndex++;
-        undo.storedCount++;
-        doRedo = 1;
-    }
-    else if (undo.currentIndex == UNDO_CAPACITY - 1 && undo.redoPossibility > 0)
-    {
-        undo.currentIndex = 0;
-        undo.storedCount++;
-        doRedo = 1;
-    }
+    strUndoPatternBuffer_Selection now, then;
+    storePatternSelection(&now);
+    if (undoHistory().redo(*sequencer.getActualPattern(), now, undoScratch, then))
+        takePattern(then);
     else
-    {
         mtPopups.show(0, "No redo data.");
-    }
-
-    if (doRedo)
-    {
-        undo.redoPossibility--;
-        *sequencer.getActualPattern() = undoPatternBuffer[undo.currentIndex];
-        mtProject.values.actualPattern = undoPatternBuffer_Indexes[undo.currentIndex];
-        restorePatternSelection(undo.currentIndex);
-
-        setActualPatternStructChanged();
-    }
 }

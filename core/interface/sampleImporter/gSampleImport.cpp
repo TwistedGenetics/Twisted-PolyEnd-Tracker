@@ -552,6 +552,7 @@ void cSampleImporter::previewColorControl()
     }
 
     display.setControlColors(label[2], colors);
+    showPreviewLabel(buttons->isButtonPressed(interfaceButtonShift)); // Twisted (TG-182)
     display.refreshControl(label[2]);
 }
 
@@ -567,6 +568,11 @@ void cSampleImporter::renameColorControl()
         }
     }
 
+    if (selectedPlace == 0) // Twisted (TG-001)
+    {
+        colors = display.getTheme().activeButtonLabelsColors;
+    }
+    display.setControlText(label[3], selectedPlace == 0 ? "Places" : "Rename");
     display.setControlColors(label[3], colors);
     display.refreshControl(label[3]);
 }

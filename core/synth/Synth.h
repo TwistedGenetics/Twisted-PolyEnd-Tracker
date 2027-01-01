@@ -84,6 +84,12 @@ class Synth
     bool loadPatchFromWorkspace(int part, std::optional<std::string> overrideName = std::nullopt);
     void savePatchToWorkspace(int part);
     void saveDirtyWorkspacePatches();
+    // Twisted (TG-108): two sounds of a part to compare, as patches in the workspace that no project takes along. The first
+    // call, or keep, makes the sound of now A and goes on with B; every other one changes over. Each keeps its changes and
+    // its macro knobs. kLost: the other one can't be read, nothing changed
+    enum class Compare : uint8_t { kKept, kNowA, kNowB, kNotSaved, kLost };
+    Compare compare(int part, SynthPartSettings& settings, bool keep);
+    bool isComparing(int part);
     void copyWorkspacePatches(const char* sourceProjectPath, const char* destinationProjectPath);
     void setPatchDirty(int part) { parts[part].patchDirty = true; };
     bool isPatchDirty(int part) const { return parts[part].patchDirty; } // Twisted (review of f6e931a)
@@ -127,6 +133,13 @@ class Synth
         std::shared_ptr<polysynth::Patch> patch = nullptr;
         std::string patchName = {};
         bool patchDirty = false;
+        struct Other
+        {
+            std::string name;
+            uint8_t macros[kSynthMacrosCount];
+        };
+        std::unique_ptr<std::array<Other, 2>> compared; // A, B; only once something is compared
+        int8_t heard = -1;                  // 0: A, 1: B, -1: no comparison
     };
     std::array<Part, kSynthParts> parts;
     std::shared_ptr<polysynth::Synth> synth;

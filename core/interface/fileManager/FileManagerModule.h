@@ -31,6 +31,7 @@ class cFileManagerModule : public ModuleBase
         kProgress,
         kKeyboardNewFolder,
         kKeyboardRename,
+        kKeyboardBackup, // Twisted (TG-180)
         kInfoPopup,
         kPreviewVolume,
         kProjectTools // Twisted (TG-157)
@@ -120,6 +121,7 @@ class cFileManagerModule : public ModuleBase
 
     void openNewFolderKeyboard();
     void openRenameKeyboard();
+    void openBackupNameKeyboard(const char* path); // Twisted (TG-180)
     void showKeyboardUI(const char* titleText, const char* confirmLabel);
     void confirmKeyboard();
     void cancelKeyboard();
@@ -133,7 +135,8 @@ class cFileManagerModule : public ModuleBase
         kProject,
         kArchive,
         kBackup, // one version, or the folder of a project's backups
-        kFolder  // Projects, or a folder in it
+        kFolder, // Projects, or a folder in it
+        kZip     // TG-176
     };
     ToolsTarget toolsTarget(const char* path) const;
     void showProjectTools();

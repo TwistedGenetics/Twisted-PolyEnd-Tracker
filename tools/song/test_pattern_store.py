@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Twisted (TG-086, 087): PatternStore.cpp (snapshots, clips) on a card that is switched off after any step, is full or damaged."""
+import os, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+STUB = r"""
+#pragma once
+#include <cstdint>
+#include <cstddef>
+#include <cstring>
+#include <map>
+#include <string>
+#include <tuple>
+#include <vector>
+#include <algorithm>
+#define TW_PATTERN_TOOLS 1
+#define PATCH_SIZE 256
+constexpr int kAllTracks = 16;
+struct Sequencer { static constexpr int MAXSTEP = 127; struct strPattern { uint8_t b[0x4030]; }; };
+namespace PatternTools { using Pattern = Sequencer::strPattern; struct Area { uint8_t firstTrack, lastTrack, firstStep, lastStep; }; }
+const char cWorkspacePath[] = "Workspace";
+struct FileSystem
+{
+    enum FileOpenMode { kRead, kWriteCreateNew }; using Bytes = std::vector<uint8_t>; struct Handle { std::string name; size_t at; };
+    std::map<std::string, Bytes> files; std::map<int, Handle> handles; int next = 1, left = -1, written = 0; long room = 1 << 30;
+    bool step() { if (left == 0) return false; if (left > 0) left--; return true; } // false: the power is gone
+    bool exists(const char* p) { return files.count(p); }
+    std::tuple<bool, int> openFile(const char* p, FileOpenMode m = kRead) { if (m == kRead) { if (!files.count(p)) return { false, 0 }; } else { if (!step()) return { false, 0 }; files[p] = {}; } handles[next] = { p, 0 }; return { true, next++ }; }
+    int32_t readFile(void* to, size_t n, int h) { auto& x = handles.at(h); auto& f = files[x.name]; n = std::min(n, f.size() - std::min(x.at, f.size())); if (n) memcpy(to, f.data() + x.at, n); x.at += n; return (int32_t)n; }
+    int32_t writeFile(const void* from, size_t n, int h) { auto* b = (const uint8_t*)from; size_t k = 0; auto& f = files[handles.at(h).name]; for (; k < n; k += 4096) { if (!step()) return -1; const size_t e = std::min(n, k + 4096); if (written + long(e - k) > room) return (int32_t)k; f.insert(f.end(), b + k, b + e); written += int(e - k); } return (int32_t)n; }
+    void closeFile(int h) { handles.erase(h); } bool remove(const char* p) { return step() && files.erase(p); }
+    bool rename(const char* a, const char* b) { if (!step() || files.count(b)) return false; files[b] = files[a]; files.erase(a); return true; }
+};
+struct Manager { FileSystem* fs; Sequencer::strPattern second; FileSystem* getFileSystem() { return fs; } Sequencer::strPattern* getSecondScratchPattern() { return &second; } }; extern Manager newFileManager;
+namespace SdPaths { inline void ensureDir(FileSystem*, const char*) {} }
+"""
+TEST = r"""
+#include "PatternStore.cpp"
+#include <cstdio>
+#include <cstdlib>
+#define CHECK(x) do { if (!(x)) { printf("line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
+Manager newFileManager;
+bool BreakLabMemory::copyFile(const char* from, const char* to) { auto& f = newFileManager.fs->files; if (!f.count(from)) { f.erase(to); return true; } newFileManager.fs->written++; f[to] = f[from]; return true; }
+using namespace PatternStore; using PatternTools::Pattern; using PatternTools::Area;
+static Pattern any(int n) { Pattern p; for (size_t i = 0; i < sizeof(p); i++) p.b[i] = uint8_t(i * 7 + (i >> 8) * n + n); return p; }
+static Area area(int n) { return { uint8_t(n % 8), uint8_t(8 + n % 8), uint8_t(n % 64), uint8_t(64 + n % 64) }; }
+static bool is(Shelf s, int slot, int n) { Pattern p; Area a; const Pattern w = any(n); const Area b = area(n); return get(s, slot, p, a) && !memcmp(&p, &w, sizeof(p)) && !memcmp(&a, &b, sizeof(a)); }
+int main()
+{
+    int cuts = 0;
+    for (Shelf s : { Shelf::snapshots, Shelf::clips }) for (int first = 0; first < 2; first++) for (int cut = 0; cut < 12; cut++)
+    {
+        FileSystem card; newFileManager.fs = &card; open(s); CHECK(firstEmpty(s) == 0 && !has(s, -1) && !has(s, 8) && !put(s, 8, any(1), area(1)));
+        if (first) CHECK(put(s, 3, any(1), area(1)));
+        card.left = cut; const bool done = put(s, 3, any(2), area(2)); const bool gone = card.left == 0; cuts += !done; card.left = -1; CHECK(done || gone);
+        open(s); if (first) CHECK(is(s, 3, 1) || is(s, 3, 2)); else CHECK(has(s, 3) == is(s, 3, 2)); if (done) CHECK(is(s, 3, 2));
+        CHECK(put(s, 3, any(5), area(5))); open(s); CHECK(is(s, 3, 5) && handles_empty(card)); CHECK(put(s, 0, any(6), area(6)) && firstEmpty(s) == 1 && is(s, 3, 5));
+    }
+    { FileSystem card; newFileManager.fs = &card; open(Shelf::clips); CHECK(put(Shelf::clips, 0, any(1), area(1))); card.room = card.written + 5000; CHECK(!put(Shelf::clips, 0, any(2), area(2)) && is(Shelf::clips, 0, 1)); CHECK(!put(Shelf::clips, 1, any(2), area(2)) && !has(Shelf::clips, 1)); CHECK(card.files.size() == 1); }
+    { FileSystem card; newFileManager.fs = &card; open(Shelf::clips); CHECK(put(Shelf::clips, 0, any(1), area(1))); auto& f = card.files["Pattern Clips/Clip 1.twp"]; const auto good = f; int refused = 0, tried = 0; Pattern p; Area a;
+      for (size_t i = 0; i < good.size(); i += i < 40 ? 1 : 37) { f = good; f[i] ^= uint8_t(1 + i % 255); tried++; refused += !get(Shelf::clips, 0, p, a) || i >= 5 && i < 8 && false; } CHECK(refused == tried); f = good; f.resize(9000); CHECK(!get(Shelf::clips, 0, p, a)); f.clear(); CHECK(!get(Shelf::clips, 0, p, a)); f = good; CHECK(is(Shelf::clips, 0, 1)); }
+    { FileSystem card; newFileManager.fs = &card; open(Shelf::snapshots); for (int i = 0; i < 8; i++) CHECK(put(Shelf::snapshots, i, any(i), area(i))); CHECK(firstEmpty(Shelf::snapshots) == -1);
+      copySnapshots("Workspace", "Projects/A"); CHECK(card.files.size() == 16); card.written = 0; copySnapshots("Workspace", "Projects/A"); CHECK(card.written == 0); CHECK(put(Shelf::snapshots, 2, any(9), area(9))); card.written = 0; copySnapshots("Workspace", "Projects/A"); CHECK(card.written == 1 && card.files["Projects/A/patterns/snapshot_3"] == card.files["Workspace/patterns/snapshot_3"]);
+      card.files["Workspace/patterns/snapshot_5.new"] = card.files["Workspace/patterns/snapshot_5"]; card.files.erase("Workspace/patterns/snapshot_5"); copySnapshots("Workspace", "Projects/B"); CHECK(card.files.count("Projects/B/patterns/snapshot_5") && !card.files.count("Projects/B/patterns/snapshot_5.new"));
+      for (auto i = card.files.begin(); i != card.files.end();) i = i->first.rfind("Workspace/", 0) == 0 ? card.files.erase(i) : std::next(i);
+      copySnapshots("Workspace", "Projects/A"); CHECK(!card.files.count("Projects/A/patterns/snapshot_1")); }
+    printf("pattern store: all passed, %d power cuts\n", cuts);
+}
+"""
+TEST = TEST.replace("static Pattern any(", "static bool handles_empty(const FileSystem& c) { return c.handles.empty(); }\nstatic Pattern any(", 1).replace(" || i >= 5 && i < 8 && false", "")
+with tempfile.TemporaryDirectory() as d:
+    open(d + "/PatternTools.h", "w").write(STUB); open(d + "/t.cpp", "w").write(TEST); os.mkdir(d + "/breakLab")
+    open(d + "/breakLab/breakLabMemory.h", "w").write("#pragma once\nstruct BreakLabMemory { static bool copyFile(const char*, const char*); };\n")
+    for n in ("SdPaths.h", "fileManager.h", "fileManagerDefs.h"):
+        open(os.path.join(d, n), "w").write('#include "PatternTools.h"\n')
+    for n in ("PatternStore.h", "PatternStore.cpp"):
+        open(os.path.join(d, n), "w").write(open(os.path.join(ROOT, "core/FileManager", n)).read())
+    subprocess.check_call(["g++", "-std=gnu++20", "-O1", "-g", "-Wall", "-Wextra", "-fno-access-control", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-I" + d, d + "/t.cpp", "-o", d + "/t"])
+    sys.exit(subprocess.call([d + "/t"]))

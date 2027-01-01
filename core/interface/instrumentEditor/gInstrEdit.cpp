@@ -9,6 +9,7 @@
 #include "string.h"
 #include "util_math.h"
 #include "util_string.h"
+#include "waveView.h"
 
 extern const char* const InstrumentCCNames[47];
 
@@ -289,6 +290,13 @@ void cInstrumentEditor::initDisplayControls()
     prop.data = &imgGridData;
     imgGridControl = display.createControl<ImgGrid>(&prop);
 
+    strControlProperties waveProp; // Twisted (TG-112)
+    waveProp.x = (800 / 8) * 7 + 1;
+    waveProp.y = 29;
+    waveProp.w = 800 / 8 - 3;
+    waveProp.h = 394;
+    waveControl = display.createControl<WaveView>(&waveProp);
+
     synthCCArrows.bitmaps[0].bitmapIndex = displayArrowU;
     synthCCArrows.bitmaps[0].xValue = (800 / 8) * 0 + (800 / 16);
     synthCCArrows.bitmaps[0].yValue = 450;
@@ -476,6 +484,7 @@ void cInstrumentEditor::showInstrumentEnv()
     display.setControlHide(paramsListControl);
     display.setControlHide(modelListControl);
     display.setControlHide(imgGridControl);
+    display.setControlHide(waveControl);
 
     //**********************************
     uint32_t shadow = (display.getTheme().bottomScreenShadow > 0 ? controlStyleBottomShadow : 0);
@@ -775,6 +784,7 @@ void cInstrumentEditor::showEffectScreen()
     display.setControlHide(paramsListControl);
     display.setControlHide(modelListControl);
     display.setControlHide(imgGridControl);
+    display.setControlHide(waveControl);
 
     display.setControlPosition(blankSpaceCover[0], (800 / 8) * 4 + 1, -1);
     display.setControlSize(blankSpaceCover[0], (800 / 8) * 4 - 3, 394);
@@ -891,6 +901,7 @@ void cInstrumentEditor::showInstrumentParams()
     display.setControlHide(paramsListControl);
     display.setControlHide(modelListControl);
     display.setControlHide(imgGridControl);
+    display.setControlHide(waveControl);
 
     for (uint8_t i = 0; i < 6; i++)
     {
@@ -1029,6 +1040,7 @@ void cInstrumentEditor::showInstrumentSynth()
     display.setControlHide(paramsListControl);
     display.setControlHide(modelListControl);
     display.setControlHide(imgGridControl);
+    display.setControlHide(waveControl);
 
     for (uint8_t i = 0; i < 6; i++)
     {
@@ -1166,6 +1178,7 @@ void cInstrumentEditor::showInstrumentMidiParams()
     display.setControlHide(noteLabel);
     display.setControlHide(blankSpaceCover[0]);
     display.setControlHide(imgGridControl);
+    display.setControlHide(waveControl);
 
     display.synchronizeRefresh();
 }

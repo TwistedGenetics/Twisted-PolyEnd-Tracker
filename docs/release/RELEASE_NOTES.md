@@ -8,13 +8,30 @@ Firmware for the **Polyend Tracker+ only**. Build `__BUILD__`.
 |---|---|
 | `TrackerPlus_Twisted___VER__.ptf` | The firmware |
 | `Twisted___VER___SD_Card.zip` | The same firmware, the 2,048 CRAFTY presets and the reverb spaces, ready to unpack onto the SD card |
-| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 17 of them new since v1.22.0. Copy its `Effects` folder to the card; if you moved to the System folder, into `System/Effects` |
+| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 19 of them new since v1.22.0. Copy its `Effects` folder to the card; if you moved to the System folder, into `System/Effects` |
 | `INSTALL_AND_RECOVERY.html` | Backup, install, going back, recovery |
 | `Twisted_Song_Mode_Manual.pdf` | The manual |
 | `Recovery_Card_v1.20.1.zip` | The older v1.20.1, for a second, emergency SD card. Don't unpack it onto your normal card |
 | `SHA256SUMS.txt`, `TEST_RESULTS.txt`, `BUILD_INFO.txt`, `Twisted_Symbols.zip` | Checks, and symbols for crash reports |
 
 Firmware SHA-256: `__FW_SHA__`
+
+## New in 1.25.0
+- **Pattern Tools:** Conditions (notes that play only in some passes), Snapshots (eight for each project) and Clips (eight for all projects).
+- **Undo** in the Pattern screen keeps about 80 to 250 changes instead of 19.
+- **Song:** repeat a pattern more or less often with Shift on the tools page.
+- **Render & Slice:** a selection becomes a sliced break in a free instrument.
+- **Sample Loader:** favourite folders and recent samples (Places), and auto preview with Shift + Preview.
+- **Synths:** compare A and B, Mutate on every synth, step through presets with Shift + Left / Right, and choose one kind of preset with Shift + Insert.
+- **CRAFTY:** see the wave you hear and its place in the wavetable. A missing wavetable is grey, and a message names it every time you open the part.
+- **Backups:** automatic after saving or by time (off until you turn them on), names, and Delete Older. Named backups stay.
+- **ZIP files:** make one from an archive, and unpack archives and projects, also from ZIPs made on a computer.
+- **Relink Missing** brings lost wavetables back from your archives and backups.
+- **Sample effects:** Break Enhancer and Wavetable Morph are new, and the Parallel Compressor hits much harder. Its settings are new too: presets saved with the first one sound different.
+
+## Fixed in 1.25.0
+- In the CRAFTY library's search the pads played the synth instead of typing.
+- Streamed samples are also read while Mutate checks a sound, and while big preset banks and wavetables are compared.
 
 ## New in 1.24.0
 - **Break Lab hears the drums:** kicks, snares and hats get their own colours. You can change a slice by hand.
@@ -56,7 +73,9 @@ Firmware SHA-256: `__FW_SHA__`
 - Patterns, songs and patches without the new functions are meant to sound exactly as in v1.22.0.
 
 ## Known limits
-- Backups are made when you press the button, not by themselves. They use your last saved state. Old ones are not deleted automatically.
+- Backups use your last saved state. Old ones are not deleted automatically.
+- ZIP files: no passwords, and less than 4 GB.
+- An instrument holds 48 slices.
 - A project keeps up to three DX7 voices that are not on the card, and CRAFTY banks as far as there is room. Wavetable files are only in archives and backups.
 - Break Lab's drums were tested on made-up breaks only. Check the colours on yours.
 - A layer is not kept with the project; **Save New** writes it into the new sample.

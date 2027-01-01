@@ -185,6 +185,7 @@ typedef enum enControlId
     controlIdImgGrid,
     controlIdSimpleBox,
     controlIdNotesKeyboardLabel,
+    controlIdWaveView,
 
     /*
      *

@@ -1,4 +1,5 @@
 #include "mtAudioExport.h"
+#include "AutoBackupService.h"
 #include "VoiceStreamManager.h"
 #include "fileManager.h"
 #include "mtAudioEngine.h"
@@ -161,6 +162,7 @@ void mtAudioExport::finishRender()
 
 void mtAudioExport::start(const char* path, uint8_t mode)
 {
+    auto_backup_service::letGo(); // Twisted (TG-170): it borrows a part of the render buffer
     totalExportTimer = 0;
 
     lastSequenceStep = false;

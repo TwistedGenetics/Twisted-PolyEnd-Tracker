@@ -4,6 +4,7 @@
 
 #include "fileManager.h"
 #include "fileManagerDefs.h"
+#include "KeepStreaming.h"
 
 #include <tuple>
 
@@ -45,7 +46,7 @@ bool BreakLabMemory::copyFile(const char* from, const char* to)
         return false;
     auto [openTo, dest] = fs->openFile(to, FileSystem::FileOpenMode::kWriteCreateNew);
     bool done = openTo;
-    uint8_t buffer[256];
+    alignas(4) uint8_t buffer[512]; // a sector: it goes straight to the card
     while (done)
     {
         const int32_t n = fs->readFile(buffer, sizeof(buffer), source);
@@ -55,6 +56,7 @@ bool BreakLabMemory::copyFile(const char* from, const char* to)
             break;
         }
         done = fs->writeFile(buffer, n, dest) == n;
+        keepStreaming();
     }
     if (openTo)
         fs->closeFile(dest);

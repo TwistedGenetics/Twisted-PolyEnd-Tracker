@@ -331,6 +331,12 @@ const char maxTracksDesc[] = {
     "retro workflow. All 16 tracks remain preserved internally in the project."
 };
 
+const char backupOnSaveDesc[] = { "After every save the project is backed up in Project Backups. Only what has changed is "
+                                  "written, and every earlier backup stays. It waits until playback has stopped." };
+
+const char backupTimedDesc[] = { "Backs up the project as it is now, also what you have not saved yet. Only if something has "
+                                 "changed, and only while playback is stopped. No sound drops out for it." };
+
 const char hexModeDesc[] = { "Enable the throwback hex goodness: pattern step numbers start with "
                              "00 and use sixteen digits (A means 10, B means 11, and so "
                              "on all the way to F which means 15). This allows for easy alignment "

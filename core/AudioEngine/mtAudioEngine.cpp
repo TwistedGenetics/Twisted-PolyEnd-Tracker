@@ -1,6 +1,7 @@
 #include "mtAudioEngine.h"
 #include "Platform.h"
 #include "VoiceStreamManager.h"
+#include "KeepStreaming.h"
 #ifdef FEATURE_SYNTH
 #include "PolySynth/sdk/SynthVoiceSDK.h"
 #endif
@@ -314,6 +315,16 @@ AUDIO_CORE_RAM void audioEngine::update()
         updateSynthParams();
 #endif
     }
+}
+
+void twKeepStreaming() // KeepStreaming.h
+{
+    static bool inside = false;
+    if (inside)
+        return;
+    inside = true;
+    voiceStreamManager.update();
+    inside = false;
 }
 
 void audioEngine::updateSdStream()

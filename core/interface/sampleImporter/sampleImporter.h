@@ -38,6 +38,26 @@ class cSampleImporter : public ModuleBase
     bool updateNormalise();
     void cancelNormalise();
 
+    // Twisted: TG-001, 002, samplePlaces.cpp
+    bool placesOpen = false;
+    void openPlaces();
+    void showPlaces();
+    void movePlace(int value);
+    void closePlaces();
+    void addPlace();
+    void removePlace();
+    void enterPlace();
+    void standOnWanted();
+    // TG-182: the sample that the list rests on plays by itself. Shift + Preview
+    void switchAutoPreview();
+    void autoPreviewMoved(); // the list has moved
+    void updateAutoPreview();
+    void showPreviewLabel(bool shift);
+    bool autoPreviewOn = false, autoPreviewRead = false, autoPreviewWaits = false;
+    elapsedMillis autoPreviewTime;
+    void loadingSamples(int first, int last);
+    void samplesLoaded();
+
     void showActualInstrument();
     void showFilesTree();
     void showInstrumentsList();

@@ -596,6 +596,62 @@ void ratchets(Pattern& to, const Pattern& from, const Area& a, int amount, uint3
     }
 }
 
+const char* const kConditionNames[kConditions] = { "75 %", "50 %", "25 %", "1st of 2", "2nd of 2", "1st of 4", "4th of 4", "Not 4th", "Not last", "Any" };
+
+void conditions(Pattern& to, const Pattern& from, const Area& a, int amount, uint32_t take, int which, int where)
+{
+    constexpr int kCycle = Fx::CHANCE_CYCLE_STEPS;
+    static constexpr uint8_t kValues[kConditions - 1] = { 75, 50, 25, Fx::CHANCE_PLAY_SKIP_START, Fx::CHANCE_SKIP_PLAY_START, Fx::CHANCE_PLAY_SKIP_START + 2,
+                                                          Fx::CHANCE_SKIP_PLAY_START + 2 * kCycle, Fx::CHANCE_PLAY_SKIP_START + 2 * kCycle, Fx::CHANCE_NOT_LAST };
+    which = std::clamp(which, 0, kConditions - 1);
+    for (int t = a.firstTrack; t <= a.lastTrack; t++)
+    {
+        Dice dice(take, (uint32_t)t);
+        const int end = endOf(from, a, t);
+        for (int i = a.firstStep; i <= end; i++)
+        {
+            const int chance = dice.below(100), any = dice.below(kConditions - 2); // "Not last" needs one before it
+            const Step& s = from.track[t].step[i];
+            const bool here = where == 0 || (where == 1 ? i % 4 != 0 : i % 16 >= 12);
+            if (!hasNote(s) || !here || chance >= amount || s.fx[0].type == Fx::FX_TYPE_CHANCE || s.fx[1].type == Fx::FX_TYPE_CHANCE)
+                continue;
+            addFx(to.track[t].step[i], Fx::FX_TYPE_CHANCE, kValues[which == kConditions - 1 ? any : which]);
+        }
+    }
+}
+
+void bringBack(Pattern& to, const Pattern&, const Pattern& other, const Area& a)
+{
+    const int last = to.track[0].length;
+    for (int t = a.firstTrack; t <= a.lastTrack; t++)
+    {
+        for (int i = a.firstStep; i <= a.lastStep; i++)
+            to.track[t].step[i] = other.track[t].step[i];
+        if (t > 0 && a.firstStep == 0 && a.lastStep >= last)
+        {
+            const int own = Sequencer::trackLastStep(&other, t);
+            Sequencer::setTrackLastStep(&to, t, (uint8_t)(own >= other.track[0].length ? last : std::min(own, last)));
+        }
+    }
+}
+
+int paste(Pattern& to, const Pattern&, const Pattern& clip, const Area& held, const Area& a, bool fill)
+{
+    const int steps = held.lastStep - held.firstStep + 1, last = to.track[0].length;
+    const int end = fill ? std::min<int>(a.lastStep, last) : std::min(a.firstStep + steps - 1, last);
+    int written = 0;
+    for (int t = held.firstTrack; t <= held.lastTrack; t++)
+    {
+        const int d = a.firstTrack + t - held.firstTrack;
+        if (d >= kAllTracks || (d < kSampleTracks) != (t < kSampleTracks))
+            continue;
+        for (int i = a.firstStep; i <= end; i++)
+            to.track[d].step[i] = clip.track[t].step[held.firstStep + (i - a.firstStep) % steps];
+        written++;
+    }
+    return written;
+}
+
 void morph(Pattern& to, const Pattern& from, const Pattern& other, const Area& a, int amount, int block, bool together, uint32_t take)
 {
     block = std::max(block, 1);

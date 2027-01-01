@@ -256,6 +256,9 @@ class cFileManager
                                     uint8_t copyInstrDest);
 
     bool browseSdCard(uint16_t* index);
+    bool browseTo(const char* folder, uint16_t offset); // Twisted (TG-001): "/" or "/Drums/Breaks", as a new start
+    bool folderOfRow(uint16_t index, char* path, size_t size, uint16_t& offset); // row 0, "/..": the folder it shows
+    uint16_t getExplorerOffset() const { return explorerCurrentOffset; }
     bool browseFirmwares();
     bool browseGames();
 
@@ -347,14 +350,12 @@ class cFileManager
     void dropPatternUndoRevision(); // Twisted: the last one stored; the pattern is as it was then
     const Sequencer::strPattern* getPatternUndoRevision(); // Twisted: the last one stored
     Sequencer::strPattern* getScratchPattern();            // Twisted: for use within one call, main loop only
+    Sequencer::strPattern* getSecondScratchPattern(); // the one that readPatternForTools() uses
     const Sequencer::strPattern* readPatternForTools(uint8_t patternIdx);
     void storeSongUndoRevision(uint8_t index);
     void undoSongPattern();
     void undoPattern();
     void redoPattern();
-
-    void storePatternSelection(uint8_t index);
-    void restorePatternSelection(uint8_t index);
 
     float importMod_getProgress();
     uint8_t exportItFile_getProgress();

@@ -1,5 +1,6 @@
 #include "ProjectOpen.h"
 
+#include "PatternStore.h"
 #include "breakLab/breakLabMemory.h"
 #include "fileManager.h"
 #include "fileManagerDefs.h"
@@ -359,6 +360,10 @@ void ProjectOpen::openProjectFinish()
     //------------ Break Lab's settings
     snprintf(srcFilePath, pathSize, cProjectsBreakLabFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
     BreakLabMemory::copyFile(srcFilePath, cWorkspaceBreakLabFilePath);
+#endif
+#if TW_PATTERN_TOOLS
+    snprintf(srcFilePath, pathSize, cProjectsPathFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    PatternStore::copySnapshots(srcFilePath, cWorkspacePath); // TG-086
 #endif
     //------------ synth patches
 

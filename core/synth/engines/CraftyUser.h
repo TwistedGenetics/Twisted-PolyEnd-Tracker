@@ -21,7 +21,17 @@ enum class TableState : uint8_t
     kNoVoice,
 };
 
+namespace polysynth
+{
+class Patch;
+}
+
 #ifdef FEATURE_SYNTH
+// For the synth screens (TG-112, 113, 181). All false or -1 for another synth's patch
+bool twistedCraftyTables(const polysynth::Patch& patch, int ids[2]); // its wavetable files. 0: the bank
+int twistedCraftyTableOfParam(const polysynth::Patch& patch, int paramId); // table 0 or 1, for its file, bank and position
+// The wave as the oscillator reads it: -127 to 127. place: 0 to 127 in the table. waves: how many the table has
+bool twistedCraftyWave(const polysynth::Patch& patch, int table, int8_t* points, int count, uint8_t& place, uint8_t& waves);
 void twistedCraftyService();     // call from the main loop when the file manager is idle
 void twistedCraftyRequestScan(); // read the folder again (a CRAFTY instrument was made)
 void twistedCraftyBuildTables(); // every main-loop pass: build the wavetable banks the voices are waiting for

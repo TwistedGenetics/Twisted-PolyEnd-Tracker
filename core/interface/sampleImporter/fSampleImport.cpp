@@ -1,6 +1,7 @@
 #include "fileManager.h"
 #include "fileManagerDefs.h"
 #include "sampleImporter/sampleImporter.h"
+#include "SamplePlaces.h"
 
 #include "core/interfaceMenuPopup.h"
 #include "core/interfacePopups.h"
@@ -97,11 +98,13 @@ void cSampleImporter::update()
     }
 
     uint8_t managerStatus = newFileManager.getStatus();
+    updateAutoPreview();
 
     if (managerStatus == fmBrowseSamplesEnd)
     {
         locationExplorerCount =
           newFileManager.getBrowsedFilesList(&explorerNames, &currentFolderMemoryFileUsage);
+        standOnWanted(); // TG-002
 
         showFilesTree();
         handleMemoryBar();
@@ -124,6 +127,8 @@ void cSampleImporter::update()
 
         importSampleSamplesCount = newFileManager.getImportingSamplesCount();
 
+        autoPreviewWaits = false; // this screen has its own preview
+
         // start ekranu importu
         calcImportFreeMem();
         calcPlayProgressValue();
@@ -135,6 +140,8 @@ void cSampleImporter::update()
     }
     else if (managerStatus == fmImportSamplesEnd)
     {
+        newFileManager.clearStatus(); // the card is free
+        samplesLoaded(); // TG-002
         if (addNextFlag)
         {
             addNextFlag = 0;
@@ -191,6 +198,7 @@ void cSampleImporter::update()
     }
     else if (managerStatus >= fmError)
     {
+        loadingSamples(-1, -1);
         ip->unblockAllInputs();
 
         newFileManager.clearStatus();
@@ -314,6 +322,12 @@ void cSampleImporter::start(uint32_t options)
 
     ip->setButtonObj(interfaceButtonMiniMenu, functMenu);
 
+    if (!autoPreviewRead)
+    {
+        autoPreviewRead = true;
+        autoPreviewOn = SamplePlaces::autoPreview(platform->getFileSystem());
+    }
+
     showDefaultScreen();
     setDefaultScreenFunct();
 
@@ -327,6 +341,8 @@ void cSampleImporter::start(uint32_t options)
 void cSampleImporter::stop()
 {
     cancelNormalise();
+    placesOpen = false;
+    autoPreviewWaits = false;
 
     mtPopups.hideInfoPopup();
 
@@ -700,6 +716,7 @@ void cSampleImporter::importPartOfSample()
 
     if (result)
     {
+        loadingSamples(selStart, selStart);
         SI->ip->blockAllInputs();
     }
     else
@@ -943,6 +960,10 @@ static void functRename()
 {
     if (SI->selectedPlace != 1)
     {
+        if (SI->selectedPlace == 0)
+        {
+            SI->openPlaces(); // TG-001: the files have no Rename here
+        }
         return;
     }
     if (mtProject.instrument[SI->selectedSlot].isActive != 1)
@@ -1144,6 +1165,7 @@ static void functShift(uint8_t state)
 
         SI->selectionActive[SI->selectedPlace] = 1;
         SI->showAddOrEnter(true);
+        SI->showPreviewLabel(true);
 
         //		if(SI->currSelectPlace != SI->selectedPlace)
         //		{
@@ -1179,6 +1201,7 @@ static void functShift(uint8_t state)
     {
         SI->selectionActive[SI->selectedPlace] = 0;
         SI->showAddOrEnter(false);
+        SI->showPreviewLabel(false);
     }
 }
 
@@ -1353,6 +1376,7 @@ uint8_t cSampleImporter::changeFileSelection(int16_t value)
     display.refreshControl(explorerListControl);
 
     refreshGuiAfterDelay();
+    autoPreviewMoved();
 
     if (SI->buttons->isButtonPressed(commonPreviewButton))
     {
@@ -1492,6 +1516,7 @@ void cSampleImporter::importSamples()
 
         if (result)
         {
+            loadingSamples(selStart, selEnd);
             SI->ip->blockAllInputsExcept(interfaceButtonShift);
         }
     }
@@ -1782,6 +1807,12 @@ void cSampleImporter::stopPlayingAll()
 
 static void functPreviewFile(uint8_t state)
 {
+    SI->autoPreviewWaits = false;
+    if (state == buttonPress && SI->buttons->isButtonPressed(interfaceButtonShift)) // TG-182
+    {
+        SI->switchAutoPreview();
+        return;
+    }
     SI->playFromPads(INTERFACE_BUTTON_PREVIEW, state, -1);
 }
 

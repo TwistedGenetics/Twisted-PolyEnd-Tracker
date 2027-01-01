@@ -475,6 +475,7 @@ class cInstrumentEditor : public ModuleBase
 
     static constexpr int kMaxSynthSectionStringsCount = kGridRowsCount * kGridColumnsCount;
     static constexpr int kMaxSynthParamStringsCount = 30;
+    strNewListData::Style twRowStyles[kMaxSynthParamStringsCount] = {}; // Twisted (TG-181)
 
     static constexpr int kMaxSynthListStringLen = 24;
     static constexpr int kMaxSynthGridStringLen = 8;
@@ -530,11 +531,27 @@ class cInstrumentEditor : public ModuleBase
     // Twisted (TG-156): favourites in the Preset list of every engine, saved patches too. A favourite's text begins with '*'
     std::string twPresetKey(int index);
     bool twPresetFavourite();
-    void twPresetOnlyFavourites();
-    int twStepFavourites(int from, int steps);
-    bool twAnyFavourite() { return twStepFavourites(-1, 1) >= 0; } // else the wheel goes through all
-    bool twOnlyFavourites = false;
+    void twPresetFilter(); // all, favourites or one kind of sound (TG-105)
+    bool twPassesFilter(uint8_t filter, const char* text, bool favourite);
+    int twStepFiltered(uint8_t filter, int from, int steps);
+    bool twAnyPasses(uint8_t filter) { return twStepFiltered(filter, -1, 1) >= 0; } // else the wheel goes through all
+    uint8_t twFilter = 0;
     bool twTableTexts(); // true: one has changed
+    // TableView.cpp: TG-112, 113, 181
+    hControl waveControl = -1;
+    void twShowWave(int paramIdx); // for the parameter that is highlighted; any other one hides it
+    bool twWaveChanged();
+    bool twMissingTable(int part, char* name, size_t size);
+    bool twTableIsLost(int id, int table);
+    bool twPartIsLost(int part); // it does not sound as it was made
+    bool twWarnWanted = false; // a screen of the part has been opened
+    void twWarnLost();
+    // Twisted: with Shift in the patch editor
+    void twStepPreset(int way);  // TG-107: the presets of the engine, then your saved patches; favourites only if chosen
+    void twCompare(bool keep);   // TG-108
+    void twMutate();             // TG-103: a little different, every engine (CRAFTY has a page of its own)
+    void twPatchTaken();         // the part has another patch: knobs, name, screen
+    void twShiftLabels(bool on);
     void twUpdate();
     int twSteps = 0;     // the turn being handled, in items
     bool twFavView[2] = {}; // the Folder row stands on Favourites

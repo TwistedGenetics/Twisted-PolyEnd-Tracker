@@ -24,6 +24,7 @@
 #include "CraftyUser.h"
 #include "CraftyPatchModel.h"
 #include "CraftyDc.h"
+#include "KeepStreaming.h"
 #include "PolySynth/sdk/SynthVoiceSDK.h"
 #include "Platform.h"
 #include "Tracker.h"
@@ -1159,7 +1160,7 @@ bool craftyMeasureDc(const void* patch, float& dc)
     craftyPoolUsed[pick] = true; // the main loop's own: no voice can take it meanwhile
     if (!craftyPoolReady[pick])
         cr_inst_init(in);
-    dc = crafty_dc::measure(in, userArea(), *static_cast<const cr_patch_t*>(patch));
+    dc = crafty_dc::measure(in, userArea(), *static_cast<const cr_patch_t*>(patch), keepStreaming);
     cr_inst_init(in); // given back ready, as prepareInstances leaves it
     craftyPoolReady[pick] = true;
     craftyPoolUsed[pick] = false;
@@ -1218,6 +1219,61 @@ TableState twistedCraftyTableState(int id, int table)
     if (!twisted_tables::isPresent(id))
         return twisted_tables::known() && !twisted_tables::scanning() ? TableState::kMissing : TableState::kScanning;
     return there ? TableState::kLoading : TableState::kNoVoice;
+}
+bool twistedCraftyTables(const polysynth::Patch& patch, int ids[2])
+{
+    using namespace polysynth;
+    if (patch.getMetadata().instrumentTypeId != static_cast<int>(InstrumentTypeId::kCraftySynth))
+        return false;
+    for (int k = 0; k < 2; k++)
+        ids[k] = static_cast<int>(std::lround(patch.getParamValue(static_cast<int>(k == 0 ? CraftyParamId::kTable1File : CraftyParamId::kTable2File)).value_or(0)));
+    return true;
+}
+int twistedCraftyTableOfParam(const polysynth::Patch& patch, int id)
+{
+    using P = polysynth::CraftyParamId;
+    if (patch.getMetadata().instrumentTypeId != static_cast<int>(polysynth::InstrumentTypeId::kCraftySynth))
+        return -1;
+    if (id == static_cast<int>(P::kTable1File) || id == CR_W1POS + 1)
+        return 0;
+    return id == static_cast<int>(P::kTable2File) || id == CR_W2POS + 1 ? 1 : -1;
+}
+bool twistedCraftyWave(const polysynth::Patch& patch, int table, int8_t* points, int count, uint8_t& place, uint8_t& waves)
+{
+    using namespace polysynth;
+    int ids[2];
+    if (!twistedCraftyTables(patch, ids))
+        return false;
+    cr_patch_t preset;
+    (void)craftyPresetPatch(presetOf(patch), &preset);
+    const auto value = [&](int id) { return finalValue(id, preset.p[id], patch.getParamValue(id + 1).value_or(0)); };
+    const int16_t (*w)[CR_WT_N] = nullptr;
+    for (int i = 0; i < kPoolSize && ids[table] > 0; i++)
+        if (craftyPoolUsed[i] && fileLoaded[i][table] == ids[table] && fileState[i][table] == static_cast<uint8_t>(TableState::kLoaded))
+            w = fileWaves[i][table];
+    place = static_cast<uint8_t>(std::clamp<int>(static_cast<int>(value(table == 0 ? CR_W1POS : CR_W2POS)), 0, 127));
+    waves = 5;
+    if (w == nullptr) // its bank, as it plays then
+    {
+        const uint32_t bank = cr_bank_of(static_cast<uint32_t>(value(table == 0 ? CR_W1BANK : CR_W2BANK)), table);
+        const cr_ubank_t* const user = bank >= CR_NBANK ? cr_user_bank(userArea(), bank - CR_NBANK) : nullptr;
+        w = user != nullptr ? user->w : cr_wt_factory(bank >= CR_NBANK ? 0 : bank);
+        if (bank == CR_BANK_NOISE) // a sine that turns into noise: one wave
+            waves = 1;
+    }
+    const float at = waves == 1 ? 0.0f : static_cast<float>(place) * (4.0f / 127.0f);
+    const int first = std::min(static_cast<int>(at), 3);
+    const float part = at - static_cast<float>(first);
+    int loudest = 1;
+    for (int i = 0; i < static_cast<int>(CR_WT_N); i++)
+        loudest = std::max<int>(loudest, std::abs(static_cast<int>(static_cast<float>(w[first][i]) * (1.0f - part) + static_cast<float>(w[first + 1][i]) * part)));
+    for (int i = 0; i < count; i++)
+    {
+        const int s = i * static_cast<int>(CR_WT_N) / count;
+        const float v = static_cast<float>(w[first][s]) * (1.0f - part) + static_cast<float>(w[first + 1][s]) * part;
+        points[i] = static_cast<int8_t>(std::lround(std::clamp(v * 127.0f / static_cast<float>(loudest), -127.0f, 127.0f)));
+    }
+    return true;
 }
 int twistedCraftyRandomTable()
 {
