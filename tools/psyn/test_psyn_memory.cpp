@@ -28,8 +28,8 @@ int main(int argc, char** argv)
         check(m.limit() == whole && m.taken() == 0, "no plugin: the samples have every byte");
         check(m.take(175000, whole) == -1 && m.limit() == whole, "full sample memory: refused, nothing taken");
         check(m.take(175000, whole - 174000) == -1 && m.limit() == whole, "a little too full: refused, nothing taken");
-        const int a = m.take(175000, whole - 180000);
-        check(a >= 0 && m.taken() <= 176 * 1024 && m.limit() >= whole - 180000, "room for it: taken from the end");
+        const int a = m.take(175000, whole - 200000);
+        check(a >= 0 && m.taken() <= 192 * 1024 && (m.from(a) + 0u) % 16384 == 0 && m.limit() >= whole - 200000, "room for it: taken from the end");
         m.giveBack(a);
         check(m.limit() == whole, "plugin gone: every byte is back");
         const int x = m.take(100000, 0), y = m.take(150000, 0), z = m.take(90000, 0);
@@ -50,7 +50,7 @@ int main(int argc, char** argv)
             {
                 const uint32_t n = 1 + rnd(rnd(2) ? 300000 : 9000000); const int p = m.take(n, samples);
                 if (p < 0) ok &= m.limit() == before;
-                else { ok &= !have[p] && m.bytes(p) >= n && m.from(p) % 32 == 0; have[p] = 1; }
+                else { ok &= !have[p] && m.bytes(p) >= n && m.from(p) % 16384 == 0; have[p] = 1; }
             }
             else { const int p = rnd(3); m.giveBack(p); have[p] = 0; }
             ok &= m.limit() >= samples && m.limit() <= whole;

@@ -196,7 +196,7 @@ static void codeIsReady([[maybe_unused]] uint8_t* image, [[maybe_unused]] uint32
 #endif
 }
 
-Result load(const Source& source, const PsynHeader& h, Arena& arena, const PsynHostApi& host, Plugin& plugin)
+Result load(const Source& source, const PsynHeader& h, Arena& arena, const PsynHostApi& host, Plugin& plugin, void (*fence)(bool))
 {
     plugin = {};
     const uint32_t loaded = loadedBytes(h);
@@ -219,7 +219,12 @@ Result load(const Source& source, const PsynHeader& h, Arena& arena, const PsynH
     if (r == Result::kOk)
     {
         codeIsReady(image, imageBytes(h));
-        plugin.api = reinterpret_cast<PsynEntryFn>(reinterpret_cast<uintptr_t>(image + h.entry_offset) | 1u)(&host);
+        if (fence != nullptr)
+            fence(true);
+        const PsynPluginApi* const api = reinterpret_cast<PsynEntryFn>(reinterpret_cast<uintptr_t>(image + h.entry_offset) | 1u)(&host);
+        if (fence != nullptr)
+            fence(false);
+        plugin.api = api;
         if (plugin.api == nullptr || plugin.api->create_metadata == nullptr || plugin.api->create_voice == nullptr ||
             plugin.api->destroy_voice == nullptr || plugin.api->voice_render_audio == nullptr)
             r = Result::kRefused;
@@ -227,12 +232,18 @@ Result load(const Source& source, const PsynHeader& h, Arena& arena, const PsynH
         {
             uint32_t f;
             memcpy(&f, image + h.init_array_offset + i * 4u, 4);
-            if (f != 0)
-                reinterpret_cast<void (*)()>(f | 1u)();
+            if (f == 0)
+                continue;
+            if (fence != nullptr)
+                fence(true);
+            reinterpret_cast<void (*)()>(f | 1u)();
+            if (fence != nullptr)
+                fence(false);
         }
     }
 #else
     (void)host;
+    (void)fence;
     (void)codeIsReady;
 #endif
     if (r != Result::kOk)

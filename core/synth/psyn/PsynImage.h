@@ -75,6 +75,7 @@ struct Plugin
 };
 
 // After readHeader(). On any failure the arena is as it was and plugin.api stays nullptr.
-Result load(const Source& source, const PsynHeader& header, Arena& arena, const PsynHostApi& host, Plugin& plugin);
+// fence: called with true before the plugin's own code runs for the first time, and with false after it
+Result load(const Source& source, const PsynHeader& header, Arena& arena, const PsynHostApi& host, Plugin& plugin, void (*fence)(bool) = nullptr);
 void unload(Plugin& plugin, Arena& arena); // after the last voice is gone
 } // namespace twpsyn

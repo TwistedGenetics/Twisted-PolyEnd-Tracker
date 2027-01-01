@@ -53,11 +53,16 @@ bool guardedCall(Guard& guard, void (*f)(void*), void* argument)
     const uint32_t mode = mathMode();
     guard.outer = innermost;
     innermost = &guard;
+    if (guard.fence != nullptr && !guard.startsOpen)
+        fenceClose(*guard.fence);
     const bool cut = twGuardEnter(&guard, f, argument) != 0;
+    fenceOpen(); // also if our own function was in it when the plugin was cut off
     innermost = guard.outer;
     setMathMode(mode);
     return !cut;
 }
+
+const FenceRegions* fenceOfGuard() { return innermost->fence; }
 
 static void leave(const Guard* g, uint32_t* frame)
 {
@@ -73,11 +78,12 @@ static constexpr uint32_t kStacking = 3u << 3 | 1u << 5 | 3u << 11 | 1u << 13;  
 bool guardFault(uint32_t* frame, uint32_t cause)
 {
     const Guard* g = innermost;
+    const bool fenced = fenceCaught();
     if (g == nullptr || cause == 0 || (cause & kStacking) != 0)
         return false;
     const bool inside = frame[6] - g->from < g->bytes;
     const bool jumped = (cause & kFetch) != 0 && (frame[5] & ~1u) - g->from < g->bytes; // called from inside
-    if (!inside && !jumped)
+    if (!inside && !jumped && !fenced) // with the fence closed only the plugin and the call into it run
         return false; // our own code, also when a plugin has called it: that is a crash as before
     leave(g, frame);
     return true;

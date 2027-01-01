@@ -1,6 +1,7 @@
 #include "config.h"
 #ifdef FEATURE_SYNTH
 
+#include "PluginFence.h"
 #include "PluginGuard.h"
 #include "PluginMemory.h"
 #include "PolySynth/config.h"
@@ -32,6 +33,8 @@ using Metadata = Patch::Metadata;
 static constexpr int kMaxParams = 256;
 // Seen while playing: up to 832 bytes for a moment (tools/psyn/run_cost.sh)
 static constexpr uint32_t kSpare = 4096;
+static constexpr int kBlock = 128, kOuts = 4; // left, right, two sends
+static constexpr uint32_t kSoundBytes = kBlock * kOuts * sizeof(float);
 
 struct Slot
 {
@@ -43,6 +46,8 @@ struct Slot
     int piece;
     int voices;
     uint32_t room, roomBytes;  // where its code and data lie
+    float* sound;              // at the end of its room: what it writes for a block, as it can't write into our buffers
+    FenceRegions fence;        // everything outside the room is read-only while its code runs
     volatile Stop stopped;     // cut off or switched off: silent until it is closed
     bool told;                 // the message about it was given (main loop only)
     uint32_t windowStart, busy; // processor cycles, for the load
@@ -51,6 +56,7 @@ struct Slot
 };
 __NOINIT(EXTERNAL_RAM) alignas(Slot) static uint8_t slotMemory[sizeof(Slot) * (kParts + 1)]; // the last one is for measure()
 static bool slotsReady = false;
+static uint32_t stackFrom = 0, stackEnd = 0;
 static constexpr int kTrial = kParts;
 static PluginMemory pluginMemory(SAMPLE_MEMORY_SIZE);
 static Slot* current = nullptr; // whose code runs: for the memory it asks for. Saved and restored by every call
@@ -178,7 +184,8 @@ void audioBlock(uint32_t took, uint32_t lasts)
 }
 
 // Every call into a plugin goes through here. false: it was not made, or it did not come back
-template<class F> static bool call(Slot& s, F&& f)
+// Inside f nothing of ours may be written except on the stack, unless it startsOpen
+template<class F> static bool call(Slot& s, F&& f, bool startsOpen = false)
 {
     if (s.stopped != Stop::kNo)
         return false;
@@ -189,6 +196,8 @@ template<class F> static bool call(Slot& s, F&& f)
     guard.from = s.room;
     guard.bytes = s.roomBytes;
     guard.left = audio ? kAudioLimitMs : kLoopLimitMs;
+    guard.fence = fenceReady() ? &s.fence : nullptr;
+    guard.startsOpen = startsOpen;
     if (guardedCall(guard, [](void* p) { (*static_cast<std::remove_reference_t<F>*>(p))(); }, &f))
     {
         if (audio)
@@ -208,18 +217,29 @@ template<class F> static bool call(Slot& s, F&& f)
 
 // ---- the services a plugin may call ------------------------------------------------------------------------------
 
+// All of them write our own variables: each opens the fence first
 static void* slotAlloc(size_t bytes, size_t)
 {
+    const Opened ours;
     const AudioHold hold; // a plugin asks from the audio interrupt too
     return current != nullptr ? current->arena.alloc(bytes) : nullptr;
 }
 static void slotFree(void* p)
 {
+    const Opened ours;
     const AudioHold hold;
     if (current != nullptr)
         current->arena.free(p);
 }
 
+// With the fence open a plugin's wrong address would be written by us
+static bool insideRoomOrStack(const float* out)
+{
+    const uint32_t at = (uint32_t)reinterpret_cast<uintptr_t>(out);
+    if (!fenceReady() || current == nullptr)
+        return true;
+    return at % 4u == 0 && (at - current->room < current->roomBytes - 3u || (at >= stackFrom && at < stackEnd - 3u));
+}
 static bool give(Patch::optional_paramvalue_t v, int id, float* out)
 {
     if (!v.has_value())
@@ -229,14 +249,21 @@ static bool give(Patch::optional_paramvalue_t v, int id, float* out)
 }
 static bool getValue(const void* patch, int id, float* out)
 {
+    const Opened ours; // the library may keep something, and out may be anywhere: see below
+    if (!insideRoomOrStack(out))
+        return false;
     return patch != nullptr && out != nullptr && id >= 0 && give(static_cast<const Patch*>(patch)->getParamValue(id), id, out);
 }
 static bool getFinalValue(const void* patch, int id, float* out)
 {
+    const Opened ours;
+    if (!insideRoomOrStack(out))
+        return false;
     return patch != nullptr && out != nullptr && id >= 0 && give(static_cast<const Patch*>(patch)->getParamFinalValue(id), id, out);
 }
 static void setValue(void* patch, int id, bool has, float value, int source)
 {
+    const Opened ours;
     if (patch != nullptr && id >= 0)
         static_cast<Patch*>(patch)->setParamValue(id, has ? Patch::optional_paramvalue_t(value) : std::nullopt,
                                                   static_cast<Patch::ParamChangeSource>(source));
@@ -256,6 +283,7 @@ static const char* text(const char* s) { return s != nullptr ? s : ""; }
 
 static void metaInfo(void* b, int channels, bool macrosAffectCc, bool aux, int maxVoices)
 {
+    const Opened ours;
     if (wanted(b) == nullptr)
         return;
     Metadata& m = static_cast<Builder*>(b)->metadata;
@@ -267,11 +295,13 @@ static void metaInfo(void* b, int channels, bool macrosAffectCc, bool aux, int m
 }
 static void metaCount(void* b, int count)
 {
+    const Opened ours;
     if (wanted(b) != nullptr && count >= 0 && count <= kMaxParams)
         static_cast<Builder*>(b)->metadata.params.resize(count);
 }
 static void metaParam(void* b, int id, const PsynParamDesc* d)
 {
+    const Opened ours;
     if (d == nullptr || id < 0 || id >= kMaxParams)
         return;
     if (current != nullptr)
@@ -314,6 +344,7 @@ static Metadata::EditorLayout::EditorSection section(const char* name, const cha
 }
 static void metaFlat(void* b, const char* name, const char* shortName, const PsynLayoutElement* e, int count)
 {
+    const Opened ours;
     if (wanted(b) != nullptr)
         static_cast<Builder*>(b)->metadata.layoutFlat.sections.push_back(section(name, shortName, e, count));
 }
@@ -321,6 +352,7 @@ static int meta33(void*, const char*, const char*, const PsynLayoutElement*, int
 static void meta33Sub(void*, int, const char*, const PsynLayoutElement*, int) {}
 static void metaMacro(void* b, int idx, const PsynMacroDesc* d)
 {
+    const Opened ours;
     if (wanted(b) == nullptr || d == nullptr || idx < 0 || idx >= (int)polysynth::kMacroCount)
         return;
     Builder& builder = *static_cast<Builder*>(b);
@@ -382,9 +414,15 @@ static Result loadInto(Slot& s, const char* path, void* room, uint32_t roomBytes
                              return o.card->readFile(to, bytes, o.handle);
                          },
                          &file, (uint32_t)card->getFileSize(handle) };
-    s.arena.init(room, roomBytes);
+    s.arena.init(room, roomBytes - kSoundBytes);
     s.room = (uint32_t)reinterpret_cast<uintptr_t>(room);
     s.roomBytes = roomBytes;
+    s.sound = reinterpret_cast<float*>(static_cast<uint8_t*>(room) + roomBytes - kSoundBytes);
+    if (fenceReady() && !fenceFor(s.fence, s.room, roomBytes))
+    {
+        card->closeFile(handle);
+        return Result::kNoMemory;
+    }
     s.stopped = Stop::kNo;
     s.told = false;
     s.busy = s.load = s.tooHigh = s.inWindow = 0;
@@ -399,10 +437,14 @@ static Result loadInto(Slot& s, const char* path, void* room, uint32_t roomBytes
     {
         const bool back = call(s, [&]
                                {
-                                   r = load(source, header, s.arena, hostApi, s.plugin);
-                                   if (r == Result::kOk)
-                                       s.plugin.api->create_metadata(nullptr, &tablesOnly); // its voices need them
-                               });
+                                   const auto fence = [](bool close) { if (!close) fenceOpen(); else if (fenceOfGuard() != nullptr) fenceClose(*fenceOfGuard()); };
+                                   r = load(source, header, s.arena, hostApi, s.plugin, fence);
+                                   if (r != Result::kOk)
+                                       return;
+                                   fence(true);
+                                   s.plugin.api->create_metadata(nullptr, &tablesOnly); // its voices need them
+                               },
+                               true);
         if (!back)
         {
             s.plugin = {};
@@ -438,11 +480,13 @@ static Result tryVoices(Slot& s)
 Result measure(const char* path, Info& info)
 {
     Slot& s = slot(kTrial);
-    Result r = loadInto(s, path, externalRamScratchBuff, SHARED_SCRATCH_MEMORY_SIZE);
+    const uint32_t skip = (0u - (uint32_t)reinterpret_cast<uintptr_t>(externalRamScratchBuff)) % PluginMemory::kUnit;
+    const uint32_t most = std::min((SHARED_SCRATCH_MEMORY_SIZE - skip) & ~(PluginMemory::kUnit - 1u), kFenceMost - kFenceUnit);
+    Result r = loadInto(s, path, externalRamScratchBuff + skip, most);
     if (r == Result::kOk)
     {
         r = tryVoices(s);
-        s.info.bytes = s.arena.reach() + kSpare;
+        s.info.bytes = s.arena.reach() + kSpare + kSoundBytes;
         info = s.info;
     }
     s.plugin = {};
@@ -492,7 +536,7 @@ Result openPlugin(int part, const char* path)
     Result r = measure(path, info);
     if (r != Result::kOk)
         return r;
-    const int piece = pluginMemory.take(info.bytes, samplesUse());
+    const int piece = pluginMemory.take(info.bytes, samplesUse(), (uint32_t)reinterpret_cast<uintptr_t>(externalRamSampleMemory));
     if (piece < 0)
         return Result::kNoMemory;
     Slot& s = slot(part);
@@ -559,7 +603,9 @@ class Voice final : public polysynth::InstrumentVoice
     {
         if (s.plugin.api == nullptr)
             return; // stays silent
-        call(s, [&] { voice = s.plugin.api->create_voice(voiceIdx); });
+        void* made = nullptr;
+        if (call(s, [&] { made = s.plugin.api->create_voice(voiceIdx); }))
+            voice = made;
         s.voices += voice != nullptr;
     }
     ~Voice() override
@@ -584,11 +630,7 @@ class Voice final : public polysynth::InstrumentVoice
             e.data1 = event.data.rawData.value1;
             e.data2 = event.data.rawData.value2;
         }
-        call(s, [&]
-             {
-                 followPatch();
-                 s.plugin.api->voice_on_midi_event(voice, &c, &e);
-             });
+        callWithPatch([&] { s.plugin.api->voice_on_midi_event(voice, &c, &e); });
     }
     void onParamChange(int id, Patch::optional_paramvalue_t value) override
     {
@@ -596,23 +638,23 @@ class Voice final : public polysynth::InstrumentVoice
             return;
         // a value between two choices can stop a plugin for good (seen with PHZ)
         const float v = value.has_value() ? (s.choice[id] ? std::round(*value) : *value) : 0.0f;
-        call(s, [&]
-             {
-                 followPatch();
-                 s.plugin.api->voice_on_param_change(voice, id, value.has_value(), v);
-             });
+        callWithPatch([&] { s.plugin.api->voice_on_param_change(voice, id, value.has_value(), v); });
     }
     void renderVoiceAudio(const InstrumentVoiceContext& ctx, std::optional<polysynth::AudioBufferStereoRef>,
                           polysynth::AudioBufferStereoRef out, std::span<polysynth::AudioBufferRef> aux) override
     {
         const PsynVoiceContext c = context(ctx);
-        float* sends[2] = { aux.size() > 0 ? aux[0].data() : nullptr, aux.size() > 1 ? aux[1].data() : nullptr };
-        if (voice != nullptr && !blockIsFull() && call(s, [&]
-                                     {
-                                         followPatch();
-                                         s.plugin.api->voice_render_audio(voice, &c, out[0].data(), out[1].data(), sends, (int)std::min<size_t>(aux.size(), 2));
-                                     }))
-            return;
+        float* ours[kOuts] = { out[0].data(), out[1].data(), aux.size() > 0 ? aux[0].data() : nullptr, aux.size() > 1 ? aux[1].data() : nullptr };
+        if (voice != nullptr && !blockIsFull())
+        {
+            const Lent lent(s, ours);
+            float* sends[2] = { lent.to[2], lent.to[3] };
+            if (callWithPatch([&] { s.plugin.api->voice_render_audio(voice, &c, lent.to[0], lent.to[1], sends, (int)std::min<size_t>(aux.size(), 2)); }))
+            {
+                lent.takeBack();
+                return;
+            }
+        }
         std::ranges::fill(out[0], 0.0f); // also after half a block
         std::ranges::fill(out[1], 0.0f);
         for (auto b : aux)
@@ -623,7 +665,11 @@ class Voice final : public polysynth::InstrumentVoice
         if (voice == nullptr || s.plugin.api->voice_render_post_process == nullptr)
             return;
         const PsynVoiceContext c = context(ctx);
-        if (!call(s, [&] { s.plugin.api->voice_render_post_process(voice, &c, out[0].data(), out[1].data()); }))
+        float* ours[kOuts] = { out[0].data(), out[1].data(), nullptr, nullptr };
+        const Lent lent(s, ours);
+        if (call(s, [&] { s.plugin.api->voice_render_post_process(voice, &c, lent.to[0], lent.to[1]); }))
+            lent.takeBack();
+        else
         {
             std::ranges::fill(out[0], 0.0f);
             std::ranges::fill(out[1], 0.0f);
@@ -675,14 +721,53 @@ class Voice final : public polysynth::InstrumentVoice
         bool answer = false;
         return call(s, [&] { answer = question(voice); }) && answer;
     }
-    void followPatch() // setPatch() is not virtual in our library
+    template<class F> bool callWithPatch(F&& f) // setPatch() is not virtual in our library
     {
-        Patch* now = getPatch();
-        if (now == patchSeen || s.plugin.api->voice_set_patch == nullptr)
-            return;
+        Patch* const now = getPatch();
+        const bool other = now != patchSeen && s.plugin.api->voice_set_patch != nullptr;
+        if (!call(s, [&]
+                  {
+                      if (other)
+                          s.plugin.api->voice_set_patch(voice, now);
+                      f();
+                  }))
+            return false;
         patchSeen = now;
-        s.plugin.api->voice_set_patch(voice, now);
+        return true;
     }
+    // The plugin's own buffers for a block, filled with what ours hold, and back. Without the fence: ours themselves
+    struct Lent
+    {
+        // one block; the small memcpy() goes byte by byte
+        __attribute__((optimize("no-tree-loop-distribute-patterns"))) static void copy(float* __restrict to, const float* __restrict from)
+        {
+            for (int i = 0; i < kBlock; i += 4)
+            {
+                const float a = from[i], b = from[i + 1], c = from[i + 2], d = from[i + 3];
+                to[i] = a;
+                to[i + 1] = b;
+                to[i + 2] = c;
+                to[i + 3] = d;
+            }
+        }
+        float* to[kOuts];
+        float* const* ours;
+        Lent(Slot& s, float* const (&o)[kOuts]) : ours(o)
+        {
+            for (int i = 0; i < kOuts; i++)
+            {
+                to[i] = o[i] == nullptr || !fenceReady() ? o[i] : s.sound + i * kBlock;
+                if (to[i] != o[i])
+                    copy(to[i], o[i]);
+            }
+        }
+        void takeBack() const
+        {
+            for (int i = 0; i < kOuts; i++)
+                if (to[i] != ours[i])
+                    copy(ours[i], to[i]);
+        }
+    };
     Slot& s;
     void* voice = nullptr;
     Patch* patchSeen = nullptr;
@@ -726,8 +811,18 @@ static void describe(int part, Patch& patch, Metadata& metadata)
     metadata.layout23 = metadata.layoutFlat;
 }
 
+#if defined(__arm__)
+extern "C" __attribute__((weak)) void twSysTickBody(uint32_t* frame); // TimeControl.cpp
+extern "C" __attribute__((weak)) uint32_t _vStackBase[], _vStackTop[]; // the linker's
+#endif
+
 void registerTypes(polysynth::InstrumentTypeRegistry& registry)
 {
+#if defined(__arm__)
+    stackFrom = (uint32_t)reinterpret_cast<uintptr_t>(_vStackBase);
+    stackEnd = (uint32_t)reinterpret_cast<uintptr_t>(_vStackTop);
+    fenceInit(stackFrom, stackEnd, twSysTickBody);
+#endif
     for (int part = 0; part < kParts; part++)
     {
         auto type = std::make_unique<polysynth::InstrumentType>(polysynth::InstrumentType{

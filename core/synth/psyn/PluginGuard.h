@@ -5,6 +5,8 @@
 // time is not counted, and only an address inside the plugin is ever replaced.
 #include <cstdint>
 
+#include "PluginFence.h"
+
 namespace twpsyn
 {
 struct Guard
@@ -13,6 +15,8 @@ struct Guard
     uint32_t from = 0, bytes = 0;
     uint32_t left = 0; // milliseconds
     Guard* outer = nullptr;
+    const FenceRegions* fence = nullptr; // nullptr: everything can be written (PluginFence.h)
+    bool startsOpen = false;             // our own code runs first, and closes it itself
 };
 
 // Found inside the same call twice: it has lasted 1 to 2 ms, where one voice's block takes about 0.1 to 0.3. The audio

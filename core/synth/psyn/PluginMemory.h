@@ -10,7 +10,7 @@ class PluginMemory
 {
   public:
     static constexpr int kPieces = 3; // one for each synth part
-    static constexpr uint32_t kUnit = 1024;
+    static constexpr uint32_t kUnit = 16 * 1024; // the borders that the memory protection can draw (PluginFence.h)
 
     explicit constexpr PluginMemory(uint32_t sampleMemoryBytes) : whole(sampleMemoryBytes) {}
 
@@ -26,7 +26,8 @@ class PluginMemory
     uint32_t taken() const { return whole - limit(); }
 
     // samplesUse: bytes from the start that samples lie in. Returns the piece's number, -1: refused, nothing changed.
-    int take(uint32_t bytes, uint32_t samplesUse)
+    // address: where the sample memory begins; a piece begins and ends on a border of kUnit in memory
+    int take(uint32_t bytes, uint32_t samplesUse, uint32_t address = 0)
     {
         if (bytes == 0 || bytes > whole)
             return -1;
@@ -38,8 +39,15 @@ class PluginMemory
         if (empty < 0)
             return -1;
         // a gap that a removed plugin left above the lowest one costs the samples nothing
-        const uint32_t low = limit();
-        for (uint32_t top = whole; top > low;)
+        const uint32_t over = (whole + address) % kUnit, low = limit();
+        if (low == whole) // the first one: less the odd end
+        {
+            if (bytes + over > whole || whole - over - bytes < samplesUse)
+                return -1;
+            pieces[empty] = { whole - over - bytes, bytes };
+            return empty;
+        }
+        for (uint32_t top = whole - over; top > low;)
         {
             uint32_t next = low; // the end of the piece below top
             const Piece* below = nullptr;
@@ -60,13 +68,7 @@ class PluginMemory
         }
         if (bytes > low || low - bytes < samplesUse)
             return -1;
-        pieces[empty] = { (low - bytes) & ~(kUnit - 1u), 0 };
-        if (pieces[empty].from < samplesUse)
-        {
-            pieces[empty] = {};
-            return -1;
-        }
-        pieces[empty].bytes = bytes;
+        pieces[empty] = { low - bytes, bytes };
         return empty;
     }
     void giveBack(int piece)

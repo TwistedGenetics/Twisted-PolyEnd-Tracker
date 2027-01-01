@@ -12,7 +12,7 @@ for h in util.h util_math.h; do f=$(find "$ROOT/core" "$ROOT/util" -name $h | he
 python3 "$ROOT/tools/psyn/rest_of.py" "$B/Platform.h" FileSystem "$ROOT/tools/psyn/synth_stub.h" > "$B/card_rest.h"
 python3 "$ROOT/tools/psyn/rest_of.py" "$B/Platform.h" Platform "$ROOT/tools/psyn/synth_check.cpp" > "$B/platform_rest.h"
 O=""; for c in Synth FileSystemAdapter MidiAdapter PsynEngine PluginParts SdPaths FileRecovery util_string; do "$TC/arm-none-eabi-g++" $F $X -c "$B/$c.cpp" -o "$B/$c.o"; O="$O $B/$c.o"; done
-for c in PsynImage PluginGuard; do "$TC/arm-none-eabi-g++" $F $X -c "$ROOT/core/synth/psyn/$c.cpp" -o "$B/$c.o"; O="$O $B/$c.o"; done
+for c in PsynImage PluginGuard PluginFence; do "$TC/arm-none-eabi-g++" $F $X -c "$ROOT/core/synth/psyn/$c.cpp" -o "$B/$c.o"; O="$O $B/$c.o"; done
 "$TC/arm-none-eabi-g++" $F $X -c "$ROOT/tools/psyn/synth_check.cpp" -o "$B/b.o"; "$TC/arm-none-eabi-gcc" $F -c "$A/startup.c" -o "$B/s.o"
 printf '.section .rodata\n.global psyn_a\n.global psyn_a_end\n.global psyn_b\n.global psyn_b_end\n.balign 4\npsyn_a: .incbin "%s"\npsyn_a_end:\n.balign 4\npsyn_b: .incbin "%s"\npsyn_b_end:\n' "$1" "$2" > "$B/f.s"; "$TC/arm-none-eabi-gcc" $F -c "$B/f.s" -o "$B/f.o"
 "$TC/arm-none-eabi-g++" $F -specs=rdimon.specs -nostartfiles -u _printf_float -T "$A/link.ld" -Wl,--gc-sections "$B"/{b,s,f}.o $O -Wl,--start-group "$ROOT"/synth/lib/*.a -lm -lc -Wl,--end-group -o "$B/x.elf"

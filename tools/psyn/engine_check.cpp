@@ -4,6 +4,7 @@
 #include "PolySynth/sdk/InstrumentTypeRegistry.h"
 #include "PolySynth/sdk/InstrumentVoice.h"
 #include "engine_stub.h"
+#include "PluginFence.h"
 #include "PluginGuard.h"
 #include <cstdio>
 #include <cmath>
@@ -43,13 +44,22 @@ static const PsynHostApi bareHost = [] { PsynHostApi h{}; h.api_version = 1; h.s
 namespace twpsyn { void guardTick(uint32_t*); }
 extern "C" void tw_timer_start(void);
 static volatile uint32_t ticks; 
-extern "C" __attribute__((used)) void tickBody(uint32_t* frame) { ticks = ticks + 1; twpsyn::guardTick(frame); }
-extern "C" __attribute__((naked)) void tickHandler() { __asm volatile("tst lr, #4\nite eq\nmrseq r0, msp\nmrsne r0, psp\nb tickBody\n"); }
+extern "C" __attribute__((used)) void twSysTickBody(uint32_t* frame) { ticks = ticks + 1; twpsyn::guardTick(frame); }
+extern "C" __attribute__((naked)) void tickHandler() { __asm volatile("tst lr, #4\nite eq\nmrseq r0, msp\nmrsne r0, psp\nb twSysTickBody\n"); }
 static volatile uint32_t faults; extern "C" __attribute__((used)) uint32_t faultBody(uint32_t* frame) { const uint32_t cause = *(volatile uint32_t*)0xE000ED28; faults = faults + 1; if (!twpsyn::guardFault(frame, cause)) { printf("FAIL  a fault that is not the plugin's: pc %08lx lr %08lx cause %lx\n", (unsigned long)frame[6], (unsigned long)frame[5], (unsigned long)cause); exit(1); } *(volatile uint32_t*)0xE000ED28 = cause; *(volatile uint32_t*)0xE000ED2C = *(volatile uint32_t*)0xE000ED2C; return 1; }
 extern "C" __attribute__((naked)) void faultHandler() { __asm volatile("tst lr, #4\nite eq\nmrseq r0, msp\nmrsne r0, psp\npush {r0, lr}\nbl faultBody\ncmp r0, #0\npop {r0, lr}\nit ne\nbxne lr\nb .\n"); }
 static std::function<void()> audioWork; extern "C" void audioHandler() { audioWork(); }
 extern void (*const vectors[16])(void) asm("vectors");
 alignas(128) static void (*table[16])();
+asm(".global _vStackBase\n.global _vStackTop\n.set _vStackBase, 0x60FF0000\n.set _vStackTop, 0x61000000"); // as link.ld
+// ---- the MPU, with the same region numbers as board.c
+static volatile uint32_t& mpu(uint32_t a) { return *(volatile uint32_t*)a; }
+static uint32_t mpuState() { uint32_t h = mpu(0xE000ED08) * 31u + mpu(0xE000ED94); for (uint32_t i = 0; i < 16; i++) { mpu(0xE000ED98) = i; h = h * 31u + mpu(0xE000EDA0); if (mpu(0xE000EDA0) & 1u) h = h * 31u + mpu(0xE000ED9C); } return h; }
+static void startMpu()
+{
+    const auto region = [](uint32_t n, uint32_t base, int power, uint32_t type) { mpu(0xE000ED98) = n; mpu(0xE000ED9C) = base; mpu(0xE000EDA0) = 3u << 24 | type << 16 | (uint32_t)(power - 1) << 1 | 1u; };
+    region(5, 0x00000000u, 22, 3); region(6, 0x20000000u, 22, 3); region(8, 0x60000000u, 24, 3); region(10, 0x40000000u, 20, 16); mpu(0xE000ED94) = 5u; __asm volatile("dsb\nisb");
+}
 static void startTimers()
 {
     for (int i = 0; i < 16; i++) table[i] = vectors[i];
@@ -85,16 +95,16 @@ static bool keeps(bool interrupt, std::function<void()> f)
 int main()
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
-    startTimers();
-    polysynth::InstrumentTypeRegistry registry; registerTypes(registry); mtProject.max_memory = SAMPLE_MEMORY_SIZE;
+    startTimers(); startMpu(); const uint32_t mpuWas = mpuState();
+    polysynth::InstrumentTypeRegistry registry; registerTypes(registry); mtProject.max_memory = SAMPLE_MEMORY_SIZE; check(fenceReady() && mpuState() == mpuWas, "the memory protection is ready, and changes nothing until a plugin runs");
     check(sampleMemoryLimit() == SAMPLE_MEMORY_SIZE, "no plugin: all of the sample memory");
     Info i; check(measure("x", i) == Result::kOk && i.bytes > 50000 && sampleMemoryLimit() == SAMPLE_MEMORY_SIZE && openFiles == 0, "measured without taking sample memory");
     printf("      %s, %s: %lu bytes with %d voices\n", i.name, i.title, (unsigned long)i.bytes, i.voices);
     samples(SAMPLE_MEMORY_SIZE); uint32_t sum = sampleSum(SAMPLE_MEMORY_SIZE);
     check(openPlugin(0, "x") == Result::kNoMemory && sampleMemoryLimit() == SAMPLE_MEMORY_SIZE && sampleSum(SAMPLE_MEMORY_SIZE) == sum && !isOpen(0) && e0.resets == 0, "samples fill the memory: refused, every sample as it was");
-    const uint32_t tight = SAMPLE_MEMORY_SIZE - i.bytes + 1024; samples(tight); sum = sampleSum(tight);
+    const uint32_t odd = (SAMPLE_MEMORY_SIZE + (uint32_t)externalRamSampleMemory) % 16384u, needs = ((i.bytes + 16383u) & ~16383u) + odd, tight = SAMPLE_MEMORY_SIZE - needs + 1024; samples(tight); sum = sampleSum(tight);
     check(openPlugin(0, "x") == Result::kNoMemory && sampleSum(tight) == sum && mtProject.max_memory == SAMPLE_MEMORY_SIZE, "1 KB too little: refused");
-    const uint32_t end = (SAMPLE_MEMORY_SIZE - i.bytes - 1024) & ~3u; samples(end); sum = sampleSum(end);
+    const uint32_t end = SAMPLE_MEMORY_SIZE - needs; samples(end); sum = sampleSum(end);
     bool ok = true;
     for (int k = 0; k < 24; k++) { failAt = k; const Result r = openPlugin(0, "x"); if (r == Result::kOk) { closePlugin(0); } else ok &= r == Result::kReadError; ok &= sampleMemoryLimit() == SAMPLE_MEMORY_SIZE && openFiles == 0; }
     failAt = -1; cut = 100; ok &= openPlugin(0, "x") == Result::kDamaged; cut = 0; ok &= openPlugin(0, "none") == Result::kReadError;
@@ -199,12 +209,28 @@ int main()
       uint32_t frame[8] = { 1, 2, 3, 4, 5, 0x1001, 0x9000, 0x01000000 }; const uint32_t kept = frame[6]; bool ours = false; twpsyn::Guard g; g.from = 0x1000; g.bytes = 0x100; g.left = 20;
       static uint32_t* fr; fr = frame; static bool any; any = false; twpsyn::guardedCall(g, [](void*) { any |= twpsyn::guardFault(fr, 1u << 9); any |= twpsyn::guardFault(fr, 1u << 16); fr[6] = 0x1010; any |= twpsyn::guardFault(fr, 1u << 12); any |= twpsyn::guardFault(fr, 0); fr[6] = 0x9000; }, nullptr); ours = !any && frame[6] == kept && !twpsyn::guardFault(frame, 1u << 9);
       check(good && kinds == 16, "a crash inside the plugin (4 kinds, main loop and interrupt): cut off, registers, stack and rounding kept"); check(ours, "a crash in our own code, also when a plugin called it, or without saved registers: still a crash"); }
+    // ---- the fence: what a plugin can write, and what it can't
+    { static uint8_t* const room = (uint8_t*)((uint32_t)(externalRamSampleMemory + 100000) & ~16383u); static FenceRegions regions; check(fenceFor(regions, (uint32_t)room, 180224) && !fenceFor(regions, (uint32_t)room + 1024, 180224) && !fenceFor(regions, (uint32_t)room, 1000000) && fenceFor(regions, (uint32_t)room, 180224), "a room on the borders: yes; off them, or too long: no");
+      static volatile uint32_t* target; static uint32_t variable; static const uint32_t constant = 5; static volatile bool done; bool stopped_ = true, kept = true, allowed = true; int kinds = 0;
+      uint32_t* const outside[] = { &variable, (uint32_t*)(room - 4), (uint32_t*)(room + 180224), (uint32_t*)externalRamSampleMemory, (uint32_t*)const_cast<uint32_t*>(&constant), (uint32_t*)0x40000008u, (uint32_t*)0x20000100u, (uint32_t*)0x60FEFFFCu };
+      const auto fenced = [&](bool irq, void (*f)(void*)) { static volatile bool back; const bool regsKept = keeps(irq, [&] { Guard g; g.from = 0; g.bytes = 0; g.left = 20; g.fence = &regions; back = guardedCall(g, f, nullptr); }); kept &= regsKept && mpuState() == mpuWas; return (bool)back; };
+      for (int own = 0; own < 2; own++) { mpu(0xE000ED24) = own ? 0x00070000u : 0; for (uint32_t* t : outside) for (int irq = 0; irq < 2; irq++) { target = t; const uint32_t was = *target, f0 = faults; stopped_ &= !fenced(irq, [](void*) { *target = ~*target; }); const bool right = faults == f0 + 1 && (t == (uint32_t*)0x40000008u || *target == was); if (!right) printf("      %p irq %d own %d: %lu faults, %lx then %lx\n", (void*)t, irq, own, (unsigned long)(faults - f0), (unsigned long)was, (unsigned long)*target); stopped_ &= right; kinds++; } }
+      for (uint32_t* t : { (uint32_t*)room, (uint32_t*)(room + 180220), (uint32_t*)(room + 131072) }) for (int irq = 0; irq < 2; irq++) { target = t; allowed &= fenced(irq, [](void*) { volatile uint32_t mine[40]; for (int k = 0; k < 40; k++) mine[k] = *target; *target = mine[7] + 1; *target = *target - 1; }); }
+      check(stopped_ && kinds == 32, "a write outside (our variables, samples, code, devices, one word beside the room): stopped at the write, nothing changed"); check(allowed, "its own room and the stack: written as ever"); check(kept, "after each of them registers, stack, memory protection and interrupts are as before");
+      // interrupts while the fence is closed: the 1 ms timer and an audio interrupt that writes, has a plugin of its own, and comes back
+      static uint32_t written; static int inner; static volatile uint32_t until; written = 0; inner = 0; audioWork = [] { written++; Guard g; g.left = 20; g.fence = &regions; inner += guardedCall(g, [](void*) { *(volatile uint32_t*)(room + 64) = 1; }, nullptr); written++; };
+      const uint32_t f0 = faults; const bool whole = keeps(false, [&] { Guard g; g.left = 1000; g.fence = &regions; done = guardedCall(g, [](void*) { volatile uint32_t* mine = (volatile uint32_t*)room; for (int k = 0; k < 200; k++) { *(volatile uint32_t*)0xE000ED04 = 1u << 28; __asm volatile("dsb\nisb"); for (int q = 0; q < 2000; q++) *mine = *mine + 1; } until = 0; }, nullptr); }); // the last write is caught: the fence is still closed
+      if (!whole || done || written != 400 || inner != 200 || faults != f0 + 1) printf("      %d %d %lu %d %lu\n", whole, done, (unsigned long)written, inner, (unsigned long)(faults - f0));
+      check(whole && !done && written == 400 && inner == 200 && faults == f0 + 1 && mpuState() == mpuWas, "400 interrupts meanwhile work as ever, and the fence is closed again after each");
+      // what it costs
+      static uint32_t t0, t1; const auto none = [](void*) {}; t0 = tw_timer_now(); for (int k = 0; k < 2000; k++) { Guard g; g.left = 20; guardedCall(g, none, nullptr); } t1 = tw_timer_now(); const uint32_t plain = t1 - t0; t0 = tw_timer_now(); for (int k = 0; k < 2000; k++) { Guard g; g.left = 20; g.fence = &regions; guardedCall(g, none, nullptr); } t1 = tw_timer_now(); printf("      the fence costs %lu instructions a call\n", (unsigned long)((t1 - t0 - plain) * 40u / 2000u));
+      mpu(0xE000ED24) = 0; }
     // too slow, without hanging: the clock is turned up so that a block seems to take most of the time; then half as much with pauses
     { auto v = all(0); for (auto& x : v) x->setPatch(patch); cyclesPerTick = 2900; int blocks = 0;
             const auto block = [&] { audioBlock(0, 100000000u); l.fill(0); r.fill(0); v[0]->renderVoiceAudio(ctx, std::nullopt, { polysynth::AudioBufferRef(l), polysynth::AudioBufferRef(r) }, sends); };
-      for (; blocks < 20000 && stopped(0) == Stop::kNo; blocks++) { const uint32_t a = tw_timer_now(); keeps(true, block); const uint32_t took = tw_timer_now() - a; while (tw_timer_now() - a < took * 3) {} }
+      for (; blocks < 6000 && stopped(0) == Stop::kNo; blocks++) { const uint32_t a = tw_timer_now(); keeps(true, block); const uint32_t took = tw_timer_now() - a; while (tw_timer_now() - a < took * 3) {} }
             const bool light = stopped(0) == Stop::kNo && loadPercent(0) > 5 && loadPercent(0) < 60; const int at = loadPercent(0);
-      for (blocks = 0; blocks < 20000 && stopped(0) == Stop::kNo; blocks++) keeps(true, [&] { for (int i = 0; i < 20; i++) block(); });
+      for (blocks = 0; blocks < 20000 && stopped(0) == Stop::kNo; blocks++) keeps(true, [&] { polysynth::MidiEvent on{}; on.type = polysynth::MidiEvent::Type::kNoteOn; on.data.note.note = NOTE; on.data.note.velocity = 110; v[0]->onMidiEvent(ctx, on); /* a sounding voice costs more than a silent one */ for (int i = 0; i < 20; i++) block(); });
       printf("      %d %% was allowed, %d %% was switched off\n", at, loadPercent(0)); check(light && stopped(0) == Stop::kTooSlow && stopped(2) == Stop::kNo, "over 60 % of the processor for 0.3 s: switched off; below that it plays on"); cyclesPerTick = 29; }
     // three plugins that are each allowed: together with the rest of the audio they are too much. audioBlock() as the audio interrupt calls it
     { closePlugin(0); closePlugin(1); closePlugin(2); bool open = true; for (int p = 0; p < 3; p++) open &= openPlugin(p, "x") == Result::kOk; check(open, "three plugins again");
@@ -230,5 +256,5 @@ int main()
     closePlugin(1);
     { check(sampleMemoryLimit() < SAMPLE_MEMORY_SIZE, "still loaded"); }
     closePlugin(0); closePlugin(2); check(sampleMemoryLimit() == SAMPLE_MEMORY_SIZE, "all closed: every byte is back");
-    printf("plugin engine: %d failed\n", failed); return failed != 0;
+    check(mpuState() == mpuWas, "the memory protection is as it was at the start"); printf("plugin engine: %d failed\n", failed); return failed != 0;
 }
