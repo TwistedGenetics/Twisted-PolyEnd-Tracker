@@ -1,4 +1,5 @@
 #include "AutoBackupService.h"
+#include "MixerScenes.h"
 #include "ProjectSoundsService.h"
 #include "WorkspaceProjectLoad.h"
 
@@ -168,6 +169,9 @@ void WorkspaceProjectLoad::loadProjectFromWorkspaceFinish()
 
     newFileManager.getPatternsMetadata()->loadPatternsMetadata();
     newFileManager.getTwistedSong()->load();
+#if TW_MIXER_SCENES
+    mixer_scenes::load();
+#endif
 
 #if FILEMANAGER_HANDLE_SYNTH == 1
     // updateToSettings() hands the voice count from the project file to the synth as it is,

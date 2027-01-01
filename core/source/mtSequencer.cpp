@@ -3,6 +3,7 @@
 
 #ifdef FEATURE_SYNTH
 #include "Synth.h"
+#include "Ducking.h"
 #endif
 #include "fileManager.h"
 #include "log.h"
@@ -2609,6 +2610,7 @@ AUDIO_CORE_RAM void Sequencer::sendNoteOn(uint8_t track,
 
     if (toMidi || toSynth)
     {
+        ducking::noteOn(track, step->instrument); // TG-126: a synth's kick, or a MIDI note that is only there for this
         if ((step->fx[0].type == fx.FX_TYPE_MIDI_CHORD && step->fx[1].type != fx.FX_TYPE_ARP) ||
             (step->fx[1].type == fx.FX_TYPE_MIDI_CHORD && step->fx[0].type != fx.FX_TYPE_ARP))
         {

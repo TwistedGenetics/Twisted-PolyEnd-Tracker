@@ -1,3 +1,4 @@
+#include "Ducking.h"
 #include "ampLogarythmicValues.h"
 #include "mtAudioEngine.h"
 #include "mtSequencer.h"
@@ -25,6 +26,7 @@ uint8_t playerEngine ::noteOn(uint8_t instr_idx, int8_t note, int8_t _velocity)
     currentInstrument_idx = instr_idx;
     currentNote = note;
     stepVelocity = _velocity;
+    ducking::noteOn(nChannel, instr_idx); // TG-126
 
     handleInitNoteOnAllEnvelopes(); // kill + init
 
@@ -95,6 +97,7 @@ AUDIO_CORE_RAM uint8_t playerEngine ::noteOn(uint8_t instr_idx,
     currentInstrument_idx = instr_idx;
     currentNote = note;
     stepVelocity = velocity;
+    ducking::noteOn(nChannel, instr_idx); // TG-126
 
     handleInitFxNoteOnAllEnvelopes();
 
@@ -484,8 +487,11 @@ AUDIO_CORE_RAM void playerEngine::handleNoteOnPanning()
         monoToStereoPtr->gain(1.0f, MonoToStereo::Channel::right);
         monoToStereoPtr->gain(1.0f, MonoToStereo::Channel::right);
 #else
-        engine.getMixerAndFx()->getTracksMixer(MixerAndFxChannelType::kLeft)->gain(nChannel, 1.0f);
-        engine.getMixerAndFx()->getTracksMixer(MixerAndFxChannelType::kRight)->gain(nChannel, 1.0f);
+        if (!ducking::running) // TG-126: then it has the gain it should have
+        {
+            engine.getMixerAndFx()->getTracksMixer(MixerAndFxChannelType::kLeft)->gain(nChannel, 1.0f);
+            engine.getMixerAndFx()->getTracksMixer(MixerAndFxChannelType::kRight)->gain(nChannel, 1.0f);
+        }
 #endif
     }
 

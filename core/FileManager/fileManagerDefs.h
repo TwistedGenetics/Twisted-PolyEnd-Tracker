@@ -65,6 +65,7 @@ const char cWorkspaceSamplesFilesFormat[] = "Workspace/samples/instr%02d.wav";
 const char cWorkspacePatternsMetadataFilePath[] = "Workspace/patterns/patternsMetadata";
 const char cWorkspaceTwistedSongFilePath[] = "Workspace/patterns/twistedSong";
 const char cWorkspaceBreakLabFilePath[] = "Workspace/patterns/breakLab";
+const char cWorkspaceTwistedMixerFilePath[] = "Workspace/patterns/twistedMixer"; // TG-126, 133
 const char cWorkspaceTwistedSoundsFilePath[] = "Workspace/patterns/twistedSounds"; // TG-177
 
 const char cDefaultProjectsPath[] = "Projects";
@@ -75,6 +76,7 @@ const char cProjectsPatternFileFormat[] = "%s/%s/patterns/pattern_%02d.mtp";
 const char cProjectsPatternsMetadataFileFormat[] = "%s/%s/patterns/patternsMetadata";
 const char cProjectsTwistedSongFileFormat[] = "%s/%s/patterns/twistedSong";
 const char cProjectsBreakLabFileFormat[] = "%s/%s/patterns/breakLab";
+const char cProjectsTwistedMixerFileFormat[] = "%s/%s/patterns/twistedMixer";
 const char cProjectsTwistedSoundsFileFormat[] = "%s/%s/patterns/twistedSounds";
 const char cProjectsInstrumentsPathFormat[] = "%s/%s/instruments";
 const char cProjectsInstrumentFileFormatOld[] = "%s/%s/instruments/instrument_%02d.mti";

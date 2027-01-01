@@ -64,6 +64,12 @@ class AudioMixer : public AudioStream
         multiplier[channel] = gain * kUnityGain;
     }
 
+    void slideTo(unsigned int channel, int32_t gain) // Twisted (TG-126): 65536 is 1; once a block
+    {
+        previousMultiplier[channel] = multiplier[channel];
+        multiplier[channel] = gain;
+    }
+
     void setSaturationType(SaturationType type) { saturationType = type; }
 
   private:

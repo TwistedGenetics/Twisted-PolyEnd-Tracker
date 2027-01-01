@@ -1,4 +1,5 @@
 #include "Platform.h"
+#include "MixerScenes.h"
 #include "Profiler.h"
 #include "TwistedBench.h"
 #include "TrackerImpl.h"
@@ -193,6 +194,7 @@ void TrackerImpl::update()
     padsBacklight.update();
     lap(Profiler::kMainBacklight);
     exporter.update();
+    mixer_scenes::update(); // TG-133
     lap(Profiler::kMainExporter);
     sliceDetector.update();
     lap(Profiler::kMainSliceDetector);

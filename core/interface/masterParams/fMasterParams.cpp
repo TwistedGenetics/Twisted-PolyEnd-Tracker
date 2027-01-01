@@ -8,6 +8,7 @@
 #include "performanceMode/performanceMode.h"
 
 #include "masterParams/masterParams.h"
+#include "MixerScenes.h"
 #include "mtGainLevelLogarithmicTab.h"
 
 #include "Platform.h"
@@ -443,6 +444,17 @@ void cMasterParams::shiftHandler()
         {
             showLineInReverbSend();
         }
+#if TW_MIXER_SCENES
+        else if (!isLimiterScreen && !isEqualizerScreen) // Twisted
+        {
+            const bool shift = buttons->isButtonPressed(interfaceButtonShift);
+            display.setControlText(label[3], shift ? "Ducking" : "Limiter");
+            display.setControlText(label[4], shift ? "Snapshots" : "EQ");
+            display.refreshControl(label[3]);
+            display.refreshControl(label[4]);
+            display.synchronizeRefresh();
+        }
+#endif
 
         previousState = buttons->isButtonPressed(interfaceButtonShift);
     }
@@ -1076,13 +1088,29 @@ static void functSelectVolume(uint8_t state)
     MP->activateLabelsBorder();
 }
 
+#if TW_MIXER_SCENES
+static bool openMixerTools(uint8_t page) // Twisted: TG-126, 133
+{
+    if (!MP->buttons->isButtonPressed(interfaceButtonShift))
+        return false;
+    MP->eventFunct(eventActivateMixerTools, MP, &page, 0);
+    return true;
+}
+#else
+static bool openMixerTools(uint8_t) { return false; }
+#endif
+
 static void functSwitchToLimiterScreen()
 {
+    if (openMixerTools(0))
+        return;
     MP->switchToLimiterScreen();
 }
 
 static void functSwitchToEqualizerScreen()
 {
+    if (openMixerTools(1))
+        return;
     MP->switchToEqualizerScreen();
 }
 

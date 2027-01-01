@@ -19,6 +19,7 @@
 #endif
 #include "instrumentEditor/instrumentEditor.h"
 #include "masterParams/masterParams.h"
+#include "masterParams/mixerTools.h"
 #include "patternEditor/patternEditor.h"
 #include "performanceMode/performanceMode.h"
 #include "projectEditor/projectEditor.h"
@@ -725,6 +726,14 @@ void interfaceEnvents(uint8_t event, void* param1, void* param2, void* param3)
             mtInterface.activateModule(&imageViewer, param2 == nullptr ? 0 : *((uint8_t*)param2));
             break;
         }
+#if TW_MIXER_SCENES
+        case eventActivateMixerTools: // Twisted
+        {
+            mtInterface.deactivateModule((hModule)param1);
+            mtInterface.activateModule(&mixerTools, param2 == nullptr ? 0 : *((uint8_t*)param2));
+            break;
+        }
+#endif
         case eventActivateBreakLab: // Twisted
         {
             mtInterface.deactivateModule((hModule)param1);

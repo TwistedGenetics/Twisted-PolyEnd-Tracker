@@ -2,6 +2,7 @@
 
 #include "PatternStore.h"
 #include "breakLab/breakLabMemory.h"
+#include "MixerScenes.h"
 #include "fileManager.h"
 #include "fileManagerDefs.h"
 #include "fileTransfer.h"
@@ -360,6 +361,10 @@ void ProjectOpen::openProjectFinish()
     //------------ Break Lab's settings
     snprintf(srcFilePath, pathSize, cProjectsBreakLabFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
     BreakLabMemory::copyFile(srcFilePath, cWorkspaceBreakLabFilePath);
+#endif
+#if TW_MIXER_SCENES
+    snprintf(srcFilePath, pathSize, cProjectsTwistedMixerFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    mixer_scenes::copy(srcFilePath, cWorkspaceTwistedMixerFilePath); // TG-126, 133
 #endif
 #if TW_PATTERN_TOOLS
     snprintf(srcFilePath, pathSize, cProjectsPathFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());

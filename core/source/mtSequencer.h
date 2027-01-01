@@ -969,6 +969,8 @@ class Sequencer
                                  enFxValLabelAlign align);
 
     uint8_t getActualPos() { return player.track[0].actual_pos; }
+    int getGlobalPos() { return player.globalPos; } // Twisted: the pattern's own step
+    bool lateInStep() { return timerTicks % kTicksInStep >= kTicksInStep * 7 / 8; }
     uint8_t getPatternLength() { return getActualPattern()->track[0].length + 1; }
 
     void alignToGlobalPos(uint8_t);

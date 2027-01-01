@@ -1,4 +1,5 @@
 #include "mtAudioEngine.h"
+#include "Ducking.h"
 #include "Platform.h"
 #include "VoiceStreamManager.h"
 #include "KeepStreaming.h"
@@ -315,6 +316,8 @@ AUDIO_CORE_RAM void audioEngine::update()
         updateSynthParams();
 #endif
     }
+    if (ducking::running) // Twisted: TG-126
+        ducking::block();
 }
 
 void twKeepStreaming() // KeepStreaming.h
