@@ -475,6 +475,7 @@ class cInstrumentEditor : public ModuleBase
 
     static constexpr int kMaxSynthSectionStringsCount = kGridRowsCount * kGridColumnsCount;
     static constexpr int kMaxSynthParamStringsCount = 30;
+    strNewListData::Style twRowStyles[kMaxSynthParamStringsCount] = {}; // Twisted (TG-181)
 
     static constexpr int kMaxSynthListStringLen = 24;
     static constexpr int kMaxSynthGridStringLen = 8;
@@ -535,6 +536,15 @@ class cInstrumentEditor : public ModuleBase
     bool twAnyFavourite() { return twStepFavourites(-1, 1) >= 0; } // else the wheel goes through all
     bool twOnlyFavourites = false;
     bool twTableTexts(); // true: one has changed
+    // TableView.cpp: TG-112, 113, 181
+    hControl waveControl = -1;
+    void twShowWave(int paramIdx); // for the parameter that is highlighted; any other one hides it
+    bool twWaveChanged();
+    bool twMissingTable(int part, char* name, size_t size);
+    bool twTableIsLost(int id, int table);
+    bool twPartIsLost(int part); // it does not sound as it was made
+    bool twWarnWanted = false; // a screen of the part has been opened
+    void twWarnLost();
     // Twisted: with Shift in the patch editor
     void twStepPreset(int way);  // TG-107: the presets of the engine, then your saved patches; favourites only if chosen
     void twCompare(bool keep);   // TG-108

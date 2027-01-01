@@ -388,6 +388,20 @@ static void testTidy(int kind, bool all)
     const long sectors = out->sectors; freeCard(c); int cuts = 0;
     c = copyOf(a); start(c, [&] { run(Op::kTidy, "Project Backups/Jungle One/0004.txt"); }); const long most = out->sectors; freeCard(c); (void)sectors;
     for (long k = 0; k < most; k += all ? 1 : most / 24 + 1) { c = copyOf(a); cuts++; start(c, [&] { run(Op::kTidy, "Project Backups/Jungle One/0004.txt"); }, k); start(c, [&] { good("cut", k); CHECK(run(Op::kTidy, "Project Backups/Jungle One/0004.txt") == State::kDone, "%s", out->first); good("again", k); CHECK(filesIn((std::string(kPool) + "/Files").c_str()) == files[1], "cut %ld: files that nobody needs", k); }); freeCard(c); }
+    { // TG-180: names. They keep a backup, can be changed and taken away, and are the backup for every button
+        constexpr char kTwo[] = "Project Backups/Jungle One/0002.txt", kNamed[] = "Project Backups/Jungle One/0002 Before the mix.txt"; char name[41];
+        c = copyOf(a); start(c, [&] {
+            CHECK(!ProjectJob::backupName(fs, kTwo, name, sizeof(name)) && ProjectJob::nameBackup(fs, kTwo, " First try ") == nullptr && ProjectJob::backupName(fs, kTwo, name, sizeof(name)) && !strcmp(name, "First try"), "\"%s\"", name);
+            CHECK(ProjectJob::nameBackup(fs, "Project Backups/Jungle One/0002 First try.txt", "Before the mix") == nullptr && fs->exists(kNamed) && !fs->exists("Project Backups/Jungle One/0002 First try.txt"), "a second name");
+            CHECK(ProjectJob::isBackup(fs, kNamed) == 2 && ProjectJob::isBackup(fs, kPool) == 5 && ProjectJob::nameBackup(fs, kPool, "Latest") == nullptr && fs->exists("Project Backups/Jungle One/0005 Latest.txt"), "numbers");
+            CHECK(ProjectJob::nameBackup(fs, kNamed, std::string(41, 'x').c_str()) != nullptr && ProjectJob::nameBackup(fs, "Projects/Jungle One", "x") != nullptr && ProjectJob::nameBackup(fs, "Project Backups/Jungle One/0009.txt", "x") != nullptr, "refused");
+            CHECK(run(Op::kVerify, kNamed) == State::kDone && strstr(out->first, "Backup 2 is whole"), "%s", out->first);
+            CHECK(run(Op::kTidy, "Project Backups/Jungle One/0004.txt") == State::kDone && strstr(out->ask1, "Delete 2 backups older than 4") && strstr(out->ask2, "named"), "%s | %s", out->ask1, out->ask2);
+            CHECK(fs->exists(kTwo) && !fs->exists("Project Backups/Jungle One/0001.txt") && !fs->exists("Project Backups/Jungle One/0003.txt"), "kept"); good("named", 0);
+            CHECK(run(Op::kRestore, kNamed) == State::kDone && strstr(out->ask1, "backup 2"), "%s | %s", out->first, out->second);
+            CHECK(ProjectJob::nameBackup(fs, kNamed, "") == nullptr && !fs->exists(kNamed) && fs->exists(kTwo), "no name again");
+            CHECK(run(Op::kTidy, "Project Backups/Jungle One/0004.txt") == State::kDone && !fs->exists(kTwo), "%s", out->first); }); freeCard(c);
+    }
     c = copyOf(a); start(c, [&] { Bytes b = Files::get("Project Backups/Jungle One/0005.txt"); b[b.size() / 2] ^= 1; put("Project Backups/Jungle One/0005.txt", b); const Tree was = tree("Project Backups"); CHECK(run(Op::kTidy, "Project Backups/Jungle One/0004.txt") == State::kError, "a damaged list: %s", out->first); CHECK(was == tree("Project Backups"), "deleted though a list is damaged"); }); freeCard(c); freeCard(a);
     printf("  tidy: %d cuts\n", cuts);
 }

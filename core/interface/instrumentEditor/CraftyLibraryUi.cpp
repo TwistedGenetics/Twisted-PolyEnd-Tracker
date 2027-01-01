@@ -646,6 +646,7 @@ void libShowScreen()
         display.refreshControl(IE->barControl[i]);
     }
     display.setControlHide(IE->modelListControl);
+    display.setControlHide(IE->waveControl);
     display.refreshControl(IE->modelListControl);
     IE->titleBar->setTitle("CRAFTY Library");
     display.setControlValue(IE->bgLabel, 223); // the backgrounds of labels 0-4, 6 and 7
@@ -1199,6 +1200,7 @@ void mutShow()
         display.setControlHide(IE->paramsListControl);
         display.refreshControl(IE->paramsListControl);
         display.setControlHide(IE->modelListControl);
+        display.setControlHide(IE->waveControl);
         display.refreshControl(IE->modelListControl);
         display.setControlData(IE->list2Control, &IE->list2Data);
         display.setControlValue(IE->list2Control, m.row);

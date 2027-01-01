@@ -254,7 +254,8 @@ struct Display { template <class... A> void any(A...) {}
 #define D(n) template <class... A> void n(A...) {}
  D(setControlText) D(refreshControl) D(setControlValue) D(setControlData) D(setControlHide) D(setControlShow) D(synchronizeRefresh)
  D(setAddControlStyle) D(setRemoveControlStyle) } display;
-struct List { int start, length, linesCount, rowHeight; bool scrollText; char **params, **values; const void* imageIds; };
+struct strNewListData { enum class Style : uint8_t { kNoStyle, kHeadline, kGrey }; };
+struct List { strNewListData::Style* styles; int start, length, linesCount, rowHeight; bool scrollText; char **params, **values; const void* imageIds; };
 constexpr int kTwListMax = 1024;
 static char twListText[kTwListMax * 24];
 static char* twListNames[kTwListMax];
@@ -273,6 +274,7 @@ struct cInstrumentEditor
     List paramsListData{}, modelListData{}; void *imgGridControl{}, *paramsListControl{}, *modelListControl{}, *label[8]{}, *barControl[8]{}, *blankSpaceCover[2]{};
     bool isMacroSelected() { return sectionListPos >= firstMacroIdx; }
 #ifdef NEW_ROWS
+    bool twTableIsLost(int id, int t) { (void)t; const TableState st = twistedCraftyTableState(id, t); return st == TableState::kMissing || st == TableState::kNotWav || st == TableState::kBadFormat || st == TableState::kReadError || st == TableState::kSilent; }
     enum class TableRow : uint8_t { kNone, kFolder, kFile, kStatus };
     static constexpr int kTableFolderRow = -10, kTableStatusRow = -20;
     TableRow twTableRow(int, int&, int&); bool twTableTurn(int); bool twTableFavourite(); bool twTableTexts();
@@ -281,6 +283,8 @@ struct cInstrumentEditor
     bool twAnyFavourite() { return twStepFavourites(-1, 1) >= 0; } bool twOnlyFavourites = false;
 #endif
     void twLoadSavedFromList(int i) { loaded = i; }
+    void twShowWave(int) {} bool twWaveChanged() { return false; } void twWarnLost() {}
+    strNewListData::Style twRowStyles[kMaxSynthParamStringsCount] = {};
     bool twIsPresetParam(int); void changeSynthPatchParamValue(int16_t); void changeSynthPatchParam(int16_t);
     void showSynthPatchSection(bool = false); void showSynthPatchSectionParam(bool = false); void showSynthPatchSectionParamValue(bool = false);
     void showSynthPatchMacroParam(bool = false) {} void showSynthPatchMacroParamValue(bool = false) {}
@@ -317,7 +321,7 @@ int rows(const char* dir)
     turn(1, -1); is(1, "Favourites"); e.paramListPos = 3; e.twTableFavourite(); is(1, "Bass"); is(3, "4/30 Loaded"); // no longer one
     for (int st = 1; st < 10; st++) { rowState = (TableState)st; e.twTableTexts(); printf("%s, ", e.paramListValues[3]); } rowState = TableState::kLoaded;
     is(6, "Off (Bank)"); turn(6, 1); is(7, "B00"); is(2, "B03"); // Table 2 is its own
-    s.p.setParamValue(e.sectionParamsIds[2], 999.f, {}); e.twTableTexts(); is(1, "-"); is(2, "File 999"); is(3, "Missing");
+    s.p.setParamValue(e.sectionParamsIds[2], 999.f, {}); e.twTableTexts(); is(1, "-"); is(2, "! File 999"); is(3, "Missing"); if (e.twRowStyles[1] != strNewListData::Style::kGrey || e.twRowStyles[2] != strNewListData::Style::kGrey || e.twRowStyles[3] != strNewListData::Style::kNoStyle || e.twRowStyles[6] != strNewListData::Style::kNoStyle) bad++;
     e.paramListPos = 4; int t, p; if (e.twTableRow(4, t, p) != cInstrumentEditor::TableRow::kNone || e.twTableFavourite()) bad++; // WAVE 1 is an ordinary value
     printf("\nrows_bad=%d\n", bad);
     return bad;

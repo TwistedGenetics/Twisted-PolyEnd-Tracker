@@ -1060,6 +1060,7 @@ void cInstrumentEditor::twMutate()
 
 void cInstrumentEditor::showSynthParamsScreen()
 {
+    twWarnWanted = true; // TG-181
     showTitleBar();
     refreshFramePosition();
 
@@ -1141,6 +1142,7 @@ void cInstrumentEditor::showSynthParamsScreen()
     display.setControlHide(list4Control);
     display.setControlHide(paramsListControl);
     display.setControlHide(imgGridControl);
+    display.setControlHide(waveControl);
 
     display.setControlHide(barControl[0]);
     display.setControlShow(barControl[1]);
@@ -1283,8 +1285,8 @@ void cInstrumentEditor::showSynthDelaySend(uint8_t syntPartIdx)
 
 void cInstrumentEditor::showSynthPatchName(uint8_t synthPart)
 {
-    polystrncpy(
-      synthPatchNameText, synth->getPatchName(synthPart).c_str(), sizeof(synthPatchNameText));
+    snprintf(synthPatchNameText, sizeof(synthPatchNameText), "%s%s", twPartIsLost(synthPart) ? "! " : "",
+             synth->getPatchName(synthPart).c_str()); // Twisted (TG-181)
     display.setControlText2(noteLabel, synthPatchNameText);
     display.setControlShow(noteLabel);
     display.refreshControl(noteLabel);

@@ -38,6 +38,23 @@ const char* nameOf(const char* path)
     const char* s = strrchr(path, '/');
     return s != nullptr ? s + 1 : path;
 }
+// The number in "0003 Before the mix.txt". 0: not such a name
+int namedNumber(const char* name)
+{
+    char* end;
+    const long n = strtol(name, &end, 10);
+    const size_t length = strlen(name);
+    return end == name + 4 && *end == ' ' && length > 9 && strcasecmp(name + length - 4, ".txt") == 0 && n > 0 ? static_cast<int>(n) : 0;
+}
+// The folder that a backup is in, or `path` itself
+const char* backupFolder(const char* path, char* to, size_t size)
+{
+    polystrncpy(to, path, size);
+    const size_t n = strlen(to);
+    if (char* const slash = strrchr(to, '/'); slash != nullptr && n > 4 && strcasecmp(to + n - 4, ".txt") == 0)
+        *slash = '\0';
+    return to;
+}
 bool isBelow(const char* path, const char* folder)
 {
     const size_t n = strlen(folder);
@@ -152,6 +169,12 @@ int ProjectJob::isBackup(FileSystem* fs, const char* path)
         const long n = strtol(name, &end, 10);
         return end == name + 4 && strcasecmp(end, ".txt") == 0 && n > 0 ? static_cast<int>(n) : 0;
     };
+    if (const int named = namedNumber(nameOf(path)); named > 0)
+    {
+        char list[kMaxFilePathLen + 1];
+        snprintf(list, sizeof(list), "%.*s%04d.txt", static_cast<int>(nameOf(path) - path), path, named);
+        return isBackup(fs, list);
+    }
     char dir[kMaxFilePathLen + 1], file[kMaxFilePathLen + 1];
     polystrncpy(dir, path, sizeof(dir));
     int number = numberOf(nameOf(path));
@@ -171,6 +194,65 @@ int ProjectJob::isBackup(FileSystem* fs, const char* path)
             number = std::max(number, numberOf(name));
     fs->nesDir_close();
     return number;
+}
+
+bool ProjectJob::backupName(FileSystem* fs, const char* path, char* out, int size)
+{
+    out[0] = '\0';
+    const int number = isBackup(fs, path);
+    char dir[kMaxFilePathLen + 1], name[kMaxFilePathLen + 1];
+    if (number == 0 || !fs->nesDir_open(backupFolder(path, dir, sizeof(dir))))
+        return false;
+    uint8_t isDir, isHidden;
+    uint32_t bytes;
+    bool is = false;
+    while (!is && fs->nesDir_readItem(name, &isDir, &isHidden, &bytes))
+    {
+        is = !isDir && namedNumber(name) == number;
+        if (is)
+            snprintf(out, size, "%.*s", static_cast<int>(strlen(name)) - 9, name + 5);
+    }
+    fs->nesDir_close();
+    return is;
+}
+
+const char* ProjectJob::nameBackup(FileSystem* fs, const char* path, const char* name)
+{
+    const int number = isBackup(fs, path);
+    if (number == 0)
+        return "This is not a backup";
+    while (*name == ' ')
+        name++;
+    int length = static_cast<int>(strlen(name));
+    while (length > 0 && (name[length - 1] == ' ' || name[length - 1] == '.'))
+        length--;
+    if (length > kNameLength)
+        return "The name is too long";
+    char dir[kMaxFilePathLen + 1], old[kNameLength + 30], file[kMaxFilePathLen + 1], fresh[kMaxFilePathLen + 1];
+    const bool had = backupName(fs, path, old, sizeof(old));
+    backupFolder(path, dir, sizeof(dir));
+    if (length > 0)
+    {
+        if (snprintf(fresh, sizeof(fresh), "%s/%04d %.*s.txt", dir, number, length, name) >= static_cast<int>(sizeof(fresh)))
+            return "A path is too long";
+        if (fs->exists(fresh)) // it has this name, whatever the capitals
+            return nullptr;
+        auto [isOpen, to] = fs->openFile(fresh, FileSystem::kWriteCreateNew);
+        bool ok = isOpen;
+        if (isOpen)
+        {
+            const int n = snprintf(file, sizeof(file), "The name of the backup %04d.txt beside this file.\r\n", number);
+            ok = fs->writeFile(file, n, to) == n;
+            fs->closeFile(to);
+            if (!ok)
+                fs->remove(fresh);
+        }
+        if (!ok)
+            return "Can't write on the card";
+    }
+    if (had && snprintf(file, sizeof(file), "%s/%04d %s.txt", dir, number, old) < static_cast<int>(sizeof(file)) && !fs->remove(file))
+        return "Can't write on the card";
+    return nullptr;
 }
 
 void ProjectJob::closeAll()
@@ -1469,7 +1551,9 @@ void ProjectJob::stepTidy()
     Held* const held = reinterpret_cast<Held*>(io);
     constexpr int kMostHeld = (kIoBytes - kIoBytes / 8) / sizeof(Held);
     uint8_t* const used = io + kMostHeld * sizeof(Held); // a bit for each: a list that stays names it
-    static_assert(kMostHeld / 8 <= static_cast<int>(kIoBytes / 8));
+    uint8_t* const named = used + kIoBytes / 16; // a bit for each number up to 9999
+    static_assert(kMostHeld / 8 <= static_cast<int>(kIoBytes / 16) && 10000 / 8 <= kIoBytes / 16);
+    const auto hasName = [named](int number) { return number <= 9999 && (named[number / 8] >> (number % 8) & 1); };
     const auto isLess = [](const Held& a, const Held& b) { return a.crc != b.crc ? a.crc < b.crc : a.bytes < b.bytes; };
     char mb[16], freed[16];
     switch (work)
@@ -1495,6 +1579,12 @@ void ProjectJob::stepTidy()
             }
             fs->nesDir_close();
             memset(used, 0, kIoBytes / 8);
+            if (!fs->nesDir_open(pool)) // TG-180: those with a name stay
+                return fail("Can't read a folder", nameOf(pool));
+            while (fs->nesDir_readItem(name, &isDir, &isHidden, &bytes))
+                if (const int number = isDir ? 0 : namedNumber(name); number > 0)
+                    named[number / 8] |= 1 << (number % 8);
+            fs->nesDir_close();
             if (at > 0 && fileCount > kMostHeld)
                 return fail("Too many files for this", "Delete the whole folder instead");
             if (at > 0)
@@ -1538,7 +1628,7 @@ void ProjectJob::stepTidy()
                 snprintf(path, sizeof(path), "%.240s/%04d.txt", pool, number);
                 if (!fs->exists(path))
                     continue;
-                if (at == 0 || number < at)
+                if (at == 0 || (number < at && !hasName(number)))
                 {
                     added++; // would go
                     continue;
@@ -1574,7 +1664,9 @@ void ProjectJob::stepTidy()
                 return;
             }
             snprintf(first, sizeof(first), "Delete %d backup%s older than %d?", added, added == 1 ? "" : "s", at);
-            snprintf(second, sizeof(second), "%d stay. %s free again. No Undo", projectsBad, freed);
+            for (int i = 1; i < at; i++)
+                named[0] |= hasName(i); // bit 0 is no backup's
+            snprintf(second, sizeof(second), named[0] & 1 ? "%d stay, also named ones. Frees %s. No Undo" : "%d stay. %s free again. No Undo", projectsBad, freed);
             snprintf(titleText, sizeof(titleText), "Deleting old backups...");
             projectCount = 1;
             total = moved = 0;
@@ -1588,7 +1680,10 @@ void ProjectJob::stepTidy()
             {
                 if (projectCount < at)
                 {
-                    snprintf(path, sizeof(path), "%.240s/%04d.txt", pool, projectCount++);
+                    const int number = projectCount++;
+                    if (hasName(number))
+                        continue;
+                    snprintf(path, sizeof(path), "%.240s/%04d.txt", pool, number);
                     if (fs->exists(path) && !fs->remove(path))
                         return fail("Can't write on the card");
                     continue;

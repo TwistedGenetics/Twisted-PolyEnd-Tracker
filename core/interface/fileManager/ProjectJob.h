@@ -79,6 +79,11 @@ class ProjectJob
     static bool isArchive(FileSystem* fs, const char* path);
     // One version of a backup (0003.txt), or the folder of a project's backups: then its last one. Returns its number, 0: no backup
     static int isBackup(FileSystem* fs, const char* path);
+    // TG-180: a version's own name. It is a small file beside its list, "0003 Before the mix.txt", which older firmware does
+    // not look at; `path` may be it, too. A backup with a name stays when older ones are deleted.
+    static constexpr int kNameLength = 40;
+    static bool backupName(FileSystem* fs, const char* path, char* out, int size); // false: it has none
+    static const char* nameBackup(FileSystem* fs, const char* path, const char* name); // "": no name again. nullptr: done
 
   private:
     enum class Work : uint8_t

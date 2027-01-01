@@ -459,6 +459,10 @@ void NewList::setRowTextColor(uint32_t* lastColorBuff, int row)
     {
         color = (colors[5] != colors[4]) ? colors[5] : display.getTheme().red;
     }
+    else if (data->styles != nullptr && data->styles[row] == strNewListData::Style::kGrey)
+    {
+        color = 0x808080;
+    }
     else if (!disableBar && row == data->start)
     {
         color = colors[5];

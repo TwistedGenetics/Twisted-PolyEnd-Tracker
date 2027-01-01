@@ -31,6 +31,8 @@ bool opening = false;     // not compared while stopped since the project was op
 bool walking = false;     // through the wavetable folders
 int toldLost = 0;         // the player knows of so many
 uint32_t seen = 0;        // project_engines::generation() at that time
+uint8_t lostParts = 0;    // a bit for each part
+bool lookForLost = false;
 
 struct Live : project_sounds::Parts
 {
@@ -69,6 +71,7 @@ void opened()
 {
     waiting = opening = true;
     toldLost = 0;
+    lostParts = 0;
     project_sounds::forget();
     project_engines::forgetKept();
 }
@@ -106,8 +109,22 @@ void service()
     {
         wantRecord = false;
         (void)project_sounds::record(newFileManager.getFileSystem(), cWorkspaceTwistedSoundsFilePath, parts, work());
+        lookForLost = true;
+    }
+    else if (lookForLost && !sequencer.isPlay()) // what the record says of each part now
+    {
+        lookForLost = false;
+        static_assert(sizeof(project_sounds::Entry) * project_sounds::kMost <= project_sounds::kWorkBytes);
+        auto* const entries = static_cast<project_sounds::Entry*>(work());
+        const int count = project_sounds::load(newFileManager.getFileSystem(), cWorkspaceTwistedSoundsFilePath, entries, project_sounds::kMost);
+        lostParts = 0;
+        for (int i = 0; i < count; i++)
+            if (entries[i].standIn)
+                lostParts |= (uint8_t)(1 << entries[i].ref.part);
     }
 }
+
+bool isLost(int part) { return lostParts >> part & 1; }
 
 void beforePatch()
 {

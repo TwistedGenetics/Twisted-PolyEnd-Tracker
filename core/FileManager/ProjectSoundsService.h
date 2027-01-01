@@ -10,6 +10,7 @@ void service(); // file manager idle time
 void beforePatch(); // a patch is about to be written to the workspace: what put() changed in it is written down first
 void beforeSave(); // the workspace is about to be copied to the project
 bool projectOnly(int part); // the part plays a voice that only this project has
+bool isLost(int part);      // the part plays a stand-in: its own sound is not on the card (TG-181)
 } // namespace project_sounds_service
 #else
 namespace project_sounds_service

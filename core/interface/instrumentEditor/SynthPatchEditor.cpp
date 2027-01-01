@@ -657,13 +657,15 @@ void cInstrumentEditor::twUpdate()
     {
         twLoadSavedFromList(paramValueListPos - twSavedBase);
     }
+    twWarnLost();
     if (mode != mtInstEditModeSynthPatchEdit || paramListValues == nullptr || keyboardManager.getState() || isMacroSelected() ||
         ms - twStatusMs < 200)
     {
         return;
     }
     twStatusMs = ms;
-    if (twTableTexts())
+    const bool wave = twWaveChanged();
+    if (twTableTexts() || wave)
     {
         display.refreshControl(paramsListControl);
         display.synchronizeRefresh();
@@ -1013,7 +1015,23 @@ bool cInstrumentEditor::twTableTexts()
             put(pos, text);
         }
         twisted_tables::fileText(id, text, kMaxSynthListStringLen);
-        put(pos + 1, text);
+        const bool lost = twTableIsLost(id, table); // TG-181: the name of what you don't hear
+        if (lost)
+        {
+            char marked[kMaxSynthListStringLen];
+            snprintf(marked, sizeof marked, "! %.*s", kMaxSynthListStringLen - 3, text);
+            put(pos + 1, marked);
+        }
+        else
+        {
+            put(pos + 1, text);
+        }
+        const auto style = lost ? strNewListData::Style::kGrey : strNewListData::Style::kNoStyle;
+        for (int row = pos; row <= pos + 1; row++)
+        {
+            changed |= twRowStyles[row] != style;
+            twRowStyles[row] = style;
+        }
 
         const auto at = twFavView[table] ? twisted_tables::placeInFavourites(id) : twisted_tables::place(id);
         const TableState state = twistedCraftyTableState(id, table);
@@ -1509,6 +1527,7 @@ void cInstrumentEditor::setSection(int sectionIdx)
 void cInstrumentEditor::showSynthPatchEditorScreen()
 {
     twCrashCrumb(kCrumbEditorShow);
+    twWarnWanted = true; // TG-181
     assert(mtProject.values.lastUsedInstrument >= SYNTH_INSTRUMENTS_START_IDX);
 
     showTitleBar();
@@ -1666,6 +1685,7 @@ void cInstrumentEditor::showSaveAsKeyboard()
     display.setControlHide(modelListControl);
     display.setControlHide(blankSpaceCover[1]);
     display.setControlHide(imgGridControl);
+    display.setControlHide(waveControl);
 
     for (uint8_t i = 0; i < 8; i++)
     {
@@ -2025,6 +2045,8 @@ void cInstrumentEditor::showSynthPatchSectionParam(bool refreshList)
             }
         }
 
+        for (auto& rowStyle : twRowStyles)
+            rowStyle = strNewListData::Style::kNoStyle;
         twTableTexts();
 
         paramListPos = clamp(paramListPos, 0, idx ? idx - 1 : 0);
@@ -2034,6 +2056,7 @@ void cInstrumentEditor::showSynthPatchSectionParam(bool refreshList)
         paramsListData.linesCount = std::min<uint16_t>(idx, 14);
         paramsListData.params = paramListNames;
         paramsListData.values = paramListValues;
+        paramsListData.styles = twRowStyles;
 
         display.setControlData(paramsListControl, &paramsListData);
     }
@@ -2152,6 +2175,7 @@ void cInstrumentEditor::showSynthPatchMacroParam(bool refreshList)
         paramsListData.linesCount = std::min<uint16_t>(idx, 14);
         paramsListData.params = paramListNames;
         paramsListData.values = paramListValues;
+        paramsListData.styles = nullptr;
 
         display.setControlData(paramsListControl, &paramsListData);
     }
@@ -2165,6 +2189,7 @@ void cInstrumentEditor::showSynthPatchMacroParam(bool refreshList)
 
 void cInstrumentEditor::showSynthPatchSectionParamValue(bool refreshList)
 {
+    twShowWave(-1);
     if (isMacroSelected())
     {
         return;
@@ -2187,6 +2212,7 @@ void cInstrumentEditor::showSynthPatchSectionParamValue(bool refreshList)
         display.setControlShow(barControl[7]);
         display.refreshControl(barControl[7]);
         display.setControlHide(modelListControl);
+        twShowWave(file); // TG-112
         display.synchronizeRefresh();
         return;
     }
@@ -2338,6 +2364,7 @@ void cInstrumentEditor::showSynthPatchSectionParamValue(bool refreshList)
         display.setControlShow(barControl[7]);
         display.refreshControl(barControl[7]);
         display.setControlHide(modelListControl);
+        twShowWave(paramIdx);
         display.synchronizeRefresh();
     }
     else
