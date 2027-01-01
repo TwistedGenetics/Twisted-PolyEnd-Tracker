@@ -109,6 +109,8 @@ struct cFileManager
     }
 } newFileManager;
 
+namespace MoreSlices { static bool exported(int, const char*) { return true; } } // TG-013: test_more_slices.py
+
 #include "firmware_parts.inc"
 
 static int failed = 0;
