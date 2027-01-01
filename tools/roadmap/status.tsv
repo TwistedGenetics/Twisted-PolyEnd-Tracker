@@ -5,7 +5,7 @@ CE-004	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1 (CE 
 CE-005	Needs a decision			The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared	
 CE-006	Partly done			D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded	
 CE-008	Done			docs/tasks/ce-1.1-assessment.md	Overlap, conflicts and risks written down
-CE-009	In progress			feature/psyn-prototype 21d8f648: chosen on the screen, edited, saved, presets, missing plugins; hangs and crashes inside a plugin end only the plugin; all plugins together get at most 75 % of a block; waits for independent review; no hardware; docs/tasks/psyn-prototype.md	
+CE-009	In progress			feature/psyn-prototype 147f3b27: chosen on the screen, edited, saved, presets, missing plugins; hangs, crashes and writes outside its own memory end only the plugin (MPU); all plugins together get at most 75 % of a block; waits for independent review; no hardware; docs/tasks/psyn-prototype.md	
 CE-010	Needs a decision			CRAFTY's project number (10) is the number of Polyend's PHZ	
 CE-015	Needs a decision			PHZ uses number 10, which is CRAFTY in every Twisted project	
 CE-021	Partly done			CRAFTY Library (v1.21.0 source); other engines have their own lists	
@@ -48,7 +48,7 @@ TG-021	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tes
 TG-028	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo	
 TG-031	Done			Akaizer effect, play mode and K/Y step commands (v1.20). TWP-085 (31 Dec): the effect swapped left and right in stereo samples; corrected in release/1.23.0, for review; docs/tasks/release-1.23.0.md	
 TG-032	Done			Akaizer cycle length and frequency (v1.20)	
-TG-033	Partly done			Akaizer play mode follows the loop BPM; the Sample Editor effect to be checked	
+TG-033	Done			In the published firmware: Loop BPM in the Akaizer play mode, Loop BPM and Fit Bars in the Sample Editor's Akaizer	
 TG-034	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Akaizer: Fit Bars	
 TG-035	Done			Akaizer stretch 25 to 2000 % (v1.20)	
 TG-036	Done			Akaizer cycle length 20 to 2000 samples (v1.20)	
@@ -61,14 +61,14 @@ TG-065	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tes
 TG-066	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. De-click in the Sample Editor	
 TG-067	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. DC Remove in the Sample Editor	
 TG-068	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Trim Tail in the Sample Editor	
-TG-088	Partly done			20 pattern undo steps exist (fileManagerUndo.cpp)	
+TG-088	Partly done			20 pattern undo steps (published); the eight snapshots of TG-086 add to them, feature/v1.25.0 6d7bdf54	
 TG-089	Done			Song sections with names (v1.20)	
 TG-090	Done			Loop Selection (v1.20)	
 TG-091	Done			Loop Section (v1.20)	
 TG-093	Done			v1.23.1, 31 Dec, step 9 on the Tracker. feature/milestone-4: copies a whole section; single blocks since v1.20	
 TG-095	Done			Block colours (v1.20)	
 TG-098	Done			Jump to another section at the end of the pattern (v1.20)	
-TG-103	Partly done			CRAFTY only (accepted on fc60c05); other engines have Random Patch	
+TG-103	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Shift + Random: every synth; CRAFTY has its own page; docs/tasks/release-1.25.0.md	
 TG-105	Partly done			CRAFTY banks and SUB2 groups; not shared by all engines	
 TG-111	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md	
 CE-023	Done			v1.23.1, 31 Dec, step 4 on the Tracker. feature/milestone-3: old and new folders are both understood; docs/tasks/milestone-3.md	
@@ -98,7 +98,7 @@ TG-024	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracke
 TG-041	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Tape Machine, Drive; docs/tasks/milestone-8.md	
 TG-045	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Tape Machine; docs/tasks/milestone-8.md	
 TG-046	Done			v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Drum Bus; docs/tasks/milestone-8.md	
-TG-047	Partly done			Punch, Low and High in Drum Bus; no effect of its own; docs/tasks/milestone-8.md	
+TG-047	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Break Enhancer effect: kick, snare, ghosts, hats, ring; docs/tasks/release-1.25.0.md	
 TG-048	Built, not tried on a Tracker			feature/creative-effects: Parallel Compressor; docs/tasks/creative-additions.md	
 TG-049	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Multiband Drive; docs/tasks/milestone-8.md	
 TG-050	Done			v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Reese Builder; docs/tasks/milestone-8.md	
@@ -121,7 +121,7 @@ TG-063	Built, not tried on a Tracker			feature/creative-effects: Reverse Reverb;
 TG-058	Built, not tried on a Tracker			feature/creative-effects: Granular Cloud; docs/tasks/creative-additions.md	
 TG-057	Built, not tried on a Tracker			feature/creative-effects: Spectral Freeze; docs/tasks/creative-additions.md	
 TG-055	Built, not tried on a Tracker			feature/creative-effects: Wavetable Maker; docs/tasks/creative-additions.md	
-TG-056	Partly done			feature/creative-effects: from one built-in wave to another (Wavetable Maker). Two wavetable files: not yet; docs/tasks/creative-additions.md	
+TG-056	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Wavetable Morph effect: two files; Wavetable Maker: built-in waves; docs/tasks/release-1.25.0.md	
 TG-079	Built, not tried on a Tracker			feature/creative-effects: Ratchets in Pattern Tools; docs/tasks/creative-additions.md	
 TG-081	Built, not tried on a Tracker			feature/creative-effects: Random Slices in Pattern Tools, written into the pattern, not new on every pass; docs/tasks/creative-additions.md	
 TG-082	Built, not tried on a Tracker			feature/creative-effects: As played and Near in Random Slices; docs/tasks/creative-additions.md	
@@ -135,7 +135,7 @@ TG-043	Built, not tried on a Tracker			feature/milestone-10: the same button fin
 TG-104	Done			v1.23.1, 31 Dec, step 11 on the Tracker. With TG-156: favourites in every built-in synth (release/1.23.0); plugin synths with their host	
 TG-106	Built, not tried on a Tracker			release/1.24.0: Search in the CRAFTY library, any number of results in pages; other synths: not yet; docs/tasks/release-1.24.0.md	
 CE-032	Partly done			feature/milestone-10: says when the CRAFTY library on the card is older than the firmware. Effects, themes and fonts: not checked; docs/tasks/milestone-10.md	
-TG-029	Partly done			The Pattern screen's Render Selection makes a sample of rearranged drums (stock function). Slicing it again at the steps: not yet	
+TG-029	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Render & Slice: render, load, find the hits; docs/tasks/release-1.25.0.md	
 TG-129	Done			The mixer's meters show RMS (stock function)	
 TG-132	Done			Hold a track button and press Delete: back to the default level (stock function)	
 CE-018	Partly done			feature/psyn-prototype: a missing plugin leaves its part silent, says so and keeps its patch and name; docs/tasks/psyn-prototype.md	
@@ -155,6 +155,19 @@ TG-168	Built, not tried on a Tracker			release/1.24.0 2ab5e127: sizes and CRC-32
 TG-169	Built, not tried on a Tracker			release/1.24.0 2ab5e127: Back Up Project: each file is stored once, every version stays; docs/tasks/project-archive.md	
 TG-173	Built, not tried on a Tracker			release/1.24.0 2ab5e127: highlight a numbered list in Project Backups, Restore Backup; docs/tasks/project-archive.md	
 TG-174	Built, not tried on a Tracker			release/1.24.0 2ab5e127: Back Up All Projects, Collect All Projects for a folder; docs/tasks/project-archive.md	
-TG-172	Partly done			release/1.24.0 2ab5e127: the history is the numbered lists in the backup folder; no automatic deletion and no storage display yet; docs/tasks/project-archive.md	
+TG-172	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: History & Size; Delete Older by hand only; nothing is deleted by itself; docs/tasks/release-1.25.0.md	
 TG-166	Partly done			feature/psyn-prototype 21d8f648: name, size and checksum in the project and its archive; the plugin file itself is not copied (licence); docs/tasks/psyn-prototype.md	
 TG-167	Built, not tried on a Tracker			feature/psyn-prototype 21d8f648: missing, other version, other plugin under the name: told, patch kept; docs/tasks/psyn-prototype.md	
+TG-001	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Places: 16 favourite folders in the Sample Loader; docs/tasks/release-1.25.0.md	
+TG-002	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Places: the 16 samples loaded last, opened in their folder; docs/tasks/release-1.25.0.md	
+TG-078	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Pattern Tools, Conditions, with the sequencer's own Chance; docs/tasks/release-1.25.0.md	
+TG-086	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Pattern Tools, Snapshots: eight, with the project; docs/tasks/release-1.25.0.md	
+TG-087	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Pattern Tools, Clips: eight, for all projects; docs/tasks/release-1.25.0.md	
+TG-092	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Song tools: Repeat Less, Repeat More, as slots in a row; docs/tasks/release-1.25.0.md	
+TG-107	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Shift + Left, Right in the patch editor; docs/tasks/release-1.25.0.md	
+TG-108	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Shift + Init, Shift + Save in the patch editor; docs/tasks/release-1.25.0.md	
+TG-170	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Back up after saving, off by default, never while it plays; docs/tasks/release-1.25.0.md	
+TG-171	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Timed backup, off by default, waits for playback to stop; docs/tasks/release-1.25.0.md	
+TG-175	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Each backup says that it is on this card; docs/tasks/release-1.25.0.md	
+TG-096	Done			Covered by the named song sections in the published firmware: 32, shown and looped in Song	
+TG-176	In progress			Study done, practical without more memory: docs/tasks/zip-archive-study.md; nothing built yet	

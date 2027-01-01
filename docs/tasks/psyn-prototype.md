@@ -1,6 +1,6 @@
 # `.psyn` prototype (CE-009, D8): 30 Dec 2026
 
-For ChatGPT's review. Branch `feature/psyn-prototype` `c13ec2eb`, level with v1.24.0's firmware source. **A plugin can now be chosen on the screen, edited, and saved with the project. Tested on the emulated processor; nothing has run on a Tracker.**
+For ChatGPT's review. Branch `feature/psyn-prototype` `147f3b27`, on the v1.24.0 candidate. **A plugin can now be chosen on the screen, edited, and saved with the project. Tested on the emulated processor; nothing has run on a Tracker.**
 
 ## Use
 Synth screen: the model list ends with **PLUG**. Press Model there to choose a `.psyn` file from `System/Synths` (or `Synths`). The message gives its memory and what is left for samples. Editing, macros, voices and presets work as for the other synths; presets are in `Patches/PLUG-<name>`. Playback must be stopped to choose.
@@ -97,8 +97,24 @@ Before, each plugin had its own limit, but three at 50 % each could still take t
 - Tests: project recall with two real plugins on the emulated processor, 0 failed; archives on FAT32 and exFAT, 0 failed; start-up audit passes. The mandatory suite has not been repeated on this branch.
 - Memory: ITC 129,792, **DTC 358,928 (1,520 B free)**, external RAM 67,084,944 B.
 
+## 1 Jan, 10:30: memory protection (`147f3b27`)
+**A plugin can now write only into its own memory and the stack.** While its code runs, the processor's memory protection (MPU) makes our variables, all samples, the project, the screen and the devices read-only. A write there is stopped before it changes anything, and the plugin is cut off as after a crash. Source: `core/synth/psyn/PluginFence.{h,cpp}`.
+
+| Looked at | How | Test on the emulated processor |
+|---|---|---|
+| Interrupts meanwhile | They are our code and must write. The fence brings its own interrupt table: each entry opens it, calls the real handler, closes it. Without a plugin running, MPU, table and interrupts are as always | 400 interrupts in one call, 200 of them with a plugin of their own: all written, fence closed again each time |
+| Our functions that a plugin calls | Each opens the fence and closes it again; a wrong address given to them is refused | real plugins |
+| With the guard | The 1 ms timer still cuts a hang. Any fault while the fence is closed is the plugin's | 60 random settings, 7 plugins; 4 kinds of crash |
+| Sound buffers | The plugin writes a block into its own memory and we copy it | **the same to the bit, all seven** |
+| Writes outside | Our variables, samples, code, a device, one word beside the room, 32 cases | all stopped, nothing changed; registers, stack and MPU as before |
+| Cost | 175 instructions a call, and about 2,000 for copying a block | counted; not measured on a Tracker |
+
+- Plugin memory now begins and ends on 16 KB borders: up to 16 KB more for each loaded plugin. Without a plugin nothing changes.
+- **All seven of Polyend's plugins passed** with the fence closed, so none of them writes outside by itself in these tests.
+- **Not covered:** the stack (also of the functions that called the plugin) and the processor's own registers. The emulator has no cache, so the change of protection while the data cache is on is unproven until a Tracker runs it.
+- Memory: ITC 129,792 (unchanged), **DTC 358,976 (1,472 B free)**, external RAM 67,085,104 B. Stack unchanged.
+
 ## Still open
-- **Memory protection:** a plugin that writes into other memory is still not stopped. Proposed next: the processor's own protection (MPU), read-only for everything outside the plugin while it runs. It has to be designed together with the guard, as both act on the same interrupt.
 - Combined load, deadlines and false alarms need measured times of a real Tracker; the emulator can't give them.
 - Review of the freeze guard, before any hardware test.
 - **Processor load on a Tracker.** Emulator: 36,000 to 54,000 instructions for one voice and block, up to 181,000 (PERC). A block has 2.09 million clock cycles. Instructions are not cycles, so this is an estimate only.
