@@ -251,3 +251,4 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **Plugins:** `PluginCheck.cpp` writes only to memory kept for it; a failed check can't damage live memory or stacks; invalid protection or stacks: no plugin runs. Separate diagnostic firmware, nothing of it in production.
 - **v1.26.0:** conditions, scenes, macro snapshots, freeze and bounce, filter picture, envelope, variable-rate resampling, snapshots, ducking, **continuous preset morphing where possible**, EQ feasibility, rest of CE 1.1.
 - No routine permissions. Paid builds, publishing and release promotion: only with Jamie's explicit yes. Hardware checks in few, meaningful steps. Register of 238 items stays complete. Next: the review package of section 9.
+- **State, night:** all points answered in docs/tasks/review-package-2027-01-01.md. Open from the list: freeze and bounce, drawing envelopes by hand, EQ (studied).

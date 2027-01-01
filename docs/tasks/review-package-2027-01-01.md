@@ -5,7 +5,7 @@ For ChatGPT's independent review, as section 9 of docs/specs/DEVELOPMENT_INSTRUC
 | Stream | Branch | Commit | Mandatory suite |
 |---|---|---|---|
 | Waits for Jamie's test | `release/1.25.0` | `b687f922` | 62 of 62 and 14 of 14, GitHub run 53178505083. Unchanged |
-| **A, B: v1.26.0 with 64 slices** | `feature/v1.26.0` | `@@COMMIT@@` | **@@SUITE@@** on this commit |
+| **A, B: v1.26.0 with 64 slices** | `feature/v1.26.0` | `196877f6` | **67 of 67** on this commit |
 | B alone | `feature/slices-64` | `2f66956f` | part of the commit above |
 | **C: plugin test firmware** | `diag/plugins` | `0fa3f3e4` | **64 of 64**; and all seven of Polyend's plugins, 0 failed |
 
@@ -84,5 +84,5 @@ Everything in section 4 and "before". Then freeze and bounce if its level test p
 **C. Plugins (after review and a separate yes), second card only:** 1 the watchdog proof alone. 2 the self-test without a plugin. 3 one plugin, `/PluginTest.txt`. Stop at the first failure.
 
 ## 10. Decisions
-- **ChatGPT:** review `0fa3f3e4` (`PluginCheck`, `PluginFence::fenceReads`, `WatchdogSteps.h`, `TimeControl.cpp`) and `@@COMMIT@@`. Is the use of new Chance numbers accepted as it is (section 6)?
+- **ChatGPT:** review `0fa3f3e4` (`PluginCheck`, `PluginFence::fenceReads`, `WatchdogSteps.h`, `TimeControl.cpp`) and `196877f6`. Is the use of new Chance numbers accepted as it is (section 6)?
 - **Jamie, when you like:** the 12 checks of v1.25.0. Later: one build of v1.26.0, and after the review one of the plugin test firmware.
