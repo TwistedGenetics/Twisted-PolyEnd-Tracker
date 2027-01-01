@@ -227,3 +227,11 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Full text: docs/specs/DEVELOPMENT_INSTRUCTION_2027-01-01_v1.25.0.md. `2ab5e127` (run 53114307514) **approved for hardware acceptance**; keep that artifact, no rebuild without a genuine defect. Publishing and merging need Jamie's separate yes. Development does not wait for the test.
 - v1.25.0: A the test · B archive: TG-170, 171, 172, 175, 176, 164, 166, 167 (backups give way to playback; look for a way without 16 KB more external RAM; nothing is deleted automatically) · C plugins, isolated, from `48f20e70`: MPU protection with guard and fault handlers, budget, versions, diagnostic firmware · D creative: finish TG-013, 029, 033, 047, 056, 088, 103, 105; begin TG-001, 002, 078, 086, 087, 092, 096, 107, 108, 112, 113 · E CE-002, 005, 010 to 017, 019, 020 · F memory, stack, stalls (TWP-068, 077).
 - **No paid build, release or merge without Jamie's approval.** At the checkpoint: the eight points at the end of the instruction.
+
+## Ruling of 1 Jan 2027, 14:33 (sent by Jamie): v1.25.0 consolidation
+- Full text: docs/specs/DEVELOPMENT_INSTRUCTION_2027-01-01_v1.25.0_consolidation.md. `2fa961a1`, TWP-091 and the plugin memory protection `147f3b27` provisionally accepted for continued development.
+- **No v1.24.1 build.** TWP-091 goes into v1.25.0. The v1.24.0 artifact, its hardware results and the recovery firmware stay.
+- First: TG-180, 181, 112, 113, 105, 176, 164; review TG-072, 088; study more than 48 slices, backward compatible. Parallel Compressor: punchier on breaks, compared at matched levels.
+- Plugins stay isolated: full suite again; proposal for a diagnostic firmware.
+- CE: 002, 005 keep ours; 010 to 014 stay built in; 015, 016 as plugins; 017, 019, 020 to be developed; 033 later.
+- Then a clean rehearsal, manual, one checklist, and **ask Jamie for one GitHub build**. Publishing and merging stay separate.

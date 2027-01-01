@@ -12,14 +12,14 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Computer-tested | 30 |
 | Implemented | 0 |
 | Partially implemented | 16 |
-| In development | 2 |
+| In development | 7 |
 | Approved | 2 |
-| Needs a decision | 13 |
+| Needs a decision | 0 |
 | Proposed | 56 |
-| Deferred | 0 |
-| Rejected | 0 |
+| Deferred | 1 |
+| Rejected | 7 |
 
-**Released or closed: 101 of 238 (42 %). Computer-tested: 30 more (13 %).** Partially implemented items are not counted.
+**Released or closed: 109 of 238 (46 %). Computer-tested: 30 more (13 %).** Partially implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -29,10 +29,10 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
 | CE-001 | Faster display rendering | Partially implemented | A | D1 | FAILED ON THE TRACKER in v1.23.0 (TWP-086: froze at the start), repaired, and v1.23.1 works on the Tracker (31 Dec); speed not measured; docs/tasks/twp-086-start-freeze.md. Before: feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
-| CE-002 | Audio engine CPU improvements | Needs a decision | A | D1 | CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-002 | Audio engine CPU improvements | Rejected | A | D1 | Our own optimisations stay, unless a measured improvement is shown (ruling of 1 Jan 2027, 14:33) | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-003 | Single-voice mono sample playback | Released | A | D1 | v1.23.1, 31 Dec, step 2 on the Tracker, a busy project; speed not measured. feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-004 | Reduced audio output latency | Released | A | D1 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured | Latency measured on the unit; no dropouts |
-| CE-005 | New synthesiser processing optimisations | Needs a decision | A | D1 | The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
+| CE-005 | New synthesiser processing optimisations | Rejected | A | D1 | Our own optimisations stay, unless a measured improvement is shown (ruling of 1 Jan 2027, 14:33) | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-006 | Memory allocation improvements | Partially implemented | A | D1 | D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-007 | Faster sample and project loading | Released | A | D1 | Opening without copying all samples first: in our source since v1.20 (CHANGELOG) | Same sound, or an approved change; lower CPU measured on the unit; no loss of sample memory |
 | CE-008 | Compare upstream changes against existing optimisations | Released | A | D1 | docs/tasks/ce-1.1-assessment.md | Overlap, conflicts and risks written down |
@@ -42,17 +42,17 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
 | CE-009 | Integrate .psyn plugin host | In development | B | D1 | feature/psyn-prototype 147f3b27: chosen on the screen, edited, saved, presets, missing plugins; hangs, crashes and writes outside its own memory end only the plugin (MPU); all plugins together get at most 75 % of a block; waits for independent review; no hardware; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
-| CE-010 | Investigate CRAFTY .psyn port | Needs a decision | B | D1 | CRAFTY's project number (10) is the number of Polyend's PHZ | Old projects open with the right synth and sound; sample memory kept |
-| CE-011 | Port SUB2 | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
-| CE-012 | Port REESE | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
-| CE-013 | Port JUNO | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
-| CE-014 | Port existing FM and digital engines | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
-| CE-015 | Support PHZ phase-distortion synthesis | Needs a decision | B | D1 | PHZ uses number 10, which is CRAFTY in every Twisted project | Old projects open with the right synth and sound; sample memory kept |
-| CE-016 | Support OXIDE sample-based synthesis | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
-| CE-017 | Synth plugin version management | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-010 | Investigate CRAFTY .psyn port | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
+| CE-011 | Port SUB2 | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
+| CE-012 | Port REESE | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
+| CE-013 | Port JUNO | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
+| CE-014 | Port existing FM and digital engines | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
+| CE-015 | Support PHZ phase-distortion synthesis | In development | B | D1 | As a plugin on feature/psyn-prototype (ruling of 1 Jan 2027, 14:33); PHZ loads, plays and is saved there, on the emulator; OXIDE needs a sample store for plugins | Old projects open with the right synth and sound; sample memory kept |
+| CE-016 | Support OXIDE sample-based synthesis | In development | B | D1 | As a plugin on feature/psyn-prototype (ruling of 1 Jan 2027, 14:33); PHZ loads, plays and is saved there, on the emulator; OXIDE needs a sample store for plugins | Old projects open with the right synth and sound; sample memory kept |
+| CE-017 | Synth plugin version management | In development | B | D1 | feature/psyn-prototype: identity by content, versions told apart, load limits; profiling, updates and recovery to come (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
 | CE-018 | Detect missing synth plugins on project open | Partially implemented | B | D1 | feature/psyn-prototype: a missing plugin leaves its part silent, says so and keeps its patch and name; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
-| CE-019 | Plugin compatibility and CPU profiling tools | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
-| CE-020 | Independent plugin updates and recovery | Needs a decision | B | D1 |  | Old projects open with the right synth and sound; sample memory kept |
+| CE-019 | Plugin compatibility and CPU profiling tools | In development | B | D1 | feature/psyn-prototype: identity by content, versions told apart, load limits; profiling, updates and recovery to come (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
+| CE-020 | Independent plugin updates and recovery | In development | B | D1 | feature/psyn-prototype: identity by content, versions told apart, load limits; profiling, updates and recovery to come (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
 | CE-021 | Shared preset browser across engines | Partially implemented | B | D1 | CRAFTY Library (v1.21.0 source); other engines have their own lists | Old projects open with the right synth and sound; sample memory kept |
 | CE-022 | Shared sample and wavetable management | Partially implemented | B | D1 | CRAFTY wavetable file index; related: TG-111 | Old projects open with the right synth and sound; sample memory kept |
 
@@ -70,7 +70,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | CE-030 | Project and instrument metadata-aware renaming | Released | B | D1 (card layout) | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-3: project and .pti names follow; the project file is exchanged whole | No file lost on the owner's card; old paths still read |
 | CE-031 | JPEG and text-file viewer | Released | B | D1 (card layout) | v1.23.1, 31 Dec, step 3 on the Tracker. feature/mono-voices: View in the File Manager; without the one-time project.nfo display; not on the original Tracker; docs/tasks/milestone-5.md | No file lost on the owner's card; old paths still read |
 | CE-032 | SD asset version checks | Partially implemented | B | D1 (card layout) | feature/milestone-10: says when the CRAFTY library on the card is older than the firmware. Effects, themes and fonts: not checked; docs/tasks/milestone-10.md | No file lost on the owner's card; old paths still read |
-| CE-033 | Move help texts and fonts to SD | Needs a decision | B | D1 (card layout) | Saves program memory that only the original Tracker lacked; suggested: leave out; docs/tasks/milestone-6.md | No file lost on the owner's card; old paths still read |
+| CE-033 | Move help texts and fonts to SD | Deferred | B | D1 (card layout) | No meaningful benefit shown (ruling of 1 Jan 2027, 14:33) | No file lost on the owner's card; old paths still read |
 | CE-034 | Improved large-folder sample browsing | Partially implemented | B | D1 (card layout) | Ours: 499 files in one list, instant re-opening (v1.20). CE: 8,192. Folder-name and failed-folder fixes ported to feature/ce-1.1-port | No file lost on the owner's card; old paths still read |
 | CE-035 | On-demand effects discovery | Released | B | D1 (card layout) | Effects are looked for when the Sample Editor opens, up to 128, by name: in our source since v1.20 | No file lost on the owner's card; old paths still read |
 

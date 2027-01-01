@@ -1,13 +1,13 @@
 # ID	status	workstream	depends on	evidence or outstanding	accepted when (empty = the default of the group)
-CE-002	Needs a decision			CE 1.1.1 commits 7482cc8c, 02387867 rewrite the code that our own accepted optimisations changed; the two savings must not be added together	
+CE-002	Rejected			Our own optimisations stay, unless a measured improvement is shown (ruling of 1 Jan 2027, 14:33)	
 CE-003	Done			v1.23.1, 31 Dec, step 2 on the Tracker, a busy project; speed not measured. feature/mono-voices: same sound to the bit; instruction counts of the sample voices 35 to 46 % lower, not measured on a Tracker; not on the original Tracker; docs/tasks/milestone-5.md	
 CE-004	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1 (CE a431324b): output taken after the final mix, one block (2.9 ms) sooner; not measured	Latency measured on the unit; no dropouts
-CE-005	Needs a decision			The faster stock synths exist only as Polyend's closed .psyn files; their sound would have to be compared	
+CE-005	Rejected			Our own optimisations stay, unless a measured improvement is shown (ruling of 1 Jan 2027, 14:33)	
 CE-006	Partly done			D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded	
 CE-008	Done			docs/tasks/ce-1.1-assessment.md	Overlap, conflicts and risks written down
 CE-009	In progress			feature/psyn-prototype 147f3b27: chosen on the screen, edited, saved, presets, missing plugins; hangs, crashes and writes outside its own memory end only the plugin (MPU); all plugins together get at most 75 % of a block; waits for independent review; no hardware; docs/tasks/psyn-prototype.md	
-CE-010	Needs a decision			CRAFTY's project number (10) is the number of Polyend's PHZ	
-CE-015	Needs a decision			PHZ uses number 10, which is CRAFTY in every Twisted project	
+CE-010	Rejected			Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33)	
+CE-015	In progress			As a plugin on feature/psyn-prototype (ruling of 1 Jan 2027, 14:33); PHZ loads, plays and is saved there, on the emulator; OXIDE needs a sample store for plugins	
 CE-021	Partly done			CRAFTY Library (v1.21.0 source); other engines have their own lists	
 CE-022	Partly done			CRAFTY wavetable file index; related: TG-111	
 CE-025	Done			v1.23.1, 31 Dec, step 3 on the Tracker. feature/milestone-3: two-pane screen, without the viewer (CE-031); docs/tasks/milestone-3.md	
@@ -90,7 +90,7 @@ CE-047	Done			v1.23.1, 31 Dec, step 9 on the Tracker. feature/track-count: the p
 CE-007	Done			Opening without copying all samples first: in our source since v1.20 (CHANGELOG)	
 CE-035	Done			Effects are looked for when the Sample Editor opens, up to 128, by name: in our source since v1.20	
 CE-001	Partly done			FAILED ON THE TRACKER in v1.23.0 (TWP-086: froze at the start), repaired, and v1.23.1 works on the Tracker (31 Dec); speed not measured; docs/tasks/twp-086-start-freeze.md. Before: feature/display-full 1eea8ad5: Polyend's whole rework without the 96 KB of sample memory; emulated only; version C provisionally approved; comparison in the next consolidated hardware test (docs/tasks/hardware-test-next.md); docs/tasks/display-ce-001.md	
-CE-033	Needs a decision			Saves program memory that only the original Tracker lacked; suggested: leave out; docs/tasks/milestone-6.md	
+CE-033	Deferred			No meaningful benefit shown (ruling of 1 Jan 2027, 14:33)	
 CE-029	Partly done			effects, themes, fonts, DX7 banks; left: patch lists of the stock synths, CRAFTY folder; docs/tasks/release-1.23.0.md	
 TG-022	Done			v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Cut Up; docs/tasks/milestone-8.md	
 TG-023	Done			v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Ghost Notes; docs/tasks/milestone-8.md	
@@ -174,3 +174,11 @@ TG-176	In progress			Study done, practical without more memory: docs/tasks/zip-a
 TG-180	Approved, not started			Asked for by Jamie in check 10	
 TG-181	Approved, not started			Asked for by Jamie in check 12	
 TG-182	Built, not tried on a Tracker			feature/v1.25.0 2fa961a1: Shift + Preview in the Sample Loader; docs/tasks/release-1.25.0.md	
+CE-011	Rejected			Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33)	
+CE-012	Rejected			Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33)	
+CE-013	Rejected			Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33)	
+CE-014	Rejected			Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33)	
+CE-016	In progress			As a plugin on feature/psyn-prototype (ruling of 1 Jan 2027, 14:33); PHZ loads, plays and is saved there, on the emulator; OXIDE needs a sample store for plugins	
+CE-017	In progress			feature/psyn-prototype: identity by content, versions told apart, load limits; profiling, updates and recovery to come (ruling of 1 Jan 2027, 14:33)	
+CE-019	In progress			feature/psyn-prototype: identity by content, versions told apart, load limits; profiling, updates and recovery to come (ruling of 1 Jan 2027, 14:33)	
+CE-020	In progress			feature/psyn-prototype: identity by content, versions told apart, load limits; profiling, updates and recovery to come (ruling of 1 Jan 2027, 14:33)	
