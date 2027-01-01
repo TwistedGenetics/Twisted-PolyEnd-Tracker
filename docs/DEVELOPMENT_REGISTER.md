@@ -1,6 +1,6 @@
 # Development register
 
-All 208 roadmap IDs and 27 added later (`tools/roadmap/additions.tsv`). Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)
+All 208 roadmap IDs and 29 added later (`tools/roadmap/additions.tsv`). Made by `python3 tools/roadmap/make_register.py` from `docs/MASTER_DEVELOPMENT_ROADMAP.md` (the owner's text, never edited)
 and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read this file whole.**
 
 **Released** = in the published firmware, or a finished document. **Hardware-verified** = tried by Jamie on a Tracker, not published yet. **Computer-tested** = on a branch, automated or emulated tests only: never a proof for the hardware. **Implemented** = written, tests missing. **Partially implemented** = something named is missing. **Proposed** = not approved to build.
@@ -8,18 +8,18 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 | Status | Items |
 |---|---|
 | Released | 101 |
-| Hardware-verified | 0 |
-| Computer-tested | 47 |
+| Hardware-verified | 18 |
+| Computer-tested | 29 |
 | Implemented | 0 |
 | Partially implemented | 16 |
 | In development | 2 |
-| Approved | 0 |
+| Approved | 2 |
 | Needs a decision | 13 |
 | Proposed | 56 |
 | Deferred | 0 |
 | Rejected | 0 |
 
-**Released or closed: 101 of 235 (43 %). Computer-tested: 47 more (20 %).** Partially implemented items are not counted.
+**Released or closed: 101 of 237 (43 %). Computer-tested: 29 more (12 %).** Partially implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -127,8 +127,8 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-011 | Break Lab | Released | C | TG-011 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More | Agreed when approved |
 | TG-012 | Intelligent transient slicing | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only | Agreed when approved |
 | TG-013 | Beat-grid slicing | Partially implemented | C | TG-011 | feature/milestone-1. 4 to 32 divisions complete; at 64 only parts with a hit are kept, as an instrument holds 48 markers | Agreed when approved |
-| TG-014 | Drum classification | Computer-tested | C | TG-011 | release/1.24.0: compares a break's slices with each other; 99 % of slices right on made-up breaks, no real break tried; docs/tasks/release-1.24.0.md | Agreed when approved |
-| TG-015 | Slice colours | Computer-tested | C | TG-011 | feature/milestone-10: coloured markers in Break Lab; docs/tasks/milestone-10.md | Agreed when approved |
+| TG-014 | Drum classification | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0: compares a break's slices with each other; 99 % of slices right on made-up breaks, no real break tried; docs/tasks/release-1.24.0.md | Agreed when approved |
+| TG-015 | Slice colours | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: coloured markers in Break Lab; docs/tasks/milestone-10.md | Agreed when approved |
 | TG-016 | Slice lock | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project | Agreed when approved |
 | TG-017 | Slice reverse | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. Written into the sound by Save New | Agreed when approved |
 | TG-018 | Individual slice pitch | Released | C | TG-011 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Break Lab, page 5; docs/tasks/milestone-9.md | Agreed when approved |
@@ -138,12 +138,12 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-022 | Breakbeat rearranger | Released | C | TG-011 | v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Cut Up; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-023 | Ghost-note generator | Released | C | TG-011 | v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Ghost Notes; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-024 | Drum roll generator | Released | C | TG-011 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. The Roll tool of feature/milestone-4 (TG-080); docs/tasks/milestone-8.md | Agreed when approved |
-| TG-025 | Breakbeat layering | Computer-tested | C | TG-011 | feature/milestone-10: Break Lab page 6, the hits of another instrument under the same drums, any level; docs/tasks/milestone-10.md | Agreed when approved |
+| TG-025 | Breakbeat layering | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: Break Lab page 6, the hits of another instrument under the same drums, any level; docs/tasks/milestone-10.md | Agreed when approved |
 | TG-026 | Groove extraction | Released | C | TG-011 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-3: timing of each 1/16, mean over all bars; Break Lab page 3 | Agreed when approved |
 | TG-027 | Groove application | Released | C | TG-011 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-3: one track or all, 0 to 100 %, undo; not saved to the card (TG-074) | Agreed when approved |
 | TG-028 | Break-to-pattern | Released | C | TG-011 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo | Agreed when approved |
 | TG-029 | Pattern-to-break | Computer-tested | C | TG-011 | feature/v1.25.0 6d7bdf54: Render & Slice: render, load, find the hits; docs/tasks/release-1.25.0.md | Agreed when approved |
-| TG-030 | Breakbeat templates | Computer-tested | C | TG-011 | release/1.24.0: 8 beats in Break Lab, every second take with a fill; docs/tasks/release-1.24.0.md | Agreed when approved |
+| TG-030 | Breakbeat templates | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0: 8 beats in Break Lab, every second take with a fill; docs/tasks/release-1.24.0.md | Agreed when approved |
 
 ## TG — Vintage sampling
 
@@ -160,8 +160,8 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-039 | 12-bit sampler processing | Released | D |  | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. sampler_12bit.ptfx | Agreed when approved |
 | TG-040 | Variable-rate resampling | Proposed | D |  |  | Agreed when approved |
 | TG-041 | Vintage input saturation | Released | D |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Tape Machine, Drive; docs/tasks/milestone-8.md | Agreed when approved |
-| TG-042 | Sample pitch correction | Computer-tested | D |  | feature/milestone-10: Shift + Finetune in Instrument Parameters; docs/tasks/milestone-10.md | Agreed when approved |
-| TG-043 | Automatic root-note detection | Computer-tested | D |  | feature/milestone-10: the same button finds the note; docs/tasks/milestone-10.md | Agreed when approved |
+| TG-042 | Sample pitch correction | Hardware-verified | D |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: Shift + Finetune in Instrument Parameters; docs/tasks/milestone-10.md | Agreed when approved |
+| TG-043 | Automatic root-note detection | Hardware-verified | D |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: the same button finds the note; docs/tasks/milestone-10.md | Agreed when approved |
 | TG-044 | Sample tempo detection | Released | D |  | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Akaizer Loop BPM Auto, and Break Lab | Agreed when approved |
 | TG-045 | Offline tape processor | Released | D |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Tape Machine; docs/tasks/milestone-8.md | Agreed when approved |
 
@@ -171,22 +171,22 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | TG-046 | Drum Bus | Released | D | CE-046 | v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Drum Bus; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-047 | Break Enhancer | Computer-tested | D | CE-046 | feature/v1.25.0 6d7bdf54: Break Enhancer effect: kick, snare, ghosts, hats, ring; docs/tasks/release-1.25.0.md | Agreed when approved |
-| TG-048 | Parallel Compressor | Computer-tested | D | CE-046 | feature/creative-effects: Parallel Compressor; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-048 | Parallel Compressor | Hardware-verified | D | CE-046 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Parallel Compressor; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-049 | Multiband Saturator | Released | D | CE-046 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Multiband Drive; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-050 | Reese Builder | Released | D | CE-046 | v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Reese Builder; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-051 | Sub Generator | Released | D | CE-046 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-052 | 808 Generator | Released | D | CE-046 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-053 | FM Percussion Generator | Released | D | CE-046 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: FM Percussion; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-054 | Rave Chord Generator | Released | D | CE-046 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Rave Stab; docs/tasks/milestone-8.md | Agreed when approved |
-| TG-055 | Wavetable Generator | Computer-tested | D | CE-046 | feature/creative-effects: Wavetable Maker; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-055 | Wavetable Generator | Hardware-verified | D | CE-046 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Wavetable Maker; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-056 | Wavetable Morph | Computer-tested | D | CE-046 | feature/v1.25.0 6d7bdf54: Wavetable Morph effect: two files; Wavetable Maker: built-in waves; docs/tasks/release-1.25.0.md | Agreed when approved |
-| TG-057 | Spectral Freeze | Computer-tested | D | CE-046 | feature/creative-effects: Spectral Freeze; docs/tasks/creative-additions.md | Agreed when approved |
-| TG-058 | Granular Cloud | Computer-tested | D | CE-046 | feature/creative-effects: Granular Cloud; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-057 | Spectral Freeze | Hardware-verified | D | CE-046 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Spectral Freeze; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-058 | Granular Cloud | Hardware-verified | D | CE-046 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Granular Cloud; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-059 | Frequency Shifter | Released | D | CE-046 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Frequency Shifter; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-060 | Resonator Bank | Released | D | CE-046 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Resonator Bank; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-061 | Stereo Mid/Side | Released | D | CE-046 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Mid Side; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-062 | Tape Stop | Released | D | CE-046 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Tape Stop; docs/tasks/milestone-8.md | Agreed when approved |
-| TG-063 | Reverse Reverb | Computer-tested | D | CE-046 | feature/creative-effects: Reverse Reverb; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-063 | Reverse Reverb | Hardware-verified | D | CE-046 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Reverse Reverb; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-064 | Loop Crossfade | Released | D | CE-046 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Loop Crossfade in the Sample Editor | Agreed when approved |
 | TG-065 | Batch Normalisation | Released | D | CE-046 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Sample Loader: several WAV files selected, Import becomes Normalise; copies only | Agreed when approved |
 | TG-066 | De-click | Released | D | CE-046 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. De-click in the Sample Editor | Agreed when approved |
@@ -207,10 +207,10 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-076 | Pattern variation generator | Released | E |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Mutate, Take gives another variation | Agreed when approved |
 | TG-077 | Pattern mutation with parameter locks | Released | E |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Mutate, Notes, Rhythm, Volume and Effects can be locked | Agreed when approved |
 | TG-078 | Conditional note triggering expansion | Computer-tested | E |  | feature/v1.25.0 6d7bdf54: Pattern Tools, Conditions, with the sequencer's own Chance; docs/tasks/release-1.25.0.md | Agreed when approved |
-| TG-079 | Advanced ratchets and retriggers | Computer-tested | E |  | feature/creative-effects: Ratchets in Pattern Tools; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-079 | Advanced ratchets and retriggers | Hardware-verified | E |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Ratchets in Pattern Tools; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-080 | Accelerating and decelerating rolls | Released | E |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Pattern Tools, Roll, from 1 hit in 4 steps to 16 in a step | Agreed when approved |
-| TG-081 | Random slice selection | Computer-tested | E |  | feature/creative-effects: Random Slices in Pattern Tools, written into the pattern, not new on every pass; docs/tasks/creative-additions.md | Agreed when approved |
-| TG-082 | Weighted slice probabilities | Computer-tested | E |  | feature/creative-effects: As played and Near in Random Slices; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-081 | Random slice selection | Hardware-verified | E |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Random Slices in Pattern Tools, written into the pattern, not new on every pass; docs/tasks/creative-additions.md | Agreed when approved |
+| TG-082 | Weighted slice probabilities | Hardware-verified | E |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: As played and Near in Random Slices; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-083 | Per-step synth preset selection | Proposed | E |  |  | Agreed when approved |
 | TG-084 | Per-track MIDI input filtering | Proposed | E |  |  | Agreed when approved |
 | TG-085 | Pattern morphing | Released | E |  | v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Morph; docs/tasks/milestone-8.md | Agreed when approved |
@@ -244,7 +244,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-103 | Universal synth Mutate | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Shift + Random: every synth; CRAFTY has its own page; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-104 | Synth preset favourites | Released | B |  | v1.23.1, 31 Dec, step 11 on the Tracker. With TG-156: favourites in every built-in synth (release/1.23.0); plugin synths with their host | Agreed when approved |
 | TG-105 | Preset categories | Partially implemented | B |  | CRAFTY banks and SUB2 groups; not shared by all engines | Agreed when approved |
-| TG-106 | Preset search | Computer-tested | B |  | release/1.24.0: Search in the CRAFTY library, any number of results in pages; other synths: not yet; docs/tasks/release-1.24.0.md | Agreed when approved |
+| TG-106 | Preset search | Computer-tested | B |  | v1.24.0 on the Tracker, 1 Jan 2027: FAILED, the pads could not type (TWP-091); repaired in fix/1.24.0-search-pads e1971780. release/1.24.0: Search in the CRAFTY library, any number of results in pages; other synths: not yet; docs/tasks/release-1.24.0.md | Agreed when approved |
 | TG-107 | Previous/next preset shortcuts | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Shift + Left, Right in the patch editor; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-108 | Preset A/B comparison | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Shift + Init, Shift + Save in the patch editor; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-109 | Preset morphing | Proposed | B |  |  | Agreed when approved |
@@ -331,15 +331,17 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-165 | Dependency registry: each engine or plugin declares what it needs (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | release/1.24.0 2ab5e127: core/synth/engines/ProjectEngines.cpp: one entry per engine; plugins not yet; docs/tasks/project-archive.md | Spec 2.3: a new engine needs one entry, not a new archive system |
 | TG-166 | Plugin identity, version and checksum in the archive; the plugin itself where its licence allows (Jamie, 31 Dec 2026, 14:12) | Partially implemented | B |  | feature/psyn-prototype 21d8f648: name, size and checksum in the project and its archive; the plugin file itself is not copied (licence); docs/tasks/psyn-prototype.md | Spec 2.3 |
 | TG-167 | Restoring projects with missing or other plugin versions (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/psyn-prototype 21d8f648: missing, other version, other plugin under the name: told, patch kept; docs/tasks/psyn-prototype.md | Spec 2.3: patch kept, no silent substitute, no overwritten plugin |
-| TG-168 | Detecting what changed since the last archive or backup (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | release/1.24.0 2ab5e127: sizes and CRC-32 against the last backup, by file; docs/tasks/project-archive.md | Spec 2.4: added, edited, removed and replaced parts |
-| TG-169 | Incremental backups that keep earlier versions (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | release/1.24.0 2ab5e127: Back Up Project: each file is stored once, every version stays; docs/tasks/project-archive.md | Spec 2.4, 2.5: only changed files are written |
+| TG-168 | Detecting what changed since the last archive or backup (Jamie, 31 Dec 2026, 14:12) | Hardware-verified | B |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0 2ab5e127: sizes and CRC-32 against the last backup, by file; docs/tasks/project-archive.md | Spec 2.4: added, edited, removed and replaced parts |
+| TG-169 | Incremental backups that keep earlier versions (Jamie, 31 Dec 2026, 14:12) | Hardware-verified | B |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0 2ab5e127: Back Up Project: each file is stored once, every version stays; docs/tasks/project-archive.md | Spec 2.4, 2.5: only changed files are written |
 | TG-170 | Backup on Save (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Back up after saving, off by default, never while it plays; docs/tasks/release-1.25.0.md | Spec 2.5: optional; no loss of audio or long stalls |
 | TG-171 | Timed backups (5, 10, 15, 30 minutes) (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Timed backup, off by default, waits for playback to stop; docs/tasks/release-1.25.0.md | Spec 2.5: waits for playback to stop if it can't be done safely |
 | TG-172 | Backup history, retention and storage usage (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: History & Size; Delete Older by hand only; nothing is deleted by itself; docs/tasks/release-1.25.0.md | Spec 2.5 |
-| TG-173 | Restoring an earlier version from the history (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | release/1.24.0 2ab5e127: highlight a numbered list in Project Backups, Restore Backup; docs/tasks/project-archive.md | Spec 2.5 |
-| TG-174 | Batch backup and batch archive of several projects (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | release/1.24.0 2ab5e127: Back Up All Projects, Collect All Projects for a folder; docs/tasks/project-archive.md | Spec 2.5, priority 8 |
+| TG-173 | Restoring an earlier version from the history (Jamie, 31 Dec 2026, 14:12) | Hardware-verified | B |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0 2ab5e127: highlight a numbered list in Project Backups, Restore Backup; docs/tasks/project-archive.md | Spec 2.5 |
+| TG-174 | Batch backup and batch archive of several projects (Jamie, 31 Dec 2026, 14:12) | Hardware-verified | B |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0 2ab5e127: Back Up All Projects, Collect All Projects for a folder; docs/tasks/project-archive.md | Spec 2.5, priority 8 |
 | TG-175 | Same-card backups clearly told apart from independent ones (Jamie, 31 Dec 2026, 14:12) | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Each backup says that it is on this card; docs/tasks/release-1.25.0.md | Spec 2.5 |
 | TG-176 | ZIP archives: study, then creation and extraction if practical (Jamie, 31 Dec 2026, 14:12) | In development | B |  | Study done, practical without more memory: docs/tasks/zip-archive-study.md; nothing built yet | Spec 2.6: streamed, never whole in memory |
 | TG-177 | Projects keep their DX7 voices and CRAFTY user banks by content, not by place (Jamie, 31 Dec 2026, 14:12 (spec 2.3: never silently change the sound)) | Computer-tested | B |  | release/1.24.0 2ab5e127: patterns/twistedSounds keeps DX7 voices, CRAFTY banks and presets by content; docs/tasks/project-archive.md | Found while building the scanner: a bank added to the card changes older projects |
 | TG-178 | Clean-card acceptance test of a complete archive (Jamie, 31 Dec 2026, 14:12) | Computer-tested | F |  | release/1.24.0 2ab5e127: Clean card, emulated: CRAFTY and DX7 the same to the bit; the Tracker is still to come; docs/tasks/project-archive.md | Spec 2.8: restored on a card without the sample library, loads and sounds the same |
 | TG-179 | Safe Boot, and recovery from starts that fail (Jamie, 31 Dec 2026, 15:03) | Partially implemented | F |  | v1.23.1: by hand with Shift works on the Tracker (31 Dec); by itself after failed starts only tested on the computer; docs/tasks/twp-086-start-freeze.md | Shift at the start, or two failed starts: the last project isn't opened by itself; nothing on the card is changed or deleted |
+| TG-180 | Names for backups (Jamie, 1 Jan 2027, 13:25) | Approved | B |  | Asked for by Jamie in check 10 | A backup can be given a name that is shown in its history |
+| TG-181 | A missing wavetable stays visible (Jamie, 1 Jan 2027, 13:25) | Approved | B |  | Asked for by Jamie in check 12 | Warning every time the patch is opened; the name marked and greyed until the file is back or another one is chosen |

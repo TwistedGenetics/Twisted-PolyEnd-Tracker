@@ -90,3 +90,22 @@ New and changed functions only. **First copy the whole card to a computer.** Ste
 | 9 | **Collect All & Save**, then copy its folder in `Project Archives` to a **spare card**. There: **Restore Project**, open it | It sounds the same on the spare card |
 
 The first backup of a project is a full copy of it, so Back Up All on everything needs that much free space. Do that after this test.
+
+## Hardware results, Jamie, 1 Jan 2027, 13:25 (`2ab5e127` on his Tracker+)
+**11 passed, 1 problem, 1 skipped.**
+
+| Check | Result |
+|---|---|
+| 1, 2 Install, busy project | Pass |
+| 3 Slice Auto | Pass: no hit missing, a few markers too many |
+| 4 Drums, Write Beat | Pass: no wrong colours |
+| 5 Layer | Pass (5 of 6 steps ticked) |
+| 6 Tune, Search | Tuning passes. **Search fails: no text can be typed, the pads play the synth** |
+| 7 Pattern Tools | Pass |
+| 8 Five effects | Pass. Parallel Compressor: weak on a break. The effects first did not show: most likely they have to go into `System/Effects` after the move to the System folder, which our text did not say |
+| 9, 10 Back up, go back | Pass, no dropout reported; times not given. Wish: names for backups (TG-180) |
+| 11 Own sounds | Pass. No DX7 bank of his own, so that part is untested |
+| 12 Missing wavetable | Pass. Wish: a warning that stays, name greyed (TG-181) |
+| 13 Spare card | Skipped: restoring on another card is untested on hardware |
+
+**TWP-091** (medium): the library's search opened the keyboard but left the pads with the synth's notes. The screen test put the text in directly, so it did not notice. Repair `fix/1.24.0-search-pads` `e1971780`: the pads type, Delete removes a letter, afterwards the pads play again. The test now types with the pads, fails on the old source and passes on the new one. Way round until then: arrow keys, then Enter. Merged into `feature/v1.25.0` and `feature/psyn-prototype`.

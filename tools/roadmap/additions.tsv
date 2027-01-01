@@ -26,3 +26,5 @@ TG-176	ZIP archives: study, then creation and extraction if practical	B	Spec 2.6
 TG-177	Projects keep their DX7 voices and CRAFTY user banks by content, not by place	B	Found while building the scanner: a bank added to the card changes older projects	Jamie, 31 Dec 2026, 14:12 (spec 2.3: never silently change the sound)
 TG-178	Clean-card acceptance test of a complete archive	F	Spec 2.8: restored on a card without the sample library, loads and sounds the same	Jamie, 31 Dec 2026, 14:12
 TG-179	Safe Boot, and recovery from starts that fail	F	Shift at the start, or two failed starts: the last project isn't opened by itself; nothing on the card is changed or deleted	Jamie, 31 Dec 2026, 15:03
+TG-180	Names for backups	B	A backup can be given a name that is shown in its history	Jamie, 1 Jan 2027, 13:25
+TG-181	A missing wavetable stays visible	B	Warning every time the patch is opened; the name marked and greyed until the file is back or another one is chosen	Jamie, 1 Jan 2027, 13:25

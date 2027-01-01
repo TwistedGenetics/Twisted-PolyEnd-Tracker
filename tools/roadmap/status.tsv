@@ -99,7 +99,7 @@ TG-041	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracke
 TG-045	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Tape Machine; docs/tasks/milestone-8.md	
 TG-046	Done			v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Drum Bus; docs/tasks/milestone-8.md	
 TG-047	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Break Enhancer effect: kick, snare, ghosts, hats, ring; docs/tasks/release-1.25.0.md	
-TG-048	Built, not tried on a Tracker			feature/creative-effects: Parallel Compressor; docs/tasks/creative-additions.md	
+TG-048	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Parallel Compressor; docs/tasks/creative-additions.md	
 TG-049	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Multiband Drive; docs/tasks/milestone-8.md	
 TG-050	Done			v1.23.1, 31 Dec; step 12 on the Tracker tried this or the other of Reese Builder and Drum Bus, not noted which. feature/milestone-8: Reese Builder; docs/tasks/milestone-8.md	
 TG-051	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: 808 and Sub; docs/tasks/milestone-8.md	
@@ -117,23 +117,23 @@ TG-153	Done			v1.23.1, 31 Dec, step 10 on the Tracker. feature/milestone-9: 13 n
 TG-154	Done			v1.23.1, 31 Dec, step 12 on the Tracker. feature/milestone-9: 53 files, calculated; new effect Long Reverb for the long ones; docs/tasks/milestone-9.md	
 TG-155	Done			v1.23.1, 31 Dec, step 6 on the Tracker. feature/milestone-9: percent, note values, Keep Time, undo; docs/tasks/milestone-9.md	
 TG-156	Done			v1.23.1, 31 Dec, step 11 on the Tracker. release/1.23.0: every built-in synth: one click one item, waiting, favourites, wheel over favourites only; plugin synths get it with their host; docs/tasks/release-1.23.0.md	
-TG-063	Built, not tried on a Tracker			feature/creative-effects: Reverse Reverb; docs/tasks/creative-additions.md	
-TG-058	Built, not tried on a Tracker			feature/creative-effects: Granular Cloud; docs/tasks/creative-additions.md	
-TG-057	Built, not tried on a Tracker			feature/creative-effects: Spectral Freeze; docs/tasks/creative-additions.md	
-TG-055	Built, not tried on a Tracker			feature/creative-effects: Wavetable Maker; docs/tasks/creative-additions.md	
+TG-063	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Reverse Reverb; docs/tasks/creative-additions.md	
+TG-058	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Granular Cloud; docs/tasks/creative-additions.md	
+TG-057	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Spectral Freeze; docs/tasks/creative-additions.md	
+TG-055	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Wavetable Maker; docs/tasks/creative-additions.md	
 TG-056	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Wavetable Morph effect: two files; Wavetable Maker: built-in waves; docs/tasks/release-1.25.0.md	
-TG-079	Built, not tried on a Tracker			feature/creative-effects: Ratchets in Pattern Tools; docs/tasks/creative-additions.md	
-TG-081	Built, not tried on a Tracker			feature/creative-effects: Random Slices in Pattern Tools, written into the pattern, not new on every pass; docs/tasks/creative-additions.md	
-TG-082	Built, not tried on a Tracker			feature/creative-effects: As played and Near in Random Slices; docs/tasks/creative-additions.md	
+TG-079	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Ratchets in Pattern Tools; docs/tasks/creative-additions.md	
+TG-081	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Random Slices in Pattern Tools, written into the pattern, not new on every pass; docs/tasks/creative-additions.md	
+TG-082	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: As played and Near in Random Slices; docs/tasks/creative-additions.md	
 TG-005	Built, not tried on a Tracker			release/1.24.0: File Manager, Shift + button 6; tested with power cuts at every sector, full and failing cards, 1,000 backups; docs/tasks/release-1.24.0.md	
-TG-014	Built, not tried on a Tracker			release/1.24.0: compares a break's slices with each other; 99 % of slices right on made-up breaks, no real break tried; docs/tasks/release-1.24.0.md	
-TG-015	Built, not tried on a Tracker			feature/milestone-10: coloured markers in Break Lab; docs/tasks/milestone-10.md	
-TG-025	Built, not tried on a Tracker			feature/milestone-10: Break Lab page 6, the hits of another instrument under the same drums, any level; docs/tasks/milestone-10.md	
-TG-030	Built, not tried on a Tracker			release/1.24.0: 8 beats in Break Lab, every second take with a fill; docs/tasks/release-1.24.0.md	
-TG-042	Built, not tried on a Tracker			feature/milestone-10: Shift + Finetune in Instrument Parameters; docs/tasks/milestone-10.md	
-TG-043	Built, not tried on a Tracker			feature/milestone-10: the same button finds the note; docs/tasks/milestone-10.md	
+TG-014	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0: compares a break's slices with each other; 99 % of slices right on made-up breaks, no real break tried; docs/tasks/release-1.24.0.md	
+TG-015	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: coloured markers in Break Lab; docs/tasks/milestone-10.md	
+TG-025	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: Break Lab page 6, the hits of another instrument under the same drums, any level; docs/tasks/milestone-10.md	
+TG-030	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0: 8 beats in Break Lab, every second take with a fill; docs/tasks/release-1.24.0.md	
+TG-042	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: Shift + Finetune in Instrument Parameters; docs/tasks/milestone-10.md	
+TG-043	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: the same button finds the note; docs/tasks/milestone-10.md	
 TG-104	Done			v1.23.1, 31 Dec, step 11 on the Tracker. With TG-156: favourites in every built-in synth (release/1.23.0); plugin synths with their host	
-TG-106	Built, not tried on a Tracker			release/1.24.0: Search in the CRAFTY library, any number of results in pages; other synths: not yet; docs/tasks/release-1.24.0.md	
+TG-106	Built, not tried on a Tracker			v1.24.0 on the Tracker, 1 Jan 2027: FAILED, the pads could not type (TWP-091); repaired in fix/1.24.0-search-pads e1971780. release/1.24.0: Search in the CRAFTY library, any number of results in pages; other synths: not yet; docs/tasks/release-1.24.0.md	
 CE-032	Partly done			feature/milestone-10: says when the CRAFTY library on the card is older than the firmware. Effects, themes and fonts: not checked; docs/tasks/milestone-10.md	
 TG-029	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Render & Slice: render, load, find the hits; docs/tasks/release-1.25.0.md	
 TG-129	Done			The mixer's meters show RMS (stock function)	
@@ -151,10 +151,10 @@ TG-178	Built, not tried on a Tracker			release/1.24.0 2ab5e127: Clean card, emul
 TG-164	Partly done			release/1.24.0 2ab5e127: CRAFTY wavetables with one file of the same name; banks and voices not yet; docs/tasks/project-archive.md	
 TG-179	Partly done			v1.23.1: by hand with Shift works on the Tracker (31 Dec); by itself after failed starts only tested on the computer; docs/tasks/twp-086-start-freeze.md	
 TG-177	Built, not tried on a Tracker			release/1.24.0 2ab5e127: patterns/twistedSounds keeps DX7 voices, CRAFTY banks and presets by content; docs/tasks/project-archive.md	
-TG-168	Built, not tried on a Tracker			release/1.24.0 2ab5e127: sizes and CRC-32 against the last backup, by file; docs/tasks/project-archive.md	
-TG-169	Built, not tried on a Tracker			release/1.24.0 2ab5e127: Back Up Project: each file is stored once, every version stays; docs/tasks/project-archive.md	
-TG-173	Built, not tried on a Tracker			release/1.24.0 2ab5e127: highlight a numbered list in Project Backups, Restore Backup; docs/tasks/project-archive.md	
-TG-174	Built, not tried on a Tracker			release/1.24.0 2ab5e127: Back Up All Projects, Collect All Projects for a folder; docs/tasks/project-archive.md	
+TG-168	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0 2ab5e127: sizes and CRC-32 against the last backup, by file; docs/tasks/project-archive.md	
+TG-169	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0 2ab5e127: Back Up Project: each file is stored once, every version stays; docs/tasks/project-archive.md	
+TG-173	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0 2ab5e127: highlight a numbered list in Project Backups, Restore Backup; docs/tasks/project-archive.md	
+TG-174	Hardware-verified			v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0 2ab5e127: Back Up All Projects, Collect All Projects for a folder; docs/tasks/project-archive.md	
 TG-172	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: History & Size; Delete Older by hand only; nothing is deleted by itself; docs/tasks/release-1.25.0.md	
 TG-166	Partly done			feature/psyn-prototype 21d8f648: name, size and checksum in the project and its archive; the plugin file itself is not copied (licence); docs/tasks/psyn-prototype.md	
 TG-167	Built, not tried on a Tracker			feature/psyn-prototype 21d8f648: missing, other version, other plugin under the name: told, patch kept; docs/tasks/psyn-prototype.md	
@@ -171,3 +171,5 @@ TG-171	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Timed backup, o
 TG-175	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Each backup says that it is on this card; docs/tasks/release-1.25.0.md	
 TG-096	Done			Covered by the named song sections in the published firmware: 32, shown and looped in Song	
 TG-176	In progress			Study done, practical without more memory: docs/tasks/zip-archive-study.md; nothing built yet	
+TG-180	Approved, not started			Asked for by Jamie in check 10	
+TG-181	Approved, not started			Asked for by Jamie in check 12	
