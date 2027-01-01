@@ -126,3 +126,17 @@ Polyend's files are not in our repository: their licence allows use on Polyend h
 Checks: `tools/psyn/run_cost.sh`, `run_engine_check.sh`, `run_synth_check.sh` (need Polyend's files), `test_psyn_memory.cpp` (mandatory suite).
 
 Full mandatory suite: 38 of 38, on the commit before the last (after it only the instrument name's text moved into a function of its own; synth check, audit and stack repeated). Stack unchanged, ITC unchanged, no new call from fast memory into flash. Cost beside Milestone 3: DTC +256 B, external RAM +1.2 KB, flash +22 KB.
+
+## 1 Jan, evening: own stacks, registers, boot loops (`feature/psyn-prototype` `04b732c4`; test firmware `diag/plugins`)
+| Asked for | Done | Checked on the emulated processor, all seven of Polyend's plugins |
+|---|---|---|
+| **Dedicated stack** | Each plugin has two in its own memory, 10 KB for the main loop, 6 KB for the audio interrupt. Ours is read-only while it runs. Our interrupts leave its stack at once and work on ours; so do our functions that it calls | A variable of the calling function can't be changed. 120 ways to run over (plain, floating point, an interrupt at every step, main loop and interrupt): cut off at the border, nothing below changed |
+| **Registers** | Clock tick, vectors, caches, priorities, protection, interrupt masks and every device's interrupt are compared after each call and put back; the plugin is then switched off | 15 changes noticed and put back; 300 calls that change nothing: none blamed |
+| **Nested interrupts, faults** | A fault whose saved registers are lost (stack full) still ends only the plugin | the runs above; 400 interrupts in one call; main loop and audio interrupt in the same plugin |
+| **Boot loops** | The name is written to the card before loading and removed after 10 s. Found at a start: that plugin stays off, patch kept, until chosen by hand | start, held, held again, chosen, trusted; every damaged bit of the mark |
+| **Watchdog** | Only while a plugin is loaded: restart after 2 s if the 1 ms interrupt itself stops (interrupts switched off and hanging) | **not testable here** |
+| **Cache** | Before the first plugin of each start, 12 writes outside are tried and read back from the memory itself. One that gets through: plugins stay off | logic only; **the emulator has no cache** |
+
+- Cost: about 1,130 instructions a call, 380 for a short question (was 175). Estimate for three plugins: 1 to 3 % of the processor. To be measured.
+- **Test firmware `diag/plugins`:** v1.25.0 with plugins. Its name is PLUGIN_TEST. Plugins load only from a card with `System/PluginTest.txt`. After playback it adds to `/PluginTest.txt`: result of the self-test, each plugin's calls, mean and longest time, calls over 0.25, 0.5, 1 and 2 ms, blocks late.
+- Not covered: a plugin that reads too much, or computes nonsense. It is not a guarantee of audio deadlines.

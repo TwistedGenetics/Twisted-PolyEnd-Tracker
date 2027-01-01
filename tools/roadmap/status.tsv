@@ -38,7 +38,7 @@ CE-055	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1: all
 CE-056	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt	Tests pass; a MIDI clock check by the owner when convenient
 TG-011	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More	
 TG-012	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only	
-TG-013	Partly done			4 to 32 divisions complete; 64 needs more than 48 markers: study and a decision, docs/tasks/slice-limit-study.md	
+TG-013	Built, not tried on a Tracker			feature/slices-64: up to 64 slices for each instrument, in a file beside the patterns; older firmware plays the first 48; docs/tasks/checkpoint-2027-01-01.md	
 TG-016	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project	
 TG-017	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. Written into the sound by Save New	
 TG-019	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. -24 to +12 dB, written into the sound by Save New	
@@ -68,8 +68,11 @@ TG-091	Done			Loop Section (v1.20)
 TG-093	Done			v1.23.1, 31 Dec, step 9 on the Tracker. feature/milestone-4: copies a whole section; single blocks since v1.20	
 TG-095	Done			Block colours (v1.20)	
 TG-098	Done			Jump to another section at the end of the pattern (v1.20)	
+TG-101	Built, not tried on a Tracker			feature/v1.26.0: Export, Part of Song; docs/tasks/checkpoint-2027-01-01.md	
+TG-102	Built, not tried on a Tracker			feature/v1.26.0: Export, Part of Song, with Song Stems; docs/tasks/checkpoint-2027-01-01.md	
 TG-103	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Shift + Random: every synth; CRAFTY has its own page; docs/tasks/release-1.25.0.md	
 TG-105	Built, not tried on a Tracker			feature/v1.25.0: ten kinds by name, every synth, Shift + Insert; docs/tasks/release-1.25.0.md	
+TG-109	Built, not tried on a Tracker			feature/v1.26.0: Shift + Save As in Edit Patch, between A and B; CRAFTY smooth only within one preset	
 TG-111	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md	
 CE-023	Done			v1.23.1, 31 Dec, step 4 on the Tracker. feature/milestone-3: old and new folders are both understood; docs/tasks/milestone-3.md	
 CE-024	Done			v1.23.1, 31 Dec, step 4 on the Tracker; power cuts emulated only. feature/milestone-3: preview, conflicts, copies only, way back; 739 power cuts	
@@ -113,6 +116,11 @@ TG-062	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracke
 TG-073	Done			v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Groove on the selected tracks; docs/tasks/milestone-8.md	
 TG-074	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: four grooves of your own on the card; docs/tasks/milestone-8.md	
 TG-085	Done			v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Morph; docs/tasks/milestone-8.md	
+TG-115	Partly done			feature/v1.26.0: the envelope is drawn and moves with its knobs, every synth; drawing it by hand is not there	
+TG-124	Done			Stock function: Master, Saturation, Soft Clip	
+TG-126	Built, not tried on a Tracker			feature/v1.26.0: Master, Shift + Limiter; off by default, sound then the same; docs/tasks/checkpoint-2027-01-01.md	
+TG-127	Built, not tried on a Tracker			feature/v1.26.0: one instrument on the track can be the trigger; docs/tasks/checkpoint-2027-01-01.md	
+TG-133	Built, not tried on a Tracker			feature/v1.26.0: Master, Shift + EQ: eight, now, at the bar or the pattern, with fade; docs/tasks/checkpoint-2027-01-01.md	
 TG-153	Done			v1.23.1, 31 Dec, step 10 on the Tracker. feature/milestone-9: 13 new banks, the first ten unchanged; chosen by measurement, not by ear; docs/tasks/milestone-9.md	
 TG-154	Done			v1.23.1, 31 Dec, step 12 on the Tracker. feature/milestone-9: 53 files, calculated; new effect Long Reverb for the long ones; docs/tasks/milestone-9.md	
 TG-155	Done			v1.23.1, 31 Dec, step 6 on the Tracker. feature/milestone-9: percent, note values, Keep Time, undo; docs/tasks/milestone-9.md	

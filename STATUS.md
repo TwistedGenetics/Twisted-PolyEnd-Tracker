@@ -11,9 +11,9 @@ _Updated 1 Jan 2027. Rulings: TASK.md, latest 1 Jan 18:10. Roadmap: docs/MASTER_
 | Parts of it | `feature/project-archive` `a445dde5`, `fix/slice-auto` `93c9c846` | | Merged into v1.24.0; go on there. docs/tasks/project-archive.md, docs/tasks/twp-089-slice-auto.md |
 | Older development | `feature/milestone-11` | `8827eb1c` | In v1.24.0. On top of `feature/milestone-10` `69a2d7a9` |
 | **Next: v1.25.0** | `release/1.25.0` | `b687f922` | Source `c6be8a50` (`feature/v1.25.0`). On v1.24.0 with the search repair; 21 functions, ZIP, packed Undo. Suite 62 of 62. Clean-clone rehearsal passed, packaging 14 of 14. **Built: run 53178505083, 62 of 62 and 14 of 14; waits for Jamie's hardware test.** Not published. Checkpoint: docs/tasks/release-1.25.0.md, hardware list beside it |
-| 64 slices | `feature/slices-64` | | On v1.25.0. docs/guide/Slices_64.md there |
-| v1.26.0 | `feature/v1.26.0` | | On v1.25.0. Ducking and mixer snapshots so far |
-| Plugin synths | `feature/psyn-prototype` | `725c4135` | Isolated, on v1.24.0. Memory protection (MPU), suite 59 of 59. Test firmware: docs/tasks/plugin-diagnostic-firmware-proposal.md. Guard and fence wait for independent review: docs/tasks/psyn-prototype.md |
+| 64 slices | `feature/slices-64` | `3d9e9d75` | On v1.25.0, complete, for review |
+| v1.26.0 | `feature/v1.26.0` | `30a8af60` | On v1.25.0: ducking, mixer snapshots, section export, morph, envelope picture, 4.5 KB of DTC back. 64 slices are not merged in yet |
+| Plugin test firmware | `diag/plugins` | `2046ddec` | v1.25.0 with plugins (`feature/psyn-prototype` `04b732c4`): own stacks, registers, boot loops, watchdog, self-test. **Waits for independent review, then Jamie's yes to one build.** Never a release. docs/tasks/psyn-prototype.md |
 | These records | `feature/phase2-candidate` | | Docs and register only |
 | Recovery | `recovery-files/v1.20.1` | `2258276` | Never delete, nor `built/v1.21.0` |
 
@@ -27,9 +27,9 @@ ITC 129,792 of 131,064 B · **DTC 358,544 of 360,448 B (v1.25.0: 359,016), the n
 
 ## Open
 - **TWP-089** (Slice Auto), **TWP-090** (DX7 voice after a start): repaired in v1.24.0. A real break (WAV) from Jamie would help.
-- **Waiting for ChatGPT:** v1.25.0 checkpoint; plugin guard, fence and test firmware; 64 slices (docs/tasks/slice-limit-study.md).
+- **Checkpoint: docs/tasks/checkpoint-2027-01-01.md.** Waiting for ChatGPT: `diag/plugins`, `feature/slices-64`. Waiting for Jamie: the 12 checks of v1.25.0.
 - **Never run on a Tracker:** everything new in v1.25.0, and plugins; from v1.23.1 Safe Boot by itself and the repaired Move. The emulator has no data cache. MIDI clock is untested. No CPU saving is claimed.
-- **Next:** 64 slices, plugin protection, v1.26.0, in parallel.
+- **Next:** v1.26.0 as in section 6 of the checkpoint.
 - TWP-068 long holds (closed library) and TWP-077 (main-loop stalls up to 1,042 ms) stay open. TWP-078, 079 and 085 are fixed in v1.23.1. Details: `grep -n "TWP-0xx" docs/engineering/*.md`
 - v1.20.1, the recovery firmware, still has the TWP-067 fault.
 - Deferred: D7, OD-006, FlexRAM, CRAFTY DC blocker.

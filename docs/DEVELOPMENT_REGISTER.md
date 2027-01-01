@@ -7,19 +7,19 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 
 | Status | Items |
 |---|---|
-| Released | 101 |
+| Released | 102 |
 | Hardware-verified | 17 |
-| Computer-tested | 39 |
+| Computer-tested | 46 |
 | Implemented | 0 |
 | Partially implemented | 13 |
 | In development | 6 |
 | Approved | 0 |
 | Needs a decision | 0 |
-| Proposed | 54 |
+| Proposed | 46 |
 | Deferred | 1 |
 | Rejected | 7 |
 
-**Released or closed: 109 of 238 (46 %). Computer-tested: 39 more (16 %).** Partially implemented items are not counted.
+**Released or closed: 110 of 238 (46 %). Computer-tested: 46 more (19 %).** Partially implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -126,7 +126,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | TG-011 | Break Lab | Released | C | TG-011 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More | Agreed when approved |
 | TG-012 | Intelligent transient slicing | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only | Agreed when approved |
-| TG-013 | Beat-grid slicing | Partially implemented | C | TG-011 | 4 to 32 divisions complete; 64 needs more than 48 markers: study and a decision, docs/tasks/slice-limit-study.md | Agreed when approved |
+| TG-013 | Beat-grid slicing | Computer-tested | C | TG-011 | feature/slices-64: up to 64 slices for each instrument, in a file beside the patterns; older firmware plays the first 48; docs/tasks/checkpoint-2027-01-01.md | Agreed when approved |
 | TG-014 | Drum classification | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0: compares a break's slices with each other; 99 % of slices right on made-up breaks, no real break tried; docs/tasks/release-1.24.0.md | Agreed when approved |
 | TG-015 | Slice colours | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: coloured markers in Break Lab; docs/tasks/milestone-10.md | Agreed when approved |
 | TG-016 | Slice lock | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project | Agreed when approved |
@@ -234,8 +234,8 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-098 | Queue next song section | Released | E |  | Jump to another section at the end of the pattern (v1.20) | Agreed when approved |
 | TG-099 | Performance scene snapshots | Proposed | E |  |  | Agreed when approved |
 | TG-100 | Record live performance into arrangement | Proposed | E |  |  | Agreed when approved |
-| TG-101 | Export individual arrangement sections | Proposed | E |  |  | Agreed when approved |
-| TG-102 | Export stems by song section | Proposed | E |  |  | Agreed when approved |
+| TG-101 | Export individual arrangement sections | Computer-tested | E |  | feature/v1.26.0: Export, Part of Song; docs/tasks/checkpoint-2027-01-01.md | Agreed when approved |
+| TG-102 | Export stems by song section | Computer-tested | E |  | feature/v1.26.0: Export, Part of Song, with Song Stems; docs/tasks/checkpoint-2027-01-01.md | Agreed when approved |
 
 ## TG — Synth workflow
 
@@ -247,13 +247,13 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-106 | Preset search | Computer-tested | B |  | v1.24.0 on the Tracker, 1 Jan 2027: FAILED, the pads could not type (TWP-091); repaired in fix/1.24.0-search-pads e1971780. release/1.24.0: Search in the CRAFTY library, any number of results in pages; other synths: not yet; docs/tasks/release-1.24.0.md | Agreed when approved |
 | TG-107 | Previous/next preset shortcuts | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Shift + Left, Right in the patch editor; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-108 | Preset A/B comparison | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Shift + Init, Shift + Save in the patch editor; docs/tasks/release-1.25.0.md | Agreed when approved |
-| TG-109 | Preset morphing | Proposed | B |  |  | Agreed when approved |
+| TG-109 | Preset morphing | Computer-tested | B |  | feature/v1.26.0: Shift + Save As in Edit Patch, between A and B; CRAFTY smooth only within one preset | Agreed when approved |
 | TG-110 | Synth macro performance snapshots | Proposed | B |  |  | Agreed when approved |
 | TG-111 | Shared wavetable browser | Released | B |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md | Agreed when approved |
 | TG-112 | Wavetable waveform preview | Computer-tested | B |  | feature/v1.25.0: the wave that plays, as the oscillator reads it; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-113 | Wavetable position visualisation | Computer-tested | B |  | feature/v1.25.0: its place among the waves of the table; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-114 | Modulation matrix overview | Proposed | B |  |  | Agreed when approved |
-| TG-115 | Graphical envelope editing | Proposed | B |  |  | Agreed when approved |
+| TG-115 | Graphical envelope editing | Partially implemented | B |  | feature/v1.26.0: the envelope is drawn and moves with its knobs, every synth; drawing it by hand is not there | Agreed when approved |
 | TG-116 | Graphical filter response | Proposed | B |  |  | Agreed when approved |
 | TG-117 | Filter spectrum analyser | Proposed | B |  |  | Agreed when approved |
 | TG-118 | Oscillator waveform display | Proposed | B |  |  | Agreed when approved |
@@ -267,16 +267,16 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-121 | Master parametric EQ | Proposed | D | CPU measured first |  | Agreed when approved |
 | TG-122 | Per-track EQ | Proposed | D | CPU measured first |  | Agreed when approved |
 | TG-123 | Master tape saturation | Proposed | D | CPU measured first |  | Agreed when approved |
-| TG-124 | Master soft clipper | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-124 | Master soft clipper | Released | D | CPU measured first | Stock function: Master, Saturation, Soft Clip | Agreed when approved |
 | TG-125 | Improved master compressor | Proposed | D | CPU measured first |  | Agreed when approved |
-| TG-126 | Sidechain ducking | Proposed | D | CPU measured first |  | Agreed when approved |
-| TG-127 | Kick-triggered bass ducking | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-126 | Sidechain ducking | Computer-tested | D | CPU measured first | feature/v1.26.0: Master, Shift + Limiter; off by default, sound then the same; docs/tasks/checkpoint-2027-01-01.md | Agreed when approved |
+| TG-127 | Kick-triggered bass ducking | Computer-tested | D | CPU measured first | feature/v1.26.0: one instrument on the track can be the trigger; docs/tasks/checkpoint-2027-01-01.md | Agreed when approved |
 | TG-128 | Mixer peak hold | Proposed | D | CPU measured first |  | Agreed when approved |
 | TG-129 | RMS metering | Released | D | CPU measured first | The mixer's meters show RMS (stock function) | Agreed when approved |
 | TG-130 | Spectrum analyser | Proposed | D | CPU measured first |  | Agreed when approved |
 | TG-131 | Stereo correlation meter | Proposed | D | CPU measured first |  | Agreed when approved |
 | TG-132 | Mixer gain reset | Released | D | CPU measured first | Hold a track button and press Delete: back to the default level (stock function) | Agreed when approved |
-| TG-133 | Mixer snapshots | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-133 | Mixer snapshots | Computer-tested | D | CPU measured first | feature/v1.26.0: Master, Shift + EQ: eight, now, at the bar or the pattern, with fade; docs/tasks/checkpoint-2027-01-01.md | Agreed when approved |
 | TG-134 | Track freeze | Proposed | D | CPU measured first |  | Agreed when approved |
 | TG-135 | Bounce tracks to sample | Proposed | D | CPU measured first |  | Agreed when approved |
 

@@ -243,3 +243,4 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **Plugins:** work on the diagnostic firmware provisionally approved, isolated, from `725c4135`: own stack, registers, cache, nested interrupts, watchdog and boot loops, budget, presets, versions, archives. Full suite, then the exact candidate for review and a separate yes to build.
 - **v1.26.0** goes on without waiting for the hardware results: Break Lab and resampling, freeze and bounce, multisamples; preset morphing, macro snapshots, matrix, envelope, filter and oscillator pictures; conditions, scenes, arrangements, section stems; master EQ, soft clip, ducking, mixer snapshots. Practical for Jungle, DnB, UKG first. Measure the cost before expensive DSP.
 - Recover DTC. Any further paid build, release or merge needs Jamie.
+- **State, evening:** docs/tasks/checkpoint-2027-01-01.md. Goes on with v1.26.0 (its section 6); plugins wait for the review.
