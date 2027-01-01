@@ -98,11 +98,11 @@ int main()
     { newScreen(16, false); patternEditor.editMode = 0; patternEditor.openTools(); CHECK("not in edit mode: it says so and stays closed", !patternEditor.isToolOpen() && strstr(popup[0], "editing")); }
     { newScreen(16, false); auto& e = cPatternEditor::trackerPattern; e.selectState = 1; e.actualTrack = 0; patternEditor.openTools(); press(interfaceButton5); CHECK("track 1 has no length of its own: it says why", patternEditor.tool == Tool::menu && strstr(popup[0], "Track 1"));
       patternEditor.start(0); e.actualTrack = 4; live() = noisy(16); Sequencer::setPatternLastStep(&live(), 15); for (int t = 1; t < 16; t++) Sequencer::setTrackLastStep(&live(), t, 15); patternEditor.openTools(); press(interfaceButton5); const bool all = !strcmp(shown[0][1], "Pattern"); turn(-4); const bool twelve = !strcmp(shown[0][1], "12") && Sequencer::trackLastStep(&live(), 4) == 11; popup[0] = ""; press(interfaceButton7); CHECK("track length: from the pattern's down, Keep warns about older firmware", all && twelve && strstr(popup[0], "Older") && strstr(popup[1], "track 1")); }
-    bool revert = true, undone = true, kept = true, untouched = true, steps = true, reach = true, never = true; unsigned seen = 0; long presses = 0, changed = 0, moved = 0;
+    bool revert = true, undone = true, kept = true, untouched = true, steps = true, reach = true, never = true; unsigned seen = 0; int highest = 0; long presses = 0, changed = 0, moved = 0;
     for (int round = 0; round < 3000; round++)
     {
         newScreen(1 + rnd(64), rnd(2)); std::vector<Pattern> before; const Pattern first = live();
-        auto stored = [] { return undo.storedCount; };
+        auto stored = [] { return undoHistory().undoCount(); };
         const int storedBefore = stored(); patternEditor.openTools(); int tools = 0;
         for (int n = 0; n < 12 && patternEditor.isToolOpen(); n++)
         {
@@ -120,8 +120,8 @@ int main()
             if (gone) { reach &= !patternEditor.isToolOpen(); break; }
             const auto& a = patternEditor.toolArea; if (which != Tool::snapshots && which != Tool::clips) for (int t = 0; t < kAllTracks; t++) if (t < a.firstTrack || t > a.lastTrack) never &= !memcmp(live().track[t].step, was.track[t].step, sizeof(was.track[t].step)) && Sequencer::trackLastStep(&live(), t) == Sequencer::trackLastStep(&was, t);
             const Pattern now = live(); const bool touched = patternEditor.toolTouched; const int how = rnd(3);
-            if (how == 0) { press(interfaceButton6); revert &= same(live(), was) && stored() == (touched ? std::min(count, 18) : count); /* of 19 steps the oldest made room */ }
-            else { if (how == 1) press(interfaceButton7); else { patternEditor.stop(); } kept &= same(live(), now); steps &= stored() == std::min(count + touched, 19); changed += !same(now, was);
+            if (how == 0) { press(interfaceButton6); revert &= same(live(), was) && (stored() == count || (touched && count > 15 && stored() > 10 && stored() < count)); /* when full, the oldest made room */ }
+            else { if (how == 1) press(interfaceButton7); else { patternEditor.stop(); } kept &= same(live(), now); steps &= stored() == count + touched || (touched && count > 15 && stored() > 10 && stored() < count); highest = std::max(highest, stored()); changed += !same(now, was);
                 if (touched) { newFileManager.undoPattern(); undone &= same(live(), was); newFileManager.redoPattern(); undone &= same(live(), now); } if (how == 2) break; }
         }
         if (patternEditor.isToolOpen()) { press(interfaceButton7); reach &= !patternEditor.isToolOpen(); }
@@ -144,7 +144,7 @@ int main()
     CHECK("opening a tool changes nothing and takes no undo step", untouched);
     CHECK("Revert: the pattern as it was, no undo step left behind", revert);
     CHECK("Keep, or leaving the screen: what was heard last stays, one undo step", kept && steps);
-    CHECK("Undo and Redo afterwards", undone);
+    CHECK("Undo and Redo afterwards", undone); CHECK("more than the 19 steps of before", highest > 40); printf("      up to %d steps\n", highest);
     CHECK("tracks outside the selection never change", never);
     CHECK("another pattern comes while a tool is open: the tool closes", reach && moved > 20);
     CHECK("the texts fit their buttons (11 characters)", longest <= 11);

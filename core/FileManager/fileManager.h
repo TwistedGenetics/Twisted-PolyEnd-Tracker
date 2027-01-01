@@ -357,9 +357,6 @@ class cFileManager
     void undoPattern();
     void redoPattern();
 
-    void storePatternSelection(uint8_t index);
-    void restorePatternSelection(uint8_t index);
-
     float importMod_getProgress();
     uint8_t exportItFile_getProgress();
 

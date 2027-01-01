@@ -156,6 +156,11 @@ song_test() { # source flag
 [[ -f tools/song/compare_seq.py ]] && run "sequencer: 3,000 random projects note for note as Milestone 3 (TG-069)" python3 tools/song/compare_seq.py 80ecf07f 3000
 [[ -f tools/song/test_max_tracks.py ]] && run "projects with 4, 8 or 12 tracks: hidden tracks are silent (CE-047)" python3 tools/song/test_max_tracks.py
 [[ -f tools/song/test_pattern_tools.cpp ]] && run "pattern tools, track lengths and song sections, heard through the real sequencer (TG-022, 023, 069 to 077, 079 to 082, 085, 093, 094)" song_test tools/song/test_pattern_tools.cpp -DREAL_SONG
+pattern_history_test() {
+  rm -f /tmp/tw_ph
+  g++ -std=gnu++20 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=undefined -Icore/FileManager tools/song/test_pattern_history.cpp -o /tmp/tw_ph && /tmp/tw_ph
+}
+[[ -f tools/song/test_pattern_history.cpp ]] && run "packed Undo and Redo of patterns against whole copies (TG-088)" pattern_history_test
 [[ -f tools/song/test_pattern_screen.cpp ]] && run "Pattern Tools screen: buttons at random, Undo, Revert and Keep, while it plays" song_test tools/song/test_pattern_screen.cpp -DPATTERN_SCREEN
 
 seq_clock_test() {
