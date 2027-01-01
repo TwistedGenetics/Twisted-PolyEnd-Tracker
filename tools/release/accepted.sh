@@ -7,7 +7,7 @@ ACCEPTED_RUN=53011807764                              # the run that built it
 ACCEPTED_SHA=e2fd9595a161b9109f0c053df01ba0b982e23685b016dc6d46068c9674ebf4c7   # its firmware file, all 64 characters
 STACK_ACCEPTED=7272                                   # documented exception for the CRAFTY library chain; the limit stays 6144
 SOURCE=c6be8a50ed3b694acacfc04e5e5bd7b348a95443          # 1.25.0: 1.24.0 with the creative functions, backups, ZIP, wave view and the library search repair (docs/tasks/release-1.25.0.md)
-MEMORY="ITC=129792 DTC=359016..359032 OC=28840 EXT=67085628"   # of that source, as the linker counts it. DTC is a range: the C library in
+MEMORY="ITC=129792 DTC=359016..359032 OC=28840 EXT=67085620"   # of that source, as the linker counts it. DTC is a range: the C library in
 # GitHub's compiler package takes 4 bytes more than the one used for the review (docs/tasks/release-1.22.0.md)
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 one() { # folder path-ending: the one file whose path ends like that
