@@ -113,6 +113,7 @@ FenceCheck checkFence(uint8_t* free, uint32_t bytes)
         const uint32_t t0 = cyclesNow();
         Guard g;
         g.left = kLoopLimitMs;
+        g.ownCode = true;
         guardedCall(g, none, nullptr);
         const uint32_t t1 = cyclesNow();
         run(room, regions, none);

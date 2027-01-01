@@ -16,12 +16,13 @@ struct Guard
     uint32_t ours = 0;  // where our interrupts work while the plugin runs: the free part of our own stack
     uint32_t gate = 0;  // a few words that an interrupt uses before it has left the plugin's stack
     uint32_t resume = 0; // where the plugin's stack was when it called one of our functions
-    const FenceRegions* fence = nullptr; // nullptr: everything can be written. With a fence the plugin needs its own stack
+    const FenceRegions* fence = nullptr; // with the stack above: without both guardedCall() refuses
     uint32_t level = 0;                  // the interrupt that it was called from, 0: the main loop
     uint32_t from = 0, bytes = 0;
     uint32_t left = 0; // milliseconds
     Guard* outer = nullptr;
     bool brief = false;                  // a short question: only what a few instructions can tell is compared afterwards
+    bool ownCode = false;                // the self-test and the computer tests: it is our code that runs, no fence needed
     bool changed = false;                // it came back with a register of the processor changed: the plugin is not to be used again
 };
 
@@ -30,7 +31,7 @@ struct Guard
 static constexpr uint32_t kAudioLimitMs = 2;
 static constexpr uint32_t kLoopLimitMs = 20; // from the main loop, which may hold the audio off meanwhile
 
-// false: the plugin was cut off, or had changed the processor's registers. Its state is unusable from then on
+// false: it was not called, for want of a fence or a stack; or the plugin was cut off, or had changed the processor's registers. Its state is unusable from then on
 bool guardedCall(Guard& guard, void (*f)(void*), void* argument);
 
 // From the 1 ms interrupt, with the registers that it saved (r0 to r3, r12, lr, pc, xpsr)

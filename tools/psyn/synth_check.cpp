@@ -17,7 +17,7 @@ void InstrumentTypeRegistry::registerInstrumentTypes(InstrumentTypeRegistry& r, 
 }
 }
 void disableAudioInterrupt() {} void enableAudioInterrupt() {}
-Files newFileManager; Project mtProject; static mtEffect e0; mtEffect* sampleEditorEffect[2] = { &e0, nullptr };
+Files newFileManager; Project mtProject; namespace twpsyn { bool scratchIsFree() { return true; } } extern "C" void twSysTickBody(uint32_t*) {} extern "C" bool twWatchdog(bool) { return true; } static mtEffect e0; mtEffect* sampleEditorEffect[2] = { &e0, nullptr };
 alignas(32) int16_t externalRamSampleMemory[SAMPLE_MEMORY_SIZE / 2]; int16_t* externalRamEffectsBuff; alignas(32) uint8_t externalRamScratchBuff[SHARED_SCRATCH_MEMORY_SIZE];
 struct Board : Platform { Card card; FileSystem* getFileSystem() override { return &card; }
 #include "platform_rest.h"

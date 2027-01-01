@@ -89,10 +89,12 @@ static uint32_t interruptNow()
 
 bool guardedCall(Guard& guard, void (*f)(void*), void* argument)
 {
+    guard.changed = false;
+    if (!guard.ownCode && (guard.fence == nullptr || guard.top == 0 || !fenceReady()))
+        return false;
     const uint32_t mode = mathMode();
     guard.outer = twInnermost;
     guard.level = interruptNow();
-    guard.changed = false;
     if (guard.fence != nullptr && guard.top == 0)
         guard.fence = nullptr;
     for (const Guard* g = guard.outer; g != nullptr && guard.top != 0; g = g->outer)

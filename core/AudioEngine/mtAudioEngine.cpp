@@ -2679,3 +2679,8 @@ void playerEngine::setPassEnvelope(uint8_t state)
     }
     envelopePassFlag = state;
 }
+
+#ifdef FEATURE_SYNTH
+namespace twpsyn { bool scratchIsFree(); }
+bool twpsyn::scratchIsFree() { return !engine.isSdStreamActive(); } // CE-009: a preview plays from it, in the audio interrupt
+#endif

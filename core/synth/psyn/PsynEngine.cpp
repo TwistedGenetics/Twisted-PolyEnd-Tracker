@@ -26,8 +26,19 @@ extern int16_t* externalRamEffectsBuff;
 extern uint8_t externalRamScratchBuff[];
 
 #if defined(__arm__)
-extern "C" __attribute__((weak)) void twSysTickBody(uint32_t* frame); // TimeControl.cpp
-extern "C" __attribute__((weak)) bool twWatchdog(bool on);           // a restart if the 1 ms interrupt itself stops
+// Not weak: a firmware without them must not link
+extern "C" void twSysTickBody(uint32_t* frame); // TimeControl.cpp
+extern "C" bool twWatchdog(bool on);            // a restart if the 1 ms interrupt itself stops
+#endif
+
+// Plugins without fence, stacks and watchdog: only in a computer test that asks for it by this name, never in a firmware
+#ifdef TW_PSYN_UNPROTECTED_TEST
+#ifndef TW_PSYN_CYCLES // the emulator's clock; the firmware has its own
+#error "TW_PSYN_UNPROTECTED_TEST is for the computer tests only"
+#endif
+static constexpr bool kUnprotected = true;
+#else
+static constexpr bool kUnprotected = false;
 #endif
 
 namespace twpsyn
@@ -202,6 +213,9 @@ template<class T> static void tell(T& to, T answer) // the plugin has nothing mo
     fenceOpen();
     to = answer;
 }
+static bool watching = false; // the watchdog has been switched on, and has said that it is
+static bool mayRun() { return kUnprotected || (watching && fenceReady() && fenceCheck.good()); }
+
 template<class F> static bool call(Slot& s, F&& f, bool brief = false)
 {
     if (s.stopped != Stop::kNo)
@@ -213,6 +227,12 @@ template<class F> static bool call(Slot& s, F&& f, bool brief = false)
     guard.from = s.room;
     guard.bytes = s.roomBytes;
     guard.left = audio ? kAudioLimitMs : kLoopLimitMs;
+    if (!mayRun())
+    {
+        s.stopped = Stop::kHung;
+        return false;
+    }
+    guard.ownCode = kUnprotected;
     guard.fence = fenceReady() ? &s.fence : nullptr;
     guard.brief = brief;
     if (guard.fence != nullptr)
@@ -530,12 +550,13 @@ static Result tryVoices(Slot& s)
 
 static bool watched(bool on) // before the first instruction of a plugin runs, until the last one is closed
 {
+    bool good = kUnprotected;
 #if defined(__arm__)
-    return twWatchdog == nullptr || twWatchdog(on);
-#else
-    (void)on;
-    return true;
+    if (!kUnprotected)
+        good = twWatchdog(on);
 #endif
+    watching = on && good;
+    return good;
 }
 
 Result measure(const char* path, Info& info)
@@ -545,7 +566,7 @@ Result measure(const char* path, Info& info)
         const bool good = watched(true);
         ~Watched() { (void)watched(pluginMemory.taken() != 0); }
     } const watch;
-    if (!watch.good)
+    if (!watch.good || !scratchIsFree())
         return Result::kRefused;
     Slot& s = slot(kTrial);
     const uint32_t skip = (0u - (uint32_t)reinterpret_cast<uintptr_t>(externalRamScratchBuff)) % PluginMemory::kUnit;
@@ -555,10 +576,8 @@ Result measure(const char* path, Info& info)
         fenceTried = true;
         fenceCheck = checkFence(externalRamScratchBuff + skip, SHARED_SCRATCH_MEMORY_SIZE - skip);
     }
-#ifndef TW_PSYN_NO_FENCE // the host's and the emulator's tests without memory protection
-    if (!fenceCheck.good())
+    if (!kUnprotected && !fenceCheck.good())
         return Result::kRefused;
-#endif
     Result r = loadInto(s, path, externalRamScratchBuff + skip, most);
     if (r == Result::kOk)
     {
@@ -930,7 +949,8 @@ int reportText(char* to, size_t size)
 void registerTypes(polysynth::InstrumentTypeRegistry& registry)
 {
 #if defined(__arm__)
-    fenceInit(twSysTickBody);
+    if (!kUnprotected)
+        fenceInit(twSysTickBody);
 #endif
     for (int part = 0; part < kParts; part++)
     {

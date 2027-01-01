@@ -28,6 +28,9 @@ struct Info
 // Reads and starts the plugin in the shared scratch memory, gives it all its voices, and counts. Takes no sample memory.
 // Not while a sample preview or a Sample Editor plugin uses the scratch memory.
 Result measure(const char* path, Info& info);
+// mtAudioEngine.cpp: nobody else reads or writes the shared scratch memory now. The self-test and the trial run have it to themselves:
+// both last within one call from the main loop, so only what an interrupt uses can be in the way, the stream of a preview
+bool scratchIsFree();
 
 // Takes the memory and loads. On any failure nothing has changed. The part must not have the plugin's voices any more.
 Result openPlugin(int part, const char* path);

@@ -30,7 +30,7 @@ int main()
         for (int k = 0; k < params; k++) v->onParamChange(k, patch->v[k]);
         std::function<void()> work = [&] { for (int q = 0; q < 200; q++) { if (q % 40 == 0) { MidiEvent on{}; on.type = MidiEvent::Type::kNoteOn; on.data.note.note = 40 + q / 10; on.data.note.velocity = 110; v->onMidiEvent(ctx, on); }
             l.fill(0); r.fill(0); v->renderVoiceAudio(ctx, std::nullopt, { AudioBufferRef(l), AudioBufferRef(r) }, sends); for (float x : l) loud = std::max(loud, std::fabs(x)); } };
-        twpsyn::Guard g; g.from = 0; g.bytes = 0xF0000000u; g.left = 400;
+        twpsyn::Guard g; g.ownCode = true; g.from = 0; g.bytes = 0xF0000000u; g.left = 400;
         if (!twpsyn::guardedCall(g, [](void* p) { (*(std::function<void()>*)p)(); }, &work)) { hung++; v.release(); }
     }
     printf("%d parameters, loudest %.2f: %d of 60 random settings hang\n", params, loud, hung);
