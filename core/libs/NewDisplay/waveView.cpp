@@ -19,17 +19,23 @@ void WaveView::update()
 {
     if (data == nullptr || data->waves == 0)
         return;
-    const int kRuler = 14, middle = posY + (height - kRuler) / 2, tall = (height - kRuler) / 2 - 3;
+    constexpr int kRuler = 20;
+    const int left = posX + 5, wide = width - 10, tall = wide / 2, middle = posY + height / 2, base = middle + tall + kRuler;
     API_SAVE_CONTEXT();
-    API_COLOR(colors[4]);
+    API_COLOR(colors[3]); // as a list's
+    API_LINE_WIDTH(16);
+    API_BEGIN(RECTS);
+    API_VERTEX2F(posX, posY);
+    API_VERTEX2F(posX + width, posY + height);
+    API_END();
+    API_COLOR(colors[2]);
     API_LINE_WIDTH(8);
     API_BEGIN(LINES); // silence, and a mark for every wave of the table
-    API_VERTEX2F(posX, middle);
-    API_VERTEX2F(posX + width, middle);
-    const int base = posY + height - 2;
+    API_VERTEX2F(left, middle);
+    API_VERTEX2F(left + wide, middle);
     for (int i = 0; i < data->waves; i++)
     {
-        const int x = posX + 2 + (width - 4) * i / (data->waves > 1 ? data->waves - 1 : 1);
+        const int x = left + wide * i / (data->waves > 1 ? data->waves - 1 : 1);
         API_VERTEX2F(x, base - 5);
         API_VERTEX2F(x, base);
     }
@@ -38,9 +44,9 @@ void WaveView::update()
     API_LINE_WIDTH(20);
     API_BEGIN(LINE_STRIP);
     for (int i = 0; i < strWaveView::kPoints; i++)
-        API_VERTEX2F(posX + width * i / (strWaveView::kPoints - 1), middle - data->points[i] * tall / 127);
+        API_VERTEX2F(left + wide * i / (strWaveView::kPoints - 1), middle - data->points[i] * tall / 127);
     API_END();
-    const int at = posX + 2 + (width - 4) * data->place / 127; // where the sound is now
+    const int at = left + wide * data->place / 127; // where the sound is now
     API_LINE_WIDTH(40);
     API_BEGIN(LINES);
     API_VERTEX2F(at, base - 9);

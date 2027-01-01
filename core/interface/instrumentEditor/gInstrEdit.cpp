@@ -291,10 +291,10 @@ void cInstrumentEditor::initDisplayControls()
     imgGridControl = display.createControl<ImgGrid>(&prop);
 
     strControlProperties waveProp; // Twisted (TG-112)
-    waveProp.x = (800 / 8) * 7 + 4;
-    waveProp.y = 150;
-    waveProp.w = 800 / 8 - 10;
-    waveProp.h = 130;
+    waveProp.x = (800 / 8) * 7 + 1;
+    waveProp.y = 29;
+    waveProp.w = 800 / 8 - 3;
+    waveProp.h = 394;
     waveControl = display.createControl<WaveView>(&waveProp);
 
     synthCCArrows.bitmaps[0].bitmapIndex = displayArrowU;

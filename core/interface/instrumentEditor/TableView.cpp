@@ -45,6 +45,7 @@ void cInstrumentEditor::twShowWave(int paramIdx)
         display.setControlData(waveControl, &view);
         display.setControlShow(waveControl);
         display.setControlHide(barControl[7]); // the marks below the wave say it
+        display.setControlHide(blankSpaceCover[1]);
     }
     display.refreshControl(waveControl);
 }
