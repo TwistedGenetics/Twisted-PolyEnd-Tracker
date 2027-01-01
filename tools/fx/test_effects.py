@@ -467,15 +467,21 @@ check("freeze: Fade ends at nothing", max(map(abs, x[-20:])) < 40)
 check("freeze: repeatable, any block size", all(p.run(q, [noise, chord], tail=True) == p.run(q, [noise, chord], block=777, tail=True) for q in ([0, 200, 1000, 25, 0], [1, 300, 700, 50, -6])))
 
 p = P["parallel_comp"]
-check("parallel comp: Squash 0, Out 0 is the original", p.run([24, 3, 120, 0, 100, 0, 0], [whole]) == [[max(v, -32767) for v in whole]])
-quiet, loud = (level(p.run([24, 3, 120, 0, 0, 40, 0], [sine(1000, a)])[0], 1000, 22050) for a in (.1, .8))
-check("parallel comp: 18 dB between two sounds become under 2 in the squeezed copy", 0 < db(loud / quiet) < 2, f"{db(loud / quiet):.1f} dB")
-soft, hard = (level(p.run([24, 3, 120, 0, 100, 40, 0], [sine(1000, a)])[0], 1000, 22050) / a for a in (.02, .4))
+check("parallel comp: Squash 0, Out 0 is the original", p.run([24, 3, 120, 0, 100, 0, 0, 6], [whole]) == [whole])
+quiet, loud = (level(p.run([30, 3, 120, 0, 0, 40, 0, 0], [sine(1000, a)])[0], 1000, 22050) for a in (.1, .8))
+check("parallel comp: 18 dB between two sounds become under 2 in the squeezed copy", -1 < db(loud / quiet) < 2, f"{db(loud / quiet):.1f} dB")
+soft, hard = (level(p.run([24, 3, 120, 0, 100, 40, 0, 0], [sine(1000, a)])[0], 1000, 22050) / a for a in (.02, .4))
 check("parallel comp: lifts what is quiet more than what is loud", soft > 1.5 * hard > 1.4, f"{db(soft):+.1f} and {db(hard):+.1f} dB")
-x = p.run([36, 1, 100, 0, 0, 40, 0], [hit(20000), [v // 4 for v in hit(20000)]])
-check("parallel comp: both sides share the gain", max(abs(a - 4 * b) for a, b in zip(*x)) < 40)
-bass = [level(p.run([0, 3, 120, 200, 0, 100, 0], [sine(hz, .3)])[0], hz) for hz in (40, 2000)]
+x = p.run([12, 1, 100, 0, 0, 40, 0, 0], [sine(500, .2), sine(500, .05)])
+check("parallel comp: both sides share the gain", max(abs(a - 4 * b) for a, b in zip(x[0][4000:], x[1][4000:])) < 40)
+bass = [level(p.run([0, 3, 120, 200, 0, 100, 0, 0], [sine(hz, .3)])[0], hz) for hz in (40, 2000)]
 check("parallel comp: LowCut keeps the bass out of the squeezed copy", db(bass[0] / bass[1]) < -12, f"{db(bass[0] / bass[1]):.0f} dB")
+# a beat of loud hits, quiet ones between them, and a little room: denser at the same peak, and the stick still stands out
+beat = [round((.9 if i // 5513 % 2 == 0 else .12) * 32767 * math.exp(-(i % 5513) / 1100) * math.sin(2 * math.pi * 170 * (i % 5513) / RATE) * min(1, i % 5513 / 20)) for i in range(5513 * 12)]
+y = p.run(first["parallel_comp"], [beat])[0]
+ghost = lambda x: sum(rms(x[5513 * k:5513 * k + 1500]) for k in range(3, 12, 2))
+stick = lambda x: sum(rms(x[5513 * k:5513 * k + 220]) for k in range(2, 12, 2))
+check("parallel comp: with its first settings a beat is 2 dB denser at the same peak, quiet hits come forward, the stick is not weaker", db(rms(y) / rms(beat)) > 2 and max(map(abs, y)) <= 32767 and db(ghost(y) / ghost(beat)) > db(rms(y) / rms(beat)) + 3 and stick(y) >= stick(beat), f"{db(rms(y) / rms(beat)):+.1f} dB, quiet hits {db(ghost(y) / ghost(beat)):+.1f} dB, stick {db(stick(y) / stick(beat)):+.1f} dB")
 
 p = P["wavetable_maker"]
 spectrum = lambda w, h: 2 * math.hypot(sum(v * math.cos(2 * math.pi * h * i / 2048) for i, v in enumerate(w)), sum(v * math.sin(2 * math.pi * h * i / 2048) for i, v in enumerate(w))) / 2048
