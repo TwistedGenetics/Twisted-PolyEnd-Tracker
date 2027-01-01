@@ -29,7 +29,7 @@ struct strUndoPatternBuffer_Selection
 };
 
 // Twisted (TG-088): the memory of 20 patterns, for as many as fit
-using UndoHistory = PatternHistory<Sequencer::strPattern, strUndoPatternBuffer_Selection, 19 * sizeof(Sequencer::strPattern)>;
+using UndoHistory = PatternHistory<Sequencer::strPattern, strUndoPatternBuffer_Selection, 17 * sizeof(Sequencer::strPattern)>; // 32 KB back for others: still 70 to 220 changes
 __NOINIT(EXTERNAL_RAM) alignas(UndoHistory) static uint8_t undoHistoryMemory[sizeof(UndoHistory)];
 __NOINIT(EXTERNAL_RAM) static Sequencer::strPattern undoScratch;
 static UndoHistory& undoHistory()

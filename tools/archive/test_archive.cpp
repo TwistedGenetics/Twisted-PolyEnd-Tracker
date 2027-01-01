@@ -125,7 +125,7 @@ static uint16_t moreCheck(const Bytes& b) { uint32_t h = 2166136261u ^ b[13]; fo
 static void basics(const std::string& p)
 {
     put(p + "/project.mt", projectFile()); Bytes pat = noise(8232, 5); memcpy(&pat[0], "KS", 2); pat[8] = pat[9] = pat[10] = pat[11] = 6; pat[12] = 8232 & 255; pat[13] = 8232 >> 8;
-    put(p + "/patterns/pattern_01.mtp", pat); pat[100]++; put(p + "/patterns/pattern_12.mtp", pat); put(p + "/patterns/patternsMetadata", noise(700, 6)); put(p + "/twistedSong", noise(900, 7)); put(p + "/breakLab", noise(1200, 8));
+    put(p + "/patterns/pattern_01.mtp", pat); pat[100]++; put(p + "/patterns/pattern_12.mtp", pat); put(p + "/patterns/patternsMetadata", noise(700, 6)); put(p + "/patterns/frozen_3", noise(16452, 11)); put(p + "/patterns/twistedMixer", noise(1024, 12)); put(p + "/twistedSong", noise(900, 7)); put(p + "/breakLab", noise(1200, 8));
     put(p + "/instruments/1 Kick.pti", instrument(3000, false, 9)); { Bytes x = instrument(70000, true, 10); const uint16_t check = moreCheck(moreSlices(1)); x[72] = uint8_t(check); x[73] = uint8_t(check >> 8); x[74] = 'M'; put(p + "/instruments/02 Long Break.pti", x); put(p + "/patterns/twistedSlices", moreSlices(1)); } // more than 48 slices (TG-013) put(p + "/instruments/._1 Kick.pti", noise(50, 1));
 }
 constexpr int kCrafty = (int)InstrumentTypeId::kCraftySynth, kDx = (int)InstrumentTypeId::kFmSynth, kAcd = (int)InstrumentTypeId::kSimpleAnalogSynth;
