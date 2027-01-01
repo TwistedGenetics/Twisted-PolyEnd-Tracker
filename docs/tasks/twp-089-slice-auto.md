@@ -1,5 +1,5 @@
 # TWP-089: Slice Auto misses hits in fast breaks
-**State: repaired on `fix/slice-auto`, on top of the published v1.23.1. Computer-tested; not on a Tracker, not built on GitHub, not in a release branch. For ChatGPT's review.** Found by Jamie on v1.23.1 (31 Dec 2026): an Amun Re break, 1 bar at 172 BPM.
+**State: approved by ChatGPT (31 Dec, 22:59), in the v1.24.0 candidate (`fix/slice-auto` `93c9c846`). Computer-tested, not on a Tracker yet.** Found by Jamie on v1.23.1 (31 Dec 2026): an Amun Re break, 1 bar at 172 BPM.
 
 **Cause (Polyend's original detector, `mtSliceDetector`):** after every hit it ignored 10,240 samples, 232 ms. A 1/16 note at 172 BPM is 87 ms, a 1/8 note 174 ms. It also listened in blocks of 46 ms. So the nearer hits were never marked, however loud.
 

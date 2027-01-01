@@ -77,6 +77,15 @@ A cut can leave a click, and the part is silent until its plugin is loaded again
 
 Size now: DTC 358,752 B (1,696 B free), ITC unchanged, external RAM +1.2 KB.
 
+## 1 Jan: all plugins together (`fecfe232`)
+Before, each plugin had its own limit, but three at 50 % each could still take the whole processor. Now:
+- **One block:** all plugins together get at most 75 % of it. What would go over is silent for this block only; the block is ready in time and they play on.
+- **Longer:** if the whole audio, not only plugins, is above 90 %, or more than one block in ten is late, for 0.3 s, the plugin that uses most is switched off, with the message "off, all was too much". If the plugins use under 5 %, none is blamed.
+- Tested on the emulator with each of Polyend's seven plugins on three parts: 0 failed. The percentages are first guesses; **real load is not measured.**
+- **False alarms of the freeze guard:** time that other interrupts take from a plugin doesn't count towards it. A healthy call that itself lasts over 1 ms could still be cut. Only hardware can show whether one does; the limit is not changed.
+- **This is still not a guaranteed deadline.** Not covered: a single call that overruns after starting just below 75 %, a hang with interrupts off or inside our own code, and a plugin that writes into other memory.
+- Memory with it: ITC 129,792, DTC 358,824 (1,624 B free), external RAM 67,087,704 B. The branch still stands on v1.24.0's older base.
+
 ## Still open
 - Review of the freeze guard, before any hardware test.
 - **Processor load on a Tracker.** Emulator: 36,000 to 54,000 instructions for one voice and block, up to 181,000 (PERC). A block has 2.09 million clock cycles. Instructions are not cycles, so this is an estimate only.

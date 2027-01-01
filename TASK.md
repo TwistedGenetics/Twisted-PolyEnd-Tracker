@@ -203,3 +203,11 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **31 Dec, 21:23 (Jamie):** v1.23.1 passes all twelve steps of docs/tasks/release-1.23.0.md on the Tracker+. Wish from step 6: hits missed in an Amun Re break (Slice Auto or Break Lab not yet known).
 - **31 Dec, 21:24 (Jamie):** "yes": `main` moved to `5f3e8eb1`, v1.23.1 published by run 53040722409 with the tested file. This approval is used.
 - **31 Dec, 21:26 (Jamie):** it was **Slice Auto** that missed the hits. Now TWP-089.
+
+## Ruling of 31 Dec 2026, 22:59 (sent by Jamie): v1.24.0 integration and continuous development
+- Full text: docs/specs/INTEGRATION_INSTRUCTION_2026-12-31.md. Baseline v1.23.1 `5f3e8eb1`. **Slice Auto `93c9c846` approved.** v1.24.0 takes Milestones 10 and 11, Slice Auto, and the Project Archive once its integrity gaps are closed. One consolidated candidate; accepted hardware tests are not repeated without a specific concern.
+- Project Archive: sounds by content (TG-177), no wrong sounds when something is missing or DX7 is full, no duplicates, safe restore, incremental, batch and automatic backups. Jamie must not have to copy his 600 GB library or resave every project.
+- Plugin synths go on independently and don't hold up v1.24.0: combined CPU limit, deadlines, memory protection, false alarms, identity and versions, presets. Production and hardware tests wait for the review of the guard.
+- All other approved workstreams go on; the live Akaizer is protected; risks are warnings with solutions.
+- **Ask before the paid GitHub build, publishing, or merging into `main`.** At the checkpoint: branches and commits, IDs, results, limits, memory and CPU, percentage, scope, one checklist, decisions.
+- **Result:** docs/tasks/release-1.24.0.md, docs/tasks/project-archive.md, docs/tasks/psyn-prototype.md.
