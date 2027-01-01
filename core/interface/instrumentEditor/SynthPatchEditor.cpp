@@ -792,13 +792,6 @@ bool cInstrumentEditor::twTableFavourite()
     return true;
 }
 
-// Which synth a favourite belongs to: a plugin by its name, as its number is only the part
-static std::string twEngineKey(int part)
-{
-    Synth* const synth = IE->getSynth();
-    return synth->isPlugin(part) ? std::string("PLUG-") + synth->pluginName(part) : std::to_string(synth->getPatch(part).getMetadata().instrumentTypeId);
-}
-
 // A preset's name for the favourites: its engine and its text in the list. (A DX7 voice's text has its bank's number: when the
 // banks on the card change, a favourite is lost rather than given to another voice.)
 std::string cInstrumentEditor::twPresetKey(int index)
@@ -806,7 +799,7 @@ std::string cInstrumentEditor::twPresetKey(int index)
     const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
     const auto& patch = getSynth()->getPatch(part);
     const auto& metadata = patch.getMetadata();
-    std::string name = twEngineKey(part) + "/";
+    std::string name = (getSynth()->isPlugin(part) ? std::string("PLUG-") + getSynth()->pluginName(part) : std::to_string(metadata.instrumentTypeId)) + "/"; // a plugin by its name: its number is only the part
     if (twSavedBase >= 0 && index >= twSavedBase)
     {
         const size_t saved = static_cast<size_t>(index - twSavedBase);
@@ -910,7 +903,7 @@ void cInstrumentEditor::twStepPreset(int way)
             saved.emplace_back(name);
         }
     }
-    const std::string name = getSynth()->getPatchName(part), engineKey = twEngineKey(part) + "/";
+    const std::string name = getSynth()->getPatchName(part), engineKey = (getSynth()->isPlugin(part) ? std::string("PLUG-") + getSynth()->pluginName(part) : std::to_string(patch.getMetadata().instrumentTypeId)) + "/";
     int at = preset >= 0 ? static_cast<int>(std::lround(patch.getParamValue(preset).value_or(0))) : -1;
     if (preset < 0 || twSavedSelected >= 0) // the saved one it plays, by its name
     {
