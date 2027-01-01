@@ -147,6 +147,7 @@ struct Chip final : DisplayDriver
 } chip;
 
 // ---- the screens
+static strTrackerPattern::strTracks trackerTexts[strTrackerPattern::kTrackCount]; strTrackerPattern::strTracks (&strTrackerPattern::track)[strTrackerPattern::kTrackCount] = trackerTexts; // fPatternEdit.cpp
 static strTrackerPattern pattern; static hControl title, right, timerLabel, label[8], bg, grid, frame, side, bars[8], lists[7];
 static char timeText[16] = "0:00"; static char levelText[8][8];
 static int row0 = 0;
