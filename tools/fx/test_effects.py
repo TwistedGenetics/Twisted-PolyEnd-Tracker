@@ -256,7 +256,7 @@ from ptfx_builder import parse_params_from_source  # noqa: E402
 
 own = {"reese_gen": 0, "sub_808_gen": 0, "rave_stab_gen": 0, "drum_bus": 0, "tape_stop": 532480, "tape_machine": 16384, "freq_shift": 0, "mid_side": 0,
        "fm_perc_gen": 0, "multiband_drive": 0, "resonator_bank": 131072,
-       "reverse_reverb": 294912, "granular_cloud": 262144, "spectral_freeze": 229632, "wavetable_maker": 16384, "parallel_comp": 0, "break_enhancer": 0, "wavetable_morph": 0}
+       "reverse_reverb": 294912, "granular_cloud": 262144, "spectral_freeze": 229632, "wavetable_maker": 16384, "parallel_comp": 0, "break_enhancer": 0, "wavetable_morph": 0, "variable_rate": 0}
 gens = ("reese_gen", "sub_808_gen", "rave_stab_gen", "fm_perc_gen", "wavetable_maker")
 rnd = __import__("random").Random(5)
 P, first, ranges = {}, {}, {}
@@ -352,6 +352,19 @@ check("break enhancer: Hats adds overtones above, and leaves low sounds alone", 
 full = p.run([12, 12, 100, 100, 100, 12, 100], [noise, noise[::-1]])
 check("break enhancer: both sides move together", p.run([12, 12, 100, 0, 50, 0, 100], [both, both])[0] == p.run([12, 12, 100, 0, 50, 0, 100], [both, both])[1] and len(full[0]) == len(noise))
 
+p = P["variable_rate"]  # TG-040
+part = lambda x, a, b, hz: db(max(level(x[a:b], hz, 0), 1e-6))
+for khz in (4, 10, 20):
+    flat = p.run([khz, khz, 1000, 0, 0, 100], [sine(441, .5)])[0]
+    check(f"variable rate: a still rate of {khz} kHz folds a tone to its image, and the filter stops that",
+          part(flat, 4000, 30000, abs(khz * 1000 - 441)) > -55 and part(p.run([khz, khz, 1000, 0, 2, 100], [sine(441, .5)])[0], 4000, 30000, khz * 1000 - 441) < part(flat, 4000, 30000, khz * 1000 - 441) - 15)
+x = p.run([40, 3, 800, 0, 2, 100], [sine(5000, .5, 66150)])[0]
+check("variable rate: open at the start, closed at the end", part(x, 0, 4410, 5000) > -12 and part(x, 45000, 60000, 5000) < -50, f"{part(x, 0, 4410, 5000):.1f}, {part(x, 45000, 60000, 5000):.1f} dB")
+x = p.run([40, 3, 300, 1, 2, 100], [sine(5000, .5, 66150)])[0]
+check("variable rate: to and fro comes back", part(x, 24255, 28665, 5000) > -14 and part(x, 11025, 15435, 5000) < -40, f"{part(x, 24255, 28665, 5000):.1f}, {part(x, 11025, 15435, 5000):.1f} dB")
+x = p.run([30, 6, 1000, 0, 1, 100], [sine(441, .5)])[0]
+check("variable rate: pitch and level stay", abs(part(x, 0, len(x), 441) - db(.5)) < .4, f"{part(x, 0, len(x), 441) - db(.5):+.2f} dB")
+check("variable rate: mix 0 is the original", p.run([30, 6, 100, 2, 1, 0], [noise])[0] == [max(-32767, v) for v in noise])
 p = P["tape_stop"]
 s = sine(441, .5, 44100)
 x = p.run([0, 200, 400, 1], [s])[0]

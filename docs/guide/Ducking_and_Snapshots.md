@@ -40,4 +40,19 @@ A snapshot holds the levels and mutes of the eight tracks, delay, reverb, dry mi
 3. **When**: Now, Next Bar, or Pattern (at the end of the pattern). Tracks come back in time for the note on the first step.
 4. **Fade**: Off, or 1 to 64 steps.
 
-Both are saved with the project, in `patterns/twistedMixer`. Older firmware ignores that file, and leaves it out when it saves the project under a new name.
+5. **Brings**: **Mixer**, **Macros** (the six macros of each of the three synths and nothing else), or **All**. Each snapshot always stores both, so you can change this later. Fade moves the macros too.
+
+**Tip:** two snapshots of one CRAFTY sound, closed and open, **Brings** Macros, **When** Pattern, **Fade** 16 steps: a filter build-up on one pad.
+
+## Scenes in the Performance screen
+
+A scene holds which value each of the 12 effects has, and which tracks they are on for.
+
+1. Set up the effects with the pads and the track buttons.
+2. Press **Rec** (editing), then **Shift + pad 1 to 8**: "Scene 1 stored". Press Rec again to leave editing.
+3. **Shift + pad 1 to 8** brings the scene back, all at once. What it does not use is switched off.
+
+- A scene stores the chosen row of each column, not the number in it: change the number while editing and every scene that uses it follows.
+- Keep one scene with everything off: one press ends all effects.
+
+All of this is saved with the project, in `patterns/twistedMixer`. Older firmware ignores that file, and leaves it out when it saves the project under a new name.
