@@ -3,6 +3,7 @@
 
 #include "PluginFence.h"
 #include "PluginGuard.h"
+#include "PluginCheck.h"
 #include "PluginMemory.h"
 #include "PolySynth/config.h"
 #include "PolySynth/sdk/InstrumentTypeRegistry.h"
@@ -58,11 +59,15 @@ struct Slot
     uint32_t windowStart, busy; // processor cycles, for the load
     uint8_t load, tooHigh;     // percent of the time, windows in a row over the limit
     uint32_t inWindow;         // cycles since the last window of all the audio began
+    CallTimes times;
 };
 __NOINIT(EXTERNAL_RAM) alignas(Slot) static uint8_t slotMemory[sizeof(Slot) * (kParts + 1)]; // the last one is for measure()
 static bool slotsReady = false;
 static constexpr int kTrial = kParts;
 static PluginMemory pluginMemory(SAMPLE_MEMORY_SIZE);
+static FenceCheck fenceCheck;
+static bool fenceTried = false, somethingNew = false, wasPlaying = false;
+static struct { uint32_t blocks, late, full; } blocksSeen;
 static Slot* current = nullptr; // whose code runs: for the memory it asks for. Saved and restored by every call
 
 static Slot& slot(int i)
@@ -163,6 +168,9 @@ void audioBlock(uint32_t took, uint32_t lasts)
     }
     w.took += took;
     w.lasts += lasts;
+    blocksSeen.blocks++;
+    blocksSeen.late += took > lasts;
+    blocksSeen.full += full;
     w.late += took > lasts || full; // the block was not ready in time, or only because something was left out
     if (++w.blocks < 35) // a tenth of a second
         return;
@@ -219,12 +227,15 @@ template<class F> static bool call(Slot& s, F&& f, bool brief = false)
             const uint32_t took = cycles() - from;
             blockBusy += took;
             s.inWindow += took;
+            if (!brief)
+                s.times.add(took);
             countLoad(s, from);
         }
         return true;
     }
     if (audio)
         blockBusy += cycles() - from;
+    s.times.cut++;
     s.stopped = Stop::kHung; // never called again, so it can't hang twice
     return false;
 }
@@ -471,6 +482,7 @@ static Result loadInto(Slot& s, const char* path, void* room, uint32_t roomBytes
     s.busy = s.load = s.tooHigh = s.inWindow = 0;
     s.windowStart = cycles();
     s.choice.reset();
+    s.times = {};
     s.voices = 0;
     PsynHeader header;
     Result r = readHeader(source, header);
@@ -520,6 +532,15 @@ Result measure(const char* path, Info& info)
     Slot& s = slot(kTrial);
     const uint32_t skip = (0u - (uint32_t)reinterpret_cast<uintptr_t>(externalRamScratchBuff)) % PluginMemory::kUnit;
     const uint32_t most = std::min((SHARED_SCRATCH_MEMORY_SIZE - skip) & ~(PluginMemory::kUnit - 1u), kFenceMost - kFenceUnit);
+    if (!fenceTried) // before the first plugin of this start
+    {
+        fenceTried = true;
+        fenceCheck = checkFence(externalRamScratchBuff + skip + PluginMemory::kUnit);
+    }
+#ifndef TW_PSYN_NO_FENCE // the host's and the emulator's tests without memory protection
+    if (!fenceCheck.good())
+        return Result::kRefused;
+#endif
     Result r = loadInto(s, path, externalRamScratchBuff + skip, most);
     if (r == Result::kOk)
     {
@@ -855,6 +876,35 @@ static void describe(int part, Patch& patch, Metadata& metadata)
 
 #if defined(__arm__)
 #endif
+
+bool reportDue(bool playing)
+{
+    somethingNew |= playing && blocksSeen.blocks != 0;
+    const bool due = wasPlaying && !playing && somethingNew;
+    wasPlaying = playing;
+    somethingNew &= !due;
+    return due;
+}
+
+int reportText(char* to, size_t size)
+{
+    const auto us = [](uint64_t cycles) { return (unsigned long)(cycles / 720u); }; // the stock clock
+    int n = snprintf(to, size, "== plugin test\r\nfence: %s; %d writes outside, %d stopped, %d left memory as it was; own room %s, overrun %s, registers %s; cost %lu cycles a call, %lu a question\r\n",
+                     fenceCheck.good() ? "GOOD" : "NOT GOOD, plugins stay off", fenceCheck.tried, fenceCheck.stopped, fenceCheck.unchanged, fenceCheck.inside ? "ok" : "NO",
+                     fenceCheck.overrun ? "ok" : "NO", fenceCheck.registers ? "ok" : "NO", (unsigned long)fenceCheck.cost, (unsigned long)fenceCheck.costBrief);
+    n += snprintf(to + n, size - n, "audio blocks with a plugin: %lu, late %lu, with a plugin left out %lu\r\n", (unsigned long)blocksSeen.blocks, (unsigned long)blocksSeen.late, (unsigned long)blocksSeen.full);
+    for (int i = 0; i < kParts; i++)
+    {
+        const Slot& s = slot(i);
+        if (s.plugin.api == nullptr)
+            continue;
+        const CallTimes& t = s.times;
+        n += snprintf(to + n, size - n, "synth %d: %s, %lu bytes, load %d %%, stopped %d; %lu calls, mean %lu us, longest %lu us; over 250 us %lu, 500 %lu, 1000 %lu, 2000 %lu; cut %lu\r\n", i + 1, s.info.name,
+                      (unsigned long)s.info.bytes, s.load, (int)s.stopped, (unsigned long)t.calls, us(t.calls != 0 ? t.all / t.calls : 0), us(t.longest), (unsigned long)t.over[0], (unsigned long)t.over[1],
+                      (unsigned long)t.over[2], (unsigned long)t.over[3], (unsigned long)t.cut);
+    }
+    return n;
+}
 
 void registerTypes(polysynth::InstrumentTypeRegistry& registry)
 {

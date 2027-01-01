@@ -57,4 +57,5 @@ struct Files { FileSystem* fs; FileSystem* getFileSystem() { return fs; } void c
 extern Files newFileManager;
 struct cFileTransfer { static bool copyFile(FileSystem* fs, const char* a, const char* b) { auto* card = (Card*)fs; if (!card->files.count(Card::c(a))) return false; card->files[Card::c(b)] = card->files[Card::c(a)]; return true; } };
 extern "C" uint32_t tw_timer_now(void);
+#define TW_PSYN_NO_FENCE
 #define TW_PSYN_CYCLES (tw_timer_now() * 29u)

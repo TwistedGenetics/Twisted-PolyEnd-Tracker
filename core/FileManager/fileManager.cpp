@@ -21,6 +21,9 @@
 #include "engines/DxBanks.h"
 #include "fileManager.h"
 #include "psyn/PsynEngine.h"
+#include "psyn/PluginCheck.h"
+#include <algorithm>
+#include <cr_section_macros.h>
 #include "fileTransfer.h"
 #include "instrumentFileValidation.h"
 
@@ -114,6 +117,20 @@ static void twistedWriteCrashReport()
     mtPopups.show(0, "Restarted after a freeze", "Details: TwistedCrash.txt");
 }
 
+#ifdef FEATURE_SYNTH
+static void writePluginReport(FileSystem* fs) // plugin test firmware: after playback, never during it
+{
+    static constexpr char kPath[] = "/PluginTest.txt";
+    __NOINIT(EXTERNAL_RAM) static char text[1536];
+    const int n = std::min<int>(twpsyn::reportText(text, sizeof(text)), sizeof(text) - 1);
+    auto [isOpen, file] = fs->openFile(kPath, fs->exists(kPath) ? FileSystem::FileOpenMode::kWriteAppend : FileSystem::FileOpenMode::kWriteCreateNew);
+    if (!isOpen)
+        return;
+    fs->writeFile(text, n, file);
+    fs->closeFile(file);
+}
+#endif
+
 // Twisted (CE-009): a plugin that hung or was too slow is silent from then on. Say so once, on whatever screen is open
 static void twistedPluginNotice()
 {
@@ -158,7 +175,11 @@ void cFileManager::update()
 #ifdef FEATURE_SYNTH
         static elapsedMillis running;
         if (currentOperation == fmNoOperation && !sequencer.isRenderMode())
+        {
             synth->pluginTrial().update(fileSystem, running);
+            if (twpsyn::reportDue(sequencer.getSeqState() != Sequencer::SEQ_STATE_STOP))
+                writePluginReport(fileSystem);
+        }
 #endif
 
         return;

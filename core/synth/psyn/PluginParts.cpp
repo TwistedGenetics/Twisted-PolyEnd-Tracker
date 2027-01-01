@@ -179,6 +179,7 @@ void PluginTrial::load(FileSystem* fs)
     if (loaded)
         return;
     loaded = true;
+    testCard = fs->exists(kTestFile);
     data = {};
     if (!fs->exists(kFile))
         return;
@@ -228,6 +229,12 @@ bool PluginTrial::write(FileSystem* fs) const
     const bool ok = FileRecovery::replaceFile(fs, kFile, &d, sizeof(d));
     FileRecovery::finish(fs);
     return ok;
+}
+
+bool PluginTrial::isTestCard(FileSystem* fs)
+{
+    load(fs);
+    return testCard;
 }
 
 bool PluginTrial::mayLoad(FileSystem* fs, const char* name)

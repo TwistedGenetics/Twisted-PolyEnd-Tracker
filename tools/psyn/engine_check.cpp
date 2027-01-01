@@ -6,6 +6,7 @@
 #include "engine_stub.h"
 #include "PluginFence.h"
 #include "PluginGuard.h"
+#include "PluginCheck.h"
 #include <cstdio>
 #include <cmath>
 #include <array>
@@ -282,5 +283,6 @@ int main()
     closePlugin(1);
     { check(sampleMemoryLimit() < SAMPLE_MEMORY_SIZE, "still loaded"); }
     closePlugin(0); closePlugin(2); check(sampleMemoryLimit() == SAMPLE_MEMORY_SIZE, "all closed: every byte is back");
+    { static char text[1536]; reportText(text, sizeof(text)); printf("%s", text); check(strstr(text, "fence: GOOD; 12 writes outside, 12 stopped, 12 left") != nullptr, "the check before the first plugin: everything was stopped"); }
     check(mpuState() == mpuWas, "the memory protection is as it was at the start"); printf("plugin engine: %d failed\n", failed); return failed != 0;
 }

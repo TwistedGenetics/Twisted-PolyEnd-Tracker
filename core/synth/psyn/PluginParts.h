@@ -63,6 +63,9 @@ class PluginTrial
     static constexpr char kFile[] = "System/PluginTrial.bin", kFolder[] = "System";
     static constexpr uint32_t kTrialMs = 10000;
     bool mayLoad(FileSystem* fs, const char* name);    // false: held back
+    // The plugin test firmware runs plugins only from a card that says so. Looked at once in each start
+    static constexpr char kTestFile[] = "System/PluginTest.txt";
+    bool isTestCard(FileSystem* fs);
     bool begin(FileSystem* fs, const char* name);      // false: the card can't be written, don't load
     void allow(FileSystem* fs, const char* name);      // chosen by hand
     void update(FileSystem* fs, uint32_t now);         // main loop, when nothing else uses the card
@@ -76,7 +79,7 @@ class PluginTrial
     bool write(FileSystem* fs) const;
     static uint32_t of(const char* name);
     Data data{};
-    bool loaded = false, started = false;
+    bool loaded = false, started = false, testCard = false;
     uint32_t since = 0;
 };
 } // namespace twpsyn

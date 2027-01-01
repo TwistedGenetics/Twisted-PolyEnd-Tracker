@@ -28,7 +28,7 @@ using twpsyn::kSynthType; using twpsyn::Result;
 int main()
 {
     setvbuf(stdout, nullptr, _IONBF, 0); static Board board; Card& card = board.card; newFileManager.fs = &card; mtProject.max_memory = SAMPLE_MEMORY_SIZE;
-    card.files["System/Synths/A.psyn"].assign(psyn_a, psyn_a_end); card.files["System/Synths/B.psyn"].assign(psyn_b, psyn_b_end); card.files["System/Synths/bad.psyn"].assign(5000, 7);
+    card.files["System/PluginTest.txt"] = { 1 }; card.files["System/Synths/A.psyn"].assign(psyn_a, psyn_a_end); card.files["System/Synths/B.psyn"].assign(psyn_b, psyn_b_end); card.files["System/Synths/bad.psyn"].assign(5000, 7);
     static Synth synth; synth.init(&board, [] { return tiny_optional<float>(170.f); }); auto& parts = mtProject.values.synthPart;
     for (int i = 0; i < 3; i++) { synth.initSynthPartSettings(i, parts[i]); parts[i].voiceCount = i == 0 ? 4 : 1; }
     synth.updateToSettings(mtProject.values, true); for (int i = 0; i < 3; i++) (void)synth.loadPatchFromWorkspace(i);
@@ -80,6 +80,7 @@ int main()
       trial = {}; check(open("Projects/one", one) == 1 && synth.isPluginHeldBack(), "also at the start after that: no loop"); check(trial.mayLoad(&card, "B.psyn") && !trial.mayLoad(&card, "A.psyn"), "another plugin may load");
       check(synth.choosePlugin(0, "Synths/A.psyn") == Result::kOk && !synth.isPluginSilent(0), "chosen by hand: it loads"); run(11000); check(!card.files.count(mark), "and is trusted again after 10 s"); trial = {}; check(open("Projects/one", one) == 0, "so the next start loads it");
       bool whole = true; for (size_t bit = 0; bit < keptMark.size() * 8; bit++) { card.files[mark] = keptMark; card.files[mark][bit / 8] ^= 1 << bit % 8; trial = {}; whole &= trial.mayLoad(&card, "A.psyn"); } for (size_t n = 0; n < keptMark.size(); n++) { card.files[mark] = keptMark; card.files[mark].resize(n); trial = {}; whole &= trial.mayLoad(&card, "A.psyn"); } check(whole, "a damaged mark holds nothing back"); card.files[mark] = keptMark; trial = {}; check(!trial.mayLoad(&card, "A.psyn"), "the whole one does"); card.files.erase(mark); trial = {}; (void)open("Projects/one", one); run(11000); }
+    { const auto said = card.files["System/PluginTest.txt"]; card.files.erase("System/PluginTest.txt"); synth.pluginTrial() = {}; check(open("Projects/one", one) == 1 && synth.isPluginSilent(0) && !synth.isPluginHeldBack() && synth.choosePlugin(0, "Synths/A.psyn") != Result::kOk, "a card that is no test card: no plugin is loaded, the patch is kept"); card.files["System/PluginTest.txt"] = said; synth.pluginTrial() = {}; }
     // back to a built-in synth
     check(open("Projects/one", one) == 0 && twpsyn::isOpen(0), "once more"); parts[0].synthType = 2; synth.setInstrumentType(0, Synth::typeIdOf(0, 2)); synth.leavePlugin(0); check(!twpsyn::isOpen(0) && twpsyn::sampleMemoryLimit() == SAMPLE_MEMORY_SIZE && !card.files.count("Workspace/synthplugins.bin") && synth.getInstrumentTypeIdx(0) == 2, "VAP instead: the memory is back, the file is gone");
     SynthPartSettings s = plain.synthPart[0]; s.synthType = 57; synth.validateSynthPartSettings(0, s); check(s.synthType == 3, "a number that is no synth: the default, as before");

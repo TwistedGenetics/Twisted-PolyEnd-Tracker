@@ -633,6 +633,7 @@ int Synth::openProjectPlugins(strMtValues& settings)
         char path[kMaxFilePathLen + 1];
         const auto fit = pluginParts.locate(filesystem, part, path, sizeof(path));
         bool plays = fit == twpsyn::PluginParts::Fit::kSame || fit == twpsyn::PluginParts::Fit::kOther;
+        plays = plays && trial.isTestCard(filesystem);
         if (plays && !trial.mayLoad(filesystem, pluginParts.file(part)))
         {
             heldBack = true;
@@ -654,6 +655,8 @@ twpsyn::Result Synth::choosePlugin(int part, const char* path)
 {
     const char* const slash = strrchr(path, '/');
     const char* const name = slash != nullptr ? slash + 1 : path;
+    if (!trial.isTestCard(filesystem))
+        return twpsyn::Result::kRefused;
     trial.allow(filesystem, name);
     if (!trial.begin(filesystem, name))
         return twpsyn::Result::kReadError;
