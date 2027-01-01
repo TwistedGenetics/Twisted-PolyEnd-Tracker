@@ -1,5 +1,5 @@
 # v1.25.0: engineering checkpoint (1 Jan 2027)
-**State: complete and rehearsed, for ChatGPT's review. No GitHub build, not published, not merged. Nothing here has run on a Tracker.** Instruction: docs/specs/DEVELOPMENT_INSTRUCTION_2027-01-01_v1.25.0_consolidation.md. v1.24.0 `2ab5e127` and its built package are unchanged.
+**State: built on GitHub (run 53178505083, section 9), waiting for Jamie's hardware test. Not published, not merged. Nothing here has run on a Tracker.** Instruction: docs/specs/DEVELOPMENT_INSTRUCTION_2027-01-01_v1.25.0_consolidation.md. v1.24.0 `2ab5e127` and its built package are unchanged.
 
 ## 1. Completed (computer-tested)
 | Area | IDs | What |
@@ -87,4 +87,5 @@ Everything on `feature/v1.25.0`. Plugins stay out until guard and fence are revi
 - Packaging at `b687f922`, which differs from it only in one number of the release check: **14 of 14**, all files made. Firmware of the rehearsal: SHA-256 `89daad619d0ed1c921f323018af6c18f5062807df6ecf083e54b7f32a59fb339`. GitHub's own file will differ, as its compiler package is another one.
 - One check first failed because my memory figure came from a build that was not clean (external RAM 8 B too high). Corrected to the clean build's 67,085,620 B.
 - Manual section 31, notes and guide written; the hardware list is docs/tasks/release-1.25.0-checklist.md.
-- **Missing: Jamie's yes to one GitHub build of `release/1.25.0` `b687f922`.** Publishing and merging stay separate.
+- **Built: run 53178505083, 1 Jan 2027, `b687f922914d8f9782b504a50b2978f534808307`.** Approved by Jamie at 18:10 for hardware acceptance only. Read from the run's log: 62 of 62 tests, 14 of 14 release checks, no failure. ITC 129,792, DTC 359,020, OC 28,840 B, external RAM 67,085,620 B (inside the accepted figures). `TrackerPlus_Twisted_1.25.0.ptf` SHA-256 `7b983e3f166136b7ecc62ddfcba021bf8aa2b73bd1596d0caa09d9dea8ffddb6`; SD card ZIP `84a38f32a0c6099c7ded34057d7ceeca6228209f217a35a1b72c1b3e44d446ec`. Artifact `twisted-release-1.25.0`.
+- **Missing: Jamie's hardware test** (release-1.25.0-checklist.md; he has it as a page to tick). Then his separate yes to publish and merge.

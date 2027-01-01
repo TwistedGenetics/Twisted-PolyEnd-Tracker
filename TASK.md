@@ -238,7 +238,7 @@ The priority is completing Phase 2 safely, not adding new functionality.
 
 ## Ruling of 1 Jan 2027, 18:10 (sent by Jamie): build of v1.25.0, then v1.26.0
 - Full text: docs/specs/DEVELOPMENT_INSTRUCTION_2027-01-01_v1.25.0_build_and_v1.26.0.md. `b687f922` (source `c6be8a50`) provisionally accepted.
-- **One GitHub build of `release/1.25.0` `b687f922`, for hardware acceptance only; no publication, no merge. Used: run 53178505083.**
+- **One GitHub build of `release/1.25.0` `b687f922`, for hardware acceptance only; no publication, no merge. Used: run 53178505083, passed 62 of 62 and 14 of 14.**
 - **64 slices: way B approved**, on a branch of its own: old projects and sounds unchanged, octaves, copy, undo, archive, older firmware with warnings, exports, streamed samples. Real-time Akaizer untouched.
 - **Plugins:** work on the diagnostic firmware provisionally approved, isolated, from `725c4135`: own stack, registers, cache, nested interrupts, watchdog and boot loops, budget, presets, versions, archives. Full suite, then the exact candidate for review and a separate yes to build.
 - **v1.26.0** goes on without waiting for the hardware results: Break Lab and resampling, freeze and bounce, multisamples; preset morphing, macro snapshots, matrix, envelope, filter and oscillator pictures; conditions, scenes, arrangements, section stems; master EQ, soft clip, ducking, mixer snapshots. Practical for Jungle, DnB, UKG first. Measure the cost before expensive DSP.
