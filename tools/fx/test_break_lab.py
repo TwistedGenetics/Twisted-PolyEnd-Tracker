@@ -9,11 +9,11 @@ with tempfile.TemporaryDirectory() as d:
         shutil.copy(os.path.join(ROOT, "core/interface/breakLab", name), d)
     for line in open(os.path.join(d, "breakLab.cpp")).read().splitlines() + open(os.path.join(d, "breakLabMemory.cpp")).read().splitlines() + ['#include "core/modulesBase.h"']:
         name = line.replace("<", '"').replace(">", '"').split('"')[1] if line.startswith("#include") else ""
-        if name.endswith(".h") and name not in ("breakLab.h", "breakLabMemory.h", "sliceShape.h", "breakDrums.h", "breakLayer.h"):
+        if name.endswith(".h") and name not in ("breakLab.h", "breakLabMemory.h", "sliceShape.h", "breakDrums.h", "breakLayer.h", "KeepStreaming.h"):
             path = os.path.join(d, name)
             os.makedirs(os.path.dirname(path), exist_ok=True)
             open(path, "w").write('#include "break_lab_stub.h"\n')
     subprocess.check_call(["g++", "-std=gnu++20", "-fno-access-control", "-DPLATFORM_IMX", "-O1", "-g", "-Wall", "-Wextra", "-Wno-class-memaccess", "-Wno-misleading-indentation", "-Wno-format-security", "-Wno-missing-field-initializers",
                            "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-I" + d, "-I" + HERE,
-                           "-I" + os.path.join(ROOT, "core/effector"), os.path.join(HERE, "test_break_lab.cpp"), "-o", d + "/t"])
+                           "-I" + os.path.join(ROOT, "core/effector"), "-I" + os.path.join(ROOT, "core/include"), os.path.join(HERE, "test_break_lab.cpp"), "-o", d + "/t"])
     sys.exit(subprocess.call([d + "/t"]))

@@ -9,6 +9,8 @@
 #include "CraftyPatchModel.h"
 #include "CraftySynthVoice.h"
 #include "CraftyUser.h"
+#include "CraftyDc.h"
+#include "KeepStreaming.h"
 #include "PolySynth/Patch.h"
 #include "fake_patch.h"
 
@@ -58,6 +60,23 @@ static std::vector<float> played(const FakePatch& p)
         out.insert(out.end(), lr, lr + 256);
     }
     return out;
+}
+
+// TWP-077: long work lets streamed samples be refilled, and gives the same result
+static int refills = 0;
+void twKeepStreaming() { refills++; }
+static void streaming()
+{
+    cr_patch_t p;
+    polysynth::craftyPresetPatch(3, &p);
+    refills = 0;
+    float dc = 0.0f;
+    EXPECT(polysynth::craftyMeasureDc(&p, dc) && refills >= 40, "Mutate's check: %d refills", refills);
+    static cr_inst_t in;
+    std::memset(static_cast<void*>(&in), 0, sizeof in);
+    cr_inst_init(&in);
+    const float plain = polysynth::crafty_dc::measure(&in, nullptr, p);
+    EXPECT(plain == dc, "another result: %g, %g", static_cast<double>(plain), static_cast<double>(dc));
 }
 
 // TG-112, 113: the wave on the screen is the oscillator's: between two of the table's five, at the position that plays
@@ -266,6 +285,7 @@ int main(int argc, char** argv)
         }
     selfTargets(fs, scratch);
     waveView();
+    streaming();
     // what a part cannot hold is still said, and named
     cr_patch_t w;
     polysynth::craftyPresetPatch(0, &w);

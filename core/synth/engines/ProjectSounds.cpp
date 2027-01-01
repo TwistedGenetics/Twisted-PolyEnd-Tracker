@@ -4,6 +4,7 @@
 
 #include "CraftyTableRefs.h"
 #include "CraftyTables.h"
+#include "KeepStreaming.h"
 #include "ProjectSounds.h"
 #include "cr_section_macros.h"
 
@@ -313,6 +314,7 @@ uint32_t wholeMark(FileSystem* fs, const char* path, uint8_t* io)
         ok = fs->readFile(io, n, h) == static_cast<int32_t>(n);
         check = ok ? sum(check, io, n) : 0;
         left -= n;
+        keepStreaming();
     }
     fs->closeFile(h);
     return !ok ? 0 : check != 0 ? check : 1;

@@ -3,6 +3,7 @@
 #ifdef FEATURE_SYNTH
 
 #include "CraftyBanks.h"
+#include "KeepStreaming.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -104,6 +105,7 @@ uint32_t freshId(uint32_t seed)
 
 bool readRecord(File& f, const Header& h, Record& r)
 {
+    keepStreaming(); // every preset of a bank is read through here
     if (h.entryBytes < sizeof r)
         std::memset(static_cast<void*>(&r.refs), 0, sizeof r.refs);
     return f.read(&r, h.entryBytes);

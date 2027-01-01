@@ -24,6 +24,7 @@
 #include "CraftyUser.h"
 #include "CraftyPatchModel.h"
 #include "CraftyDc.h"
+#include "KeepStreaming.h"
 #include "PolySynth/sdk/SynthVoiceSDK.h"
 #include "Platform.h"
 #include "Tracker.h"
@@ -1159,7 +1160,7 @@ bool craftyMeasureDc(const void* patch, float& dc)
     craftyPoolUsed[pick] = true; // the main loop's own: no voice can take it meanwhile
     if (!craftyPoolReady[pick])
         cr_inst_init(in);
-    dc = crafty_dc::measure(in, userArea(), *static_cast<const cr_patch_t*>(patch));
+    dc = crafty_dc::measure(in, userArea(), *static_cast<const cr_patch_t*>(patch), keepStreaming);
     cr_inst_init(in); // given back ready, as prepareInstances leaves it
     craftyPoolReady[pick] = true;
     craftyPoolUsed[pick] = false;
