@@ -157,5 +157,141 @@ bool PluginParts::find(FileSystem* fs, const char* fileName, char* path, int siz
             return true;
     return false;
 }
+
+// ---- PluginTrial
+
+static uint32_t hashOf(const void* data, size_t size)
+{
+    uint32_t h = 2166136261u;
+    for (const uint8_t* b = static_cast<const uint8_t*>(data); size > 0; size--)
+        h = (h ^ *b++) * 16777619u;
+    return h;
+}
+
+uint32_t PluginTrial::of(const char* name)
+{
+    const uint32_t h = hashOf(name, strlen(name));
+    return h != 0 ? h : 1;
+}
+
+void PluginTrial::load(FileSystem* fs)
+{
+    if (loaded)
+        return;
+    loaded = true;
+    data = {};
+    if (!fs->exists(kFile))
+        return;
+    auto [isOpen, h] = fs->openFile(kFile, FileSystem::FileOpenMode::kRead);
+    if (!isOpen)
+        return;
+    Data d{};
+    const bool ok = fs->readFile(&d, sizeof(d), h) == static_cast<int32_t>(sizeof(d));
+    fs->closeFile(h);
+    if (!ok || memcmp(d.id, "TWTR", 4) != 0 || d.version != 1 || d.sum != hashOf(&d, offsetof(Data, sum)))
+        return;
+    data = d;
+    bool found = false;
+    for (uint32_t& t : data.trying) // the last start ended with it
+    {
+        if (t == 0)
+            continue;
+        found = true;
+        bool there = false;
+        for (const uint32_t x : data.held)
+            there |= x == t;
+        if (!there)
+        {
+            data.held[2] = data.held[1];
+            data.held[1] = data.held[0];
+            data.held[0] = t;
+        }
+        t = 0;
+    }
+    if (found)
+        write(fs);
+}
+
+bool PluginTrial::write(FileSystem* fs) const
+{
+    Data d = data;
+    bool any = false;
+    for (int i = 0; i < kParts; i++)
+        any |= d.held[i] != 0 || d.trying[i] != 0;
+    if (!any)
+        return !fs->exists(kFile) || fs->remove(kFile);
+    memcpy(d.id, "TWTR", 4);
+    d.version = 1;
+    d.sum = hashOf(&d, offsetof(Data, sum));
+    if (!fs->exists(kFolder))
+        fs->mkdir(true, kFolder);
+    const bool ok = FileRecovery::replaceFile(fs, kFile, &d, sizeof(d));
+    FileRecovery::finish(fs);
+    return ok;
+}
+
+bool PluginTrial::mayLoad(FileSystem* fs, const char* name)
+{
+    load(fs);
+    for (const uint32_t h : data.held)
+        if (h == of(name))
+            return false;
+    return true;
+}
+
+bool PluginTrial::begin(FileSystem* fs, const char* name)
+{
+    load(fs);
+    const uint32_t h = of(name);
+    started = false; // the time begins again
+    for (const uint32_t t : data.trying)
+        if (t == h)
+            return true;
+    for (uint32_t& t : data.trying)
+        if (t == 0)
+        {
+            t = h;
+            if (write(fs))
+                return true;
+            t = 0;
+            return false;
+        }
+    return true; // three others are on trial: they stand for this start as well
+}
+
+void PluginTrial::allow(FileSystem* fs, const char* name)
+{
+    load(fs);
+    for (uint32_t& h : data.held)
+        if (h == of(name))
+        {
+            h = 0;
+            write(fs);
+        }
+}
+
+void PluginTrial::update(FileSystem* fs, uint32_t now)
+{
+    bool any = false;
+    for (const uint32_t t : data.trying)
+        any |= t != 0;
+    if (!any)
+        return;
+    if (!started)
+    {
+        started = true;
+        since = now;
+    }
+    if (now - since < kTrialMs)
+        return;
+    const Data was = data;
+    for (uint32_t& t : data.trying)
+        t = 0;
+    if (!write(fs)) // later again
+    {
+        data = was;
+        started = false;
+    }
+}
 } // namespace twpsyn
 #endif

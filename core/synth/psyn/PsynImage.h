@@ -67,6 +67,13 @@ struct Source
 Result readHeader(const Source& source, PsynHeader& header); // checks everything that can be known without the image
 uint32_t imageBytes(const PsynHeader& header);               // code, tables, variables
 
+// Runs the plugin's own code: PsynEngine.cpp puts its guard around it. false: it did not come back
+struct Inside
+{
+    bool (*call)(void* context, void (*f)(void*), void* argument);
+    void* context;
+};
+
 struct Plugin
 {
     PsynHeader header{};
@@ -76,6 +83,6 @@ struct Plugin
 
 // After readHeader(). On any failure the arena is as it was and plugin.api stays nullptr.
 // fence: called with true before the plugin's own code runs for the first time, and with false after it
-Result load(const Source& source, const PsynHeader& header, Arena& arena, const PsynHostApi& host, Plugin& plugin, void (*fence)(bool) = nullptr);
+Result load(const Source& source, const PsynHeader& header, Arena& arena, const PsynHostApi& host, Plugin& plugin, const Inside* inside = nullptr);
 void unload(Plugin& plugin, Arena& arena); // after the last voice is gone
 } // namespace twpsyn

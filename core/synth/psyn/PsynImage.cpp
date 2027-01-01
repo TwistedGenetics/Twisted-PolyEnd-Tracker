@@ -1,4 +1,5 @@
 #include "PsynImage.h"
+#include "PluginFence.h"
 
 #include <cstring>
 #include <initializer_list>
@@ -196,7 +197,7 @@ static void codeIsReady([[maybe_unused]] uint8_t* image, [[maybe_unused]] uint32
 #endif
 }
 
-Result load(const Source& source, const PsynHeader& h, Arena& arena, const PsynHostApi& host, Plugin& plugin, void (*fence)(bool))
+Result load(const Source& source, const PsynHeader& h, Arena& arena, const PsynHostApi& host, Plugin& plugin, const Inside* inside)
 {
     plugin = {};
     const uint32_t loaded = loadedBytes(h);
@@ -219,12 +220,24 @@ Result load(const Source& source, const PsynHeader& h, Arena& arena, const PsynH
     if (r == Result::kOk)
     {
         codeIsReady(image, imageBytes(h));
-        if (fence != nullptr)
-            fence(true);
-        const PsynPluginApi* const api = reinterpret_cast<PsynEntryFn>(reinterpret_cast<uintptr_t>(image + h.entry_offset) | 1u)(&host);
-        if (fence != nullptr)
-            fence(false);
-        plugin.api = api;
+        struct Entry
+        {
+            PsynEntryFn start;
+            const PsynHostApi* host;
+            const PsynPluginApi** api;
+        };
+        const Entry entry{ reinterpret_cast<PsynEntryFn>(reinterpret_cast<uintptr_t>(image + h.entry_offset) | 1u), &host, &plugin.api };
+        const auto start = [](void* p)
+        {
+            const Entry& e = *static_cast<const Entry*>(p);
+            const PsynPluginApi* const api = e.start(e.host);
+            fenceOpen(); // what follows is ours
+            *e.api = api;
+        };
+        if (inside == nullptr)
+            start(const_cast<Entry*>(&entry));
+        else if (!inside->call(inside->context, start, const_cast<Entry*>(&entry)))
+            r = Result::kRefused;
         if (plugin.api == nullptr || plugin.api->create_metadata == nullptr || plugin.api->create_voice == nullptr ||
             plugin.api->destroy_voice == nullptr || plugin.api->voice_render_audio == nullptr)
             r = Result::kRefused;
@@ -234,16 +247,16 @@ Result load(const Source& source, const PsynHeader& h, Arena& arena, const PsynH
             memcpy(&f, image + h.init_array_offset + i * 4u, 4);
             if (f == 0)
                 continue;
-            if (fence != nullptr)
-                fence(true);
-            reinterpret_cast<void (*)()>(f | 1u)();
-            if (fence != nullptr)
-                fence(false);
+            const auto one = [](void* p) { reinterpret_cast<void (*)()>(p)(); };
+            if (inside == nullptr)
+                one(reinterpret_cast<void*>(f | 1u));
+            else if (!inside->call(inside->context, one, reinterpret_cast<void*>(f | 1u)))
+                r = Result::kRefused;
         }
     }
 #else
     (void)host;
-    (void)fence;
+    (void)inside;
     (void)codeIsReady;
 #endif
     if (r != Result::kOk)

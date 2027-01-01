@@ -190,7 +190,7 @@ void WorkspaceProjectLoad::loadProjectFromWorkspaceFinish()
             {
                 const char* name = newFileManager.getSynth()->pluginFile(part);
                 snprintf(pluginMessage, sizeof(pluginMessage), "Synth %d: %.40s", part + 1, name[0] != 0 ? name : "no plugin");
-                mtPopups.show(1, pluginMessage, "missing or no memory. Silent, patch kept");
+                mtPopups.show(1, pluginMessage, newFileManager.getSynth()->isPluginHeldBack() ? "The Tracker stopped with it. Off; patch kept" : "missing or no memory. Silent, patch kept");
                 break;
             }
     }

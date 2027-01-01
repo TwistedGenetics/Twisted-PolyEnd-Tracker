@@ -561,6 +561,7 @@ int Synth::openProjectPlugins(strMtValues& settings)
     releasePlugins();
     pluginParts.read(filesystem, kWorkspaceFolder);
     int missing = pluginVersions = 0;
+    heldBack = false;
     for (int part = 0; part < twpsyn::kParts; part++)
     {
         // The project file says kStandIn, which all firmware knows. If older firmware has saved the project since, with
@@ -584,7 +585,13 @@ int Synth::openProjectPlugins(strMtValues& settings)
             setInstrumentType(part, kSynthTypes[0]);
         char path[kMaxFilePathLen + 1];
         const auto fit = pluginParts.locate(filesystem, part, path, sizeof(path));
-        bool plays = (fit == twpsyn::PluginParts::Fit::kSame || fit == twpsyn::PluginParts::Fit::kOther) && twpsyn::openPlugin(part, path) == twpsyn::Result::kOk;
+        bool plays = fit == twpsyn::PluginParts::Fit::kSame || fit == twpsyn::PluginParts::Fit::kOther;
+        if (plays && !trial.mayLoad(filesystem, pluginParts.file(part)))
+        {
+            heldBack = true;
+            plays = false;
+        }
+        plays = plays && trial.begin(filesystem, pluginParts.file(part)) && twpsyn::openPlugin(part, path) == twpsyn::Result::kOk;
         if (plays && strcmp(twpsyn::info(part).name, pluginParts.code(part)) != 0) // another plugin has its name: silent, never another sound
         {
             twpsyn::closePlugin(part);
@@ -598,6 +605,11 @@ int Synth::openProjectPlugins(strMtValues& settings)
 
 twpsyn::Result Synth::choosePlugin(int part, const char* path)
 {
+    const char* const slash = strrchr(path, '/');
+    const char* const name = slash != nullptr ? slash + 1 : path;
+    trial.allow(filesystem, name);
+    if (!trial.begin(filesystem, name))
+        return twpsyn::Result::kReadError;
     twpsyn::Info info;
     twpsyn::Result r = twpsyn::measure(path, info);
     const uint32_t returned = twpsyn::isOpen(part) ? twpsyn::info(part).bytes : 0;
@@ -615,8 +627,7 @@ twpsyn::Result Synth::choosePlugin(int part, const char* path)
     r = twpsyn::openPlugin(part, path);
     if (r == twpsyn::Result::kOk)
     {
-        const char* slash = strrchr(path, '/');
-        pluginParts.set(part, slash != nullptr ? slash + 1 : path, twpsyn::info(part).name, filesystem, path);
+        pluginParts.set(part, name, twpsyn::info(part).name, filesystem, path);
         pluginParts.write(filesystem, kWorkspaceFolder);
     }
     else if (had)

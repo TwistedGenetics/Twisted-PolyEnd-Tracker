@@ -24,6 +24,9 @@
 #include "instrumentFileValidation.h"
 
 #include "projectEditor/projectEditor.h"
+#ifdef FEATURE_SYNTH
+#include "Synth.h"
+#endif
 
 __NOINIT(EXTERNAL_RAM) uint8_t externalRamFileManagerSrcBuff[READ_WRITE_BUFOR_SIZE]; // 32768
 __NOINIT(EXTERNAL_RAM) uint8_t externalRamFileManagerBuffL[READ_WRITE_BUFOR_SIZE];   // 32768
@@ -149,6 +152,11 @@ void cFileManager::update()
             project_sounds_service::service(); // TG-177
         }
         twistedPluginNotice();  // Twisted (CE-009)
+#ifdef FEATURE_SYNTH
+        static elapsedMillis running;
+        if (currentOperation == fmNoOperation && !sequencer.isRenderMode())
+            synth->pluginTrial().update(fileSystem, running);
+#endif
 
         return;
     }

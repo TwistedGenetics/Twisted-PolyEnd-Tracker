@@ -11,12 +11,18 @@ namespace twpsyn
 {
 struct Guard
 {
-    uint32_t stack = 0; // written by guardedCall(); must stay first
+    uint32_t stack = 0; // written by twGuardEnter(): the caller's stack. The first five fields keep their order: assembly reads them
+    uint32_t top = 0;   // the plugin's own stack (PluginFence.h); 0: it runs on the caller's
+    uint32_t ours = 0;  // where our interrupts work while the plugin runs: the free part of our own stack
+    uint32_t gate = 0;  // a few words that an interrupt uses before it has left the plugin's stack
+    uint32_t resume = 0; // where the plugin's stack was when it called one of our functions
+    const FenceRegions* fence = nullptr; // nullptr: everything can be written. With a fence the plugin needs its own stack
+    uint32_t level = 0;                  // the interrupt that it was called from, 0: the main loop
     uint32_t from = 0, bytes = 0;
     uint32_t left = 0; // milliseconds
     Guard* outer = nullptr;
-    const FenceRegions* fence = nullptr; // nullptr: everything can be written (PluginFence.h)
-    bool startsOpen = false;             // our own code runs first, and closes it itself
+    bool brief = false;                  // a short question: only what a few instructions can tell is compared afterwards
+    bool changed = false;                // it came back with a register of the processor changed: the plugin is not to be used again
 };
 
 // Found inside the same call twice: it has lasted 1 to 2 ms, where one voice's block takes about 0.1 to 0.3. The audio
@@ -24,7 +30,7 @@ struct Guard
 static constexpr uint32_t kAudioLimitMs = 2;
 static constexpr uint32_t kLoopLimitMs = 20; // from the main loop, which may hold the audio off meanwhile
 
-// false: the plugin was cut off. Its state is unusable from then on
+// false: the plugin was cut off, or had changed the processor's registers. Its state is unusable from then on
 bool guardedCall(Guard& guard, void (*f)(void*), void* argument);
 
 // From the 1 ms interrupt, with the registers that it saved (r0 to r3, r12, lr, pc, xpsr)

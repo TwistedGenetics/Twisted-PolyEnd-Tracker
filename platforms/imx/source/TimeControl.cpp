@@ -142,8 +142,28 @@ extern "C"
 {
     void twCrashTick(uint32_t* frame); // TwistedCrash.cpp: the freeze watch
 
+    // Twisted (CE-009): only while a plugin is loaded. Nothing else gets the Tracker out of a plugin that has switched the
+    // interrupts off and doesn't come back. The 1 ms interrupt itself feeds it, so whatever our own code does meanwhile, for
+    // however long, is no reason. The low-power clock of 32 kHz; the largest count is 2 s
+    static volatile bool watchdogOn = false;
+    void twWatchdog(bool on)
+    {
+        if (on == watchdogOn)
+            return;
+        __disable_irq();
+        watchdogOn = false;
+        RTWDOG->CNT = 0xD928C520u; // unlocks it for a moment
+        RTWDOG->WIN = 0;
+        RTWDOG->TOVAL = 0xFFFFu;
+        RTWDOG->CS = RTWDOG_CS_CMD32EN_MASK | RTWDOG_CS_UPDATE_MASK | RTWDOG_CS_CLK(1) | (on ? RTWDOG_CS_EN_MASK : 0u);
+        watchdogOn = on;
+        __enable_irq();
+    }
+
     __attribute__((used)) void twSysTickBody(uint32_t* frame)
     {
+        if (watchdogOn)
+            RTWDOG->CNT = 0xB480A602u;
         msTicks++;
         cyclesTicks = DWT->CYCCNT;
         twCrashTick(frame);

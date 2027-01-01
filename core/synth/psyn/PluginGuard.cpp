@@ -1,28 +1,58 @@
 #include "PluginGuard.h"
 
+#include <cstddef>
+
 namespace twpsyn
 {
-static Guard* volatile innermost = nullptr; // an audio interrupt may call a plugin while the main loop is inside one
+// An audio interrupt may call a plugin while the main loop is inside one. The assembly here and in PluginFence.cpp reads it
+extern "C" Guard* volatile twInnermost;
+Guard* volatile twInnermost = nullptr;
+static_assert(offsetof(Guard, top) == 4 && offsetof(Guard, ours) == 8 && offsetof(Guard, gate) == 12 && offsetof(Guard, resume) == 16);
 
 #if defined(__arm__)
-// 0: f returned. 1: cut off by guardLeave(), which puts the stack and every register that a function must keep back
+extern "C" __attribute__((used)) void twGuardStart(const Guard* g)
+{
+    if (g->fence != nullptr)
+        fenceClose(*g->fence);
+}
+extern "C" uint32_t twFenceOpen();
+// 0: f returned. 1: cut off by guardLeave(), which puts the stack and every register that a function must keep back.
+// The fence is closed after the change to the plugin's stack, and open before the change back: a closed one covers ours
 extern "C" __attribute__((naked, noinline)) uint32_t twGuardEnter(Guard*, void (*)(void*), void*)
 {
     __asm volatile("push {r4-r11, lr}\n"
                    "sub sp, #4\n" // eight-byte alignment
                    "vpush {d8-d15}\n"
                    "str sp, [r0]\n"
-                   "mov r3, r1\n"
-                   "mov r0, r2\n"
-                   "blx r3\n"
+                   "mov r4, r1\n"
+                   "mov r5, r2\n"
+                   "ldr r3, [r0, #4]\n"
+                   "cbz r3, 1f\n"
+                   "str sp, [r0, #8]\n"
+                   "mov sp, r3\n"
+                   "1: bl twGuardStart\n"
+                   "mov r0, r5\n"
+                   "blx r4\n"
+                   "bl twFenceOpen\n" // also if our own function was in it
+                   "movw r0, #:lower16:twInnermost\n"
+                   "movt r0, #:upper16:twInnermost\n"
+                   "ldr r0, [r0]\n"
+                   "ldr sp, [r0]\n"
                    "vpop {d8-d15}\n"
                    "add sp, #4\n"
                    "movs r0, #0\n"
                    "pop {r4-r11, pc}\n");
 }
-extern "C" __attribute__((naked, noinline)) void twGuardLeave(Guard*)
+extern "C" __attribute__((naked, noinline)) void twGuardLeave(Guard*) // the stack may be anywhere, and the fence closed
 {
-    __asm volatile("ldr sp, [r0]\n"
+    __asm volatile("ldr r1, [r0, #4]\n"
+                   "cbnz r1, 1f\n"
+                   "ldr r1, [r0]\n"
+                   "1: mov sp, r1\n"
+                   "push {r0, r1}\n"
+                   "bl twFenceOpen\n"
+                   "pop {r0, r1}\n"
+                   "ldr sp, [r0]\n"
                    "vpop {d8-d15}\n"
                    "add sp, #4\n"
                    "movs r0, #1\n"
@@ -48,21 +78,42 @@ static void setMathMode([[maybe_unused]] uint32_t m)
 #endif
 }
 
+static uint32_t interruptNow()
+{
+    uint32_t n = 0;
+#if defined(__arm__)
+    __asm volatile("mrs %0, ipsr" : "=r"(n));
+#endif
+    return n;
+}
+
 bool guardedCall(Guard& guard, void (*f)(void*), void* argument)
 {
     const uint32_t mode = mathMode();
-    guard.outer = innermost;
-    innermost = &guard;
-    if (guard.fence != nullptr && !guard.startsOpen)
-        fenceClose(*guard.fence);
+    guard.outer = twInnermost;
+    guard.level = interruptNow();
+    guard.changed = false;
+    if (guard.fence != nullptr && guard.top == 0)
+        guard.fence = nullptr;
+    for (const Guard* g = guard.outer; g != nullptr && guard.top != 0; g = g->outer)
+        if (g->gate == guard.gate) // it has called a function of ours, which calls it again: below what it has there
+        {
+            guard.top = g->resume & ~7u;
+            break;
+        }
+    Processor before;
+    if (guard.fence != nullptr)
+        processorRead(before, !guard.brief);
+    twInnermost = &guard;
     const bool cut = twGuardEnter(&guard, f, argument) != 0;
-    fenceOpen(); // also if our own function was in it when the plugin was cut off
-    innermost = guard.outer;
+    twInnermost = guard.outer;
+    if (guard.fence != nullptr)
+        guard.changed = !processorCheck(before);
     setMathMode(mode);
-    return !cut;
+    return !cut && !guard.changed;
 }
 
-const FenceRegions* fenceOfGuard() { return innermost->fence; }
+const FenceRegions* fenceOfGuard() { return twInnermost->fence; }
 
 static void leave(const Guard* g, uint32_t* frame)
 {
@@ -77,9 +128,9 @@ static constexpr uint32_t kStacking = 3u << 3 | 1u << 5 | 3u << 11 | 1u << 13;  
 
 bool guardFault(uint32_t* frame, uint32_t cause)
 {
-    const Guard* g = innermost;
+    const Guard* g = twInnermost;
     const bool fenced = fenceCaught();
-    if (g == nullptr || cause == 0 || (cause & kStacking) != 0)
+    if (g == nullptr || cause == 0 || ((cause & kStacking) != 0 && !fenced)) // fenced: the gate has made new ones
         return false;
     const bool inside = frame[6] - g->from < g->bytes;
     const bool jumped = (cause & kFetch) != 0 && (frame[5] & ~1u) - g->from < g->bytes; // called from inside
@@ -91,7 +142,7 @@ bool guardFault(uint32_t* frame, uint32_t cause)
 
 void guardTick(uint32_t* frame)
 {
-    Guard* g = innermost;
+    Guard* g = twInnermost;
     if (g == nullptr || frame[6] - g->from >= g->bytes)
         return;
     if (g->left > 1)

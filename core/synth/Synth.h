@@ -65,6 +65,8 @@ class Synth
     void releasePlugins(); // before a project's samples are loaded: all sample memory is theirs
     // After them. The number of parts whose plugin is missing or does not fit; those are silent, and their patch is kept
     int openProjectPlugins(strMtValues& settings);
+    bool isPluginHeldBack() const { return heldBack; } // at the last openProjectPlugins(): see PluginTrial
+    twpsyn::PluginTrial& pluginTrial() { return trial; }
     bool isPluginSilent(int part) const { return isPlugin(part) && !twpsyn::isOpen(part); }
 
     Synth();
@@ -139,6 +141,8 @@ class Synth
     std::string getPluginTitle(int part);
     void sanitizePluginPatch(int part);
     twpsyn::PluginParts pluginParts;
+    twpsyn::PluginTrial trial;
+    bool heldBack = false;
     int pluginVersions = 0;
 
     friend class PolySynth;

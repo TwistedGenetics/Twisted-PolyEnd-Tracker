@@ -53,4 +53,30 @@ class PluginParts
     Data data{};
     bool damaged = false;
 };
+
+// A plugin that brings the Tracker down while it is loaded would do so again at every start, as the last project is opened by
+// itself. So its name is written to the card first and taken away when the Tracker has run on for kTrialMs. A start that still
+// finds it holds that plugin back, silent and with its patch kept, until the player chooses it again by hand.
+class PluginTrial
+{
+  public:
+    static constexpr char kFile[] = "System/PluginTrial.bin", kFolder[] = "System";
+    static constexpr uint32_t kTrialMs = 10000;
+    bool mayLoad(FileSystem* fs, const char* name);    // false: held back
+    bool begin(FileSystem* fs, const char* name);      // false: the card can't be written, don't load
+    void allow(FileSystem* fs, const char* name);      // chosen by hand
+    void update(FileSystem* fs, uint32_t now);         // main loop, when nothing else uses the card
+  private:
+    struct Data
+    {
+        char id[4]; // TWTR
+        uint32_t version, held[kParts], trying[kParts], sum;
+    };
+    void load(FileSystem* fs);
+    bool write(FileSystem* fs) const;
+    static uint32_t of(const char* name);
+    Data data{};
+    bool loaded = false, started = false;
+    uint32_t since = 0;
+};
 } // namespace twpsyn
