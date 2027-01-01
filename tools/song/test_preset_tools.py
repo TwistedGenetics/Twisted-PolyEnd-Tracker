@@ -25,8 +25,9 @@ constexpr int kSynthMacrosCount = 6;
 static std::string two(char c, int part) { return std::string(1, c) + std::to_string(part); }
 #define DISABLE_AUDIO_INTERRUPTS()
 #define ENABLE_AUDIO_INTERRUPTS()
-namespace polysynth { struct Patch { int type = 0, sound = 0; std::optional<float> v[5]; int writes = 0; enum class ParamChangeSource { kKnob }; struct Param { bool isEnum; float minValue, maxValue; }; struct Meta { std::vector<Param> params{ { true, 0, 9 }, { false, 0, 1 }, { false, -3, 3 }, { false, -60, 12 }, { false, 0, 1 } }; }; const Meta& getMetadata() const { static Meta m; return m; }
+namespace polysynth { enum class InstrumentTypeId { kCraftySynth = 77 }; struct Patch { int type = 0, sound = 0; std::optional<float> v[5]; int writes = 0; enum class ParamChangeSource { kKnob }; struct Param { bool isEnum; float minValue, maxValue; }; struct Meta { std::vector<Param> params{ { true, 0, 9 }, { false, 0, 1 }, { false, -3, 3 }, { false, -60, 12 }, { false, 0, 1 } }; }; const Meta& getMetadata() const { static Meta m; return m; }
     std::optional<float> getParamValue(size_t i) const { return v[i]; } void setParamValue(size_t i, std::optional<float> x, ParamChangeSource) { v[i] = x; writes++; } }; }
+namespace crafty_library { static void morph(polysynth::Patch&, const float*, const float*, float) { abort(); } } // its own test: tools/crafty_library/part_test.cpp
 struct SynthPartSettings { uint8_t macroValue[6]; };
 struct Store { std::map<std::string, polysynth::Patch> files; bool full = false, broken = false; int writes = 0;
     bool savePatch(const std::string& n, const polysynth::Patch& p) { if (full) return false; writes++; files[n] = p; return true; }

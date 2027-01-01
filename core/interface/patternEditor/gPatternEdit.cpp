@@ -1804,6 +1804,17 @@ void cPatternEditor::showActualParamOnBar(bool forceShow)
                              n,
                              m);
                 }
+                else if (val >= sequencer.fx.CHANCE_TURN_START && val <= sequencer.fx.CHANCE_TURN_END)
+                {
+                    uint8_t turn, of;
+                    sequencer.fx.chanceTurn(val, turn, of);
+                    snprintf(rightTitleBarLabel, sizeof(rightTitleBarLabel), "Chance: Time %u of %u", turn, of);
+                }
+                else if (val >= sequencer.fx.CHANCE_FIRST && val <= sequencer.fx.CHANCE_NOT_LEFT)
+                {
+                    static const char* const kNames[] = { "First Time", "Not First Time", "As Track Left", "Not As Track Left" };
+                    snprintf(rightTitleBarLabel, sizeof(rightTitleBarLabel), "Chance: %s", kNames[val - sequencer.fx.CHANCE_FIRST]);
+                }
             }
             else
             {

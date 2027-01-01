@@ -29,6 +29,9 @@ void effectivePatch(const polysynth::Patch& patch, cr_patch_t& out);
 // the values are handed over, as for any patch edit.
 void applyToPart(polysynth::Patch& patch, int preset, const float* knobs, const int tables[2]);
 
+// Twisted (TG-109): t of the way from one sound of this part to another, both with every value of the patch
+void morph(polysynth::Patch& patch, const float* a, const float* b, float t);
+
 // Twisted (review of f6e931a): a part's values exactly as its patch holds them: the preset, the CR_NP values and the
 // two table files. Mutate keeps the part's at its start, so Undo and Revert give it back exactly. (A value the patch
 // leaves unset reads as its default, 0, and is written back as 0: CRAFTY's patches set every value.)

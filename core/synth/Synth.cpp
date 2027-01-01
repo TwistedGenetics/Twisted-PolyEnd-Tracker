@@ -3,6 +3,7 @@
 #include "ProjectSoundsService.h"
 #include "AutoBackupService.h"
 #include "PresetMorph.h"
+#include "engines/CraftyLibrary.h"
 #include "Synth.h"
 #include "SdPaths.h"
 #include "FileSystemAdapter.h"
@@ -283,7 +284,10 @@ bool Synth::morph(int part, SynthPartSettings& settings, int by)
     const int was = p.morphed;
     p.morphed = static_cast<int8_t>(std::clamp(was + by, 0, 100));
     const float t = p.morphed / 100.0f;
-    for (size_t i = 0; i < params.size(); i++)
+    const bool betweenPresets = p.instrumentTypeId == static_cast<int>(polysynth::InstrumentTypeId::kCraftySynth) && a.values[0] != b.values[0];
+    if (betweenPresets) // its knobs count from the preset
+        crafty_library::morph(*p.patch, a.values.data(), b.values.data(), t);
+    for (size_t i = 0; !betweenPresets && i < params.size(); i++)
     {
         const float x = twisted_morph::between(a.values[i], b.values[i], t, params[i].isEnum, params[i].minValue, params[i].maxValue);
         const auto now = p.patch->getParamValue(i);

@@ -112,6 +112,29 @@ int finalValue(int id, int presetValue, float knob)
         out.p[id] = static_cast<uint8_t>(finalValue(id, preset.p[id], knob[id]));
 }
 
+// Twisted (TG-109): a sound between two parts with presets of their own, t of the way from a to b. Below the middle the knobs
+// are for a's preset, from there on for b's: each continuous value goes evenly from what a plays to what b plays, across the
+// change of preset too, and a stepped value is a's or b's own. Where a modulation's destination or a modifier's mode changes
+// over, its amount is at nothing at that moment, so that the change itself is not heard
+[[maybe_unused]] void betweenParts(const cr_patch_t& presetA, const float* a, const cr_patch_t& presetB, const float* b, float t, float* knob)
+{
+    const bool isB = t >= 0.5f;
+    for (int id = 0; id < CR_NP; id++)
+    {
+        knob[id] = isB ? b[id] : a[id];
+        if (choiceCount(id) > 0 || t <= 0.0f || t >= 1.0f)
+            continue;
+        float from = static_cast<float>(finalValue(id, presetA.p[id], a[id])), to = static_cast<float>(finalValue(id, presetB.p[id], b[id])), way = t;
+        const int kind = id == CR_OMAMT ? CR_OMMODE : id == CR_BAMT ? CR_BMODE : id >= CR_DEP0 && id <= CR_DEP7 ? CR_DST0 + id - CR_DEP0 : -1;
+        if (kind >= 0 && finalValue(kind, presetA.p[kind], a[kind]) != finalValue(kind, presetB.p[kind], b[kind]))
+        {
+            (isB ? from : to) = id == CR_OMAMT || id == CR_BAMT ? 0.0f : 64.0f;
+            way = isB ? t * 2.0f - 1.0f : t * 2.0f;
+        }
+        knob[id] = static_cast<float>(std::lround(from + (to - from) * way) - (isB ? presetB : presetA).p[id]);
+    }
+}
+
 // the knobs that turn `preset` into `wanted` exactly. Returns the number of values that cannot be reached (0: the
 // whole patch is reached); those keep knob 0. The arp-seq pattern is the preset's: `patternDiffers` says whether
 // `wanted` has another one.

@@ -8,5 +8,5 @@ In a synth's **Edit Patch**, every built-in synth.
 4. Left, Right or Shift + Morph ends it. The sound stays where it is: **Save As** saves it, **Shift + Save** makes it the new A.
 
 - Lists, such as the filter type, change over in the middle. Everything else, the macros too, moves smoothly.
-- CRAFTY: take A and B from the **same preset**. Its knobs count from the preset, so with two presets there is a jump at 50 %.
+- CRAFTY moves smoothly between two different presets too. What is a list (waves, filter type, modulation targets, wavetable files) changes over in the middle.
 - **A / B** still has both sounds as they were.

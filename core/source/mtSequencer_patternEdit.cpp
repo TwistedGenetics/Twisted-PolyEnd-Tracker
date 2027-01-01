@@ -2053,6 +2053,16 @@ void Sequencer::makeFxValLabelWithAlgin(char* ptr,
                 uint8_t m = 1 + idx % fx.CHANCE_CYCLE_STEPS;
                 snprintf(ptr, len, "S%u%u", n, m);
             }
+            else if (valueFromFx >= fx.CHANCE_TURN_START && valueFromFx <= fx.CHANCE_TURN_END)
+            {
+                uint8_t turn, of;
+                fx.chanceTurn(valueFromFx, turn, of);
+                snprintf(ptr, len, "%u/%u", turn, of);
+            }
+            else if (valueFromFx >= fx.CHANCE_FIRST && valueFromFx <= fx.CHANCE_NOT_LEFT)
+            {
+                strncpy(ptr, &"1st\0!1s\0TrL\0!TL"[(valueFromFx - fx.CHANCE_FIRST) * 4], len);
+            }
             break;
         }
         case fx.FX_TYPE_MIDI_CHORD: strncpy(ptr, chordDefName[valAfterCorrection], len); break;

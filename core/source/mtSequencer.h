@@ -271,8 +271,21 @@ class Sequencer
             CHANCE_PLAY_SKIP_END = CHANCE_PLAY_SKIP_START + CHANCE_CYCLE_COUNT - 1,
             CHANCE_SKIP_PLAY_START = CHANCE_PLAY_SKIP_END + 1,
             CHANCE_SKIP_PLAY_END = CHANCE_SKIP_PLAY_START + CHANCE_CYCLE_COUNT - 1,
-            CHANCE_MAX = CHANCE_SKIP_PLAY_END,
+            // Twisted (TG-078): new values after the old ones, which keep their meaning. Older firmware plays such a step every time
+            CHANCE_FIRST = CHANCE_SKIP_PLAY_END + 1, // the first time the pattern plays
+            CHANCE_NOT_FIRST,
+            CHANCE_LEFT,     // as the last condition of the track to the left
+            CHANCE_NOT_LEFT,
+            CHANCE_TURN_START, // one turn of several: 1/3, 2/3, 3/3, 1/4 ... 8/8
+            CHANCE_TURN_END = CHANCE_TURN_START + (3 + 4 + 5 + 6 + 7 + 8) - 1,
+            CHANCE_MAX = CHANCE_TURN_END,
         };
+        static void chanceTurn(uint8_t value, uint8_t& turn, uint8_t& of)
+        {
+            turn = value - CHANCE_TURN_START + 1;
+            for (of = 3; turn > of; of++)
+                turn -= of;
+        }
 
     } fx;
 

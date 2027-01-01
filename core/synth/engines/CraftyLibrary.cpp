@@ -88,6 +88,21 @@ void applyToPart(polysynth::Patch& patch, int preset, const float* knobs, const 
     ENABLE_AUDIO_INTERRUPTS();
 }
 
+void morph(polysynth::Patch& patch, const float* a, const float* b, float t)
+{
+    const auto whole = [](const float* v, int id) { return std::isnan(v[id]) ? 0 : static_cast<int>(std::lround(v[id])); };
+    float from[CR_NP], to[CR_NP], knobs[CR_NP];
+    for (int id = 0; id < CR_NP; id++)
+    {
+        from[id] = std::isnan(a[id + 1]) ? 0.0f : a[id + 1];
+        to[id] = std::isnan(b[id + 1]) ? 0.0f : b[id + 1];
+    }
+    polysynth::crafty_model::betweenParts(presetPatch(whole(a, kPresetParam)), from, presetPatch(whole(b, kPresetParam)), to, t, knobs);
+    const float* const lists = t < 0.5f ? a : b;
+    const int tables[2] = { whole(lists, kTable1FileParam), whole(lists, kTable2FileParam) };
+    applyToPart(patch, whole(lists, kPresetParam), knobs, tables);
+}
+
 void readValues(const polysynth::Patch& patch, PartValues& out)
 {
     for (int id = 0; id < kPartValues; id++)

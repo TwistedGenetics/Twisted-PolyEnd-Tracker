@@ -231,6 +231,59 @@ static void selfTargets(FileSystem& fs, const std::string& scratch)
                 "%d valid routings unchanged; control: %d of 24 working routings heard when removed\n", self, valid, heard);
 }
 
+
+// morphing between two parts on presets of their own (TG-109): the ends are the two parts, nothing continuous jumps anywhere
+static int morphTest(std::mt19937& rng)
+{
+    int bad = 0;
+    for (int round = 0; round < 400; round++)
+    {
+        FakePatch a, b;
+        for (FakePatch* p : { &a, &b })
+        {
+            p->v[0] = static_cast<float>(rng() % 160);
+            for (int id = 0; id < CR_NP; id++)
+            {
+                const int n = polysynth::crafty_model::choiceCount(id);
+                p->v[id + 1] = rng() % 3 ? 0.0f : static_cast<float>(n > 0 ? static_cast<int>(rng() % (n + 1)) : static_cast<int>(rng() % 255) - 127);
+            }
+            p->v[CR_NP + 1] = static_cast<float>(rng() % 3);
+            p->v[CR_NP + 2] = 0.0f;
+        }
+        PartValues va, vb, v;
+        readValues(a, va);
+        readValues(b, vb);
+        cr_patch_t ea, eb, was, e;
+        effectivePatch(a, ea);
+        effectivePatch(b, eb);
+        FakePatch m = a;
+        was = ea;
+        for (int t = 0; t <= 100; t++)
+        {
+            morph(m, va.v, vb.v, static_cast<float>(t) / 100.0f);
+            effectivePatch(m, e);
+            readValues(m, v);
+            bad += (t == 0 && std::memcmp(&v, &va, sizeof v) != 0) || (t == 100 && std::memcmp(&v, &vb, sizeof v) != 0);
+            for (int id = 0; id < CR_NP; id++)
+            {
+                if (polysynth::crafty_model::choiceCount(id) > 0)
+                    bad += e.p[id] != (t < 50 ? ea : eb).p[id];
+                else
+                    bad += std::abs(e.p[id] - was.p[id]) > 4; // at most 127 in 50 clicks, and rounding
+            }
+            if (t == 50)
+            {
+                for (int k = 0; k < 8; k++)
+                    bad += ea.p[CR_DST0 + k] != eb.p[CR_DST0 + k] && e.p[CR_DEP0 + k] != 64;
+                bad += ea.p[CR_OMMODE] != eb.p[CR_OMMODE] && e.p[CR_OMAMT] != 0;
+            }
+            was = e;
+        }
+    }
+    printf("morph between presets: %d wrong\n", bad);
+    return bad;
+}
+
 int main(int argc, char** argv)
 {
     const std::string scratch = argv[1];
@@ -300,6 +353,7 @@ int main(int argc, char** argv)
     w.steps = w.steps == 3 ? 4 : 3;
     f = fitOn(0, w, knobs);
     EXPECT(f.patternDiffers && !f.exact(), "another arp pattern");
+    EXPECT(morphTest(r) == 0, "morphing between two parts");
     // a file gone from the card is said on saving, and is not written
     FakePatch p;
     p.v[0] = 1;

@@ -2387,6 +2387,22 @@ AUDIO_CORE_RAM bool Sequencer::evaluateChanceFx(uint8_t row, uint8_t value)
         playerRow.lastCondFired = fired;
         return fired;
     }
+    else if (value > fx.CHANCE_SKIP_PLAY_END && value <= fx.CHANCE_MAX) // TG-078
+    {
+        bool fired;
+        if (value <= fx.CHANCE_NOT_FIRST)
+            fired = (playerRow.passCount == 0) == (value == fx.CHANCE_FIRST);
+        else if (value <= fx.CHANCE_NOT_LEFT)
+            fired = (row == 0 || player.track[row - 1].lastCondFired) == (value == fx.CHANCE_LEFT);
+        else
+        {
+            uint8_t turn, of;
+            fx.chanceTurn(value, turn, of);
+            fired = playerRow.passCount % of == turn - 1u;
+        }
+        playerRow.lastCondFired = fired;
+        return fired;
+    }
 
     return true;
 }
