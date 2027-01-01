@@ -28,6 +28,7 @@ constexpr int kNameAt = 5, kLengthAt = 44, kStreamAt = 56 + 3;                  
 constexpr int kWaitSteps = 60000;
 constexpr const char* kTables = "Crafty/Wavetables";
 constexpr const char* kAssets = "Assets";
+constexpr const char* kListName = "~LIST.TMP"; // of a backup, until it is complete
 
 uint32_t u32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | static_cast<uint32_t>(p[3]) << 24; }
 uint16_t u16(const uint8_t* p) { return static_cast<uint16_t>(p[0] | p[1] << 8); }
@@ -93,9 +94,28 @@ void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_
         case Op::kCollect: snprintf(titleText, sizeof(titleText), "Looking at the project..."); break;
         case Op::kVerify:
         case Op::kRestore: snprintf(titleText, sizeof(titleText), "Checking the archive..."); break;
+        case Op::kBackup:
+        case Op::kBackupAll:
+        case Op::kCollectAll: snprintf(titleText, sizeof(titleText), "Looking at the projects..."); break;
     }
-    if (op == Op::kCheckAll)
+    if (isBatch())
+    {
         begin(projects, project);
+        if (op != Op::kCheckAll)
+        {
+            snprintf(first, sizeof(first), op == Op::kBackupAll ? "Back up all projects in %.36s?" : "Collect all projects in %.36s?", project);
+            snprintf(second, sizeof(second), op == Op::kBackupAll ? "Only what has changed is written" : "One new archive for each");
+            state = State::kAsk;
+        }
+    }
+    else if (const int number = op == Op::kVerify || op == Op::kRestore ? isBackup(fs, project) : 0; number > 0)
+    {
+        version = number;
+        polystrncpy(pool, project, sizeof(pool));
+        if (char* const end = strrchr(pool, '.'); end != nullptr && strcasecmp(end, ".txt") == 0)
+            *strrchr(pool, '/') = '\0';
+        snprintf(titleText, sizeof(titleText), "Checking backup %d...", version);
+    }
     else if (op == Op::kVerify || op == Op::kRestore ? !isArchive(fs, project) : !FileOpsWorker::isProject(fs, project))
         fail(op == Op::kVerify || op == Op::kRestore ? "This is not an archive" : "This is not a project", nameOf(project));
 }
@@ -104,6 +124,35 @@ bool ProjectJob::isArchive(FileSystem* fs, const char* path)
 {
     char file[kMaxFilePathLen + 1];
     return FileOpsWorker::isProject(fs, path) && FileOpsWorker::joinPath(path, kManifest, file, sizeof(file)) && fs->exists(file);
+}
+
+int ProjectJob::isBackup(FileSystem* fs, const char* path)
+{
+    const auto numberOf = [](const char* name)
+    {
+        char* end;
+        const long n = strtol(name, &end, 10);
+        return end == name + 4 && strcasecmp(end, ".txt") == 0 && n > 0 ? static_cast<int>(n) : 0;
+    };
+    char dir[kMaxFilePathLen + 1], file[kMaxFilePathLen + 1];
+    polystrncpy(dir, path, sizeof(dir));
+    int number = numberOf(nameOf(path));
+    if (number > 0)
+        *strrchr(dir, '/') = '\0';
+    if (!isBelow(dir, kBackupFolder) || strlen(dir) <= strlen(kBackupFolder) || !FileOpsWorker::joinPath(dir, "Files", file, sizeof(file)) || !fs->exists(file))
+        return 0;
+    if (number > 0)
+        return fs->exists(path) ? number : 0;
+    if (!fs->nesDir_open(dir))
+        return 0;
+    char name[kMaxFilePathLen + 1];
+    uint8_t isDir, isHidden;
+    uint32_t bytes;
+    while (fs->nesDir_readItem(name, &isDir, &isHidden, &bytes))
+        if (!isDir)
+            number = std::max(number, numberOf(name));
+    fs->nesDir_close();
+    return number;
 }
 
 void ProjectJob::closeAll()
@@ -121,6 +170,18 @@ void ProjectJob::fail(const char* why, const char* what)
 {
     if (state == State::kError)
         return;
+    if (isBatch() && work > Work::kNextProject && ++failedInRow < 3 && strncmp(why, "Write error", 11) != 0 && strncmp(why, "Can't write", 11) != 0)
+    {
+        line("  => FAILED: %s%s%s\r\n", why, what != nullptr ? ": " : "", what != nullptr ? what : "");
+        projectsBad++;
+        FileSystem::FileHandle keep = reportFile;
+        reportFile = nullptr;
+        cancel();
+        reportFile = keep;
+        state = State::kRunning;
+        work = Work::kNextProject;
+        return;
+    }
     if (reportFile != nullptr)
         line("\r\nSTOPPED: %s%s%s", why, what != nullptr ? ": " : "", what != nullptr ? what : "");
     cancel();
@@ -140,8 +201,26 @@ void ProjectJob::cancel()
         FileRecovery::end(fs, !fs->exists(part));
         part[0] = '\0';
     }
+    if (pool[0] != '\0' && op != Op::kVerify && op != Op::kRestore) // files that have arrived stay: the next backup uses them
+    {
+        if (FileOpsWorker::joinPath(pool, kListName, other, sizeof(other)) && fs->exists(other))
+            fs->remove(other);
+        snprintf(other, sizeof(other), "%.240s/Files/%s", pool, FileRecovery::kPartName);
+        if (fs->exists(other))
+            fs->remove(other);
+        FileRecovery::end(fs, !fs->exists(other));
+    }
     FileRecovery::finish(fs);
     state = State::kIdle;
+}
+
+void ProjectJob::projectDone()
+{
+    failedInRow = 0;
+    if (!isBatch())
+        return finish();
+    line("  => %s. %s\r\n", first, second);
+    work = Work::kNextProject;
 }
 
 void ProjectJob::finish()
@@ -177,19 +256,21 @@ void ProjectJob::step()
     if (work == Work::kWaitLists)
     {
         if (project_engines::ready())
-            work = op == Op::kCheckAll ? Work::kNextProject : op == Op::kCheck || op == Op::kRelink || op == Op::kCollect ? Work::kProjectFile : Work::kManifestHead;
+            work = isBatch() ? Work::kNextProject : op == Op::kVerify || op == Op::kRestore ? Work::kManifestHead : Work::kProjectFile;
         else if (++waited > kWaitSteps)
             fail("The card's wavetables and banks can't be read", "Try again in a moment");
-        if (work == Work::kProjectFile && op != Op::kCollect && !openReport(nameOf(project)))
+        if (work == Work::kProjectFile && op != Op::kCollect && op != Op::kBackup && !openReport(nameOf(project)))
             fail("Can't write on the card");
-        if (work == Work::kNextProject && !openReport("All projects"))
+        if (work == Work::kNextProject && !openReport(op == Op::kCheckAll ? "All projects" : op == Op::kBackupAll ? "Back up all" : "Collect all"))
             fail("Can't write on the card");
         return;
     }
     if (work < Work::kMeasure)
         stepCheck();
-    else if (work < Work::kManifestHead)
+    else if (work < Work::kBeginBackup)
         stepCollect();
+    else if (work < Work::kManifestHead)
+        stepBackup();
     else
         stepRestore();
 }
@@ -388,6 +469,11 @@ bool ProjectJob::stepFile()
     if (comparing)
     {
         fileActive = comparing = false;
+        if (hashing)
+        {
+            hashing = false;
+            fileCrc = checkCrc;
+        }
         if (checkCrc != fileCrc)
             fail("A file is damaged", nameOf(copyTo));
         return state == State::kRunning;
@@ -434,8 +520,9 @@ void ProjectJob::stepCheck()
             }
             else if (e == Entry::kEnd)
             {
-                line("\r\n%d projects, %d with problems", projectCount, projectsBad);
-                snprintf(first, sizeof(first), "%d projects, %d with problems", projectCount, projectsBad);
+                const char* const what = op == Op::kCheckAll ? "%d projects, %d with problems" : op == Op::kBackupAll ? "%d projects backed up, %d with problems" : "%d projects collected, %d with problems";
+                snprintf(first, sizeof(first), what, projectCount, projectsBad);
+                line("\r\n%s", first);
                 snprintf(second, sizeof(second), "%.70s", report);
                 finish();
             }
@@ -558,7 +645,9 @@ void ProjectJob::checkProjectFile()
     projectVersion = 0;
     line("%s", project);
     projectCount++;
-    snprintf(titleText, sizeof(titleText), "%s %.28s...", op == Op::kCollect ? "Looking at" : "Checking", nameOf(project));
+    snprintf(titleText, sizeof(titleText), "%s %.28s...", op == Op::kCheck || op == Op::kCheckAll ? "Checking" : "Looking at", nameOf(project));
+    total = moved = needed = 0;
+    fileCount = 0;
     FileOpsWorker::joinPath(project, "project.mt", path, sizeof(path));
     auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
     int32_t got = -1;
@@ -870,7 +959,7 @@ void ProjectJob::verdict()
         work = Work::kNextProject;
         return;
     }
-    if (op == Op::kCollect)
+    if (collects() || op == Op::kBackup || op == Op::kBackupAll)
     {
         work = Work::kMeasure;
         begin(tree, project);
@@ -895,6 +984,30 @@ bool ProjectJob::assetPath(const Ref& r, char* to, int bytes) const
     else
         n = snprintf(to, bytes, "%s/%s/%s_%08lx.bin", kAssets, r.kind == Kind::kVoice ? "DX7" : "Crafty", project_engines::kindName(r.kind), static_cast<unsigned long>(r.mark));
     return n > 0 && n < bytes;
+}
+
+void ProjectJob::writeHead(const char* what)
+{
+    entry("twisted project %s\t%d", what, kFormat);
+    entry("project\t%s\t%s", nameOf(project), project);
+    entry("firmware\t%s\t%d", host.firmware, projectVersion);
+    entry("size\t%d\t%llu", fileCount, static_cast<unsigned long long>(total / (work == Work::kBeginBackup ? 3 : 2)));
+    for (int i = 0; i < 3; i++)
+        if (engineType[i] >= 0)
+            entry("synth\t%d\t%d\t%s", i, engineType[i], project_engines::engineName(engineType[i]) ? project_engines::engineName(engineType[i]) : "unknown");
+    for (int i = 0; i < refs; i++)
+    {
+        Ref& r = ref[i];
+        if (r.kind != Kind::kTable && r.here) // known by its content from here on
+        {
+            if (!soundOf(i))
+                return fail("Can't read a sound of the project", r.name);
+            r.bytes = project_engines::contentBytes(r.kind);
+            r.mark = crcOf(0, io, r.bytes);
+        }
+        entry("needs\t%d\t%d\t%s\t%ld\t%d\t%d\t%lu\t%08lx\t%s\t%s", r.part, r.param, project_engines::kindName(r.kind), static_cast<long>(r.value),
+              r.here, r.fromPreset, static_cast<unsigned long>(r.bytes), static_cast<unsigned long>(r.mark), r.path, r.name);
+    }
 }
 
 void ProjectJob::stepCollect()
@@ -929,6 +1042,12 @@ void ProjectJob::stepCollect()
                     needed += onCard(content) + 2ull * cluster;
                     fileCount++;
                 }
+                if (op == Op::kBackup || op == Op::kBackupAll) // how much of it is new is not known yet
+                {
+                    total *= 3;
+                    work = Work::kBeginBackup;
+                    return;
+                }
                 needed += 64 * 1024 + 8ull * cluster;
                 uint64_t free = 0;
                 if (fs->getFreeSpace(free, cluster) && needed > free)
@@ -943,7 +1062,8 @@ void ProjectJob::stepCollect()
                 else
                     snprintf(second, sizeof(second), "All that it needs is here");
                 total *= 2; // read again after writing
-                state = State::kAsk;
+                if (op == Op::kCollect)
+                    state = State::kAsk;
                 work = Work::kBeginArchive;
                 return;
             }
@@ -967,26 +1087,9 @@ void ProjectJob::stepCollect()
             if (!isOpen)
                 return fail("Can't write on the card");
             manifest = file;
-            entry("twisted project archive\t%d", kFormat);
-            entry("project\t%s\t%s", nameOf(project), project);
-            entry("firmware\t%s\t%d", host.firmware, projectVersion);
-            entry("size\t%d\t%llu", fileCount, static_cast<unsigned long long>(total / 2));
-            for (int i = 0; i < 3; i++)
-                if (engineType[i] >= 0)
-                    entry("synth\t%d\t%d\t%s", i, engineType[i], project_engines::engineName(engineType[i]) ? project_engines::engineName(engineType[i]) : "unknown");
-            for (int i = 0; i < refs; i++)
-            {
-                Ref& r = ref[i];
-                if (r.kind != Kind::kTable && r.here) // known by its content from here on
-                {
-                    if (!soundOf(i))
-                        return fail("Can't read a sound of the project", r.name);
-                    r.bytes = project_engines::contentBytes(r.kind);
-                    r.mark = crcOf(0, io, r.bytes);
-                }
-                entry("needs\t%d\t%d\t%s\t%ld\t%d\t%d\t%lu\t%08lx\t%s\t%s", r.part, r.param, project_engines::kindName(r.kind), static_cast<long>(r.value),
-                      r.here, r.fromPreset, static_cast<unsigned long>(r.bytes), static_cast<unsigned long>(r.mark), r.path, r.name);
-            }
+            writeHead("archive");
+            if (state != State::kRunning || work != Work::kBeginArchive)
+                return;
             begin(tree, project);
             at = 0;
             path[0] = '\0';
@@ -1045,7 +1148,247 @@ void ProjectJob::stepCollect()
                 snprintf(second, sizeof(second), "Not complete: %d damaged, %d missing", found.problems, found.missing);
             else
                 snprintf(second, sizeof(second), "Complete, every file checked");
-            finish();
+            projectDone();
+            break;
+        }
+        default: break;
+    }
+}
+
+//====================================================================================================== TG-168, 169: backups
+bool ProjectJob::poolFile(uint32_t crc, uint32_t bytes, char* to, int size) const
+{
+    const int n = snprintf(to, size, "%s/Files/%08lx_%lu", pool, static_cast<unsigned long>(crc), static_cast<unsigned long>(bytes));
+    return n > 0 && n < size;
+}
+bool ProjectJob::sourceOf(const char* below, uint32_t crc, uint32_t bytes, char* to, int size) const
+{
+    return pool[0] != '\0' ? poolFile(crc, bytes, to, size) : FileOpsWorker::joinPath(project, below, to, size);
+}
+bool ProjectJob::assetFile(int i, char* to, int size) const
+{
+    char below[kMaxFilePathLen + 1];
+    return assetPath(ref[i], below, sizeof(below)) && sourceOf(below, assetCrc[i], assetBytes[i], to, size);
+}
+
+// `from` was read, fileCrc and fileSize are its own: into the pool, if it isn't there. Read again and compared before it gets its name
+void ProjectJob::intoPool(const char* from)
+{
+    char making[kMaxFilePathLen + 1];
+    if (!poolFile(fileCrc, fileSize, other, sizeof(other)) || !FileRecovery::besideTarget(other, FileRecovery::kPartName, making))
+        return fail("A path is too long", from);
+    if (phase == 1)
+    {
+        if (fs->exists(other) && fs->getFileSize(other) == fileSize)
+        {
+            moved += 2ull * fileSize;
+            phase = 3;
+            return;
+        }
+        phase = 2;
+        added++;
+        addedBytes += fileSize;
+        if (!FileRecovery::begin(fs, FileRecovery::Step::kCopy, other))
+            return fail("Can't write on the card");
+        return copy(from, making, true, fileCrc);
+    }
+    const bool ok = FileRecovery::takePlace(fs, making, other); // one of another length there: cut by something else
+    FileRecovery::end(fs, ok);
+    if (!ok)
+        return fail("Can't write on the card");
+    phase = 3;
+}
+
+void ProjectJob::stepBackup()
+{
+    char from[kMaxFilePathLen + 1];
+    const auto listed = [this]
+    {
+        entry("file\t%08lx\t%lu\t%s", static_cast<unsigned long>(fileCrc), static_cast<unsigned long>(fileSize), path);
+        listCrc = crcOf(listCrc, path, static_cast<uint32_t>(strlen(path)));
+        const uint32_t both[2] = { fileCrc, fileSize };
+        listCrc = crcOf(listCrc, both, sizeof(both));
+        fileCount++;
+        path[0] = '\0';
+        phase = 0;
+    };
+    switch (work)
+    {
+        case Work::kBeginBackup:
+        {
+            snprintf(titleText, sizeof(titleText), "Backing up %.28s...", nameOf(project));
+            // one folder for each project, by its place below Projects: two may have the same name
+            const char* below = isBelow(project, kProjectFolder) ? project + strlen(kProjectFolder) + 1 : project;
+            const int n = snprintf(pool, sizeof(pool), "%s/%s", kBackupFolder, below);
+            for (char* c = pool + strlen(kBackupFolder) + 1; *c != '\0'; c++)
+                if (*c == '/')
+                    *c = '~';
+            FileOpsWorker::joinPath(pool, "Files/x", other, sizeof(other));
+            if (n < 0 || n > static_cast<int>(sizeof(pool)) - 40)
+                return fail("A path is too long");
+            if (!makeFolders(other))
+                return fail("Can't write on the card");
+            version = isBackup(fs, pool);
+            lastCrc = 0;
+            if (version > 0) // its last line
+            {
+                snprintf(path, sizeof(path), "%.240s/%04d.txt", pool, version);
+                auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
+                if (isOpen)
+                {
+                    const uint32_t bytes = static_cast<uint32_t>(fs->getFileSize(file)), k = std::min<uint32_t>(bytes, 80);
+                    char tail[81] = {};
+                    if (fs->seekFile(bytes - k, file) && fs->readFile(tail, k, file) == static_cast<int32_t>(k))
+                        if (char* f = strstr(tail, "\nend\t"); f != nullptr)
+                        {
+                            f += 5;
+                            (void)field(f);
+                            (void)field(f);
+                            lastCrc = strtoul(field(f), nullptr, 16);
+                        }
+                    fs->closeFile(file);
+                }
+            }
+            if (version >= 9999)
+                return fail("No number left: delete old backups");
+            FileOpsWorker::joinPath(pool, kListName, path, sizeof(path));
+            auto [isOpen, file] = fs->openFile(path, FileSystem::kWriteCreateNew);
+            if (!isOpen)
+                return fail("Can't write on the card");
+            manifest = file;
+            manifestCrc = 0;
+            writeHead("backup");
+            if (state != State::kRunning || work != Work::kBeginBackup)
+                return;
+            begin(tree, project);
+            at = added = fileCount = phase = 0;
+            addedBytes = 0;
+            listCrc = 0;
+            path[0] = '\0';
+            work = Work::kBackupTree;
+            break;
+        }
+        case Work::kBackupTree:
+        {
+            if (phase == 3)
+                return listed();
+            if (phase > 0)
+            {
+                FileOpsWorker::joinPath(project, path, from, sizeof(from));
+                return intoPool(from);
+            }
+            uint32_t bytes = 0;
+            const Entry e = next(tree, bytes);
+            if (e == Entry::kError)
+                return fail("Can't read a folder", tree.below);
+            if (e == Entry::kEnd)
+            {
+                work = Work::kBackupAssets;
+                break;
+            }
+            if (e == Entry::kFolder)
+            {
+                if (strcasecmp(tree.below, kAssets) == 0)
+                    leave(tree);
+                break;
+            }
+            if (strcasecmp(tree.below, kManifest) == 0)
+                break;
+            if (!FileOpsWorker::joinPath(project, tree.below, from, sizeof(from)))
+                return fail("A path is too long", tree.below);
+            polystrncpy(path, tree.below, sizeof(path));
+            hashing = true;
+            phase = 1;
+            check(from, 0);
+            break;
+        }
+        case Work::kBackupAssets:
+        {
+            if (phase == 3)
+                return listed();
+            if (phase > 0)
+            {
+                snprintf(from, sizeof(from), "%s/%.240s", kTables, ref[at - 1].path);
+                return intoPool(from);
+            }
+            while (at < refs && !ref[at].here)
+                at++;
+            if (at >= refs)
+            {
+                work = Work::kEndBackup;
+                break;
+            }
+            const int mine = at++;
+            const Ref& r = ref[mine];
+            char below[kMaxFilePathLen + 1];
+            if (!assetPath(r, below, sizeof(below)))
+                return fail("A path is too long", r.name);
+            for (int k = 0; k < mine; k++)
+                if (ref[k].here && assetPath(ref[k], from, sizeof(from)) && strcmp(from, below) == 0)
+                    return; // two parts play the same
+            polystrncpy(path, below, sizeof(path));
+            if (r.kind == Kind::kTable)
+            {
+                snprintf(from, sizeof(from), "%s/%.240s", kTables, r.path);
+                hashing = true;
+                phase = 1;
+                check(from, 0);
+                break;
+            }
+            // small, and in memory
+            fileSize = project_engines::contentBytes(r.kind);
+            char making[kMaxFilePathLen + 1];
+            bool ok = soundOf(mine);
+            fileCrc = ok ? crcOf(0, io, fileSize) : 0;
+            ok = ok && poolFile(fileCrc, fileSize, other, sizeof(other)) && FileRecovery::besideTarget(other, FileRecovery::kPartName, making);
+            if (ok && fs->exists(other) && fs->getFileSize(other) == fileSize)
+                return listed();
+            ok = ok && FileRecovery::begin(fs, FileRecovery::Step::kCopy, other);
+            if (ok)
+            {
+                auto [isOpen, file] = fs->openFile(making, FileSystem::kWriteCreateNew);
+                ok = isOpen && fs->writeFile(io, fileSize, file) == static_cast<int32_t>(fileSize);
+                if (isOpen)
+                    fs->closeFile(file);
+            }
+            if (!ok)
+                return fail("Can't write on the card");
+            added++;
+            addedBytes += fileSize;
+            phase = 2;
+            check(making, fileCrc);
+            break;
+        }
+        case Work::kEndBackup:
+        {
+            entry("end\t%08lx\t%d\t%08lx", static_cast<unsigned long>(manifestCrc), fileCount, static_cast<unsigned long>(listCrc));
+            if (state != State::kRunning || work != Work::kEndBackup)
+                return;
+            fs->closeFile(manifest);
+            manifest = nullptr;
+            char making[kMaxFilePathLen + 1], mb[16];
+            FileOpsWorker::joinPath(pool, kListName, making, sizeof(making));
+            if (version > 0 && listCrc == lastCrc)
+            {
+                fs->remove(making);
+                snprintf(first, sizeof(first), "%.36s has not changed", nameOf(project));
+                snprintf(second, sizeof(second), "Backup %d is up to date", version);
+                pool[0] = '\0';
+                return projectDone();
+            }
+            snprintf(other, sizeof(other), "%.240s/%04d.txt", pool, version + 1);
+            const bool ok = FileRecovery::begin(fs, FileRecovery::Step::kCopy, other) && FileRecovery::takePlace(fs, making, other);
+            FileRecovery::end(fs, ok);
+            if (!ok)
+                return fail("Can't write on the card");
+            size(addedBytes, mb, sizeof(mb));
+            snprintf(first, sizeof(first), "Backup %d of %.36s", version + 1, nameOf(project));
+            if (found.problems + found.missing > 0)
+                snprintf(second, sizeof(second), "Not complete: %d damaged, %d missing", found.problems, found.missing);
+            else
+                snprintf(second, sizeof(second), "%d new or changed files, %s", added, mb);
+            pool[0] = '\0';
+            projectDone();
             break;
         }
         default: break;
@@ -1206,7 +1549,10 @@ void ProjectJob::stepRestore()
                     return fail("Can't write on the card");
                 snprintf(titleText, sizeof(titleText), "Restoring %.28s...", nameOf(target));
             }
-            FileOpsWorker::joinPath(project, kManifest, path, sizeof(path));
+            if (pool[0] != '\0')
+                snprintf(path, sizeof(path), "%.240s/%04d.txt", pool, version);
+            else
+                FileOpsWorker::joinPath(project, kManifest, path, sizeof(path));
             auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
             if (!isOpen)
                 return fail("Can't read the archive");
@@ -1221,7 +1567,7 @@ void ProjectJob::stepRestore()
             if (!nextLine())
                 return;
             char* f = text;
-            if (strcmp(field(f), "twisted project archive") != 0)
+            if (strcmp(field(f), pool[0] != '\0' ? "twisted project backup" : "twisted project archive") != 0)
                 return fail("The archive's list is damaged");
             if (atoi(field(f)) > kFormat)
                 return fail("This archive needs newer firmware");
@@ -1241,11 +1587,18 @@ void ProjectJob::stepRestore()
                 const uint32_t crc = strtoul(field(f), nullptr, 16), bytes = strtoul(field(f), nullptr, 10);
                 const char* const below = field(f);
                 char from[kMaxFilePathLen + 1];
-                if (below[0] == '\0' || strstr(below, "..") != nullptr || !FileOpsWorker::joinPath(project, below, from, sizeof(from)))
+                if (below[0] == '\0' || strstr(below, "..") != nullptr || !sourceOf(below, crc, bytes, from, sizeof(from)))
                     return fail("The archive's list is damaged");
                 fileCount++;
                 if (!copies)
                 {
+                    char asset[kMaxFilePathLen + 1];
+                    for (int i = 0; i < refs; i++)
+                        if (ref[i].here && assetPath(ref[i], asset, sizeof(asset)) && strcmp(asset, below) == 0)
+                        {
+                            assetCrc[i] = crc;
+                            assetBytes[i] = bytes;
+                        }
                     needed += onCard(bytes) + cluster;
                     check(from, crc);
                     if (state == State::kRunning && fileSize != bytes)
@@ -1277,7 +1630,10 @@ void ProjectJob::stepRestore()
                     int gone = 0;
                     for (int i = 0; i < refs; i++)
                         gone += !ref[i].here;
-                    snprintf(first, sizeof(first), "The archive is whole: %d files", fileCount);
+                    if (pool[0] != '\0')
+                        snprintf(first, sizeof(first), "Backup %d is whole: %d files", version, fileCount);
+                    else
+                        snprintf(first, sizeof(first), "The archive is whole: %d files", fileCount);
                     gone > 0 ? snprintf(second, sizeof(second), "%d files were missing when it was made", gone) : snprintf(second, sizeof(second), "All that the project needs is in it");
                     finish();
                     break;
@@ -1292,7 +1648,10 @@ void ProjectJob::stepRestore()
                 uint64_t free = 0;
                 if (fs->getFreeSpace(free, cluster) && needed + 512 * 1024 > free)
                     return fail("Not enough space on the card");
-                snprintf(first, sizeof(first), "Restore %.32s? %d files", target, fileCount);
+                if (pool[0] != '\0')
+                    snprintf(first, sizeof(first), "Restore %.32s, backup %d?", target, version);
+                else
+                    snprintf(first, sizeof(first), "Restore %.32s? %d files", target, fileCount);
                 if (gone > 0)
                     snprintf(second, sizeof(second), "%d new for this card, %d missing in the archive", fresh, gone);
                 else
@@ -1432,9 +1791,8 @@ void ProjectJob::resolveRefs()
         }
         if (!r.here)
             continue;
-        char below[kMaxFilePathLen + 1];
         const uint32_t n = project_engines::contentBytes(r.kind);
-        if (!assetPath(r, below, sizeof(below)) || !FileOpsWorker::joinPath(project, below, other, sizeof(other)))
+        if (!assetFile(i, other, sizeof(other)))
             continue;
         auto [isOpen, file] = fs->openFile(other, FileSystem::kRead);
         if (!isOpen)
@@ -1457,9 +1815,8 @@ void ProjectJob::installRef()
         {
             return; // the same for another part
         }
-    char below[kMaxFilePathLen + 1], from[kMaxFilePathLen + 1], making[kMaxFilePathLen + 1];
-    assetPath(r, below, sizeof(below));
-    if (!FileOpsWorker::joinPath(project, below, from, sizeof(from)))
+    char from[kMaxFilePathLen + 1], making[kMaxFilePathLen + 1];
+    if (!assetFile(i, from, sizeof(from)))
         return fail("A path is too long", r.name);
     // Not into the main folder: its files are user banks as well, whose places would move
     const bool inMain = strchr(r.path, '/') == nullptr;
@@ -1518,9 +1875,9 @@ bool ProjectJob::writeRecord(const char* dir)
         {
             if (job->op != Op::kRestore)
                 return job->soundOf(i); // into io, which is `to`
-            char below[kMaxFilePathLen + 1], file[kMaxFilePathLen + 1];
+            char file[kMaxFilePathLen + 1];
             const int32_t bytes = static_cast<int32_t>(project_engines::contentBytes(job->ref[i].kind));
-            if (!job->assetPath(job->ref[i], below, sizeof(below)) || !FileOpsWorker::joinPath(job->project, below, file, sizeof(file)))
+            if (!job->assetFile(i, file, sizeof(file)))
                 return false;
             auto [isOpen, h] = job->fs->openFile(file, FileSystem::kRead);
             const bool ok = isOpen && job->fs->readFile(to, bytes, h) == bytes;

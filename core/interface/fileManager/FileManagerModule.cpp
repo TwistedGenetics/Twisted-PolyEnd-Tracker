@@ -48,7 +48,6 @@ static constexpr int kFmMaxEntries = 4096;
 static constexpr uint32_t kPaneBrowserScratchBytes = 160 * 1024;
 static constexpr uint32_t kBrowserPtrsBytes = kFmMaxEntries * sizeof(char*); // 16 KB
 static constexpr uint32_t kSelectionBytes = kFmMaxEntries * sizeof(char);    // 4 KB
-static constexpr char kBackupFolder[] = "Project Backups"; // Twisted (TG-005)
 static constexpr uint32_t kNamesBufBytes =
   kPaneBrowserScratchBytes - kBrowserPtrsBytes - kSelectionBytes; // 140 KB packed string pool
 
@@ -523,14 +522,7 @@ void cFileManagerModule::update()
         {
             snprintf(s_toastText, sizeof(s_toastText), "%s %d item(s)", opVerb, doneCnt);
         }
-        if (scratchState->backup)
-        {
-            mtPopups.show(0, "Project backed up", scratchState->backupIsBehind ? "Without what is not saved yet" : kBackupFolder);
-        }
-        else
-        {
-            mtPopups.show(0, s_toastText);
-        }
+        mtPopups.show(0, s_toastText);
     }
     else if (st == FileOpsWorker::State::kCancelled)
     {
@@ -1960,6 +1952,22 @@ void cFileManagerModule::triggerDelete()
     showConfirmDeletePopup(scratchState->popupLine1, scratchState->popupLine2);
 }
 
+// Twisted: what the Project Tools work on
+cFileManagerModule::ToolsTarget cFileManagerModule::toolsTarget(const char* path) const
+{
+    FileSystem* fs = newFileManager.getFileSystem();
+    if (path[0] == '\0')
+        return ToolsTarget::kNone;
+    if (FileOpsWorker::isProject(fs, path))
+        return ProjectJob::isArchive(fs, path) ? ToolsTarget::kArchive : ToolsTarget::kProject;
+    if (ProjectJob::isBackup(fs, path) > 0)
+        return ToolsTarget::kBackup;
+    const char* const dot = strrchr(path, '.');
+    const size_t n = strlen(ProjectJob::kProjectFolder);
+    const bool inProjects = strncasecmp(path, ProjectJob::kProjectFolder, n) == 0 && (path[n] == '\0' || path[n] == '/');
+    return inProjects && (dot == nullptr || strchr(dot, '/') != nullptr) ? ToolsTarget::kFolder : ToolsTarget::kNone;
+}
+
 // Twisted (TG-157 to 163): what can be done with the highlighted project or archive, or else with the open project
 void cFileManagerModule::showProjectTools()
 {
@@ -1974,12 +1982,13 @@ void cFileManagerModule::showProjectTools()
     getActiveProjectPath(path, kMaxFilePathLen + 1);
     FileOpsWorker::normalizePath(path, open, sizeof(open));
     const int pos = panes[activePane].browserData.browserListPosition;
-    if (!isFolderAt(activePane, pos) || !getItemFullPath(activePane, pos, path, kMaxFilePathLen + 1) || !FileOpsWorker::isProject(fs, path))
+    if (!getItemFullPath(activePane, pos, path, kMaxFilePathLen + 1) || toolsTarget(path) == ToolsTarget::kNone)
     {
         polystrncpy(path, open, kMaxFilePathLen + 1);
     }
-    const bool project = path[0] != '\0' && FileOpsWorker::isProject(fs, path);
-    const bool archive = project && ProjectJob::isArchive(fs, path);
+    const ToolsTarget target = toolsTarget(path);
+    const bool archive = target == ToolsTarget::kArchive, project = archive || target == ToolsTarget::kProject, all = target == ToolsTarget::kFolder;
+    const int backup = target == ToolsTarget::kBackup ? ProjectJob::isBackup(fs, path) : 0;
     const bool isOpen = strcasecmp(path, open) == 0;
     const char* const slash = strrchr(path, '/');
 
@@ -1987,60 +1996,65 @@ void cFileManagerModule::showProjectTools()
     display.setControlHide(frameControl);
     static constexpr const char* kLabels[8][2] = { { "Check", "Project" }, { "Check All", "Projects" }, { "Collect", "All & Save" }, { "Back Up", "Project" },
                                                    { "Verify", "Archive" }, { "Restore", "Project" }, { "Relink", "Missing" }, { "Cancel", "" } };
-    const bool can[8] = { project, true, project, project, archive, archive, project, true };
+    const bool can[8] = { project, true, project || all, project || all, archive || backup > 0, archive || backup > 0, project, true };
     for (uint8_t i = 0; i < 8; ++i)
     {
         display.setControlValue(label[i], 0);
         display.setControlText(label[i], kLabels[i][0]);
-        display.setControlText2(label[i], kLabels[i][1]);
+        display.setControlText2(label[i], all && i == 2 ? "All Projects" : all && i == 3 ? "All Projects" : backup > 0 && i == 4 ? "Backup" : kLabels[i][1]);
         display.setControlData(label[i], nullptr);
         display.setControlStyle(label[i], controlStyleShow | controlStyleCenterX | controlStyleCenterY | controlStyleFont3);
         display.setControlColors(label[i], can[i] ? display.getTheme().highlightedButtonLabelsColors : display.getTheme().inactiveButtonLabelsColors);
         display.setControlShow(label[i]);
         display.refreshControl(label[i]);
     }
-    snprintf(scratchState->popupLine1, sizeof(scratchState->popupLine1), "%.42s", !project ? "No saved project" : slash != nullptr ? slash + 1 : path);
-    const char* const about = !project ? "Highlight a project's folder first" : archive ? "An archive" : !isOpen ? "The highlighted project"
+    snprintf(scratchState->popupLine1, sizeof(scratchState->popupLine1), "%.42s", target == ToolsTarget::kNone ? "No saved project" : slash != nullptr ? slash + 1 : path);
+    if (backup > 0)
+    {
+        char* const line = scratchState->popupLine2;
+        snprintf(line, sizeof(scratchState->popupLine2), "Backup %d", backup);
+    }
+    const char* const about = backup > 0 ? nullptr : all ? "All projects in this folder" : !project ? "Highlight a project's folder first" : archive ? "An archive" : !isOpen ? "The highlighted project"
                               : newFileManager.isProjectChanged() ? "The open project, as it was last saved" : "The open project";
-    polystrncpy(scratchState->popupLine2, about, sizeof(scratchState->popupLine2));
+    if (about != nullptr)
+    {
+        polystrncpy(scratchState->popupLine2, about, sizeof(scratchState->popupLine2));
+    }
     mtPopups.showInfoPopup(scratchState->popupLine1, scratchState->popupLine2);
     display.synchronizeRefresh();
 }
 
 void cFileManagerModule::handleProjectToolsButton(uint8_t button)
 {
-    FileSystem* fs = newFileManager.getFileSystem();
     const char* const path = scratchState->toolsPath;
-    const bool project = path[0] != '\0' && FileOpsWorker::isProject(fs, path);
-    const bool archive = project && ProjectJob::isArchive(fs, path);
-    if (button == 7)
+    const ToolsTarget target = toolsTarget(path);
+    const bool archive = target == ToolsTarget::kArchive, project = archive || target == ToolsTarget::kProject, all = target == ToolsTarget::kFolder;
+    using Op = ProjectJob::Op;
+    const auto run = [this](Op op, const char* on) { startProjectJob(static_cast<uint8_t>(op), on); };
+    switch (button)
     {
-        dismissPopupToBrowse(false);
-    }
-    else if (button == 1)
-    {
-        startProjectJob(static_cast<uint8_t>(ProjectJob::Op::kCheckAll), ProjectJob::kProjectFolder);
-    }
-    else if (button == 3 && project)
-    {
-        mtPopups.hideInfoPopup();
-        triggerBackup();
-        if (modalState == ModalState::kProjectTools) // refused
-        {
-            dismissPopupToBrowse(false);
-        }
-    }
-    else if ((button == 0 || button == 2) && project)
-    {
-        startProjectJob(static_cast<uint8_t>(button == 0 ? ProjectJob::Op::kCheck : ProjectJob::Op::kCollect), path);
-    }
-    else if (button == 6 && project)
-    {
-        startProjectJob(static_cast<uint8_t>(ProjectJob::Op::kRelink), path);
-    }
-    else if ((button == 4 || button == 5) && archive)
-    {
-        startProjectJob(static_cast<uint8_t>(button == 4 ? ProjectJob::Op::kVerify : ProjectJob::Op::kRestore), path);
+        case 0:
+            if (project)
+                run(Op::kCheck, path);
+            break;
+        case 1: run(Op::kCheckAll, all ? path : ProjectJob::kProjectFolder); break;
+        case 2:
+        case 3:
+            if (project)
+                run(button == 2 ? Op::kCollect : Op::kBackup, path);
+            else if (all)
+                run(button == 2 ? Op::kCollectAll : Op::kBackupAll, path);
+            break;
+        case 4:
+        case 5:
+            if (archive || target == ToolsTarget::kBackup)
+                run(button == 4 ? Op::kVerify : Op::kRestore, path);
+            break;
+        case 6:
+            if (project)
+                run(Op::kRelink, path);
+            break;
+        default: dismissPopupToBrowse(false); break;
     }
 }
 
@@ -2122,46 +2136,6 @@ void cFileManagerModule::updateProjectJob()
     mtPopups.show(0, s_toastText, s_toastText2);
     dismissPopupToBrowse(true);
 #endif
-}
-
-// Twisted (TG-005): a copy of a project as it was last saved, beside the earlier ones: Name, Name_1, Name_2 ...
-void cFileManagerModule::triggerBackup()
-{
-    FileSystem* fs = newFileManager.getFileSystem();
-    char path[kMaxFilePathLen + 1];
-    polystrncpy(path, scratchState->toolsPath, sizeof(path));
-    if (fs == nullptr || !FileOpsWorker::isProject(fs, path))
-    {
-        mtPopups.show(0, "Save the project first");
-        return;
-    }
-    char* const slash = strrchr(path, '/');
-    const char* const name = slash != nullptr ? slash + 1 : path;
-    if (strncasecmp(path, kBackupFolder, strlen(kBackupFolder)) == 0 && path[strlen(kBackupFolder)] == '/')
-    {
-        mtPopups.show(0, "This project is a backup", "Save it under another name first");
-        return;
-    }
-    polystrncpy(pendingBatchScratch[0].name, name, sizeof(pendingBatchScratch[0].name));
-    pendingBatchScratch[0].isFolder = true;
-    if (slash != nullptr)
-    {
-        *slash = '\0';
-    }
-    if (!fs->exists(kBackupFolder))
-    {
-        fs->mkdir(0, kBackupFolder);
-    }
-    startWorkerBatch(FileOpsWorker::OpType::kCopy, slash != nullptr ? path : "", kBackupFolder, pendingBatchScratch, 1);
-    if (scratchState->worker.getState() == FileOpsWorker::State::kRunning)
-    {
-        scratchState->worker.numberAll();
-        scratchState->backup = true;
-        char open[kMaxFilePathLen + 1];
-        getActiveProjectPath(open, sizeof(open));
-        FileOpsWorker::normalizePath(open, path, sizeof(path));
-        scratchState->backupIsBehind = newFileManager.isProjectChanged() && strcasecmp(path, scratchState->toolsPath) == 0;
-    }
 }
 
 #if TW_SYSTEM_FOLDER
@@ -2263,7 +2237,6 @@ void cFileManagerModule::startWorkerBatch(FileOpsWorker::OpType op,
     }
 
     applyCollisionToAll = false;
-    scratchState->backup = false;
     lastReportedProgress = -1;
     showProgressUI();
 }

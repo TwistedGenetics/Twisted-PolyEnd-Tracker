@@ -158,6 +158,8 @@ bool save(FileSystem* fs, const char* file, const Entry* entries, int count, Sou
     char making[kMaxFilePathLen + 1];
     if (std::snprintf(making, sizeof(making), "%s.new", file) >= static_cast<int>(sizeof(making)))
         return false;
+    if (fs->exists(making) && fs->exists(file) && fs->isSameData(making, file)) // a power cut while it got its name
+        fs->dropName(making);
     auto [isOpen, h] = fs->openFile(making, FileSystem::kWriteCreateNew);
     if (!isOpen)
         return false;

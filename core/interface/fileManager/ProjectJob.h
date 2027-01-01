@@ -34,6 +34,9 @@ class ProjectJob
         kVerify,
         kRestore,
         kRelink, // TG-164
+        kBackup, // TG-168, 169: what has changed since the last one
+        kBackupAll,  // TG-174. path: the folder with the projects
+        kCollectAll,
     };
     enum class State : uint8_t
     {
@@ -51,6 +54,7 @@ class ProjectJob
         const char* firmware; // "1.25.0"
     };
     static constexpr uint32_t kIoBytes = 32 * 1024;
+    static constexpr char kBackupFolder[] = "Project Backups";
     static constexpr char kArchiveFolder[] = "Project Archives";
     static constexpr char kReportFolder[] = "Project Reports";
     static constexpr char kProjectFolder[] = "Projects";
@@ -71,6 +75,8 @@ class ProjectJob
     const char* line2() const { return second; }
     const char* reportPath() const { return report; } // "": none was written
     static bool isArchive(FileSystem* fs, const char* path);
+    // One version of a backup (0003.txt), or the folder of a project's backups: then its last one. Returns its number, 0: no backup
+    static int isBackup(FileSystem* fs, const char* path);
 
   private:
     enum class Work : uint8_t
@@ -91,6 +97,11 @@ class ProjectJob
         kTree,
         kAssets,
         kEndArchive,
+        // backup
+        kBeginBackup,
+        kBackupTree,
+        kBackupAssets,
+        kEndBackup,
         // verify and restore
         kManifestHead,
         kManifestFiles,
@@ -147,6 +158,15 @@ class ProjectJob
     bool onThisCard(int i);
 
     void stepCollect();
+    void stepBackup();
+    void writeHead(const char* what);
+    void intoPool(const char* from);
+    bool poolFile(uint32_t crc, uint32_t bytes, char* to, int size) const;
+    bool sourceOf(const char* below, uint32_t crc, uint32_t bytes, char* to, int size) const; // of a file that the list names
+    bool assetFile(int i, char* to, int size) const;
+    bool isBatch() const { return op == Op::kCheckAll || op == Op::kBackupAll || op == Op::kCollectAll; }
+    bool collects() const { return op == Op::kCollect || op == Op::kCollectAll; }
+    void projectDone(); // finish(), or the next one
     void collectAsset();
     bool tellArchive();
     bool assetPath(const project_engines::Ref& r, char* to, int size) const;
@@ -220,6 +240,13 @@ class ProjectJob
     uint32_t bufferAt = 0, bufferFill = 0; // lines are read through `buffer`
     char buffer[512]{};
     int waited = 0;
+    // A project's backups: Project Backups/<Name>/0001.txt ... and Files/<CRC>_<size>, each file once
+    char pool[kMaxFilePathLen + 1]{}; // "": an archive
+    uint32_t listCrc = 0, lastCrc = 0, assetCrc[project_engines::kMaxRefs]{}, assetBytes[project_engines::kMaxRefs]{};
+    int version = 0, added = 0, failedInRow = 0;
+    uint64_t addedBytes = 0;
+    bool hashing = false;
+    uint8_t phase = 0;
     int candidate = 0; // relink: the number of the file that is asked for
 };
 

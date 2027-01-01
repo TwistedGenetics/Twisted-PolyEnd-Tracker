@@ -64,14 +64,12 @@ class cFileManagerModule : public ModuleBase
 #endif
         uint8_t* copyIo = nullptr;
         ProjectJob* projectJob = nullptr; // Twisted (TG-157): in the worker's scratch memory, which is free meanwhile
-        bool backupIsBehind = false; // the project has changes that are not saved
         bool projectJobInUse = false;
         char toolsPath[kMaxFilePathLen + 1];  // the project or archive that Project Tools are for
         char clipboardSrcDir[kMaxFilePathLen + 1];
         char renameOrigPath[kMaxFilePathLen + 1];
         char renameOrigName[kMaxFileNameLen + 1];
         bool renameOrigIsFolder = false;
-        bool backup = false; // Twisted (TG-005): the copy that runs is a project's backup
         char pendingOpSrcDir[kMaxFilePathLen + 1];
         char pendingOpDstDir[kMaxFilePathLen + 1];
         char popupLine1[80];
@@ -129,7 +127,15 @@ class cFileManagerModule : public ModuleBase
     void triggerTransfer(FileOpsWorker::OpType op);
     void triggerPaste();
     void triggerDelete();
-    void triggerBackup();
+    enum class ToolsTarget : uint8_t
+    {
+        kNone,
+        kProject,
+        kArchive,
+        kBackup, // one version, or the folder of a project's backups
+        kFolder  // Projects, or a folder in it
+    };
+    ToolsTarget toolsTarget(const char* path) const;
     void showProjectTools();
     void handleProjectToolsButton(uint8_t button);
     void startProjectJob(uint8_t op, const char* path);
