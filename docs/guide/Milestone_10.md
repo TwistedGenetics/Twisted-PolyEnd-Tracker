@@ -25,4 +25,4 @@ If the screen says that part of the library is missing, copy the `Crafty` folder
 Instrument Parameters, playback stopped: **Shift + Finetune** finds the sample's note and sets Tune and Finetune so that C plays a C.
 
 ## Back up the project
-File Manager, hold Shift: **Back Up Project** copies the project, as last saved, to `Project Backups`: first under its own name, then `Name_1`, `Name_2` and so on. The highest number is the newest. Nothing is ever replaced. If the card is too full, nothing is copied and it says so.
+File Manager, hold Shift: **Back Up Project** copies the project, as last saved, to `Project Backups`: a numbered backup that only writes what has changed. Nothing is ever replaced. More: section 30 of the manual. If the card is too full, nothing is copied and it says so.

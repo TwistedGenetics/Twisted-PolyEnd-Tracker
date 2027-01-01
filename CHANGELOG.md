@@ -8,8 +8,8 @@ All notable changes to the **Polyend Tracker Community Edition (CE)** firmware a
 
 Changes since Twisted 1.23.1; the full text is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES.md).
 
-* **Added:** Break Lab: drum recognition with colours, Write Beat, Layer; search in the CRAFTY library; Shift + Finetune tunes a sample to its note; Back Up Project; Random Slices and Ratchets; Reverse Reverb, Granular Cloud, Spectral Freeze, Parallel Compressor, Wavetable Maker.
-* **Fixed:** an unfinished copy could stay on the card after a card error; Pattern Mutate rolled past the selection.
+* **Added:** Break Lab: drum recognition with colours, Write Beat, Layer; search in the CRAFTY library; Shift + Finetune tunes a sample to its note; Project Tools: check, incremental backups, archives, restore, relink, for one project or all; projects keep their own DX7 voices, CRAFTY banks and presets (TG-177); Random Slices and Ratchets; Reverse Reverb, Granular Cloud, Spectral Freeze, Parallel Compressor, Wavetable Maker.
+* **Fixed:** Slice Auto missed hits less than 232 ms after another (TWP-089); a DX7 voice of your own banks could be the default voice after a start (TWP-090); an unfinished copy could stay on the card after a card error; Pattern Mutate rolled past the selection.
 * **Changed:** in the CRAFTY library, bank back is Shift + Bank, or Left.
 * **Untested:** MIDI clock in and out; Tracker Mini (no files published).
 

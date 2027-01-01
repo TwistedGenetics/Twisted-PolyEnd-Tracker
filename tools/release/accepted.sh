@@ -6,8 +6,8 @@ ACCEPTED_VER=1.23.1                                   # published 31 Dec 2026, t
 ACCEPTED_RUN=53011807764                              # the run that built it
 ACCEPTED_SHA=e2fd9595a161b9109f0c053df01ba0b982e23685b016dc6d46068c9674ebf4c7   # its firmware file, all 64 characters
 STACK_ACCEPTED=7272                                   # documented exception for the CRAFTY library chain; the limit stays 6144
-SOURCE=8b73e13761e37cd302449b36263673df8fec1992          # 1.24.0: Milestones 10 and 11 on 1.23.0, with the repairs of 1.23.1
-MEMORY="ITC=129792 DTC=358472..358488 OC=28840 EXT=67086484"   # of that source, as the linker counts it. DTC is a range: the C library in
+SOURCE=4b8d2fefce80653912242aa1eb526a0cc37fed18          # 1.24.0: Milestones 10 and 11, Slice Auto, Project Archive and backups, on 1.23.1
+MEMORY="ITC=129792 DTC=358536..358552 OC=28840 EXT=67083452"   # of that source, as the linker counts it. DTC is a range: the C library in
 # GitHub's compiler package takes 4 bytes more than the one used for the review (docs/tasks/release-1.22.0.md)
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 one() { # folder path-ending: the one file whose path ends like that

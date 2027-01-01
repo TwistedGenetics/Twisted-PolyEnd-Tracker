@@ -237,8 +237,9 @@
     <li><span class="n">25</span> Break Lab: single slices and groove</li>
     <li><span class="n">26</span> More sample effects and reverb spaces</li>
     <li><span class="n">27</span> Synth lists and favourites</li>
-    <li><span class="n">28</span> Drums, layers, search, tuning and backup</li>
+    <li><span class="n">28</span> Drums, layers, search and tuning</li>
     <li><span class="n">29</span> Sample effects and Pattern Tools of 1.24.0</li>
+    <li><span class="n">30</span> Project Tools: backup, archive, restore</li>
   </ol>
 </section>
 
@@ -250,8 +251,8 @@
     <tr><th>Feature</th><th>What it does</th></tr>
     <tr><td><b>Break Lab</b></td><td>Hears kicks, snares and hats, writes beats with them, and lays a second break or drum under them. See section 28.</td></tr>
     <tr><td><b>CRAFTY library</b></td><td>Search by a part of the name. See section 28.</td></tr>
-    <tr><td><b>Samples</b></td><td>Shift + Finetune tunes a sample to its note. Five new effects. See sections 28 and 29.</td></tr>
-    <tr><td><b>Projects</b></td><td>Back Up Project in the File Manager. See section 28.</td></tr>
+    <tr><td><b>Samples</b></td><td>Shift + Finetune tunes a sample to its note. Slice Auto also finds hits that follow each other quickly. Five new effects. See sections 28 and 29.</td></tr>
+    <tr><td><b>Projects</b></td><td>Backups that only write what has changed, for one project or all of them. Move a project to another card with all its sounds. See section 30.</td></tr>
     <tr><td><b>Pattern Tools</b></td><td>Random Slices and Ratchets. See section 29.</td></tr>
   </table>
   <h3>New in 1.23.0</h3>
@@ -1768,9 +1769,9 @@
 <p>If the screen says that part of the library is missing, copy the <code>Crafty</code> folder of this version to the card.</p>
 <h3>Tune a sample</h3>
 <p>Instrument Parameters, playback stopped: <strong>Shift + Finetune</strong> finds the sample's note and sets Tune and Finetune so that C plays a C.</p>
-<h3>Back up the project</h3>
-<p>File Manager, hold Shift: <strong>Back Up Project</strong> copies the project, as last saved, to <code>Project Backups</code>: first under its own name, then <code>Name_1</code>, <code>Name_2</code> and so on. The highest number is the newest. Nothing is ever replaced. If the card is too full, nothing is copied and it says so.</p>
 </section>
+
+
 
 <section class="page-break">
   <h2>29 · Sample effects and Pattern Tools of 1.24.0</h2>
@@ -1791,6 +1792,39 @@
 <tr><td><strong>Random Slices</strong></td><td>Gives the notes of Slice and Beat Slice instruments other slices. Timing, volume and other notes stay. <strong>Amount</strong>, <strong>Take</strong>, <strong>Choose:</strong> Any, As played (only slices this track uses, the frequent ones more often) or Near (the slices next to it). <strong>Keep</strong> nothing, beat 1, or beats 1, 2 and 4</td></tr>
 <tr><td><strong>Ratchets</strong></td><td>Turns single notes into rolls that last one step. <strong>Amount</strong>, <strong>Take</strong>, <strong>Most</strong> hits (2 to 12), <strong>Where:</strong> all notes, off beats, or the last beat of the bar</td></tr>
 </table>
+</section>
+
+<section class="page-break">
+  <h2>30 · Project Tools: backup, archive, restore</h2>
+<p>File Manager: highlight a project's folder, hold <strong>Shift</strong>, press <strong>Project Tools</strong> (button 6). With nothing suitable highlighted it is the open project. All of them work with the project <strong>as it was last saved</strong>.</p>
+<table>
+<tr><th>Button</th><th></th></tr>
+<tr><td><strong>Check Project</strong></td><td>Only looks. Says what is missing or damaged, and what the project needs from this card. <strong>Report</strong> shows the details</td></tr>
+<tr><td><strong>Check All Projects</strong></td><td>The same for every project in <code>Projects</code></td></tr>
+<tr><td><strong>Collect All &amp; Save</strong></td><td>Puts the project and all it needs into <code>Project Archives</code>, to take to another card</td></tr>
+<tr><td><strong>Back Up Project</strong></td><td>A numbered backup in <code>Project Backups</code>. Only what has changed is written</td></tr>
+<tr><td><strong>Verify</strong></td><td>Reads every byte of an archive or backup and compares</td></tr>
+<tr><td><strong>Restore</strong></td><td>Makes a new project from an archive or backup. Nothing is ever replaced: if the name is taken, the new one gets a number</td></tr>
+<tr><td><strong>Relink Missing</strong></td><td>A wavetable file was moved? If exactly one file has the same name, it asks whether to use it</td></tr>
+</table>
+<h3>Back up all projects</h3>
+<p>Highlight the folder <code>Projects</code>, or a folder in it, then <strong>Back Up</strong> or <strong>Collect All</strong>. You don't have to open or save any project. Your sample library is not copied: each project has its own samples in its folder already.</p>
+<h3>Go back to an earlier state</h3>
+<ol>
+<li>Go to <code>Project Backups</code>. Highlight the project's folder for the newest backup, or open it and highlight a number such as <code>0003.txt</code>.</li>
+<li><strong>Project Tools</strong>, <strong>Restore Backup</strong>, Yes.</li>
+<li>Open the new project in <code>Projects</code>.</li>
+</ol>
+<p>The folder <code>Files</code> in a backup belongs to all its numbers: don't delete single files there. Nothing is deleted by itself. To make room, delete a whole project folder in <code>Project Backups</code>.</p>
+<h3>Take a project to another card</h3>
+<ol>
+<li><strong>Collect All &amp; Save</strong> on the old card.</li>
+<li>Copy its folder from <code>Project Archives</code> by computer to <code>Project Archives</code> on the new card.</li>
+<li>Highlight it there, <strong>Restore Project</strong>, and open it from <code>Projects</code>.</li>
+</ol>
+<h3>Projects keep their sounds</h3>
+<p>A project saved with 1.24.0 also keeps the DX7 voices, CRAFTY banks and CRAFTY presets of your own that it uses. If you later change, move or delete your banks, the project still sounds the same. A DX7 name that begins with <strong>Project 1</strong>, 2 or 3 exists only in this project. Wavetable files are not kept in the project, only in archives and backups. If one is missing, a message says so, and <strong>Check Project</strong> names it.</p>
+<p>A backup on the same card doesn't help if the card is lost. Copy <code>Project Backups</code> to a computer now and then.</p>
   <p class="footer-note">Twisted PolyEnd Tracker is an unofficial community fork of Polyend Tracker Community Edition. It is not made or supported by Polyend. Polyend and Tracker are trademarks of their owners. Use at your own risk and keep backups of your projects.</p>
 </section>
 

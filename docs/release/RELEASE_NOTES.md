@@ -22,7 +22,9 @@ Firmware SHA-256: `__FW_SHA__`
 - **Layer:** the hits of a second break, or one drum sample, under the same drums of the first.
 - **CRAFTY library, Search:** find presets by a part of their name. Bank back is now Shift + Bank, or Left.
 - **Tune a sample:** Shift + Finetune finds its note and makes C play a C.
-- **Back Up Project:** one button in the File Manager (hold Shift).
+- **Backups:** File Manager, Shift + Project Tools. One project or all of them; only what has changed is written, and every earlier backup stays. Go back to any of them.
+- **Take a project to another card** with all its wavetables, CRAFTY banks and DX7 voices: Collect All, then Restore. Check Project says what is missing.
+- **Projects keep their sounds:** the DX7 voices, CRAFTY banks and presets of your own that a project uses are saved in it. Changing your banks no longer changes older projects, once they were saved, backed up or collected with this version.
 - **Pattern Tools:** Random Slices and Ratchets.
 - **5 new sample effects:** Reverse Reverb, Granular Cloud, Spectral Freeze, Parallel Compressor and Wavetable Maker.
 
@@ -41,6 +43,8 @@ Firmware SHA-256: `__FW_SHA__`
 - **Subfolders** for effects, themes, fonts and DX7 banks.
 
 ## Fixed
+- **Slice Auto** missed hits that came less than a quarter of a second after another one, so most fast breaks lost some.
+- A DX7 voice from one of your own banks could play as the plain default voice after switching on.
 - File Manager: when the card failed for a moment during a copy, a folder `~COPYING.TMP` could stay behind. Pattern Mutate could let a roll run on after the selection.
 - **Akaizer in the Sample Editor, stereo samples:** at about half of all settings, 150 % and 200 % among them, left and right swapped from grain to grain. It now sounds like the Akaizer play mode. Mono samples were right. **All earlier versions with this effect have the fault.** Samples you have already stretched don't change.
 - The same effect on samples imported at half rate used grains twice too long.
@@ -51,6 +55,8 @@ Firmware SHA-256: `__FW_SHA__`
 - Patterns, songs and patches without the new functions are meant to sound exactly as in v1.22.0.
 
 ## Known limits
+- Backups are made when you press the button, not by themselves. They use your last saved state. Old ones are not deleted automatically.
+- A project keeps up to three DX7 voices that are not on the card, and CRAFTY banks as far as there is room. Wavetable files are only in archives and backups.
 - Break Lab's drums were tested on made-up breaks only. Check the colours on yours.
 - A layer is not kept with the project; **Save New** writes it into the new sample.
 - An instrument holds 48 slices. The changes of slices are heard in the instrument only after **Save New**.
@@ -61,6 +67,7 @@ Firmware SHA-256: `__FW_SHA__`
 - Saving, Mutate or loading a patch can keep the SD card busy for about a second. A long sample streamed from the card could drop out then.
 
 ## Going back to an older version
+- Older versions open projects of __VER__, but don't know the sounds kept in them: they use what lies at the old place in your banks.
 - v1.22.0 opens projects saved in __VER__. It plays every track at track 1's length and all 16 tracks. If you save a pattern there, its own track lengths are gone. This has not been tried on a Tracker: keep your backup.
 - If you moved to the System folder, press **Old Folders** in the File Manager first.
 - **v1.20.1 does not have SUB2.** Open the copy of the project from your backup, or change those parts to another synth first.
