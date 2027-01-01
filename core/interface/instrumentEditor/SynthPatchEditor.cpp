@@ -179,6 +179,7 @@ void cInstrumentEditor::cleanPatchEditorResources()
 
 void cInstrumentEditor::setSynthPatchEditorScreenFunct()
 {
+    twMorphing = false;
     ip->clearButtonsRange(interfaceButton0, interfaceButton7);
     ip->clearAllPots();
 
@@ -248,6 +249,8 @@ static void functSynthPatchEditEncoder(int16_t value)
         return;
     }
 
+    if (IE->twMorphTurn(value))
+        return;
     IE->changeSynthPatchEditorValue(value, IE->kEncoder);
 }
 
@@ -258,6 +261,8 @@ static void functSynthPatchEditUp()
         IE->keyboardManager.makeMove('w');
         return;
     }
+    if (IE->twMorphTurn(5))
+        return;
 
     if (IE->selectedPlace[mtInstEditModeSynthPatchEdit] == 0)
     {
@@ -275,6 +280,8 @@ static void functSynthPatchEditDown()
         IE->keyboardManager.makeMove('s');
         return;
     }
+    if (IE->twMorphTurn(-5))
+        return;
 
     if (IE->selectedPlace[mtInstEditModeSynthPatchEdit] == 0)
     {
@@ -292,6 +299,7 @@ static void functSynthPatchEditLeft()
         IE->keyboardManager.makeMove('a');
         return;
     }
+    IE->twMorphing = false;
     if (shiftWithPatch())
     {
         IE->twStepPreset(-1);
@@ -321,6 +329,7 @@ static void functSynthPatchEditRight()
         IE->keyboardManager.makeMove('d');
         return;
     }
+    IE->twMorphing = false;
     if (shiftWithPatch())
     {
         IE->twStepPreset(1);
@@ -570,6 +579,11 @@ static void functSynthSave()
 static void functSynthSaveAs()
 {
     IE->twFlushSaved();
+    if (shiftWithPatch())
+    {
+        IE->twMorphStart();
+        return;
+    }
     uint8_t syntPartIdx = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
 
     char textBuffer[sizeof(SynthPartSettings::patchName) + 1];
@@ -855,18 +869,67 @@ void cInstrumentEditor::twShiftLabels(bool on)
     const bool sure = on && buttons->isButtonPressed(interfaceButtonShift);
     display.setControlText(label[0], sure ? "Keep" : "Save");
     display.setControlText2(label[0], sure ? "As A" : "");
+    display.setControlText(label[1], sure ? "Morph" : "Save As");
+    display.setControlText2(label[1], sure ? "A to B" : "");
     display.setControlText(label[2], sure ? "A / B" : "Init");
     display.setControlText2(label[2], sure ? "Compare" : "Patch");
     display.setControlText(label[3], sure ? "Mutate" : "Random");
-    for (int i : { 0, 2, 3 })
+    for (int i : { 0, 1, 2, 3 })
     {
         display.refreshControl(label[i]);
     }
     display.synchronizeRefresh();
 }
 
+void cInstrumentEditor::twMorphStart()
+{
+    const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
+    if (twMorphing)
+    {
+        twMorphing = false;
+        mtPopups.show(0, "Morph off", "The sound stays. Keep As A or Save keeps it");
+        return;
+    }
+    if (!getSynth()->isComparing(part))
+    {
+        mtPopups.show(0, "Morph needs two sounds", "Shift + Init keeps A. Then change it: that is B");
+        return;
+    }
+    twMorphing = true;
+    if (!twMorphTurn(0))
+    {
+        twMorphing = false;
+        mtPopups.show(0, "Card error: not kept");
+    }
+}
+
+bool cInstrumentEditor::twMorphTurn(int steps)
+{
+    if (!twMorphing)
+    {
+        return false;
+    }
+    const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
+    SynthPartSettings& settings = mtProject.values.synthPart[part];
+    if (!getSynth()->morph(part, settings, steps))
+    {
+        twMorphing = false;
+        return false;
+    }
+    engine.refreshSynthInstrumentParams(settings, part);
+    newFileManager.setProjectStructChanged();
+    static char text[24]; // drawn later
+    const int now = getSynth()->getMorph(part);
+    snprintf(text, sizeof(text), now == 0 ? "Morph: A" : now == 100 ? "Morph: B" : "Morph: %d %% to B", now);
+    mtPopups.show(0, text, "Wheel. Shift + Morph, Left or Right ends it");
+    showSynthPatchSectionParam();
+    showSynthPatchSectionParamValue();
+    return true;
+}
+
 void cInstrumentEditor::twCompare(bool keep)
 {
+    twMorphing = false;
     const int part = mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX;
     switch (getSynth()->compare(part, mtProject.values.synthPart[part], keep))
     {

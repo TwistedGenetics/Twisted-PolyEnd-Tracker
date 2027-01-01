@@ -549,6 +549,9 @@ class cInstrumentEditor : public ModuleBase
     // Twisted: with Shift in the patch editor
     void twStepPreset(int way);  // TG-107: the presets of the engine, then your saved patches; favourites only if chosen
     void twCompare(bool keep);   // TG-108
+    void twMorphStart();         // TG-109: the wheel then goes between A and B
+    bool twMorphTurn(int steps); // false: it does not
+    bool twMorphing = false;
     void twMutate();             // TG-103: a little different, every engine (CRAFTY has a page of its own)
     void twPatchTaken();         // the part has another patch: knobs, name, screen
     void twShiftLabels(bool on);

@@ -2,6 +2,7 @@
 
 #include "ProjectSoundsService.h"
 #include "AutoBackupService.h"
+#include "PresetMorph.h"
 #include "Synth.h"
 #include "SdPaths.h"
 #include "FileSystemAdapter.h"
@@ -238,6 +239,69 @@ bool Synth::isComparing(int part)
     return p.heard >= 0 && patchStoreWorkspace->loadPatchInstrumentType(fmt::format("{}{}", p.heard == 0 ? 'B' : 'A', part)) == p.instrumentTypeId;
 }
 
+static void valuesOf(const polysynth::Patch& patch, std::vector<float>& to)
+{
+    to.resize(patch.getMetadata().params.size());
+    for (size_t i = 0; i < to.size(); i++)
+    {
+        const auto v = patch.getParamValue(i);
+        to[i] = v.has_value() ? static_cast<float>(*v) : std::nanf("");
+    }
+}
+
+bool Synth::morph(int part, SynthPartSettings& settings, int by)
+{
+    Part& p = parts[part];
+    if (!isComparing(part))
+        return false;
+    auto& [a, b] = *p.compared;
+    if (p.morphed < 0)
+    {
+        if (p.heard == 1) // as it is now: it may have changed since
+        {
+            if (!patchStoreWorkspace->savePatch(fmt::format("{}{}", 'B', part), *p.patch))
+                return false;
+            b.name = p.patchName;
+            std::copy(std::begin(settings.macroValue), std::end(settings.macroValue), std::begin(b.macros));
+            valuesOf(*p.patch, b.values);
+        }
+        else
+        {
+            if (!patchStoreWorkspace->savePatch(fmt::format("{}{}", 'A', part), *p.patch))
+                return false;
+            std::copy(std::begin(settings.macroValue), std::end(settings.macroValue), std::begin(a.macros));
+            valuesOf(*p.patch, a.values);
+        }
+        p.morphed = p.heard == 1 ? 100 : 0;
+    }
+    const auto& params = p.patch->getMetadata().params;
+    if (a.values.size() != params.size() || b.values.size() != params.size())
+    {
+        p.morphed = -1;
+        return false;
+    }
+    const int was = p.morphed;
+    p.morphed = static_cast<int8_t>(std::clamp(was + by, 0, 100));
+    const float t = p.morphed / 100.0f;
+    for (size_t i = 0; i < params.size(); i++)
+    {
+        const float x = twisted_morph::between(a.values[i], b.values[i], t, params[i].isEnum, params[i].minValue, params[i].maxValue);
+        const auto now = p.patch->getParamValue(i);
+        if (std::isnan(x) ? !now.has_value() : now.has_value() && static_cast<float>(*now) == x)
+            continue;
+        DISABLE_AUDIO_INTERRUPTS(); // one at a time: the audio is not held for all of them
+        if (std::isnan(x))
+            p.patch->setParamValue(i, std::nullopt, polysynth::Patch::ParamChangeSource::kKnob);
+        else
+            p.patch->setParamValue(i, x, polysynth::Patch::ParamChangeSource::kKnob);
+        ENABLE_AUDIO_INTERRUPTS();
+    }
+    for (int i = 0; i < kSynthMacrosCount; i++)
+        settings.macroValue[i] = static_cast<uint8_t>(std::lround(a.macros[i] + (b.macros[i] - a.macros[i]) * t));
+    p.patchDirty = true;
+    return true;
+}
+
 Synth::Compare Synth::compare(int part, SynthPartSettings& settings, bool keep)
 {
     Part& p = parts[part];
@@ -248,11 +312,12 @@ Synth::Compare Synth::compare(int part, SynthPartSettings& settings, bool keep)
             return false;
         (*p.compared)[which].name = p.patchName;
         std::copy(std::begin(settings.macroValue), std::end(settings.macroValue), std::begin((*p.compared)[which].macros));
+        valuesOf(*p.patch, (*p.compared)[which].values);
         return true;
     };
     if (keep || !isComparing(part)) // also after another project or another model
     {
-        p.heard = -1;
+        p.heard = p.morphed = -1;
         if (p.compared == nullptr)
             p.compared = std::make_unique<std::array<Part::Other, 2>>();
         if (!remember(0))
@@ -261,8 +326,9 @@ Synth::Compare Synth::compare(int part, SynthPartSettings& settings, bool keep)
         return Compare::kKept;
     }
     const int other = 1 - p.heard;
-    if (!remember(p.heard))
+    if (p.morphed < 0 && !remember(p.heard)) // a sound in between is neither of them: Keep As A keeps it
         return Compare::kNotSaved;
+    p.morphed = -1;
     if (!patchStoreWorkspace->loadPatch(file(other), *p.patch, true))
     {
         (void)patchStoreWorkspace->loadPatch(file(p.heard), *p.patch, true);

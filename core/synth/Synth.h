@@ -8,6 +8,7 @@
 #include "PolyUtil/misc.h"
 
 #include "mtStructs.h"
+#include <vector>
 #include <array>
 #include <cassert>
 #include <memory>
@@ -69,6 +70,9 @@ class Synth
     enum class Compare : uint8_t { kKept, kNowA, kNowB, kNotSaved, kLost };
     Compare compare(int part, SynthPartSettings& settings, bool keep);
     bool isComparing(int part);
+    // TG-109: between A and B, by so many percent more than now. False: there is no B yet, or the card refused
+    bool morph(int part, SynthPartSettings& settings, int by);
+    int getMorph(int part) const { return parts[part].morphed; }
     void copyWorkspacePatches(const char* sourceProjectPath, const char* destinationProjectPath);
     void setPatchDirty(int part) { parts[part].patchDirty = true; };
     bool isPatchDirty(int part) const { return parts[part].patchDirty; } // Twisted (review of f6e931a)
@@ -116,9 +120,11 @@ class Synth
         {
             std::string name;
             uint8_t macros[kSynthMacrosCount];
+            std::vector<float> values; // for morph(); NaN: not set
         };
         std::unique_ptr<std::array<Other, 2>> compared; // A, B; only once something is compared
         int8_t heard = -1;                  // 0: A, 1: B, -1: no comparison
+        int8_t morphed = -1;                // percent from A to B that is heard instead of either, -1: none
     };
     std::array<Part, kSynthParts> parts;
     std::shared_ptr<polysynth::Synth> synth;

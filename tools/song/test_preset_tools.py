@@ -11,6 +11,8 @@ enum = re.search(r"    enum class Compare[^\n]*\n", header).group(0)
 state = header[header.index("        struct Other\n"):header.index("    std::array<Part, kSynthParts> parts;")].rsplit("    };", 1)[0]
 TEST = r"""
 #include "PresetStep.h"
+#include "PresetMorph.h"
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -21,14 +23,17 @@ TEST = r"""
 #define CHECK(x) do { if (!(x)) { printf("line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 constexpr int kSynthMacrosCount = 6;
 static std::string two(char c, int part) { return std::string(1, c) + std::to_string(part); }
-namespace polysynth { struct Patch { int type = 0, sound = 0; }; }
+#define DISABLE_AUDIO_INTERRUPTS()
+#define ENABLE_AUDIO_INTERRUPTS()
+namespace polysynth { struct Patch { int type = 0, sound = 0; std::optional<float> v[5]; int writes = 0; enum class ParamChangeSource { kKnob }; struct Param { bool isEnum; float minValue, maxValue; }; struct Meta { std::vector<Param> params{ { true, 0, 9 }, { false, 0, 1 }, { false, -3, 3 }, { false, -60, 12 }, { false, 0, 1 } }; }; const Meta& getMetadata() const { static Meta m; return m; }
+    std::optional<float> getParamValue(size_t i) const { return v[i]; } void setParamValue(size_t i, std::optional<float> x, ParamChangeSource) { v[i] = x; writes++; } }; }
 struct SynthPartSettings { uint8_t macroValue[6]; };
 struct Store { std::map<std::string, polysynth::Patch> files; bool full = false, broken = false; int writes = 0;
     bool savePatch(const std::string& n, const polysynth::Patch& p) { if (full) return false; writes++; files[n] = p; return true; }
     bool loadPatch(const std::string& n, polysynth::Patch& p, bool) { if (!files.count(n) || broken) return false; p = files[n]; return true; }
     std::optional<int> loadPatchInstrumentType(const std::string& n) { if (!files.count(n)) return {}; return files[n].type; } };
 struct Synth { ENUM
-    Compare compare(int part, SynthPartSettings& settings, bool keep); bool isComparing(int part);
+    Compare compare(int part, SynthPartSettings& settings, bool keep); bool isComparing(int part); bool morph(int part, SynthPartSettings& settings, int by);
     struct Part { int instrumentTypeId = 0; std::shared_ptr<polysynth::Patch> patch = std::make_shared<polysynth::Patch>(); std::string patchName; bool patchDirty = false;
 STATE }; std::array<Part, 3> parts; std::shared_ptr<Store> patchStoreWorkspace = std::make_shared<Store>(); };
 CODE
@@ -40,6 +45,16 @@ int main()
       p.patch->sound = 11; m.macroValue[0] = 99; p.patchName = "Eleven"; CHECK(s.compare(1, m, false) == C::kNowA && p.patch->sound == 10 && p.patchName == "Ten" && m.macroValue[0] == 1 && p.patchDirty);
       CHECK(s.compare(1, m, false) == C::kNowB && p.patch->sound == 11 && p.patchName == "Eleven" && m.macroValue[0] == 99); p.patch->sound = 12; CHECK(s.compare(1, m, true) == C::kKept); p.patch->sound = 13; CHECK(s.compare(1, m, false) == C::kNowA && p.patch->sound == 12);
       for (auto& [n, f] : s.patchStoreWorkspace->files) CHECK(n == "A1" || n == "B1"); } // never "1", the part's own patch
+    for (int i = 0; i < 5000; i++) // morphing: the ends are the two sounds exactly, between them each value goes one way, and A / B has both as they were
+    {
+        Synth s; SynthPartSettings m = {}; auto& p = s.parts[2]; auto& card = *s.patchStoreWorkspace; const auto make = [&] { for (int k = 0; k < 5; k++) { const auto& q = p.patch->getMetadata().params[k]; const float x = q.minValue + (q.maxValue - q.minValue) * one(); p.patch->v[k] = k == 0 || k == 2 ? std::round(x) : x; } if (!rnd(3)) p.patch->v[4].reset(); for (auto& x : m.macroValue) x = uint8_t(rnd(128)); };
+        CHECK(!s.morph(2, m, 10)); make(); const auto a = *p.patch; const auto ma = m; CHECK(s.compare(2, m, false) == C::kKept); make(); const auto b = *p.patch; const auto mb = m; const auto same = [&](const polysynth::Patch& x, const SynthPartSettings& y) { for (int k = 0; k < 5; k++) if (p.patch->v[k] != x.v[k]) return false; return !memcmp(m.macroValue, y.macroValue, 6); };
+        const bool fromA = rnd(2); if (fromA) { CHECK(s.compare(2, m, false) == C::kNowA && same(a, ma)); } card.full = !rnd(10); if (card.full) { CHECK(!s.morph(2, m, 5) && p.morphed < 0 && same(fromA ? a : b, fromA ? ma : mb)); card.full = false; }
+        CHECK(s.morph(2, m, 0) && p.morphed == (fromA ? 0 : 100) && same(fromA ? a : b, fromA ? ma : mb)); CHECK(s.morph(2, m, -100) && same(a, ma)); float last[5]; for (int k = 0; k < 5; k++) last[k] = a.v[k].value_or(0);
+        for (int t = 1; t <= 100; t++) { p.patch->writes = 0; CHECK(s.morph(2, m, 1) && p.morphed == t && p.patch->writes <= 5); for (int k = 0; k < 5; k++) { if (!a.v[k] || !b.v[k]) { CHECK(p.patch->v[k] == (t < 50 ? a.v[k] : b.v[k])); continue; } const float x = *p.patch->v[k], lo = std::min(*a.v[k], *b.v[k]), hi = std::max(*a.v[k], *b.v[k]); CHECK(x >= lo && x <= hi && (*b.v[k] >= *a.v[k] ? x >= last[k] - 1e-5f : x <= last[k] + 1e-5f)); if (k == 0) CHECK(x == *a.v[k] || x == *b.v[k]); if (k == 2) CHECK(x == std::round(x)); last[k] = x; } }
+        CHECK(same(b, mb)); CHECK(s.morph(2, m, -rnd(60))); const int way = rnd(3); if (way == 0) { const auto here = *p.patch; CHECK(s.compare(2, m, true) == C::kKept && p.morphed < 0); CHECK(s.compare(2, m, false) == C::kNowA); for (int k = 0; k < 5; k++) CHECK(p.patch->v[k] == here.v[k]); }
+        else { const C c = s.compare(2, m, false); CHECK(c == (fromA ? C::kNowB : C::kNowA) && same(fromA ? b : a, fromA ? mb : ma)); CHECK(s.compare(2, m, false) == (fromA ? C::kNowA : C::kNowB) && same(fromA ? a : b, fromA ? ma : mb)); }
+    }
     for (int i = 0; i < 20000; i++) // against a plain pair of sounds, on a card that fails now and then
     {
         Synth s; SynthPartSettings m = {}; int pair[2] = {}, heard = -1; auto& p = s.parts[0]; auto& card = *s.patchStoreWorkspace;
@@ -70,5 +85,5 @@ int main()
 """
 with tempfile.TemporaryDirectory() as d:
     open(d + "/t.cpp", "w").write(TEST.replace("ENUM", enum).replace("STATE", state).replace("CODE", code).replace("#include <string>", "#include <string>\n#include <vector>", 1))
-    subprocess.check_call(["g++", "-std=gnu++20", "-O1", "-g", "-Wall", "-fsanitize=address,undefined", "-I" + os.path.join(ROOT, "core/include"), d + "/t.cpp", "-o", d + "/t"])
+    subprocess.check_call(["g++", "-std=gnu++20", "-O1", "-g", "-Wall", "-fsanitize=address,undefined", "-I" + os.path.join(ROOT, "core/include"), "-I" + os.path.join(ROOT, "core/synth"), "-include", "cstring", "-include", "cmath", d + "/t.cpp", "-o", d + "/t"])
     sys.exit(subprocess.call([d + "/t"]))
