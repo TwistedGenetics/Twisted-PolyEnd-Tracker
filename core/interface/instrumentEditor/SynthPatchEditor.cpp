@@ -410,7 +410,7 @@ static void functSynthPatchEditInsert()
     // only at favourites
     if (IE->buttons->isButtonPressed(interfaceButtonShift))
     {
-        IE->twPresetOnlyFavourites();
+        IE->twPresetFilter();
     }
     else if (!IE->twTableFavourite())
     {
@@ -914,14 +914,14 @@ void cInstrumentEditor::twStepPreset(int way)
                                         [&](int i)
                                         {
                                             const std::string text = i < built ? textOf(i) : "> " + saved[i - built];
-                                            if (twOnlyFavourites)
-                                                return twisted_favourites::has("synth", (engineKey + text).c_str());
+                                            if (twFilter != twisted_preset::kAll)
+                                                return twPassesFilter(twFilter, text.c_str(), twisted_favourites::has("synth", (engineKey + text).c_str()));
                                             return i >= built || (text.find("empty") == std::string::npos && text.find("Empty") == std::string::npos &&
                                                                   text.find("EMPTY") == std::string::npos);
                                         });
     if (to == at)
     {
-        mtPopups.show(0, built + saved.size() == 0 ? "No presets or saved patches" : way > 0 ? "The last one" : "The first one", twOnlyFavourites ? "Only favourites" : nullptr);
+        mtPopups.show(0, built + saved.size() == 0 ? "No presets or saved patches" : way > 0 ? "The last one" : "The first one", twisted_preset::filterText(twFilter));
         return;
     }
     static char text[kMaxFileNameLen + 1]; // drawn later
@@ -949,29 +949,44 @@ void cInstrumentEditor::twStepPreset(int way)
     twPatchTaken();
 }
 
-void cInstrumentEditor::twPresetOnlyFavourites()
+bool cInstrumentEditor::twPassesFilter(uint8_t filter, const char* text, bool favourite)
+{
+    if (filter <= twisted_preset::kFavourites)
+        return filter == twisted_preset::kAll || favourite;
+    const auto type = static_cast<polysynth::InstrumentTypeId>(getSynth()->getPatch(mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX).getMetadata().instrumentTypeId);
+    const auto fallback = type == polysynth::InstrumentTypeId::kReeseSynth                                                         ? twisted_preset::kReeses
+                          : type == polysynth::InstrumentTypeId::kSubSynth || type == polysynth::InstrumentTypeId::kSub2Synth ? twisted_preset::kBasses
+                                                                                                                                 : twisted_preset::kOthers;
+    return !twisted_preset::isEmpty(text) && twisted_preset::categoryOf(text, fallback) == filter - twisted_preset::kFirstCategory;
+}
+
+void cInstrumentEditor::twPresetFilter()
 {
     if (isMacroSelected() || paramValueMode != kList || !twIsPresetParam(sectionParamsIds[paramListPos]))
     {
         return;
     }
-    if (!twOnlyFavourites && !twAnyFavourite())
+    // the next one that has anything in this list
+    do
     {
-        mtPopups.show(0, "No favourites here yet", "Insert makes one");
-        return;
-    }
-    twOnlyFavourites = !twOnlyFavourites;
-    mtPopups.show(0, twOnlyFavourites ? "Only favourites" : "All presets");
+        twFilter = twFilter + 1 < twisted_preset::kFirstCategory + twisted_preset::kCategories ? twFilter + 1 : twisted_preset::kAll;
+    } while (twFilter != twisted_preset::kAll && !twAnyPasses(twFilter));
+    if (twFilter == twisted_preset::kAll)
+        mtPopups.show(0, "All presets");
+    else
+        mtPopups.show(0, twisted_preset::filterText(twFilter), "Only these, for the wheel and Shift + Left, Right");
 }
 
 // The next favourite that way in the list as it is shown; where it was when there is no more
-int cInstrumentEditor::twStepFavourites(int from, int steps)
+int cInstrumentEditor::twStepFiltered(uint8_t filter, int from, int steps)
 {
     const int way = steps > 0 ? 1 : -1;
     int last = from;
     for (int i = from + way; steps != 0 && i >= 0 && i < modelListData.length; i += way)
     {
-        if (paramValueListNames[i][0] == '*' && paramValueListNames[i][1] == ' ')
+        const char* const text = paramValueListNames[i];
+        const bool favourite = text[0] == '*' && text[1] == ' ';
+        if (twPassesFilter(filter, favourite ? text + 2 : text, favourite))
         {
             last = i;
             steps -= way;
@@ -1348,8 +1363,8 @@ void cInstrumentEditor::changeSynthPatchParamValue(int16_t value)
         {
             if (paramValueMode == kList)
             {
-                paramValueListPos = twOnlyFavourites && twIsPresetParam(paramIdx) && twAnyFavourite()
-                                      ? twStepFavourites(paramValueListPos, value)
+                paramValueListPos = twFilter != twisted_preset::kAll && twIsPresetParam(paramIdx) && twAnyPasses(twFilter)
+                                      ? twStepFiltered(twFilter, paramValueListPos, value)
                                       : clamp(paramValueListPos + value,
                                               0,
                                               modelListData.length ? modelListData.length - 1 : 0);

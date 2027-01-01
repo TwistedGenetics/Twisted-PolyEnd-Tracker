@@ -197,6 +197,7 @@ static int twistedCraftyTableStep(int c, int, bool) { return c; }
 #include "engines/CraftyTables.h"
 #include "engines/CraftyUser.h"
 #include "engines/Favourites.h"
+#include "PresetStep.h"
 #include "../../tools/crafty_library/mock_fs.h"
 unsigned testMs = 1000;
 TableState rowState = TableState::kLoaded;
@@ -279,8 +280,8 @@ struct cInstrumentEditor
     static constexpr int kTableFolderRow = -10, kTableStatusRow = -20;
     TableRow twTableRow(int, int&, int&); bool twTableTurn(int); bool twTableFavourite(); bool twTableTexts();
     int twSteps = 0; bool twFavView[2] = {}; twisted_browse::Rest twSavedRest; uint32_t twNowMs() const { return testMs; }
-    void twFlushSaved() {} std::string twPresetKey(int); bool twPresetFavourite(); void twPresetOnlyFavourites(); int twStepFavourites(int, int);
-    bool twAnyFavourite() { return twStepFavourites(-1, 1) >= 0; } bool twOnlyFavourites = false;
+    void twFlushSaved() {} std::string twPresetKey(int); bool twPresetFavourite(); void twPresetFilter(); bool twPassesFilter(uint8_t, const char*, bool); int twStepFiltered(uint8_t, int, int);
+    bool twAnyPasses(uint8_t f) { return twStepFiltered(f, -1, 1) >= 0; } uint8_t twFilter = 0;
 #endif
     void twLoadSavedFromList(int i) { loaded = i; }
     void twShowWave(int) {} bool twWaveChanged() { return false; } void twWarnLost() {}
@@ -364,20 +365,32 @@ int main(int argc, char** argv)
     if (!e.twIsPresetParam(0)) return 0; // no presets
     int wrong = 0;
     auto at = [&](int i, bool mark) { if ((e.modelListData.params[i][0] == '*') != mark) { wrong++; printf("mark %d\n", i); } };
-    auto go = [&](int i) { e.twOnlyFavourites = false; e.changeSynthPatchParamValue(-2000); e.changeSynthPatchParamValue(i); if (e.paramValueListPos != i) { wrong++; printf("at %d, not %d\n", e.paramValueListPos, i); } };
+    auto go = [&](int i) { e.twFilter = 0; e.changeSynthPatchParamValue(-2000); e.changeSynthPatchParamValue(i); if (e.paramValueListPos != i) { wrong++; printf("at %d, not %d\n", e.paramValueListPos, i); } };
     const int a = 1, b = n - 2;
-    e.twPresetOnlyFavourites(); if (e.twOnlyFavourites) { wrong++; puts("only favourites without any"); }
+    e.twPresetFilter(); if (e.twFilter == 1) { wrong++; puts("only favourites without any"); }
     for (int i : { a, b }) { go(i); if (!e.twPresetFavourite() || std::string(popup) != "Favourite" || e.paramValueListPos != i) { wrong++; puts("set"); } }
     at(a, true); at(b, true); at(0, false); at(n, false);
     if (P.valueFormatter(s.p, a).substr(0, 21) != std::string(e.modelListData.params[a] + 2).substr(0, 21)) { wrong++; puts("name"); }
-    go(0); e.twPresetOnlyFavourites();
+    go(0); e.twPresetFilter(); if (e.twFilter != 1) { wrong++; puts("favourites first"); }
     for (int want : { a, b, b }) { e.changeSynthPatchParamValue(1); if (e.paramValueListPos != want) { wrong++; printf("wheel at %d, not %d\n", e.paramValueListPos, want); } }
     if ((int)std::lround(*s.p.getParamValue(0)) != b) { wrong++; puts("not chosen"); }
     e.changeSynthPatchParamValue(-1); if (e.paramValueListPos != a) { wrong++; puts("back"); }
     { cInstrumentEditor again; again.sectionListPos = sec; again.paramListPos = row; open(again); if (again.modelListData.params[b][0] != '*') { wrong++; puts("re-entered"); } }
     for (int i : { a, b }) { go(i); e.twPresetFavourite(); at(i, false); }
-    e.twOnlyFavourites = true; e.changeSynthPatchParamValue(-1); if (e.paramValueListPos != b - 1) { wrong++; puts("stuck without favourites"); }
-    e.twOnlyFavourites = false; e.paramValueListPos = n; e.twPresetFavourite(); if (e.twStepFavourites(-1, 1) != n) { wrong++; puts("saved patch"); }
+    e.twFilter = 1; e.changeSynthPatchParamValue(-1); if (e.paramValueListPos != b - 1) { wrong++; puts("stuck without favourites"); }
+    e.twFilter = 0; e.paramValueListPos = n; e.twPresetFavourite(); if (e.twStepFiltered(1, -1, 1) != n) { wrong++; puts("saved patch"); }
+    { // TG-105: every preset is in one kind, the wheel finds all of a kind and no other, and the button goes round
+        int seen = 0, kinds = 0; printf("kinds:");
+        for (int k = 0; k < twisted_preset::kCategories; k++)
+        {
+            const uint8_t f = uint8_t(twisted_preset::kFirstCategory + k); int have = 0;
+            for (int at = e.twStepFiltered(f, -1, 1), last = -1; at > last; last = at, at = e.twStepFiltered(f, at, 1)) have++;
+            seen += have; kinds += have > 0; if (have) printf(" %s %d,", twisted_preset::kCategoryName[k], have);
+        }
+        puts(""); for (int i = 0; i < e.modelListData.length; i++) seen += twisted_preset::isEmpty(e.paramValueListNames[i]); if (seen != e.modelListData.length) { wrong++; printf("%d of %d in a kind\n", seen, e.modelListData.length); }
+        if (getenv("NAMES")) for (int i = 0; i < e.modelListData.length; i++) if (e.twPassesFilter(twisted_preset::kFirstCategory + twisted_preset::kOthers, e.paramValueListNames[i], false)) printf("%s|", e.paramValueListNames[i]);
+        int presses = 0; e.twFilter = 0; do { e.twPresetFilter(); presses++; } while (e.twFilter && presses < 20); if (presses != kinds + 1 + e.twAnyPasses(1)) { wrong++; printf("%d presses for %d kinds\n", presses, kinds); }
+    }
     printf("fav_bad=%d\n", wrong);
     system((std::string("rm -rf ") + dir).c_str());
 #endif
@@ -501,7 +514,7 @@ with tempfile.TemporaryDirectory() as tmp:
             chunk = "\n".join("\n".join(f[n]) for n in want)
             rows = which == "new" and "cInstrumentEditor::twTableTurn" in f
             if rows:
-                chunk = "\n".join("\n".join(f["cInstrumentEditor::" + n]) for n in ("twTableTurn", "twTableFavourite", "twTableTexts", "twPresetKey", "twPresetFavourite", "twPresetOnlyFavourites", "twStepFavourites")) + "\n" + chunk
+                chunk = "\n".join("\n".join(f["cInstrumentEditor::" + n]) for n in ("twTableTurn", "twTableFavourite", "twTableTexts", "twPresetKey", "twPresetFavourite", "twPresetFilter", "twPassesFilter", "twStepFiltered")) + "\n" + chunk
                 if "cInstrumentEditor::twTableRow" not in f:
                     chunk = re.search(r"(?ms)^cInstrumentEditor::TableRow cInstrumentEditor::twTableRow.*?^}", text).group(0) + "\n" + chunk
                 else:
@@ -537,6 +550,7 @@ with tempfile.TemporaryDirectory() as tmp:
         check(len(new) == len(old) and all(a[1] == b[1] and a[3] == b[3] and (a[2] == b[2] or not b[2]) for a, b in zip(new, old)),
               f"{name}: order, icons and the labels that existed are unchanged")
         if name != "CHIPTUNE":
+            print("      " + "\n      ".join(l[:3000] for l in res["new"].stdout.splitlines() if l.startswith("kinds") or "|" in l and os.environ.get("NAMES")))
             check("fav_bad=0" in res["new"].stdout, f"{name}: favourites are marked, kept on the card, and the wheel can stop only at them (TG-156)")
         m = re.search(r"presets=(\d+) workflow_bad=(\d+)", res["new"].stdout)
         if name in ("SUB2", "SUB", "JUNO", "REESE", "CRAFTY"):

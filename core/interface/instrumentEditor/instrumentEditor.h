@@ -531,10 +531,11 @@ class cInstrumentEditor : public ModuleBase
     // Twisted (TG-156): favourites in the Preset list of every engine, saved patches too. A favourite's text begins with '*'
     std::string twPresetKey(int index);
     bool twPresetFavourite();
-    void twPresetOnlyFavourites();
-    int twStepFavourites(int from, int steps);
-    bool twAnyFavourite() { return twStepFavourites(-1, 1) >= 0; } // else the wheel goes through all
-    bool twOnlyFavourites = false;
+    void twPresetFilter(); // all, favourites or one kind of sound (TG-105)
+    bool twPassesFilter(uint8_t filter, const char* text, bool favourite);
+    int twStepFiltered(uint8_t filter, int from, int steps);
+    bool twAnyPasses(uint8_t filter) { return twStepFiltered(filter, -1, 1) >= 0; } // else the wheel goes through all
+    uint8_t twFilter = 0;
     bool twTableTexts(); // true: one has changed
     // TableView.cpp: TG-112, 113, 181
     hControl waveControl = -1;
