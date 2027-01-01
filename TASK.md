@@ -222,3 +222,8 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **Result:** the run failed before compiling (a stray link of mine in the repository), docs/tasks/release-1.24.0.md. Corrected in `2ab5e127`, same firmware source. **That approval is used; a second build needs a new one.**
 - **1 Jan, 08:39 (Jamie, "Please proceed"):** a second GitHub build of `release/1.24.0`, `2ab5e127`, for his hardware test only; no publication, no merge. **Used: run 53114307514.**
 - **Result:** run 53114307514 passed, 58 of 58 and 14 of 14. Next: Jamie's hardware test (the checklist in docs/tasks/release-1.24.0.md), then his separate yes to publish.
+
+## Ruling of 1 Jan 2027, 09:40 (sent by Jamie): next development phase, v1.25.0
+- Full text: docs/specs/DEVELOPMENT_INSTRUCTION_2027-01-01_v1.25.0.md. `2ab5e127` (run 53114307514) **approved for hardware acceptance**; keep that artifact, no rebuild without a genuine defect. Publishing and merging need Jamie's separate yes. Development does not wait for the test.
+- v1.25.0: A the test · B archive: TG-170, 171, 172, 175, 176, 164, 166, 167 (backups give way to playback; look for a way without 16 KB more external RAM; nothing is deleted automatically) · C plugins, isolated, from `48f20e70`: MPU protection with guard and fault handlers, budget, versions, diagnostic firmware · D creative: finish TG-013, 029, 033, 047, 056, 088, 103, 105; begin TG-001, 002, 078, 086, 087, 092, 096, 107, 108, 112, 113 · E CE-002, 005, 010 to 017, 019, 020 · F memory, stack, stalls (TWP-068, 077).
+- **No paid build, release or merge without Jamie's approval.** At the checkpoint: the eight points at the end of the instruction.
