@@ -505,4 +505,6 @@ std::unique_ptr<InstrumentType> createJunoSynth()
 
 } // namespace polysynth
 
+bool twisted_offsets::ofJuno(int preset, int param, Base& to) { return polysynth::JunoSynthVoice::offsetBase(preset, param, to); }
+
 #endif

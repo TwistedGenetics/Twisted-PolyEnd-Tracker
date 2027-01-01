@@ -12,6 +12,8 @@
 #include "fileManager.h"
 #include "waveView.h"
 #include "EnvelopeShape.h"
+#include "FilterShape.h"
+#include "engines/PresetOffsets.h"
 
 #include <cr_section_macros.h>
 #include <cstdio>
@@ -22,6 +24,40 @@ namespace
 __NOINIT(EXTERNAL_RAM) strWaveView view, fresh;
 int shownTable = -1, shownKnob = -1; // the table, or the envelope's parameter
 int partNow() { return mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX; }
+
+// Where a knob stands, 0 to 1: what is heard, not how far it is from the preset
+float standsAt(const polysynth::Patch& patch, int id)
+{
+    const auto& p = patch.getMetadata().params[id];
+    const float v = patch.getParamValue(id).value_or(p.defaultValue.value_or(p.minValue));
+    twisted_offsets::Base base;
+    if (twisted_offsets::baseOf(static_cast<polysynth::InstrumentTypeId>(patch.getMetadata().instrumentTypeId), std::lround(patch.getParamValue(0).value_or(0)), id, base))
+        return static_cast<float>(base.with(v) - base.low) / static_cast<float>(base.high - base.low);
+    return p.maxValue == p.minValue ? 0.0f : std::clamp((v - p.minValue) / (p.maxValue - p.minValue), 0.0f, 1.0f);
+}
+
+// The filter that this parameter is a knob of (TG-116). false: none
+bool filterOf(const polysynth::Patch& patch, int paramIdx, strWaveView& to)
+{
+    using namespace twisted_filter;
+    const auto& params = patch.getMetadata().params;
+    if (paramIdx < 0 || paramIdx >= std::ssize(params) || knobOf(params[paramIdx].displayName.c_str()) == kNone)
+        return false;
+    int found[3] = { -1, -1, -1 };
+    for (int i = 0; i < std::ssize(params); i++)
+        if (const Knob k = knobOf(params[i].displayName.c_str()); k != kNone && found[k] < 0)
+            found[k] = i;
+    if (found[kCutoff] < 0 || found[kPeak] < 0)
+        return false;
+    float kind = 0.0f;
+    if (patch.getMetadata().instrumentTypeId == static_cast<int>(polysynth::InstrumentTypeId::kCraftySynth) && (kind = twistedCraftyFilterKind(patch)) < 0.0f)
+        return false;
+    const float cutoff = standsAt(patch, found[kCutoff]);
+    points(cutoff, standsAt(patch, found[kPeak]), kind, to.points, strWaveView::kPoints);
+    to.place = static_cast<uint8_t>(std::lround(cutoff * 127.0f));
+    to.waves = to.envelope = 1;
+    return true;
+}
 
 // The envelope that this parameter is a knob of. false: none, or there is no other knob of it
 bool envelopeOf(const polysynth::Patch& patch, int paramIdx, strWaveView& to)
@@ -51,9 +87,7 @@ bool envelopeOf(const polysynth::Patch& patch, int paramIdx, strWaveView& to)
     {
         if (found[k] < 0 || std::abs(found[k] - paramIdx) > 4)
             continue;
-        const auto& p = params[found[k]];
-        const float v = patch.getParamValue(found[k]).value_or(p.defaultValue.value_or(p.minValue));
-        shape.knob[k] = std::clamp((v - p.minValue) / (p.maxValue - p.minValue), 0.0f, 1.0f);
+        shape.knob[k] = standsAt(patch, found[k]);
         shape.there[k] = true;
     }
     if (shape.count() < 2)
@@ -76,7 +110,7 @@ void cInstrumentEditor::twShowWave(int paramIdx)
         const int table = twistedCraftyTableOfParam(patch, paramIdx);
         if (table >= 0 && twistedCraftyWave(patch, table, fresh.points, strWaveView::kPoints, fresh.place, fresh.waves))
             shownTable = table;
-        else if (fresh.waves = 0, envelopeOf(patch, paramIdx, fresh))
+        else if (fresh.waves = 0, envelopeOf(patch, paramIdx, fresh) || filterOf(patch, paramIdx, fresh))
             shownKnob = paramIdx;
     }
     view = fresh;
@@ -102,7 +136,7 @@ bool cInstrumentEditor::twWaveChanged()
         return false;
     fresh.waves = fresh.envelope = 0;
     if (shownKnob >= 0)
-        (void)envelopeOf(getSynth()->getPatch(part), shownKnob, fresh);
+        (void)(envelopeOf(getSynth()->getPatch(part), shownKnob, fresh) || filterOf(getSynth()->getPatch(part), shownKnob, fresh));
     else
         (void)twistedCraftyWave(getSynth()->getPatch(part), shownTable, fresh.points, strWaveView::kPoints, fresh.place, fresh.waves);
     if (memcmp(&fresh, &view, sizeof(view)) == 0)

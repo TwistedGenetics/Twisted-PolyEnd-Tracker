@@ -18,6 +18,7 @@
 #ifdef FEATURE_SYNTH
 
 #include "CraftySynthVoice.h"
+#include "PresetOffsets.h"
 #include "CraftyTables.h"
 #include "Favourites.h"
 #include "TwistedCrash.h"
@@ -1274,6 +1275,28 @@ bool twistedCraftyWave(const polysynth::Patch& patch, int table, int8_t* points,
         points[i] = static_cast<int8_t>(std::lround(std::clamp(v * 127.0f / static_cast<float>(loudest), -127.0f, 127.0f)));
     }
     return true;
+}
+bool twisted_offsets::ofCrafty(int preset, int param, Base& to)
+{
+    using namespace polysynth;
+    const int id = param - 1;
+    if (id < 0 || id >= CR_NP || choiceCount(id) > 0)
+        return false;
+    cr_patch_t t;
+    (void)craftyPresetPatch(preset, &t);
+    to = { t.p[id], 0, 127 };
+    return true;
+}
+float twistedCraftyFilterKind(const polysynth::Patch& patch)
+{
+    using namespace polysynth;
+    cr_patch_t preset;
+    (void)craftyPresetPatch(presetOf(patch), &preset);
+    const auto value = [&](int id) { return finalValue(id, preset.p[id], patch.getParamValue(id + 1).value_or(0)); };
+    const uint32_t type = cr_band(static_cast<uint32_t>(value(CR_FTYPE)), 12);
+    if (type == 0) // the state variable filter: from low pass to high pass with MORPH
+        return static_cast<float>(value(CR_MORPH)) / 127.0f;
+    return type <= 6 ? 0.0f : -1.0f; // formants, combs, phasers and the like have no such curve
 }
 int twistedCraftyRandomTable()
 {

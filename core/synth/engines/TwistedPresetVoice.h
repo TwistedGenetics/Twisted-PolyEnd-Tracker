@@ -15,6 +15,7 @@
 // The voice reads the values in use from p[k] and gets onValuesChanged() after any change.
 
 #include "PolySynth/sdk/SynthVoiceSDK.h"
+#include "PresetOffsets.h"
 
 #include <algorithm>
 #include <cmath>
@@ -81,6 +82,15 @@ class PresetVoice : public sdk::CustomSynthVoice<Derived, ParamIdEnum>
           },
           [](auto& v, Patch::optional_paramvalue_t val) { setPreset(v, *val); });
         addAll(helper, std::make_integer_sequence<int, Derived::kValues>{});
+    }
+
+    static bool offsetBase(int preset, int param, twisted_offsets::Base& to)
+    {
+        const int k = param - 1;
+        if (k < 0 || k >= Derived::kValues || isChoice(k))
+            return false;
+        to = { Derived::presetValue(std::clamp(preset, 0, Derived::presetCount() - 1), k), Derived::valueMin(k), Derived::valueMax(k) };
+        return true;
     }
 
   protected:

@@ -688,4 +688,6 @@ std::unique_ptr<InstrumentType> createSub2Synth()
 
 } // namespace polysynth
 
+bool twisted_offsets::ofSub2(int preset, int param, Base& to) { return polysynth::Sub2SynthVoice::offsetBase(preset, param, to); }
+
 #endif

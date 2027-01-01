@@ -4,6 +4,7 @@
 #include "AutoBackupService.h"
 #include "PresetMorph.h"
 #include "engines/CraftyLibrary.h"
+#include "engines/PresetOffsets.h"
 #include "Synth.h"
 #include "SdPaths.h"
 #include "FileSystemAdapter.h"
@@ -284,9 +285,35 @@ bool Synth::morph(int part, SynthPartSettings& settings, int by)
     const int was = p.morphed;
     p.morphed = static_cast<int8_t>(std::clamp(was + by, 0, 100));
     const float t = p.morphed / 100.0f;
-    const bool betweenPresets = p.instrumentTypeId == polysynth::InstrumentTypeId::kCraftySynth && a.values[0] != b.values[0];
-    if (betweenPresets) // its knobs count from the preset
+    // Knobs that count from the preset go from what A plays to what B plays; in the middle the preset changes over under them
+    const auto whole = [](float x) { return std::isnan(x) ? 0.0f : x; };
+    const int presetA = static_cast<int>(std::lround(whole(a.values[0]))), presetB = static_cast<int>(std::lround(whole(b.values[0])));
+    twisted_offsets::Base from, to;
+    bool betweenPresets = false;
+    for (size_t i = 1; i < params.size() && presetA != presetB && !betweenPresets; i++)
+        betweenPresets = twisted_offsets::baseOf(p.instrumentTypeId, presetA, i, from);
+    if (betweenPresets && p.instrumentTypeId == polysynth::InstrumentTypeId::kCraftySynth)
         crafty_library::morph(*p.patch, a.values.data(), b.values.data(), t);
+    else if (betweenPresets)
+    {
+        std::vector<float> all(params.size());
+        for (size_t i = 0; i < params.size(); i++)
+        {
+            all[i] = twisted_morph::between(a.values[i], b.values[i], t, params[i].isEnum, params[i].minValue, params[i].maxValue);
+            if (t > 0.0f && t < 1.0f && twisted_offsets::baseOf(p.instrumentTypeId, presetA, i, from) && twisted_offsets::baseOf(p.instrumentTypeId, presetB, i, to))
+            {
+                const int x = from.with(whole(a.values[i])), y = to.with(whole(b.values[i]));
+                all[i] = static_cast<float>(std::lround(static_cast<float>(x) + static_cast<float>(y - x) * t) - (t < 0.5f ? from : to).value);
+            }
+        }
+        DISABLE_AUDIO_INTERRUPTS(); // the preset first, and all of them at once
+        p.patch->startBatchUpdate();
+        for (size_t i = 0; i < params.size(); i++)
+            p.patch->setParamValue(i, std::isnan(all[i]) ? polysynth::Patch::optional_paramvalue_t() : polysynth::Patch::optional_paramvalue_t(all[i]),
+                                   polysynth::Patch::ParamChangeSource::kKnob);
+        p.patch->finishBatchUpdate();
+        ENABLE_AUDIO_INTERRUPTS();
+    }
     for (size_t i = 0; !betweenPresets && i < params.size(); i++)
     {
         const float x = twisted_morph::between(a.values[i], b.values[i], t, params[i].isEnum, params[i].minValue, params[i].maxValue);

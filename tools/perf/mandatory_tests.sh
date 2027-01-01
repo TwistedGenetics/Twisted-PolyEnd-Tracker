@@ -184,6 +184,11 @@ dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840
 arm_test() { bash tools/perf/arm/compare_arm.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/arm_equivalence.txt"; }
 [[ -f tools/perf/arm/compare_arm.sh ]] && command -v qemu-system-arm >/dev/null && run "engines on the firmware's compiler (emulated Cortex-M7): baseline against candidate" arm_test
 [[ -f tools/song/test_mixer_scenes.py ]] && run "ducking and mixer snapshots: every block, fades, recall while it plays, power cuts, damaged files (TG-126, 127, 133)" python3 tools/song/test_mixer_scenes.py
+preset_offsets_test() {
+  ( cd core && g++ -w -std=gnu++20 -O1 -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX -I./include -I./config -I./source -I./synth -I./synth/engines -I./libs -I../util/include -I../util/3rdparty -I../synth/include \
+    synth/engines/{Sub,Sub2,Juno,Reese}SynthVoice.cpp synth/engines/PresetOffsets.cpp ../tools/song/test_preset_offsets.cpp -o /tmp/tw_po ) && /tmp/tw_po
+}
+[[ -f tools/song/test_preset_offsets.cpp ]] && run "knobs that count from a preset, and the picture of a filter (TG-109, 115, 116)" preset_offsets_test
 [[ -f tools/song/test_performance_scenes.py ]] && run "performance scenes: as the same pads pressed on a Tracker at rest (TG-099)" python3 tools/song/test_performance_scenes.py
 [[ -f tools/song/test_groove_store.py ]] && run "your own grooves on the card: power cuts, full card, damaged file (TG-074)" python3 tools/song/test_groove_store.py
 [[ -f tools/song/test_pattern_store.py ]] && run "pattern snapshots and clips on the card: power cuts, full card, damaged file (TG-086, 087)" python3 tools/song/test_pattern_store.py

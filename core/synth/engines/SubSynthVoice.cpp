@@ -502,4 +502,6 @@ std::unique_ptr<InstrumentType> createSubSynth()
 
 } // namespace polysynth
 
+bool twisted_offsets::ofSub(int preset, int param, Base& to) { return polysynth::SubSynthVoice::offsetBase(preset, param, to); }
+
 #endif

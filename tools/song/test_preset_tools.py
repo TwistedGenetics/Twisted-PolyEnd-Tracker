@@ -25,8 +25,11 @@ constexpr int kSynthMacrosCount = 6;
 static std::string two(char c, int part) { return std::string(1, c) + std::to_string(part); }
 #define DISABLE_AUDIO_INTERRUPTS()
 #define ENABLE_AUDIO_INTERRUPTS()
-namespace polysynth { enum class InstrumentTypeId { kCraftySynth = 77 }; struct Patch { int type = 0, sound = 0; std::optional<float> v[5]; int writes = 0; enum class ParamChangeSource { kKnob }; struct Param { bool isEnum; float minValue, maxValue; }; struct Meta { std::vector<Param> params{ { true, 0, 9 }, { false, 0, 1 }, { false, -3, 3 }, { false, -60, 12 }, { false, 0, 1 } }; }; const Meta& getMetadata() const { static Meta m; return m; }
+namespace polysynth { enum class InstrumentTypeId { kCraftySynth = 77 }; struct Patch { int type = 0, sound = 0; std::optional<float> v[5]; int writes = 0; using optional_paramvalue_t = std::optional<float>; void startBatchUpdate() { batches++; } void finishBatchUpdate() {} int batches = 0; enum class ParamChangeSource { kKnob }; struct Param { bool isEnum; float minValue, maxValue; }; struct Meta { std::vector<Param> params{ { true, 0, 9 }, { false, 0, 1 }, { false, -3, 3 }, { false, -60, 12 }, { false, 0, 1 } }; }; const Meta& getMetadata() const { static Meta m; return m; }
     std::optional<float> getParamValue(size_t i) const { return v[i]; } void setParamValue(size_t i, std::optional<float> x, ParamChangeSource) { v[i] = x; writes++; } }; }
+// model 1: value 3 counts from the preset, as in CRAFTY, REESE, SUB, SUB2 and JUNO
+namespace twisted_offsets { struct Base { int value = 0, low = 0, high = 0; int with(float k) const { return std::clamp(value + (int)std::lround(k), low, high); } };
+static bool baseOf(polysynth::InstrumentTypeId t, int preset, int param, Base& to) { if (t != polysynth::InstrumentTypeId(1) || param != 3) return false; to = { preset * 12 % 100, 0, 127 }; return true; } }
 namespace crafty_library { static void morph(polysynth::Patch&, const float*, const float*, float) { abort(); } } // its own test: tools/crafty_library/part_test.cpp
 struct SynthPartSettings { uint8_t macroValue[6]; };
 struct Store { std::map<std::string, polysynth::Patch> files; bool full = false, broken = false; int writes = 0;
@@ -55,6 +58,14 @@ int main()
         for (int t = 1; t <= 100; t++) { p.patch->writes = 0; CHECK(s.morph(2, m, 1) && p.morphed == t && p.patch->writes <= 5); for (int k = 0; k < 5; k++) { if (!a.v[k] || !b.v[k]) { CHECK(p.patch->v[k] == (t < 50 ? a.v[k] : b.v[k])); continue; } const float x = *p.patch->v[k], lo = std::min(*a.v[k], *b.v[k]), hi = std::max(*a.v[k], *b.v[k]); CHECK(x >= lo && x <= hi && (*b.v[k] >= *a.v[k] ? x >= last[k] - 1e-5f : x <= last[k] + 1e-5f)); if (k == 0) CHECK(x == *a.v[k] || x == *b.v[k]); if (k == 2) CHECK(x == std::round(x)); last[k] = x; } }
         CHECK(same(b, mb)); CHECK(s.morph(2, m, -rnd(60))); const int way = rnd(3); if (way == 0) { const auto here = *p.patch; CHECK(s.compare(2, m, true) == C::kKept && p.morphed < 0); CHECK(s.compare(2, m, false) == C::kNowA); for (int k = 0; k < 5; k++) CHECK(p.patch->v[k] == here.v[k]); }
         else { const C c = s.compare(2, m, false); CHECK(c == (fromA ? C::kNowB : C::kNowA) && same(fromA ? b : a, fromA ? mb : ma)); CHECK(s.compare(2, m, false) == (fromA ? C::kNowA : C::kNowB) && same(fromA ? a : b, fromA ? ma : mb)); }
+    }
+    for (int i = 0; i < 3000; i++) // between two presets: what is heard goes evenly from one to the other, across the change of preset
+    {
+        Synth s; SynthPartSettings m = {}; auto& p = s.parts[1]; p.instrumentTypeId = polysynth::InstrumentTypeId(1); p.patch->type = 1; const auto make = [&] { p.patch->v[0] = float(rnd(10)); p.patch->v[1] = one(); p.patch->v[2] = 1; p.patch->v[3] = float(rnd(73) - 60); p.patch->v[4] = one(); };
+        const auto heard = [&](const polysynth::Patch& x) { twisted_offsets::Base b; CHECK(twisted_offsets::baseOf(p.instrumentTypeId, int(*x.v[0]), 3, b)); return b.with(*x.v[3]); };
+        make(); const auto a = *p.patch; CHECK(s.compare(1, m, false) == C::kKept); make(); const auto b = *p.patch; CHECK(s.morph(1, m, -100)); const int from = heard(a), to = heard(b); CHECK(heard(*p.patch) == from && p.patch->v[3] == a.v[3]);
+        for (int t = 1; t <= 100; t++) { p.patch->batches = 0; CHECK(s.morph(1, m, 1)); CHECK(*p.patch->v[0] == *(t < 50 ? a : b).v[0]); if (*a.v[0] != *b.v[0]) CHECK(std::abs(heard(*p.patch) - (from + (to - from) * t / 100.0)) <= 0.51); CHECK(p.patch->batches == (*a.v[0] != *b.v[0])); }
+        for (int k = 0; k < 5; k++) CHECK(p.patch->v[k] == b.v[k]);
     }
     for (int i = 0; i < 20000; i++) // against a plain pair of sounds, on a card that fails now and then
     {

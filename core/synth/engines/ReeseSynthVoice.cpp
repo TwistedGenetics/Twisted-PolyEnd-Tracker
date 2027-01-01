@@ -18,6 +18,7 @@
 #ifdef FEATURE_SYNTH
 
 #include "ReeseSynthVoice.h"
+#include "PresetOffsets.h"
 #include "PolySynth/sdk/SynthVoiceSDK.h"
 
 #include <algorithm>
@@ -1104,5 +1105,26 @@ std::unique_ptr<InstrumentType> createReeseSynth()
 }
 
 } // namespace polysynth
+
+bool twisted_offsets::ofReese(int preset, int param, Base& to)
+{
+    using namespace polysynth;
+    using P = ReeseParamId;
+    static constexpr struct { P param; uint8_t rp; } kAll[] = {
+        { P::kDetune, RP_DTN }, { P::kSub, RP_SUB }, { P::kCutoff, RP_CUT }, { P::kResonance, RP_RES }, { P::kDrive, RP_DRV }, { P::kNotch, RP_NTCH },
+        { P::kAttack, RP_ATK }, { P::kDecay, RP_DEC }, { P::kSustain, RP_SUS }, { P::kRelease, RP_REL }, { P::kFilterEnv, RP_FENV }, { P::kGlide, RP_GLIDE },
+        { P::kLfoRate, RP_LRATE }, { P::kLfoDepth, RP_LFLT }, { P::kTranspose, RP_TRANS }, { P::kFilterAttack, RP_FA }, { P::kFilterDecay, RP_FD },
+        { P::kFilterSustain, RP_FS }, { P::kFilterRelease, RP_FR },
+    };
+    for (const auto& one : kAll)
+        if (static_cast<int>(one.param) == param)
+        {
+            to = { presetBase(kPresets[std::clamp<int>(preset, 0, kPresets.size() - 1)], one.rp), kMinV[one.rp], kMaxV[one.rp] };
+            if (one.rp == RP_TRANS) // the two are added, without a limit
+                to.low = -128, to.high = 127;
+            return true;
+        }
+    return false;
+}
 
 #endif
