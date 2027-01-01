@@ -256,7 +256,7 @@ from ptfx_builder import parse_params_from_source  # noqa: E402
 
 own = {"reese_gen": 0, "sub_808_gen": 0, "rave_stab_gen": 0, "drum_bus": 0, "tape_stop": 532480, "tape_machine": 16384, "freq_shift": 0, "mid_side": 0,
        "fm_perc_gen": 0, "multiband_drive": 0, "resonator_bank": 131072,
-       "reverse_reverb": 294912, "granular_cloud": 262144, "spectral_freeze": 229632, "wavetable_maker": 16384, "parallel_comp": 0}
+       "reverse_reverb": 294912, "granular_cloud": 262144, "spectral_freeze": 229632, "wavetable_maker": 16384, "parallel_comp": 0, "break_enhancer": 0}
 gens = ("reese_gen", "sub_808_gen", "rave_stab_gen", "fm_perc_gen", "wavetable_maker")
 rnd = __import__("random").Random(5)
 P, first, ranges = {}, {}, {}
@@ -330,6 +330,27 @@ start = lambda x: max(abs(v) for v in x[11025:11025 + 300])
 check("drum bus: Punch lifts the start of a hit", start(p.run([9, 0, 0, 0, 0, 0, 100, 0], [half])[0]) > 1.4 * start(half))
 r = lambda par, hz: db(level(p.run(par, [sine(hz, .1)])[0], hz) / .1)
 check("drum bus: Low and High do what they say", 4.5 < r([0, 0, 0, 6, 0, 0, 100, 0], 40) < 6.2 and abs(r([0, 0, 0, 6, 0, 0, 100, 0], 2000)) < .3 and 3.5 < r([0, 0, 0, 0, 6, 0, 100, 0], 15000) < 6.2 and abs(r([0, 0, 0, 0, 6, 0, 100, 0], 200)) < .3)
+
+p = P["break_enhancer"]
+check("break enhancer: all at zero, or mix 0, is the original", p.run([0, 0, 0, 0, 0, 0, 100], [noise, noise]) == [noise, noise] and p.run([12, 12, 100, 100, 100, 12, 0], [noise]) == [noise])
+part = lambda x, n, d=2000: math.sqrt(sum(v * v for v in x[n * 11025:n * 11025 + d]) / d) + 1e-9  # the start of hit n: 0 and 2 low, 1 and 3 higher
+both = [v // 3 for v in hit()]
+was, k, sn = both, p.run([12, 0, 0, 0, 0, 0, 100], [both])[0], p.run([0, 12, 0, 0, 0, 0, 100], [both])[0]
+lift = lambda x, n: db(part(x, n) / part(was, n))
+high = [round(10000 * math.exp(-(i % 11025) / 900) * math.sin(2 * math.pi * 1000 * (i % 11025) / RATE)) for i in range(RATE)]
+kh, sh = p.run([12, 0, 0, 0, 0, 0, 100], [high])[0], p.run([0, 12, 0, 0, 0, 0, 100], [high])[0]
+at = lambda x, y, n, d=2000: db(part(x, n, d) / part(y, n, d))
+check("break enhancer: Kick lifts kicks and not a snare's tone, Snare the other way round", lift(k, 2) > 2.5 and abs(at(kh, high, 1)) < .6 and at(sh, high, 1) > 2.5 and lift(sn, 2) < lift(k, 2) - 1.5, f"{lift(k, 2):.1f}, {at(kh, high, 1):.1f}, {at(sh, high, 1):.1f}, {lift(sn, 2):.1f} dB")
+quiet = [v if i // 11025 % 2 == 0 else round(v * .05) for i, v in enumerate(hit())]
+g = p.run([0, 0, 100, 0, 0, 0, 100], [quiet])[0]
+check("break enhancer: Ghosts lifts the quiet hits only", at(g, quiet, 1) > 6 and abs(at(g, quiet, 2, 700)) < .5, f"{at(g, quiet, 1):.1f} and {at(g, quiet, 2, 700):.1f} dB")
+tail = lambda x: math.sqrt(sum(v * v for v in x[22050 + 5000:22050 + 9000]) / 4000)
+t = p.run([0, 0, 0, 0, 100, 0, 100], [hit()])[0]
+check("break enhancer: Tighten takes the ring away, not the hit", db(tail(t) / tail(hit())) < -9 and abs(at(t, hit(), 2, 700)) < .5, f"{db(tail(t) / tail(hit())):.1f} and {at(t, hit(), 2, 700):.1f} dB")
+a8 = p.run([0, 0, 0, 100, 0, 0, 100], [sine(7000, .1)])[0]
+check("break enhancer: Hats adds overtones above, and leaves low sounds alone", level(a8, 14000) > .002 and level(p.run([0, 0, 0, 100, 0, 0, 100], [sine(200, .3)])[0], 200) < .305 and abs(sum(a8) / len(a8)) < 40, f"{level(a8, 14000):.4f} at 14 kHz")
+full = p.run([12, 12, 100, 100, 100, 12, 100], [noise, noise[::-1]])
+check("break enhancer: both sides move together", p.run([12, 12, 100, 0, 50, 0, 100], [both, both])[0] == p.run([12, 12, 100, 0, 50, 0, 100], [both, both])[1] and len(full[0]) == len(noise))
 
 p = P["tape_stop"]
 s = sine(441, .5, 44100)
