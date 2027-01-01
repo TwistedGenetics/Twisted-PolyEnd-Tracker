@@ -1223,8 +1223,10 @@ void ProjectJob::stepBackup()
             for (char* c = pool + strlen(kBackupFolder) + 1; *c != '\0'; c++)
                 if (*c == '/')
                     *c = '~';
+            while (strlen(pool) < sizeof(pool) - 40 && FileOpsWorker::isProject(fs, pool)) // a copy of the project, made by hand: not ours
+                strcat(pool, "~");
             FileOpsWorker::joinPath(pool, "Files/x", other, sizeof(other));
-            if (n < 0 || n > static_cast<int>(sizeof(pool)) - 40)
+            if (n < 0 || n > static_cast<int>(sizeof(pool)) - 40 || strlen(pool) >= sizeof(pool) - 40)
                 return fail("A path is too long");
             if (!makeFolders(other))
                 return fail("Can't write on the card");
