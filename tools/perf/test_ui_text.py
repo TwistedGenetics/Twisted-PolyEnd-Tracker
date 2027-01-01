@@ -245,6 +245,8 @@ struct Synth
     void setPatchDirty(int) {}
     template <class... A> void initSynthPartMacroValue(A...) {}
     std::string getParamFullName(int, int) { return ""; }
+    bool isPlugin(int) { return false; }
+    std::string pluginName(int) { return ""; }
 };
 struct { template <class... A> void refreshSynthInstrumentParams(A...) {} } engine;
 struct { struct { int lastUsedInstrument = 48; int synthPart[4]; } values; } mtProject;
