@@ -176,6 +176,7 @@ class cSamplePlayback : public ModuleBase
     uint8_t refreshSlicePoints = 0;
     uint8_t currentAutoSlice = 0;
     uint8_t lastAutoSlice = 0;
+    bool sliceWhenShown = false; // Twisted (TG-029): a pattern selection was rendered to be sliced
     uint8_t overwriteSliceSource;
 
     uint8_t refreshSpectrumProgress = 0;

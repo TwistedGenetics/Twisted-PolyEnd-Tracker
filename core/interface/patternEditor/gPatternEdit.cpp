@@ -1316,6 +1316,9 @@ void cPatternEditor::showKeyboardExport()
     display.setControlText(label[5], "Cancel");
     display.setControlText(label[6], "Render");
     display.setControlText2(label[6], "& Load");
+    display.setControlText(label[4], "Render"); // Twisted (TG-029)
+    display.setControlText2(label[4], "& Slice");
+    display.setControlValue(label[4], 1);
     display.setControlStyle2(label[6],
                              controlStyleCenterX | controlStyleCenterY | controlStyleFont3);
     display.setControlText(label[7], "Render");

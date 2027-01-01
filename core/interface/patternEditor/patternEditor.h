@@ -225,6 +225,7 @@ class cPatternEditor : public ModuleBase
     uint8_t currentExportState;
     uint8_t lastExportState;
     bool isLoadAfterSave;
+    bool isSliceAfterLoad = false; // Twisted (TG-029)
     int8_t firstFreeInstrumentSlotFound;
 
     uint16_t lastPatternNumber =

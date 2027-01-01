@@ -343,6 +343,13 @@ void cSamplePlayback::start(uint32_t options)
     showDefaultScreen();
     setDefaultScreenFunct();
 
+    if (sliceWhenShown && loadedInstrumentType == mtSampleTypeWaveFile)
+    {
+        overwriteSliceSource = overvwriteAutoSlice;
+        functAutoSlicConfirmOverwrite();
+    }
+    sliceWhenShown = false;
+
     activateLabelsBorder();
 
     sequencer.setMidiInVoiceMode(Sequencer::midiInVoiceMode_SamplePlayback);
