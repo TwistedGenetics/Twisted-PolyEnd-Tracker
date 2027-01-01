@@ -38,6 +38,19 @@ class cSampleImporter : public ModuleBase
     bool updateNormalise();
     void cancelNormalise();
 
+    // Twisted: TG-001, 002, samplePlaces.cpp
+    bool placesOpen = false;
+    void openPlaces();
+    void showPlaces();
+    void movePlace(int value);
+    void closePlaces();
+    void addPlace();
+    void removePlace();
+    void enterPlace();
+    void standOnWanted();
+    void loadingSamples(int first, int last);
+    void samplesLoaded();
+
     void showActualInstrument();
     void showFilesTree();
     void showInstrumentsList();

@@ -102,6 +102,7 @@ void cSampleImporter::update()
     {
         locationExplorerCount =
           newFileManager.getBrowsedFilesList(&explorerNames, &currentFolderMemoryFileUsage);
+        standOnWanted(); // TG-002
 
         showFilesTree();
         handleMemoryBar();
@@ -135,6 +136,8 @@ void cSampleImporter::update()
     }
     else if (managerStatus == fmImportSamplesEnd)
     {
+        newFileManager.clearStatus(); // the card is free
+        samplesLoaded(); // TG-002
         if (addNextFlag)
         {
             addNextFlag = 0;
@@ -191,6 +194,7 @@ void cSampleImporter::update()
     }
     else if (managerStatus >= fmError)
     {
+        loadingSamples(-1, -1);
         ip->unblockAllInputs();
 
         newFileManager.clearStatus();
@@ -327,6 +331,7 @@ void cSampleImporter::start(uint32_t options)
 void cSampleImporter::stop()
 {
     cancelNormalise();
+    placesOpen = false;
 
     mtPopups.hideInfoPopup();
 
@@ -700,6 +705,7 @@ void cSampleImporter::importPartOfSample()
 
     if (result)
     {
+        loadingSamples(selStart, selStart);
         SI->ip->blockAllInputs();
     }
     else
@@ -943,6 +949,10 @@ static void functRename()
 {
     if (SI->selectedPlace != 1)
     {
+        if (SI->selectedPlace == 0)
+        {
+            SI->openPlaces(); // TG-001: the files have no Rename here
+        }
         return;
     }
     if (mtProject.instrument[SI->selectedSlot].isActive != 1)
@@ -1492,6 +1502,7 @@ void cSampleImporter::importSamples()
 
         if (result)
         {
+            loadingSamples(selStart, selEnd);
             SI->ip->blockAllInputsExcept(interfaceButtonShift);
         }
     }

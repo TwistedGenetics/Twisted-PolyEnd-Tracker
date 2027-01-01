@@ -189,6 +189,47 @@ bool cFileManager::browseSdCard(uint16_t* index)
     return true;
 }
 
+bool cFileManager::browseTo(const char* folder, uint16_t offset)
+{
+    stopAutosave();
+    int levels = 0;
+    for (const char* c = folder; *c != 0; c++)
+    {
+        levels += *c == '/' && c[1] != 0;
+    }
+    if ((status != fmIdle && status != fmSavingProjectToWorkspace) || (currentOperation != fmNoOperation && currentOperation != fmSaveWorkspaceProject) ||
+        levels >= PREVIOUS_POSITION_LIFO || strlen(folder) >= sizeof(explorerCurrentPath))
+    {
+        return false;
+    }
+    strcpy(explorerCurrentPath, folder);
+    explorerDirLevel = (uint8_t)levels;
+    explorerCurrentPosition = (uint8_t)levels; // going up stands on the first row
+    memset(explorerPositionTable, 0, sizeof(explorerPositionTable));
+    explorerCurrentOffset = offset;
+    enteredSplitGroup = offset > 0;
+    return browseSdCard(nullptr);
+}
+
+bool cFileManager::folderOfRow(uint16_t index, char* path, size_t size, uint16_t& offset)
+{
+    const size_t length = explorerDirLevel == 0 ? 0 : strlen(explorerCurrentPath);
+    if (explorerDirLevel > 0 && index == 0)
+    {
+        snprintf(path, size, "%s", explorerCurrentPath);
+        offset = explorerCurrentOffset;
+        return length < size;
+    }
+    if (index >= explorerListLength || explorerList[index] == nullptr || explorerList[index][0] != '/' || length + strlen(explorerList[index]) >= size)
+    {
+        return false;
+    }
+    memcpy(path, explorerCurrentPath, length);
+    path[length] = 0;
+    parseFolderName(fileSystem, path, explorerList[index], path + length, &offset);
+    return true;
+}
+
 // wymusza przy nastepnym wywolaniu browseSdCard()
 // wyzerowanie pokazywanej lokalizaji do poczatku karty SD
 void cFileManager::resetBrowse()

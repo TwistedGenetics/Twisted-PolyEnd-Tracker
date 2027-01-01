@@ -256,6 +256,9 @@ class cFileManager
                                     uint8_t copyInstrDest);
 
     bool browseSdCard(uint16_t* index);
+    bool browseTo(const char* folder, uint16_t offset); // Twisted (TG-001): "/" or "/Drums/Breaks", as a new start
+    bool folderOfRow(uint16_t index, char* path, size_t size, uint16_t& offset); // row 0, "/..": the folder it shows
+    uint16_t getExplorerOffset() const { return explorerCurrentOffset; }
     bool browseFirmwares();
     bool browseGames();
 
