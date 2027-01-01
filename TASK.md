@@ -244,3 +244,10 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **v1.26.0** goes on without waiting for the hardware results: Break Lab and resampling, freeze and bounce, multisamples; preset morphing, macro snapshots, matrix, envelope, filter and oscillator pictures; conditions, scenes, arrangements, section stems; master EQ, soft clip, ducking, mixer snapshots. Practical for Jungle, DnB, UKG first. Measure the cost before expensive DSP.
 - Recover DTC. Any further paid build, release or merge needs Jamie.
 - **State, evening:** docs/tasks/checkpoint-2027-01-01.md. Goes on with v1.26.0 (its section 6); plugins wait for the review.
+
+## Ruling of 1 Jan 2027, 20:59 (sent by Jamie): independent review and next phase
+- Full text: docs/specs/DEVELOPMENT_INSTRUCTION_2027-01-01_review_and_next_phase.md. v1.25.0 `b687f922` approved for hardware testing; no further build of it without a fault.
+- **64 slices:** correct `MoreSlices.cpp`: failed writes reported, missing and damaged told apart, 49 to 64 never lost silently, replaced instruments. Full suite on the final integrated commit.
+- **Plugins:** `PluginCheck.cpp` writes only to memory kept for it; a failed check can't damage live memory or stacks; invalid protection or stacks: no plugin runs. Separate diagnostic firmware, nothing of it in production.
+- **v1.26.0:** conditions, scenes, macro snapshots, freeze and bounce, filter picture, envelope, variable-rate resampling, snapshots, ducking, **continuous preset morphing where possible**, EQ feasibility, rest of CE 1.1.
+- No routine permissions. Paid builds, publishing and release promotion: only with Jamie's explicit yes. Hardware checks in few, meaningful steps. Register of 238 items stays complete. Next: the review package of section 9.
