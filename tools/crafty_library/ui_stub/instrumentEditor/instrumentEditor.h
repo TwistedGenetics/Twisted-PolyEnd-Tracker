@@ -28,11 +28,12 @@ extern Display display;
 struct Buttons { bool shift = false, note = false; bool isButtonPressed(int b); };
 enum { buttonPress = 1, buttonRelease = 0, interfaceButton0 = 0, interfaceButton1, interfaceButton2, interfaceButton3, interfaceButton4, interfaceButton5,
        interfaceButton6, interfaceButton7, interfaceButtonUp, interfaceButtonDown, interfaceButtonLeft, interfaceButtonRight, interfaceButtonInsert,
-       interfaceButtonShift, interfaceButtonMiniMiddle, interfaceButtonCount };
+       interfaceButtonShift, interfaceButtonMiniMiddle, interfaceButtonDelete, interfaceButtonCount };
 enum { interfacePot0, controlStyleShowBitmap };
 struct Ip // the buttons as they are set
 {
     void (*f0[32])() = {}; void (*f1[32])(uint8_t) = {}; void (*f2[32])(uint8_t, uint8_t) = {}; void (*pot)(int16_t) = nullptr;
+    void (*pads)(uint8_t, uint8_t, int16_t) = nullptr; void setPadsGlobal(void (*f)(uint8_t, uint8_t, int16_t)) { pads = f; }
     void clearButton(int b) { f0[b] = nullptr; f1[b] = nullptr; f2[b] = nullptr; }
     void clearButtonsRange(int a, int b) { for (; a <= b; a++) clearButton(a); }
     void setButtonObj(uint8_t b, uint8_t, void (*f)()) { clearButton(b); f0[b] = f; }
@@ -51,7 +52,7 @@ struct Synth
     template <class T> void initSynthPartMacrosValues(int, T&) {}
     void savePatchToWorkspace(int) {} bool isPatchDirty(int) { return false; } void setPatchDirty(int) {}
 };
-struct Keyboard { bool on = false; std::string name; int moves = 0; bool getState() { return on; } void confirmKey() {} void setRandomName() {} const char* getName() { return name.c_str(); } void fillName(const char* n) { name = n; }
+struct Keyboard { bool on = false; std::string name; int moves = 0; void onPadChange(uint8_t pad, uint8_t state) { if (on && state == buttonPress) name += (char)('a' + pad % 26); } void makeBackspace() { if (!name.empty()) name.pop_back(); } bool getState() { return on; } void confirmKey() {} void setRandomName() {} const char* getName() { return name.c_str(); } void fillName(const char* n) { name = n; }
     void activateKeyboard(int) { on = true; } void deactivateKeyboard() { on = false; } void makeMove(char) { moves++; } };
 struct TitleBar { void setTitle(const char*) {} };
 struct cInstrumentEditor
@@ -59,7 +60,7 @@ struct cInstrumentEditor
     static constexpr int kSynthPreviewNote1 = 36, kSynthPreviewNote2 = 60;
     int label[8] = { 1, 2, 3, 4, 5, 6, 7, 8 }, barControl[8] = {}, bgLabel = 20, list1Control = 21, list2Control = 22, modelListControl = 23, paramsListControl = 24;
     List list1Data, list2Data; Ip ipObj, *ip = &ipObj; Buttons b, *buttons = &b; Synth synth; TitleBar tb, *titleBar = &tb; Keyboard keyboardManager;
-    twisted_browse::Rest twPatchRest; int reverted = 0, closed = 0;
+    twisted_browse::Rest twPatchRest; int reverted = 0, closed = 0, padNotes = 0; void playSynthNoteByPad(uint8_t, uint8_t state) { padNotes += state == buttonPress; }
     Synth* getSynth() { return &synth; }
     uint32_t twNowMs() const; void revertPatch() { reverted++; } void showSynthParamsScreen() { closed++; } void setSynthParamsScreenFunct() {}
     void setSynthPatchEditorScreenFunct() {} void showSynthPatchEditorScreen() {} void showSaveAsKeyboard() {} void randomizeCurrentPatch(bool) {}
