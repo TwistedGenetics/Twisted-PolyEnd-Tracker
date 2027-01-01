@@ -723,6 +723,8 @@ void libTyped(bool search)
         libLoadBankNames();
     }
     IE->keyboardManager.deactivateKeyboard();
+    IE->ip->setPadsGlobal([](uint8_t pad, uint8_t state, int16_t) { IE->playSynthNoteByPad(pad, state); }); // they play again
+    IE->ip->clearButton(interfaceButtonDelete);
     s.typing = false;
     libShowScreen();
     libSetButtons();
@@ -781,6 +783,9 @@ void libType()
         IE->ip->setButtonObj(b, buttonPress, libTypeButtons);
     for (uint8_t b : { interfaceButtonUp, interfaceButtonDown, interfaceButtonLeft, interfaceButtonRight })
         IE->ip->setButtonObj(b, libTypeKeys);
+    // TWP-091: the pads are the letters here. They went on playing the synth
+    IE->ip->setPadsGlobal([](uint8_t pad, uint8_t state, int16_t) { IE->keyboardManager.onPadChange(pad, state); });
+    IE->ip->setButtonObj(interfaceButtonDelete, buttonPress, []() { IE->keyboardManager.makeBackspace(); });
     IE->ip->setPotObj(interfacePot0, [](int16_t v) { IE->keyboardManager.makeMove(v < 0 ? 'a' : 'd'); });
     IE->ip->setButtonObj(interfaceButtonInsert, buttonPress, []() { IE->keyboardManager.confirmKey(); });
     IE->ip->setButtonObj(interfaceButtonMiniMiddle, buttonPress, []() { IE->keyboardManager.confirmKey(); });

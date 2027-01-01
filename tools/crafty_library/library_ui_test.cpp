@@ -82,7 +82,9 @@ int main(int, char** a)
     for (int b = 0; b < banks; b++) { E.ip->press(interfaceButtonRight); for (int i = 0; i < E.list2Data.length; i++) EXPECT(std::strlen(E.list2Data.data[i]) >= 2 && std::strlen(E.list2Data.data[i]) <= 14, "name"); if (bank()[0] != '*') presets += E.list2Data.length; }
     printf("%d presets listed\n", presets);
     { // TG-106
-        auto search = [&](const char* text) { E.ip->press(interfaceButton1); EXPECT(E.keyboardManager.on, "the keyboard"); fs.reads = 0; pass(300, 20); EXPECT(fs.reads == 0, "nothing is read while typing"); E.keyboardManager.name = text; E.ip->press(interfaceButton7); };
+        // TWP-091: the letters come in by the pads, as on the Tracker, and no pad plays a note meanwhile
+        auto pad = [&](int n) { EXPECT(E.ip->pads, "the pads do something"); if (E.ip->pads) { E.ip->pads(uint8_t(n), buttonPress, 100); E.ip->pads(uint8_t(n), buttonRelease, 0); } };
+        auto search = [&](const char* text) { E.ip->press(interfaceButton1); EXPECT(E.keyboardManager.on, "the keyboard"); { const int notes = E.padNotes; E.ip->press(interfaceButton1); pad(3); pad(7); pad(11); E.ip->press(interfaceButtonDelete); EXPECT(E.keyboardManager.name == "dh" && E.padNotes == notes, "the pads type, Delete takes one away: %s", E.keyboardManager.name.c_str()); } fs.reads = 0; pass(300, 20); EXPECT(fs.reads == 0, "nothing is read while typing"); E.keyboardManager.name = text; E.ip->press(interfaceButton7); { const int notes = E.padNotes; pad(5); EXPECT(E.padNotes == notes + 1 && !E.ip->f0[interfaceButtonDelete], "afterwards they play again"); } };
         std::vector<std::string> all_banks; for (auto& f : std::filesystem::directory_iterator(std::string(a[1]) + kLibraryDir)) all_banks.push_back(f.path().filename().string());
         auto low = [](std::string s) { for (auto& c : s) c = (char)tolower(c); return s; };
         std::vector<std::string> all; for (int b = 1; b < banks; b++) { E.ip->press(interfaceButtonRight); if (bank()[0] == '*') E.ip->press(interfaceButtonRight); for (int i = 0; i < E.list2Data.length; i++) { std::string n = E.list2Data.data[i]; while (n[0] == '=' || n[0] == '*' || n[0] == ' ') n = n.substr(1); all.push_back(n); } }
@@ -103,7 +105,7 @@ int main(int, char** a)
         const int closed = E.closed; E.ip->press(interfaceButton7); EXPECT(E.closed == closed + 1 && E.synth.name == name, "a found preset loads: %s", E.synth.name.c_str());
         open(); pass(5, 60); EXPECT(E.list1Data.data[0] == std::string("* Favourites") && at().find(name) != std::string::npos && bank()[0] != 'F', "opens where it lies in its own bank: %s, %s", bank().c_str(), at().c_str());
         search("zzqx"); pass(20, banks + 20); EXPECT(at() == "(none)", "nothing found: %s", at().c_str()); E.ip->press(interfaceButton7); E.ip->press(interfaceButton3); EXPECT(E.closed == closed + 1, "nothing to load");
-        search("  "); pass(20, 60); EXPECT(bank() == "* Favourites", "nothing typed: the favourites again"); E.ip->press(interfaceButton1); E.ip->press(interfaceButtonLeft); EXPECT(E.keyboardManager.moves > 0 && bank() == "* Favourites", "the arrows are the keyboard's"); E.ip->press(interfaceButton6); EXPECT(!E.keyboardManager.on && bank() == "* Favourites", "Cancel");
+        search("  "); pass(20, 60); EXPECT(bank() == "* Favourites", "nothing typed: the favourites again"); E.ip->press(interfaceButton1); E.ip->press(interfaceButtonLeft); EXPECT(E.keyboardManager.moves > 0 && bank() == "* Favourites", "the arrows are the keyboard's"); E.ip->press(interfaceButton6); EXPECT(!E.keyboardManager.on && bank() == "* Favourites", "Cancel"); { const int notes = E.padNotes; pad(5); EXPECT(E.padNotes == notes + 1, "after Cancel the pads play"); }
     }
     { // CE-032
         E.ip->press(interfaceButton6); mtPopups.a.clear(); open(); EXPECT(mtPopups.a.find("missing") == std::string::npos, "a whole library: no message");

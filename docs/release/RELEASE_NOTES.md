@@ -8,7 +8,7 @@ Firmware for the **Polyend Tracker+ only**. Build `__BUILD__`.
 |---|---|
 | `TrackerPlus_Twisted___VER__.ptf` | The firmware |
 | `Twisted___VER___SD_Card.zip` | The same firmware, the 2,048 CRAFTY presets and the reverb spaces, ready to unpack onto the SD card |
-| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 17 of them new since v1.22.0. Copy its `Effects` folder to the card |
+| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 17 of them new since v1.22.0. Copy its `Effects` folder to the card; if you moved to the System folder, into `System/Effects` |
 | `INSTALL_AND_RECOVERY.html` | Backup, install, going back, recovery |
 | `Twisted_Song_Mode_Manual.pdf` | The manual |
 | `Recovery_Card_v1.20.1.zip` | The older v1.20.1, for a second, emergency SD card. Don't unpack it onto your normal card |
