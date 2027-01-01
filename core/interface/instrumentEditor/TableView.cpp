@@ -11,6 +11,7 @@
 #include "engines/CraftyUser.h"
 #include "fileManager.h"
 #include "waveView.h"
+#include "EnvelopeShape.h"
 
 #include <cr_section_macros.h>
 #include <cstdio>
@@ -19,24 +20,67 @@
 namespace
 {
 __NOINIT(EXTERNAL_RAM) strWaveView view, fresh;
-int shownTable = -1;
+int shownTable = -1, shownKnob = -1; // the table, or the envelope's parameter
 int partNow() { return mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX; }
+
+// The envelope that this parameter is a knob of. false: none, or there is no other knob of it
+bool envelopeOf(const polysynth::Patch& patch, int paramIdx, strWaveView& to)
+{
+    using namespace twisted_envelope;
+    const auto& params = patch.getMetadata().params;
+    if (paramIdx < 0 || paramIdx >= std::ssize(params))
+        return false;
+    const char* const name = params[paramIdx].displayName.c_str();
+    size_t before = 0, other = 0;
+    const Knob mine = knobOf(name, before);
+    if (mine == kNone)
+        return false;
+    Shape shape;
+    // The nearest ones with the same beginning: a synth may have a second envelope with the same names
+    int found[kKnobs] = { -1, -1, -1, -1 };
+    for (int i = 0; i < std::ssize(params); i++)
+    {
+        const auto& p = params[i];
+        const Knob k = knobOf(p.displayName.c_str(), other);
+        if (k == kNone || other != before || strncasecmp(name, p.displayName.c_str(), before) != 0 || p.maxValue == p.minValue)
+            continue;
+        if (found[k] < 0 || std::abs(i - paramIdx) < std::abs(found[k] - paramIdx))
+            found[k] = i;
+    }
+    for (int k = 0; k < kKnobs; k++)
+    {
+        if (found[k] < 0 || std::abs(found[k] - paramIdx) > 4)
+            continue;
+        const auto& p = params[found[k]];
+        const float v = patch.getParamValue(found[k]).value_or(p.defaultValue.value_or(p.minValue));
+        shape.knob[k] = std::clamp((v - p.minValue) / (p.maxValue - p.minValue), 0.0f, 1.0f);
+        shape.there[k] = true;
+    }
+    if (shape.count() < 2)
+        return false;
+    shape.points(to.points, strWaveView::kPoints);
+    to.place = shape.middle(mine);
+    to.waves = to.envelope = 1;
+    return true;
+}
 } // namespace
 
 void cInstrumentEditor::twShowWave(int paramIdx)
 {
     const int part = partNow();
-    shownTable = -1;
-    fresh.waves = 0;
+    shownTable = shownKnob = -1;
+    fresh.waves = fresh.envelope = 0;
     if (part >= 0 && part < kSynthInstrumentsCount && mode == mtInstEditModeSynthPatchEdit && !isMacroSelected())
     {
         const auto& patch = getSynth()->getPatch(part);
         const int table = twistedCraftyTableOfParam(patch, paramIdx);
         if (table >= 0 && twistedCraftyWave(patch, table, fresh.points, strWaveView::kPoints, fresh.place, fresh.waves))
             shownTable = table;
+        else if (fresh.waves = 0, envelopeOf(patch, paramIdx, fresh))
+            shownKnob = paramIdx;
     }
     view = fresh;
-    if (shownTable < 0)
+    if (shownTable < 0 && shownKnob < 0)
     {
         display.setControlHide(waveControl);
     }
@@ -54,10 +98,13 @@ void cInstrumentEditor::twShowWave(int paramIdx)
 bool cInstrumentEditor::twWaveChanged()
 {
     const int part = partNow();
-    if (shownTable < 0 || part < 0 || part >= kSynthInstrumentsCount)
+    if ((shownTable < 0 && shownKnob < 0) || part < 0 || part >= kSynthInstrumentsCount)
         return false;
-    fresh.waves = 0;
-    (void)twistedCraftyWave(getSynth()->getPatch(part), shownTable, fresh.points, strWaveView::kPoints, fresh.place, fresh.waves);
+    fresh.waves = fresh.envelope = 0;
+    if (shownKnob >= 0)
+        (void)envelopeOf(getSynth()->getPatch(part), shownKnob, fresh);
+    else
+        (void)twistedCraftyWave(getSynth()->getPatch(part), shownTable, fresh.points, strWaveView::kPoints, fresh.place, fresh.waves);
     if (memcmp(&fresh, &view, sizeof(view)) == 0)
         return false;
     view = fresh;
