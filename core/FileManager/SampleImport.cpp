@@ -1,4 +1,5 @@
 #include "SampleImport.h"
+#include "MoreSlices.h"
 #include "AudioDataUtilities.h"
 #include "Platform.h"
 #include "VoiceStreamManager.h"
@@ -400,6 +401,7 @@ void SampleImport::loadImportingSamplesData(FileManagerOperation::SampleLoadData
                 newFileManager.removeWavExtensionFromName(
                   mtProject.instrument[instrIdx].sample.file_name);
                 mtProject.instrument[instrIdx].isActive = 1;
+                MoreSlices::imported(instrIdx, srcSamplePath); // Twisted (TG-013)
 
                 //-------------------------------------------------------------------------------------------
                 bool ptiCorrect = true;

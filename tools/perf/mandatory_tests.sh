@@ -147,6 +147,7 @@ effects_test() { python3 tools/fx/test_effects.py; }
 [[ -f tools/fx/test_break_drums.cpp ]] && run "Break Lab: which drum a slice is, break patterns (TG-014, 030)" host_test tools/fx/test_break_drums.cpp
 [[ -f tools/fx/test_root_finder.cpp ]] && run "The note of a sample (TG-043)" host_test tools/fx/test_root_finder.cpp
 [[ -f tools/fx/test_break_core.cpp ]] && run "Break Lab: hits, grid, locks, rendering, tempo, pattern (TG-011 to 028, 044)" host_test tools/fx/test_break_core.cpp
+[[ -f tools/fx/test_more_slices.py ]] && run "slices 49 to 64: saving, copies, power cuts, older firmware, damage, exports (TG-013)" python3 tools/fx/test_more_slices.py
 [[ -f tools/song/test_handover.cpp ]] && run "Song Mode handover (D2): 2,000 random songs, late loads, read failures" host_test tools/song/test_handover.cpp
 
 song_test() { # source flag

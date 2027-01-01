@@ -13,7 +13,7 @@
 #include <vector>
 #define __NOINIT(x)
 typedef int8_t hControl;
-constexpr int MAX_16BIT = 65535, MAX_SLICE_NUMBER = 48, SAMPLE_NAME_SIZE = 32, kSampleInstrumentsCount = 48, kSampleTracks = 8, kAllTracks = 16, SAMPLE_CHANNELS = 2, kC5Note = 60, DEFAULT_INSTRUMENT_VOLUME = 50;
+constexpr int MAX_16BIT = 65535, MAX_SLICE_NUMBER = 64, SAMPLE_NAME_SIZE = 32, kSampleInstrumentsCount = 48, kSampleTracks = 8, kAllTracks = 16, SAMPLE_CHANNELS = 2, kC5Note = 60, DEFAULT_INSTRUMENT_VOLUME = 50;
 static int maxTracks = 16; inline uint8_t getProjectMaxTracks() { return (uint8_t)maxTracks; } // CE-047
 constexpr uint8_t FIRST_BEAT_SLICE_NOTE = 24, INTERFACE_BUTTON_PREVIEW = 96;
 constexpr uint32_t EDIT_BUFF_SIZE = 15 * 256 * 1024;
@@ -21,20 +21,21 @@ constexpr float AUDIO_SAMPLE_RATE_EXACT = 44100.0f;
 enum { mtSampleTypeWaveFile, mtSampleTypeWavetable };
 enum { playModeSingleShot, playModeSlice, playModeBeatSlice };
 enum { buttonRelease, buttonPress, buttonHold };
-enum { interfaceButton0, interfaceButton7 = 7, interfaceButtonParams, interfaceButtonSong = 17, interfaceButtonPattern = 22, interfaceButtonPlay, interfaceButtonInsert, interfaceButtonDelete, interfaceButtonLeft, interfaceButtonRight, interfaceButtonMiniMiddle, interfaceButtonMiniMenu, buttonsN };
+enum { interfaceButton0, interfaceButton7 = 7, interfaceButtonParams, interfaceButtonSong = 17, interfaceButtonPattern = 22, interfaceButtonPlay, interfaceButtonInsert, interfaceButtonDelete, interfaceButtonLeft, interfaceButtonRight, interfaceButtonMiniMiddle, interfaceButtonMiniMenu, interfaceButtonShift, buttonsN };
 enum { interfacePot0 };
 enum { eventSwitchModule };
 enum Fm { fmIdle, fmNoOperation = 0, fmWorking, fmImportSampleFromSampleEditorEnd, fmReloadSamplesEnd, fmError, fmImportSampleFromSampleEditorError };
 struct strZoomParams { uint16_t zoomPosition = 0, zoomWidth = 65535; int32_t zoomStart = 0, zoomEnd = 65535; float zoomValue = 1; int32_t zoomResolution = 0; uint8_t lastChangedPoint = 0; };
 struct strSpectrumParams { int16_t* address = nullptr; uint32_t length = 0; uint8_t recordInProgressFlag = 0; };
-struct strSlicePoints { uint8_t sliceCount = 0; int16_t slice[48] = { 0 }; bool isSliceZerocrossed[48]; uint8_t selected = 0; const uint8_t* kinds = nullptr; };
+struct strSlicePoints { uint8_t sliceCount = 0; int16_t slice[64] = { 0 }; bool isSliceZerocrossed[64]; uint8_t selected = 0; const uint8_t* kinds = nullptr; };
 struct strFrameData { uint8_t startPlace; uint16_t placesCount; const uint16_t* places[12]; };
 struct strLabelData { struct { uint8_t count, current; } dotIndicator; };
 struct strTrackerSpectrum { enum { k300 }; int pointsLimit; void init() {} };
 struct strControlProperties { int style = 0, value = 0, x = 0, y = 0, w = 0, h = 0; const uint32_t* colors = nullptr; void* data = nullptr; const char* text = nullptr; };
 enum { controlStyleCenterX = 1, controlStyleCenterY = 2, controlStyleFont3 = 4, controlStyleFont4 = 8, controlStyleNoTransparency = 16, controlStyleShow = 32, controlStyleSpecialFx2 = 64 };
-struct strInstrument { uint8_t isActive = 0; struct { uint8_t type = 0; uint32_t length = 0; char file_name[32] = ""; } sample; uint16_t slices[48] = {}; uint8_t sliceNumber = 0, selectedSlice = 0, playMode = 0; int8_t tuneResample = 0; };
+struct strInstrument { uint8_t isActive = 0; struct { uint8_t type = 0; uint32_t length = 0; char file_name[32] = ""; } sample; uint16_t slices[64] = {}; uint8_t sliceNumber = 0, selectedSlice = 0, playMode = 0; int8_t tuneResample = 0; };
 struct strSampleMemory { enum Channel { kLeft, kRight, kCount }; int16_t* address[2] = {}; bool isStreamed = true, isStereo = false; uint32_t ramFrames = 0, sampleHash = 0; };
+inline uint16_t& sliceAt(strInstrument& i, int k) { if (k < 0 || k > 63) abort(); return i.slices[k]; } inline const uint16_t& sliceAt(const strInstrument& i, int k) { return sliceAt(const_cast<strInstrument&>(i), k); }
 struct { struct { uint8_t lastUsedInstrument = 0, actualPattern = 1; } values; strInstrument instrument[48]; strSampleMemory sampleMemory[48]; uint32_t used_memory = 0, max_memory = 60000000; } mtProject;
 struct { struct { uint8_t padsLightFront = 1; } values; } mtConfig;
 struct Theme { uint32_t activeLabelsColors[4], moreButtonColors[4]; } theme;
@@ -58,7 +59,9 @@ struct InputProcessor { bool blocked = false; std::map<int, void (*)(uint8_t, ui
     void setPotObj(int, void (*f)(int16_t)) { pot = f; } void setPadsGlobal(void (*f)(uint8_t, uint8_t, int16_t)) { pads = f; } } inputs;
 struct TitleBar { void show(bool) {} void setTitle(const char*) {} void showCurrentInstrumentOnRightLabel() {} } title;
 inline int switchedTo = -1;
-struct ModuleBase { virtual void update() = 0; virtual void start(uint32_t) = 0; virtual void stop() = 0; virtual void initDisplayControls() = 0; virtual void destroyDisplayControls() = 0; virtual ~ModuleBase() {}
+inline bool shiftHeld = false; struct Buttons { bool isButtonPressed(int b) { return b == interfaceButtonShift && shiftHeld; } }; inline Buttons theButtons;
+struct PadToBeatNoteConverter { static uint8_t firstSlice(uint8_t before, int selected, int count); };
+struct ModuleBase { static inline Buttons* buttons = &theButtons; virtual void update() = 0; virtual void start(uint32_t) = 0; virtual void stop() = 0; virtual void initDisplayControls() = 0; virtual void destroyDisplayControls() = 0; virtual ~ModuleBase() {}
     static inline InputProcessor* ip = &inputs; static inline TitleBar* titleBar = &title; static void eventFunct(uint8_t, void*, void* b, void*) { switchedTo = *(uint8_t*)b; } uint8_t moduleRefresh = 0; };
 struct cSamplePlayback { static inline strTrackerSpectrum spectrum[2]; };
 struct cPatternEditor { struct T { int actualTrack; }; static inline T trackerPattern = { 0 }; };
@@ -87,13 +90,14 @@ struct FileSystem {
     int32_t readFile(void* to, size_t n, int f) { auto& d = files[open[f].name]; n = std::min(n, d.size() - open[f].at); memcpy(to, d.data() + open[f].at, n); open[f].at += n; return (int32_t)n; }
     int32_t writeFile(const void* from, size_t n, int f) { if (cardErrors > 0 && --cardErrors == 0) n /= 2; auto& d = files[open[f].name]; if (d.size() < open[f].at + n) d.resize(open[f].at + n); memcpy(d.data() + open[f].at, from, n); open[f].at += n; return (int32_t)n; }
     void closeFile(int f) { open[f].used = false; filesOpen--; } };
-inline const char* cWorkspaceBreakLabFilePath = "Workspace/patterns/breakLab";
+inline const char* cWorkspaceBreakLabFilePath = "Workspace/patterns/breakLab"; inline const char* cWorkspaceBreakLab64FilePath = "Workspace/patterns/breakLab64";
+namespace MoreSlices { inline int warned = 0; inline void warn(int a, int b) { warned += a <= 48 && b > 48; } }
 struct FileManager { FileSystem fs; FileSystem* getFileSystem() { return &fs; } void setProjectStructChanged() {} int status = 0, undo = 0; bool reach = false, fail = false; int16_t *l, *r; uint32_t n; int slot;
     int getStatus() { return status; } int getCurrentOperation() { return 0; } void clearStatus() { status = 0; } bool isInstrumentStereo(int i) { return mtProject.sampleMemory[i].isStereo; } bool samplesReachEditBuffers() { return reach; }
     void setInstrumentStructChanged(int) {} void setPatternStructChanged(int) {} void storePatternUndoRevision() { undo++; } void setDefaultActiveInstrument(strInstrument* i) { *i = strInstrument(); }
     bool importSampleFromSampleEditor(int16_t* a, int16_t* b, uint32_t len, uint8_t s) { if (fail) { status = fmError; return true; } card[s][0].assign(a, a + len); card[s][1].assign(b, b + len); mtProject.instrument[s].sample.length = len; mtProject.sampleMemory[s].isStereo = a != b; mtProject.sampleMemory[s].sampleHash = rand(); status = fmImportSampleFromSampleEditorEnd; return true; }
     bool reloadSamplesFromWorkspace() { if (status) return false; status = fmReloadSamplesEnd; return true; } } newFileManager;
 #include "breakCore.h"
-static bool shiftHeld = false; inline int twBrowseSteps(int16_t v) { return (v > 0) - (v < 0) == 0 ? 0 : (v > 0 ? 1 : -1) * (shiftHeld ? 10 : 1); }
+ inline int twBrowseSteps(int16_t v) { return (v > 0) - (v < 0) == 0 ? 0 : (v > 0 ? 1 : -1) * (shiftHeld ? 10 : 1); }
 inline breaklab::HitFinder finder;
 inline breaklab::HitFinder& twistedHitFinder = finder;

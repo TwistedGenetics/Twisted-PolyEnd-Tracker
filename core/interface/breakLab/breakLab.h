@@ -26,6 +26,8 @@ class cBreakLab : public ModuleBase
     void addSlice();
     void removeSlice();
     void playSlice(int slice, int source);
+    bool withShift();
+    int firstPadSlice();
     void selectSliceBy(int steps);
     void playAll();
     void stopSound(int source);

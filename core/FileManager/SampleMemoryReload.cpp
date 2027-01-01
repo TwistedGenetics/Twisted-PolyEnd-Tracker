@@ -1,4 +1,5 @@
 #include "SampleMemoryReload.h"
+#include "MoreSlices.h"
 
 #include "fileManager.h"
 #include "fileManagerDefs.h"
@@ -119,6 +120,7 @@ bool SampleMemoryReload::loadInstrStruct(int idx, uint32_t& instrumentFileDataOf
         {
             newFileManager.removeWavExtensionFromName(mtProject.instrument[idx].sample.file_name);
             mtProject.instrument[idx].isActive = 1;
+            MoreSlices::reloaded(idx); // Twisted (TG-013)
             return true;
         }
     }

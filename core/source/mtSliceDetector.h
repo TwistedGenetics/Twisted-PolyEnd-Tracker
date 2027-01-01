@@ -11,7 +11,7 @@ class mtSliceDetector
     static constexpr int kSensitivity = 70; // Break Lab's scale; there it can be turned
 
     // The slices are written at the end: until then, and if the card can't be read, the old ones stay
-    void start(int16_t* addr, uint32_t len, uint16_t* sliceTab, uint8_t* sliceNumber, int streamed = -1);
+    void start(int16_t* addr, uint32_t len, strInstrument* instrument, int streamed = -1); // instrument: of the project
     void update();
     uint8_t getState();
     uint8_t getProgress();
@@ -25,8 +25,7 @@ class mtSliceDetector
 
     detectState state = detectState::ended;
     uint32_t length = 0;
-    uint16_t* slice = nullptr;
-    uint8_t* sliceNumberToWrite = nullptr;
+    strInstrument* target = nullptr;
 };
 
 extern mtSliceDetector sliceDetector;

@@ -33,26 +33,25 @@ AUDIO_CORE_FLASH void AudioPlayMemory::playSlice(uint8_t instrIdx, int8_t note)
     if (sliceForcedFlag)
     {
         startSlice = (mtProject.instrument[instrIdx].sliceNumber > 0)
-                       ? mtProject.instrument[instrIdx].slices[forcedSlice]
+                       ? sliceAt(mtProject.instrument[instrIdx], forcedSlice)
                        : 0;
         endSlice = (!mtProject.instrument[instrIdx].slicePlayThru &&
                     (mtProject.instrument[instrIdx].sliceNumber > 1) &&
                     ((mtProject.instrument[instrIdx].sliceNumber - 1) != forcedSlice))
-                     ? mtProject.instrument[instrIdx].slices[forcedSlice + 1]
+                     ? sliceAt(mtProject.instrument[instrIdx], forcedSlice + 1)
                      : MAX_16BIT;
     }
     else
     {
         startSlice =
           (mtProject.instrument[instrIdx].sliceNumber > 0)
-            ? mtProject.instrument[instrIdx].slices[mtProject.instrument[instrIdx].selectedSlice]
+            ? sliceAt(mtProject.instrument[instrIdx], mtProject.instrument[instrIdx].selectedSlice)
             : 0;
         endSlice = (!mtProject.instrument[instrIdx].slicePlayThru &&
                     (mtProject.instrument[instrIdx].sliceNumber > 1) &&
                     ((mtProject.instrument[instrIdx].sliceNumber - 1) !=
                      mtProject.instrument[instrIdx].selectedSlice))
-                     ? mtProject.instrument[instrIdx]
-                         .slices[mtProject.instrument[instrIdx].selectedSlice + 1]
+                     ? sliceAt(mtProject.instrument[instrIdx], mtProject.instrument[instrIdx].selectedSlice + 1)
                      : MAX_16BIT;
     }
 

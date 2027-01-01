@@ -3,6 +3,7 @@
 #include "PatternStore.h"
 #include "breakLab/breakLabMemory.h"
 #include "MixerScenes.h"
+#include "MoreSlices.h"
 #include "fileManager.h"
 #include "fileManagerDefs.h"
 #include "fileTransfer.h"
@@ -361,6 +362,10 @@ void ProjectOpen::openProjectFinish()
     //------------ Break Lab's settings
     snprintf(srcFilePath, pathSize, cProjectsBreakLabFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
     BreakLabMemory::copyFile(srcFilePath, cWorkspaceBreakLabFilePath);
+    snprintf(srcFilePath, pathSize, cProjectsBreakLab64FileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    BreakLabMemory::copyFile(srcFilePath, cWorkspaceBreakLab64FilePath);
+    snprintf(srcFilePath, pathSize, cProjectsMoreSlicesFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    (void)MoreSlices::fromProject(srcFilePath); // if not: opened() says which instrument lacks them
 #endif
 #if TW_MIXER_SCENES
     snprintf(srcFilePath, pathSize, cProjectsTwistedMixerFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());

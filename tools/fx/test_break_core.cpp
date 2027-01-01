@@ -61,12 +61,12 @@ int main()
       V t(50, 100); listen(*f, t); s = Slices(); sliceHits(s, *f, 100); CHECK("hits: tiny sample", s.count == 1); }
     Break b = make(set[2].p, 168, 2, .04, 3, .001); listen(*f, b.x); const uint32_t L = b.x.size();
     for (int parts : { 4, 8, 16, 32 }) { Slices s; sliceGrid(s, *f, L, parts); bool ok = s.count == parts; for (int i = 0; i < s.count; i++) ok &= s.position[i] == (uint32_t)((uint64_t)L * i / parts); CHECK("grid: equal parts", ok); } // TG-013
-    { Slices s; sliceGrid(s, *f, L, 64); bool ok = s.count > 16 && s.count <= 48; for (int i = 0; i < s.count; i++) { const double g = s.position[i] / (L / 64.0); ok &= fabs(g - round(g)) < .001; } CHECK("grid: 64 parts keeps the parts with a hit, on the grid", ok); }
+    { Slices s; sliceGrid(s, *f, L, 64); bool ok = s.count == 64; for (int i = 0; i < s.count; i++) { const double g = s.position[i] / (L / 64.0); ok &= fabs(g - round(g)) < .001; } CHECK("grid: 64 equal parts", ok); }
     { // TG-016
         Slices s; sliceHits(s, *f, 60); s.position[3] += 777; const uint32_t p = s.position[3]; s.flags[3] |= Slices::kLocked | Slices::kReversed; s.gain[3] = -6; s.gain[4] = 5;
         for (int k = 0; k < 6; k++) { if (k % 2) sliceGrid(s, *f, L, 8 << (k / 2)); else sliceHits(s, *f, 30 * (k / 2 + 1)); int at = -1; for (int i = 0; i < s.count; i++) if (s.position[i] == p) at = i; bool sorted = true; for (int i = 1; i < s.count; i++) sorted &= s.position[i] > s.position[i - 1];
             CHECK("lock: a locked slice keeps its place, gain and direction", at >= 0 && s.locked(at) && s.reversed(at) && s.gain[at] == -6 && sorted); }
-        Slices full; for (int i = 0; i < 60; i++) full.insert(i * 5000, 10); CHECK("slices: never more than 48", full.count == 48); for (int i = 0; i < 48; i++) full.flags[i] = 1; sliceHits(full, *f, 100); CHECK("lock: all 48 locked, nothing changes", full.count == 48 && full.position[47] == 47 * 5000); }
+        Slices full; for (int i = 0; i < 80; i++) full.insert(i * 5000, 10); CHECK("slices: never more than 64", full.count == 64); for (int i = 0; i < 64; i++) full.flags[i] = 1; sliceHits(full, *f, 100); CHECK("lock: all 64 locked, nothing changes", full.count == 64 && full.position[63] == 63 * 5000); }
     { // TG-017, 019, 021
         Slices s; sliceHits(s, *f, 70); CHECK("render: nothing edited gives the original, sample for sample", !s.edited() && render(b.x, s, 88, 512) == b.x);
         s.flags[2] |= Slices::kReversed; V y = render(b.x, s, 0, 512); const uint32_t p2 = s.position[2], p3 = s.position[3]; bool rev = true; for (uint32_t i = p2; i < p3; i++) rev &= y[i] == b.x[p2 + p3 - 1 - i];

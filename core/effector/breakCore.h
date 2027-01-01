@@ -8,7 +8,7 @@
 
 namespace breaklab
 {
-constexpr int kMaxSlices = 48; // what an instrument file can hold
+constexpr int kMaxSlices = 64; // what an instrument can hold
 constexpr int kMaxHits = 192;
 
 struct Hit
@@ -288,7 +288,7 @@ inline void sliceAuto(Slices& s, const HitFinder& f, int sensitivity)
         s.remove(0);
 }
 
-// TG-013: equal parts. An instrument holds 48 slices, so of 64 parts it gets those that a hit falls in.
+// TG-013: equal parts. Of more than an instrument can hold it gets those that a hit falls in.
 inline void sliceGrid(Slices& s, const HitFinder& f, uint32_t length, int parts)
 {
     const uint32_t gap = length / parts / 2;

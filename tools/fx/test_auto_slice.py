@@ -14,10 +14,10 @@ V card; bool broken = false; uint32_t widest = 0; long reads = 0;
 bool VoiceStreamManager::readInstrumentFramesBlocking(int, int, uint32_t from, uint32_t n, int16_t* d)
 { if (broken) return false; if (n > widest) widest = n; reads++; for (uint32_t i = 0; i < n; i++) d[i] = from + i < card.size() ? card[from + i] : 0; return true; }
 VoiceStreamManager voiceStreamManager;
-struct Result { uint16_t s[48] = {}; uint8_t n = 0; long most = 0, steps = 0; };
+struct Result { uint16_t s[64] = {}; uint8_t n = 0; long most = 0, steps = 0; };
 static Result go(bool streamed, bool old = false)
-{ Result r; if (old) { r.n = 3; r.s[1] = 1000; r.s[2] = 2000; } V x = card; mtSliceDetector d; d.start(streamed ? nullptr : x.data(), card.size(), r.s, &r.n, streamed ? 3 : -1); // no room after x: the address checker sees every read past the end
-  while (d.getState() && r.steps < 100000) { const long before = reads; d.update(); r.most = std::max(r.most, reads - before); r.steps++; } return r; }
+{ Result r; if (old) { r.n = 3; r.s[1] = 1000; r.s[2] = 2000; } V x = card; strInstrument in; memcpy(in.slices, r.s, sizeof r.s); in.sliceNumber = r.n; mtSliceDetector d; d.start(streamed ? nullptr : x.data(), card.size(), &in, streamed ? 3 : -1); // no room after x: the address checker sees every read past the end
+  while (d.getState() && r.steps < 100000) { const long before = reads; d.update(); r.most = std::max(r.most, reads - before); r.steps++; } memcpy(r.s, in.slices, sizeof r.s); r.n = in.sliceNumber; return r; }
 static Slices positions(const Result& r) { Slices s; s.count = r.n; for (int i = 0; i < r.n; i++) s.position[i] = fromInstrument(r.s[i], card.size()); return s; }
 int main()
 {
@@ -40,12 +40,12 @@ int main()
     for (int k = 0; k < 6; k++) for (int i = 0; i < 4000; i++) card[9000 + k * 12000 + i] = (int16_t)((rand() % 24000 - 12000) * exp(-i / 700.)); r = go(false); const Slices s = positions(r);
     CHECK("silence in front: the first slice is the first hit", r.n == 6 && abs((int)s.position[0] - 9000) < 200);
     for (int i = 0; i < 88200; i++) card[i] = (int16_t)(12000 * sin(6.2832 * 55 * i / 44100) * std::min(1., i / 300.)); r = go(false); CHECK("a held bass note: one slice", r.n == 1);
-    card.assign(44100 * 20, 0); for (int k = 0; k < 160; k++) for (int i = 0; i < 3000; i++) card[k * 5500 + i] = (int16_t)((rand() % 24000 - 12000) * exp(-i / 700.)); r = go(false); CHECK("160 hits: 48 slices, in order", r.n == 48 && std::is_sorted(r.s, r.s + 48)); }
+    card.assign(44100 * 20, 0); for (int k = 0; k < 160; k++) for (int i = 0; i < 3000; i++) card[k * 5500 + i] = (int16_t)((rand() % 24000 - 12000) * exp(-i / 700.)); r = go(false); CHECK("160 hits: 64 slices, in order", r.n == 64 && std::is_sorted(r.s, r.s + 64)); }
   printf("auto slice: %d failed\n", failed); return failed != 0; }
 '''
-STUBS = {"mtStructs.h": "#pragma once\n#include <cstdint>\nconstexpr int MAX_SLICE_NUMBER = 48, MAX_16BIT = 65535;\n",
+STUBS = {"mtStructs.h": "#pragma once\n#include <cstdint>\nconstexpr int MAX_SLICE_NUMBER = 64, MAX_16BIT = 65535; struct strInstrument { uint16_t slices[64] = {}; uint8_t sliceNumber = 0; }; inline uint16_t& sliceAt(strInstrument& i, int k) { return i.slices[k]; }\n",
          "VoiceStreamManager.h": "#pragma once\n#include <cstdint>\nstruct VoiceStreamManager { bool readInstrumentFramesBlocking(int, int, uint32_t, uint32_t, int16_t*); };\nextern VoiceStreamManager voiceStreamManager;\n",
-         "fileTransfer.h": "#define READ_WRITE_BUFOR_SIZE 32640\n", "cr_section_macros.h": "#define __NOINIT(x)\n"}
+         "fileTransfer.h": "#define READ_WRITE_BUFOR_SIZE 32640\n", "MoreSlices.h": "namespace MoreSlices { inline void warn(int, int) {} }\n", "cr_section_macros.h": "#define __NOINIT(x)\n"}
 with tempfile.TemporaryDirectory() as d:
     for name, text in STUBS.items(): open(os.path.join(d, name), "w").write(text)
     for name in ("mtSliceDetector.cpp", "mtSliceDetector.h"): open(os.path.join(d, name), "w").write(open(os.path.join(ROOT, "core/source", name), encoding="utf-8").read())

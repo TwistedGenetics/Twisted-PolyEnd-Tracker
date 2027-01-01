@@ -19,17 +19,20 @@
 #endif
 #endif
 
-struct BreakLabMemory
+// kSlots 48: as every version since TLB2 has written it, so they all read it. More slices go into a file of their own, which
+// older firmware doesn't look at; an instrument is in one of the two (TG-013)
+template <int kSlots>
+struct BreakLabRecord
 {
-    static constexpr uint32_t kId = 0x32424C54; // "TLB2"
+    static constexpr uint32_t kId = kSlots == 48 ? 0x32424C54 : 0x33424C54; // "TLB2", "TLB3"
     uint32_t id;
     uint32_t hash, length; // of the sample
     uint32_t markers;      // the instrument's own markers at that time
     uint8_t cut, sensitivity, fade, beats, quantise, slice, count, keepTime;
-    uint32_t position[breaklab::kMaxSlices];
-    int8_t gain[breaklab::kMaxSlices];
-    uint8_t flags[breaklab::kMaxSlices];
-    breaklab::Shape shape[breaklab::kMaxSlices]; // TG-155
+    uint32_t position[kSlots];
+    int8_t gain[kSlots];
+    uint8_t flags[kSlots];
+    breaklab::Shape shape[kSlots]; // TG-155
     uint32_t cycle;
     uint32_t check;
 
@@ -40,10 +43,10 @@ struct BreakLabMemory
             h = (h ^ static_cast<const uint8_t*>(data)[i]) * 16777619u;
         return h;
     }
-    void seal() { check = sum(this, offsetof(BreakLabMemory, check)); }
+    void seal() { check = sum(this, offsetof(BreakLabRecord, check)); }
     bool valid() const
     {
-        if (id != kId || check != sum(this, offsetof(BreakLabMemory, check)) || count > breaklab::kMaxSlices)
+        if (id != kId || check != sum(this, offsetof(BreakLabRecord, check)) || count > kSlots)
             return false;
         for (int i = 0; i < count; i++)
             if (position[i] >= length || (i > 0 && position[i] <= position[i - 1]) || gain[i] < -24 || gain[i] > 12 ||
@@ -51,7 +54,10 @@ struct BreakLabMemory
                 return false;
         return keepTime <= 1 && cycle >= 20 && cycle <= 2000 && sensitivity <= 100 && fade <= 20 && beats <= 128;
     }
+};
 
+struct BreakLabMemory : BreakLabRecord<breaklab::kMaxSlices>
+{
     bool read(int instrument); // false: nothing kept for this instrument
     bool write(int instrument) const;
     // Project open and save. A project without the file leaves none behind.
