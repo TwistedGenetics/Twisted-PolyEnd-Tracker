@@ -29,12 +29,12 @@ enum class MixerAndFxChannelType { kLeft, kRight };
 struct Fx { Mixer side[2]; Mixer* getTracksMixer(MixerAndFxChannelType t) { return &side[(int)t]; } };
 struct audioEngine
 {
-    enum class SynthParam { kVolume }; enum class SynthValuesSource { kInstrument };
+    enum class SynthParam { kVolume, kMacro1 }; enum class SynthValuesSource { kInstrument };
     Fx fx; int muted[8] = {}; float synth[3] = {}; Fx* getMixerAndFx() { return &fx; } void refreshTrackVolume() {} void refreshAllSends() {} void refreshLineInStreamVolume() {}
-    void setSynthParam(SynthParam, int i, float v, SynthValuesSource) { synth[i] = v; } void muteTrack(int i, int s) { muted[i] = s; }
+    uint8_t macro[3][6] = {}; int turned = 0; void setSynthParam(SynthParam p, int i, float v, SynthValuesSource) { if (p == SynthParam::kVolume) synth[i] = v; else { macro[i][(int)p - 1] = (uint8_t)v; turned++; } } void muteTrack(int i, int s) { muted[i] = s; }
 };
 inline audioEngine engine;
-struct Values { uint8_t trackVolume[8], trackMute[8], reverbVolume, delayVolume, dryMixVolume, lineInVolume, reverbMute, delayMute, dryMixMute, lineInMute; struct { float gainDb; } synthPart[3]; };
+struct Values { uint8_t trackVolume[8], trackMute[8], reverbVolume, delayVolume, dryMixVolume, lineInVolume, reverbMute, delayMute, dryMixMute, lineInMute; struct { float gainDb; uint8_t macroValue[6]; } synthPart[3]; };
 inline struct { Values values; } mtProject; inline int getProjectActiveSampleTracks() { return 8; }
 struct Sequencer { enum enSeqState { SEQ_STATE_STOP, SEQ_STATE_PLAY_PATTERN }; enSeqState state = SEQ_STATE_STOP; int pos = 0, end = 31; bool late = false; enSeqState getSeqState() { return state; } int getGlobalPos() { return pos; } bool lateInStep() { return late; } uint8_t getPatternLengthWithSel() { return end; } float getStepPeriodMs() { return 88.0f; } };
 inline Sequencer sequencer;
@@ -145,7 +145,23 @@ static void card()
     s.source = 2; setDuck(s); pass(1400); CHECK(c.files.empty()); pass(200); CHECK(c.files.size() == 1); // by itself, shortly after the last change
     printf("ducking and mixer snapshots: all passed, %d power cuts, %d damaged files\n", cuts, damaged);
 }
-int main() { duckingAlone(); scenes(); card(); }
+
+static void macros() // with the mixer, alone, or not at all; what does not come stays as it is
+{
+    FileSystem card; newFileManager.fs = &card; load(); CHECK(brings() == Brings::mixer && !performanceScene(0));
+    const auto some = [] { Values v = anyMixer(); for (auto& p : v.synthPart) for (auto& m : p.macroValue) m = (uint8_t)any(129); return v; };
+    const auto macrosAre = [](const Values& v) { for (int i = 0; i < 3; i++) if (memcmp(now_().synthPart[i].macroValue, v.synthPart[i].macroValue, 6)) return false; return true; };
+    Values kept[kScenes]; for (int i = 0; i < kScenes; i++) { now_() = kept[i] = some(); store(i); }
+    for (int n = 0; n < 600; n++)
+    {
+        const Brings what = (Brings)any(3); setBrings(what); setRecall(When::now, any(2) * any(8)); const Values from = some(); now_() = from; for (int i = 0; i < 3; i++) memcpy(engine.macro[i], from.synthPart[i].macroValue, 6);
+        const int i = any(kScenes); engine.turned = 0; CHECK(recall(i)); const int length = (int)(kFades[fade()] * 88.0f) + 6; uint8_t last[18]; for (int k = 0; k < 18; k++) last[k] = now_().synthPart[k / 6].macroValue[k % 6];
+        for (int ms = 0; ms < length; ms += 2) { pass(2); if (what == Brings::macros) CHECK(same(now_(), from)); for (int k = 0; k < 18; k++) { const int h = now_().synthPart[k / 6].macroValue[k % 6], a = from.synthPart[k / 6].macroValue[k % 6], b = kept[i].synthPart[k / 6].macroValue[k % 6]; CHECK(what == Brings::mixer ? h == a : b >= a ? h >= last[k] && h <= b : h <= last[k] && h >= b); CHECK(engine.macro[k / 6][k % 6] == h); last[k] = (uint8_t)h; } }
+        CHECK(macrosAre(what == Brings::mixer ? from : kept[i]) && same(now_(), what == Brings::macros ? from : kept[i]) && engine.turned <= 18 * 128);
+    }
+    for (int i = 0; i < kScenes; i++) { uint8_t row[12]; for (auto& x : row) x = (uint8_t)any(5); const uint16_t tracks = (uint16_t)any(65536); storePerformanceScene(i, row, tracks); setBrings(Brings::all); CHECK(flush()); load(); const Performance* p = performanceScene(i); CHECK(p && p->tracks == tracks && brings() == Brings::all); for (int k = 0; k < 12; k++) CHECK(p->row[k] == (row[k] < 4 ? row[k] : 0)); CHECK(!performanceScene(i + 1)); }
+}
+int main() { duckingAlone(); scenes(); card(); macros(); }
 """
 with tempfile.TemporaryDirectory() as d:
     open(d + "/stub.h", "w").write(STUB); open(d + "/t.cpp", "w").write(TEST); os.mkdir(d + "/breakLab")

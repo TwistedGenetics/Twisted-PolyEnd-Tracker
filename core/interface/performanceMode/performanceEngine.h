@@ -110,6 +110,10 @@ class cPerformEngine
     }
 
     // CC mode
+    // Twisted (TG-099): as pressed on the pads and the track buttons, the effects that end first
+    void setAll(const uint8_t (&row)[12], uint16_t tracks);
+    uint16_t getAll(uint8_t (&row)[12]) const;
+
     void setCCValue(uint8_t value, uint8_t slot);
     void setCCMode(uint8_t slot);
     void clearCCMode(uint8_t slot);

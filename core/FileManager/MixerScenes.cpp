@@ -29,7 +29,7 @@ bool dirty = false;
 uint32_t changedAt = 0;
 int8_t next = -1, came = -1;
 int lastStep = -1;
-struct Levels { float track[8], reverb, delay, dry, lineIn, synth[3]; };
+struct Levels { float track[8], reverb, delay, dry, lineIn, synth[3]; uint8_t macro[3][6]; };
 struct Fade
 {
     Levels from, to;
@@ -93,6 +93,25 @@ Levels heard(const Scene& s)
     return l;
 }
 
+bool has(Brings what) // mixer or macros
+{
+    return now.brings == (uint8_t)Brings::all || now.brings == (uint8_t)what;
+}
+
+void setMacros(const uint8_t (&from)[3][6], const uint8_t (&to)[3][6], float x)
+{
+    for (int i = 0; i < 3; i++)
+        for (int k = 0; k < 6; k++)
+        {
+            uint8_t& value = mtProject.values.synthPart[i].macroValue[k];
+            const auto want = (uint8_t)lroundf(from[i][k] + (to[i][k] - from[i][k]) * x);
+            if (value == want) // a knob that stays costs nothing
+                continue;
+            value = want;
+            engine.setSynthParam(audioEngine::SynthParam((int)audioEngine::SynthParam::kMacro1 + k), i, want, audioEngine::SynthValuesSource::kInstrument);
+        }
+}
+
 void refresh(int scene)
 {
     engine.refreshTrackVolume();
@@ -120,6 +139,11 @@ void setAll(int scene)
 {
     const Scene& s = now.scene[scene];
     auto& v = mtProject.values;
+    newFileManager.setProjectStructChanged();
+    if (has(Brings::macros))
+        setMacros(now.macro[scene], now.macro[scene], 1.0f);
+    if (!has(Brings::mixer))
+        return;
     memcpy(v.trackVolume, s.track, sizeof(s.track));
     v.reverbVolume = s.reverb;
     v.delayVolume = s.delay;
@@ -129,7 +153,6 @@ void setAll(int scene)
         v.synthPart[i].gainDb = s.synth[i] / 100.0f;
     setMutes(s.tracksMuted, s.othersMuted);
     refresh(scene);
-    newFileManager.setProjectStructChanged();
 }
 
 void begin(int scene)
@@ -149,6 +172,11 @@ void begin(int scene)
     fading.start = millis();
     fading.length = std::max<uint32_t>(1, (uint32_t)(sequencer.getStepPeriodMs() * steps));
     fading.scene = scene;
+    for (int i = 0; i < 3; i++)
+        memcpy(fading.from.macro[i], mtProject.values.synthPart[i].macroValue, sizeof(fading.from.macro[i]));
+    memcpy(fading.to.macro, now.macro[scene], sizeof(fading.to.macro));
+    if (!has(Brings::mixer))
+        return;
     setMutes(was.tracksMuted & s.tracksMuted, was.othersMuted & s.othersMuted); // those that end muted fade out first
     auto& v = mtProject.values;
     for (int i = 0; i < 8; i++)
@@ -175,6 +203,10 @@ void fadeOn()
     at = t;
     const float x = (float)(t - fading.start) / fading.length;
     const auto between = [x](float a, float b) { return a + (b - a) * x; };
+    if (has(Brings::macros))
+        setMacros(fading.from.macro, fading.to.macro, x);
+    if (!has(Brings::mixer))
+        return;
     const auto level = [&](float a, float b) { return (uint8_t)lroundf(between(a, b)); };
     auto& v = mtProject.values;
     for (int i = 0; i < 8; i++)
@@ -221,10 +253,22 @@ bool Scene::valid() const
     return true;
 }
 
+bool Performance::valid() const
+{
+    return used <= 1 && std::all_of(std::begin(row), std::end(row), [](uint8_t r) { return r < 4; });
+}
+
 bool Place::valid() const
 {
     if (memcmp(id, "TWMX", 4) != 0 || version != 1 || check != BreakLabMemory::sum(this, offsetof(Place, check)) ||
-        when >= (uint8_t)When::count || fade >= std::size(kFades) || !duck.valid())
+        when >= (uint8_t)When::count || fade >= std::size(kFades) || brings >= (uint8_t)Brings::count || !duck.valid())
+        return false;
+    for (const auto& all : macro)
+        for (const auto& part : all)
+            for (const auto value : part)
+                if (value > kMacroMax)
+                    return false;
+    if (!std::all_of(std::begin(performance), std::end(performance), [](const Performance& p) { return p.valid(); }))
         return false;
     return std::all_of(std::begin(scene), std::end(scene), [](const Scene& s) { return s.valid(); });
 }
@@ -294,6 +338,25 @@ void setDuck(const ducking::Settings& s)
 }
 When when() { return (When)now.when; }
 int fade() { return now.fade; }
+Brings brings() { return (Brings)now.brings; }
+void setBrings(Brings what)
+{
+    if (fading.scene >= 0) // it arrives as it began
+        setAll(fading.scene), fading.scene = -1;
+    now.brings = (uint8_t)what;
+    changed();
+}
+const Performance* performanceScene(int i) { return loaded && i >= 0 && i < kScenes && now.performance[i].used ? &now.performance[i] : nullptr; }
+void storePerformanceScene(int i, const uint8_t (&row)[12], uint16_t tracks)
+{
+    Performance& p = now.performance[i];
+    p = {};
+    p.used = 1;
+    p.tracks = tracks;
+    for (int k = 0; k < 12; k++)
+        p.row[k] = row[k] < 4 ? row[k] : 0; // one that a controller moves has no place of its own
+    changed();
+}
 void setRecall(When when, int fade)
 {
     now.when = (uint8_t)when;
@@ -307,6 +370,9 @@ void store(int scene)
     if (fading.scene >= 0) // what it is going to is what it shows
         setAll(fading.scene), fading.scene = -1;
     now.scene[scene] = mixer();
+    for (int i = 0; i < 3; i++)
+        for (int k = 0; k < 6; k++)
+            now.macro[scene][i][k] = std::min(mtProject.values.synthPart[i].macroValue[k], kMacroMax);
     came = scene;
     changed();
 }

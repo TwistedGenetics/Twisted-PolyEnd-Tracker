@@ -284,7 +284,7 @@ bool Synth::morph(int part, SynthPartSettings& settings, int by)
     const int was = p.morphed;
     p.morphed = static_cast<int8_t>(std::clamp(was + by, 0, 100));
     const float t = p.morphed / 100.0f;
-    const bool betweenPresets = p.instrumentTypeId == static_cast<int>(polysynth::InstrumentTypeId::kCraftySynth) && a.values[0] != b.values[0];
+    const bool betweenPresets = p.instrumentTypeId == polysynth::InstrumentTypeId::kCraftySynth && a.values[0] != b.values[0];
     if (betweenPresets) // its knobs count from the preset
         crafty_library::morph(*p.patch, a.values.data(), b.values.data(), t);
     for (size_t i = 0; !betweenPresets && i < params.size(); i++)

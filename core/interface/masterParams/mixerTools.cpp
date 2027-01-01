@@ -36,7 +36,7 @@ const uint16_t kPlaces[8][4] = {
 };
 const char* const kNames[2][8] = {
     { "Ducked By", "Notes Of", "Amount", "Hold", "Return", "Part", "Ducks", "More" },
-    { "Snapshot", "Store", "Recall", "When", "Fade", "Clear", "Back", "More" },
+    { "Snapshot", "Store", "Recall", "When", "Fade", "Clear", "Brings", "More" },
 };
 constexpr int kSynthsAt = 8, kInstruments = kSampleInstrumentsCount + kMidiInstrumentsCount + kSynthInstrumentsCount;
 
@@ -205,11 +205,6 @@ void cMixerTools::press(int button)
         choose(scene, true);
     else if (button == 5)
         mixer_scenes::clear(scene);
-    else if (button == 6)
-    {
-        uint8_t master = interfaceButtonMaster;
-        return eventFunct(eventSwitchModule, this, &master, 0);
-    }
     refresh();
 }
 
@@ -270,6 +265,10 @@ void cMixerTools::turn(int value)
         {
             case 3: when = std::clamp(when + value, 0, (int)mixer_scenes::When::count - 1); break;
             case 4: fade = std::clamp<int>(fade + value, 0, std::size(mixer_scenes::kFades) - 1); break;
+            case 6:
+                if (const int to = std::clamp((int)mixer_scenes::brings() + value, 0, (int)mixer_scenes::Brings::count - 1); to != (int)mixer_scenes::brings())
+                    mixer_scenes::setBrings((mixer_scenes::Brings)to);
+                break;
             default: by(scene, 0, mixer_scenes::kScenes - 1); break;
         }
         if (when != (int)mixer_scenes::when() || fade != mixer_scenes::fade())
@@ -326,6 +325,8 @@ void cMixerTools::showValues()
         set(3, "%s", kWhen[(int)mixer_scenes::when()]);
         const int steps = mixer_scenes::kFades[mixer_scenes::fade()];
         steps == 0 ? set(4, "Off") : set(4, steps == 1 ? "%d step" : "%d steps", steps);
+        static const char* const kBrings[][2] = { { "Mixer", "Levels and mutes of the mixer" }, { "All", "Levels, mutes and the synths' macros" }, { "Macros", "The synths' macros" } };
+        set(6, "%s", kBrings[(int)mixer_scenes::brings()][0]);
         int at = 0;
         for (int i = 0; i < mixer_scenes::kScenes; i++)
             if (mixer_scenes::used(i))
@@ -335,7 +336,7 @@ void cMixerTools::showValues()
             }
         if (at == 0)
             say(0, "Nothing stored yet");
-        shownWaiting >= 0 ? say(1, "Snapshot %d comes next", shownWaiting + 1) : shownLast >= 0 ? say(1, "Snapshot %d is on", shownLast + 1) : say(1, "Levels and mutes of the mixer");
+        shownWaiting >= 0 ? say(1, "Snapshot %d comes next", shownWaiting + 1) : shownLast >= 0 ? say(1, "Snapshot %d is on", shownLast + 1) : say(1, "%s", kBrings[(int)mixer_scenes::brings()][1]);
         say(3, "Pads 1 to 8 recall a snapshot");
         if (shownLast >= 0)
             padsBacklight.setFrontLayer(1, mtConfig.values.padsLightFront, shownLast);

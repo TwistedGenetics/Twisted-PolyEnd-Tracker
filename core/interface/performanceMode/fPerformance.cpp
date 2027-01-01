@@ -6,6 +6,7 @@
 #include "mtPadBoard.h"
 #include "mtPadsBacklight.h"
 #include "mtSequencer.h"
+#include "MixerScenes.h"
 
 #include "performanceMode.h"
 
@@ -869,12 +870,55 @@ void cPerformanceMode::lightUpPadBoard()
     }
 }
 
+#if TW_MIXER_SCENES
+// Twisted (TG-099): Shift + pads 1 to 8 bring a scene, all effects and tracks at once; while editing (Rec) they store it
+static bool scenePad(uint8_t pad, uint8_t state)
+{
+    static uint8_t held = 0;
+    if (pad >= mixer_scenes::kScenes)
+        return false;
+    if (state == buttonRelease)
+    {
+        const bool mine = held >> pad & 1;
+        held &= ~(1 << pad);
+        return mine;
+    }
+    if (!PM->buttons->isButtonPressed(interfaceButtonShift))
+        return false;
+    held |= 1 << pad;
+    static char text[24];
+    if (PM->performanceEditState)
+    {
+        uint8_t row[12];
+        const uint16_t tracks = performance.getAll(row);
+        mixer_scenes::storePerformanceScene(pad, row, tracks);
+        snprintf(text, sizeof(text), "Scene %d stored", pad + 1);
+    }
+    else if (const auto* scene = mixer_scenes::performanceScene(pad); scene != nullptr)
+    {
+        performance.setAll(scene->row, scene->tracks);
+        PM->showAllPerformanceValues();
+        PM->refreshTrackState = 1;
+        PM->lightUpPadBoard();
+        snprintf(text, sizeof(text), "Scene %d", pad + 1);
+    }
+    else
+        snprintf(text, sizeof(text), "Scene %d is empty", pad + 1);
+    mtPopups.show(0, text);
+    return true;
+}
+#endif
+
 static void functPads(uint8_t pad, uint8_t state, int16_t velo)
 {
     if (state > 1)
     {
         return;
     }
+#if TW_MIXER_SCENES
+    if (scenePad(pad, state))
+        return;
+#endif
 
     uint8_t slot = pad % 12;
 

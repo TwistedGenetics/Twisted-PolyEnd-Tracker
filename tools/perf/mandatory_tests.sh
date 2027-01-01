@@ -184,6 +184,7 @@ dsp_test() { bash tools/perf/dsp/run_dsp_checks.sh 0129fc188a3bb5d425eff8beb6840
 arm_test() { bash tools/perf/arm/compare_arm.sh 0129fc188a3bb5d425eff8beb6840b94243776ab "$OUT/arm_equivalence.txt"; }
 [[ -f tools/perf/arm/compare_arm.sh ]] && command -v qemu-system-arm >/dev/null && run "engines on the firmware's compiler (emulated Cortex-M7): baseline against candidate" arm_test
 [[ -f tools/song/test_mixer_scenes.py ]] && run "ducking and mixer snapshots: every block, fades, recall while it plays, power cuts, damaged files (TG-126, 127, 133)" python3 tools/song/test_mixer_scenes.py
+[[ -f tools/song/test_performance_scenes.py ]] && run "performance scenes: as the same pads pressed on a Tracker at rest (TG-099)" python3 tools/song/test_performance_scenes.py
 [[ -f tools/song/test_groove_store.py ]] && run "your own grooves on the card: power cuts, full card, damaged file (TG-074)" python3 tools/song/test_groove_store.py
 [[ -f tools/song/test_pattern_store.py ]] && run "pattern snapshots and clips on the card: power cuts, full card, damaged file (TG-086, 087)" python3 tools/song/test_pattern_store.py
 [[ -f tools/song/test_envelope_shape.cpp ]] && run "the picture of an envelope: every setting (TG-115)" bash -c "g++ -std=gnu++20 -O1 -Wall -fsanitize=address,undefined -Icore/synth tools/song/test_envelope_shape.cpp -o /tmp/tw_env && /tmp/tw_env"

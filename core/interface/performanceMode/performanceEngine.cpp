@@ -360,6 +360,46 @@ void cPerformEngine::loadFxValuesOnTrack(uint8_t slot, uint8_t track)
     fxList[temp_fx]->setFunct(track, slotsTempValues[slot]);
 }
 
+void cPerformEngine::setAll(const uint8_t (&row)[12], uint16_t tracks)
+{
+    const int maxTracks = getProjectMaxTracks();
+    for (int track = 0; track < maxTracks; track++)
+        if (tracksPerformanceState[track] != 0 && !(tracks >> track & 1))
+            toggleTrackState(track);
+    for (int ends = 1; ends >= 0; ends--)
+        for (int slot = 0; slot < 12; slot++)
+        {
+            if ((row[slot] == 0) != (ends == 1) || (ends == 1 && slotToRow[slot] == 0 && slotsTempValues[slot] == 0)) // the wheel can move the first value too
+                continue;
+            clearCC(slot);
+            if (ends == 1)
+            {
+                resetSlotFx(slot); // not loadSlotFxValues(): that also ends the other slots with this effect
+                slotToRow[slot] = 0;
+                slotsTempValues[slot] = 0;
+                slotChangeFlag[slot] = 1;
+                continue;
+            }
+            setSelectedRow(slot, row[slot]);
+            setSlotState(slot, 1);
+            loadSlotFxValues(slot);
+            setSlotState(slot, 0);
+        }
+    for (int track = 0; track < maxTracks; track++)
+        if (tracksPerformanceState[track] == 0 && (tracks >> track & 1))
+            toggleTrackState(track);
+}
+
+uint16_t cPerformEngine::getAll(uint8_t (&row)[12]) const
+{
+    uint16_t tracks = 0;
+    for (int slot = 0; slot < 12; slot++)
+        row[slot] = slotToFx[slot] == 0 ? 0 : slotToRow[slot];
+    for (int track = 0; track < getProjectMaxTracks(); track++)
+        tracks |= (tracksPerformanceState[track] != 0) << track;
+    return tracks;
+}
+
 void cPerformEngine::loadGlobalFxValue(int fxIdx, int value)
 {
     if (fxIdx > 0)

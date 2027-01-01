@@ -32,10 +32,10 @@ struct SynthPartSettings { uint8_t macroValue[6]; };
 struct Store { std::map<std::string, polysynth::Patch> files; bool full = false, broken = false; int writes = 0;
     bool savePatch(const std::string& n, const polysynth::Patch& p) { if (full) return false; writes++; files[n] = p; return true; }
     bool loadPatch(const std::string& n, polysynth::Patch& p, bool) { if (!files.count(n) || broken) return false; p = files[n]; return true; }
-    std::optional<int> loadPatchInstrumentType(const std::string& n) { if (!files.count(n)) return {}; return files[n].type; } };
+    std::optional<polysynth::InstrumentTypeId> loadPatchInstrumentType(const std::string& n) { if (!files.count(n)) return {}; return polysynth::InstrumentTypeId(files[n].type); } };
 struct Synth { ENUM
     Compare compare(int part, SynthPartSettings& settings, bool keep); bool isComparing(int part); bool morph(int part, SynthPartSettings& settings, int by);
-    struct Part { int instrumentTypeId = 0; std::shared_ptr<polysynth::Patch> patch = std::make_shared<polysynth::Patch>(); std::string patchName; bool patchDirty = false;
+    struct Part { polysynth::InstrumentTypeId instrumentTypeId = {}; std::shared_ptr<polysynth::Patch> patch = std::make_shared<polysynth::Patch>(); std::string patchName; bool patchDirty = false;
 STATE }; std::array<Part, 3> parts; std::shared_ptr<Store> patchStoreWorkspace = std::make_shared<Store>(); };
 CODE
 static uint32_t seed = 1; static int rnd(int n) { seed = seed * 1664525u + 1013904223u; return int((seed >> 8) % unsigned(n)); } static float one() { return float(rnd(1 << 20)) / float(1 << 20); }
@@ -66,14 +66,14 @@ int main()
             {
                 case 0: case 1: p.patch->sound = rnd(1000); break;
                 case 2: if (!rnd(4)) { card.files.clear(); } break; // another project
-                case 3: if (!rnd(4)) { p.instrumentTypeId = p.patch->type = rnd(3); p.heard = -1; heard = -1; } break; // another model
+                case 3: if (!rnd(4)) { p.instrumentTypeId = polysynth::InstrumentTypeId(p.patch->type = rnd(3)); p.heard = -1; heard = -1; } break; // another model
                 default:
                 {
                     const bool keep = !rnd(4), goes = s.isComparing(0) && !keep; CHECK(!goes || heard >= 0); const C c = s.compare(0, m, keep);
                     if (!goes) { CHECK(c == (card.full ? C::kNotSaved : C::kKept) && p.patch->sound == was); heard = card.full ? -1 : 1; pair[0] = was; }
                     else if (card.full) CHECK(c == C::kNotSaved && p.patch->sound == was);
                     else if (card.broken) { CHECK(c == C::kLost && p.patch->sound == was); heard = -1; }
-                    else { pair[heard] = was; heard ^= 1; CHECK(c == (heard ? C::kNowB : C::kNowA) && p.patch->sound == pair[heard] && p.patch->type == p.instrumentTypeId); }
+                    else { pair[heard] = was; heard ^= 1; CHECK(c == (heard ? C::kNowB : C::kNowA) && p.patch->sound == pair[heard] && p.patch->type == int(p.instrumentTypeId)); }
                 }
             }
         }

@@ -1,5 +1,6 @@
 #pragma once
-// Twisted (TG-126, 127, 133): what the mixer has beyond the project file: ducking, and eight snapshots of the levels and mutes.
+// Twisted (TG-126, 127, 133): what the mixer has beyond the project file: ducking, and eight snapshots of the levels and mutes,
+// with the macros of the synths (TG-110). And eight scenes of the Performance screen (TG-099).
 // They are kept in <project>/patterns/twistedMixer, which other firmware ignores: the project file stays as it is.
 // The file has two places that are written in turn, each with a number and a check sum: a power cut costs the last change at most.
 #include "Ducking.h"
@@ -27,20 +28,30 @@ struct Scene
     int16_t synth[3]; // 0.01 dB
     bool valid() const;
 };
+struct Performance // which value each effect has, and the tracks they are on for
+{
+    uint8_t used, row[12], free;
+    uint16_t tracks;
+    bool valid() const;
+};
+constexpr uint8_t kMacroMax = 128; // of a macro with a middle
+enum class Brings : uint8_t { mixer, all, macros, count };
 enum class When : uint8_t { now, bar, pattern, count };
 constexpr uint8_t kFades[] = { 0, 1, 2, 4, 8, 16, 32, 64 }; // steps
 struct Place
 {
     char id[4]; // TWMX
-    uint8_t version, when, fade, rest;
+    uint8_t version, when, fade, brings;
     uint32_t number; // the higher one counts
     ducking::Settings duck;
     Scene scene[kScenes];
-    uint8_t free[512 - 12 - sizeof(ducking::Settings) - kScenes * sizeof(Scene) - 4];
+    uint8_t macro[kScenes][3][6];
+    Performance performance[kScenes];
+    uint8_t free[512 - 12 - sizeof(ducking::Settings) - kScenes * (sizeof(Scene) + 18 + sizeof(Performance)) - 4];
     uint32_t check;
     bool valid() const;
 };
-static_assert(sizeof(Place) == 512 && sizeof(Scene) == 22 && sizeof(ducking::Settings) == 8);
+static_assert(sizeof(Place) == 512 && sizeof(Scene) == 22 && sizeof(Performance) == 16 && sizeof(ducking::Settings) == 8);
 
 void load();          // the workspace's file, when a project was opened
 bool flush();         // what changed goes to the workspace's file; false: the card refused
@@ -50,6 +61,8 @@ ducking::Settings duck();
 void setDuck(const ducking::Settings& s);
 When when();
 int fade(); // into kFades
+Brings brings();
+void setBrings(Brings what);
 void setRecall(When when, int fade);
 
 bool used(int scene);
@@ -59,4 +72,7 @@ bool recall(int scene);  // false: empty
 int waiting();           // the scene that is about to come, -1: none
 int last();              // the one that came last, -1: none
 void update();           // main loop
+
+const Performance* performanceScene(int i); // nullptr: empty
+void storePerformanceScene(int i, const uint8_t (&row)[12], uint16_t tracks);
 } // namespace mixer_scenes
