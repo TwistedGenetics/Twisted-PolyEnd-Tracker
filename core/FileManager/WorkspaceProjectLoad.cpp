@@ -194,6 +194,10 @@ void WorkspaceProjectLoad::loadProjectFromWorkspaceFinish()
                 break;
             }
     }
+    else if (newFileManager.getSynth()->otherPluginVersions() > 0)
+    {
+        mtPopups.show(1, "Another plugin version is on the card", "It may sound different. Patch kept");
+    }
     newFileManager.getSynth()->updateToSettings(mtProject.values, true);
     for (int part = 0; part < kSynthParts; part++)
     {

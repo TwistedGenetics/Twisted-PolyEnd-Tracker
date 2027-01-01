@@ -57,6 +57,7 @@ class Synth
 
     bool isPlugin(int part) const;      // the part is set to a plugin; it may be missing
     const char* pluginName(int part) const { return pluginParts.code(part); }
+    int otherPluginVersions() const { return pluginVersions; } // parts of the open project that play another version than it was made with
     const char* pluginFile(int part) const { return pluginParts.file(part); }
     // Main loop, playback stopped. On failure the part keeps the plugin that it had
     twpsyn::Result choosePlugin(int part, const char* path);
@@ -138,6 +139,7 @@ class Synth
     std::string getPluginTitle(int part);
     void sanitizePluginPatch(int part);
     twpsyn::PluginParts pluginParts;
+    int pluginVersions = 0;
 
     friend class PolySynth;
 };

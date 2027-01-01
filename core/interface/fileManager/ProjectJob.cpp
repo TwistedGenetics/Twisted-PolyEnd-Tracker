@@ -1,4 +1,5 @@
 #include "ProjectJob.h"
+#include "psyn/PluginParts.h"
 
 #if TW_PROJECT_JOB
 #include "FileRecovery.h"
@@ -862,6 +863,28 @@ void ProjectJob::checkPatch(int part)
         return problem("the patch of synth part %d is damaged", part + 1);
     engineType[part] = type;
     const char* const engine = project_engines::engineName(type);
+    if (type >= twpsyn::kFirstTypeId && type < twpsyn::kFirstTypeId + twpsyn::kParts) // TG-166
+    {
+        twpsyn::PluginParts plugins;
+        plugins.read(fs, project);
+        const char* const name = plugins.file(part);
+        switch (plugins.locate(fs, part, other, sizeof(other)))
+        {
+            case twpsyn::PluginParts::Fit::kSame: line("  Synth %d: plugin %s, %s", part + 1, plugins.code(part), other); break;
+            case twpsyn::PluginParts::Fit::kOther:
+                line("  Note     synth part %d: %s is another version than the one this project was made with", part + 1, other);
+                found.notes++;
+                break;
+            case twpsyn::PluginParts::Fit::kMissing:
+                line("  MISSING  plugin %s of synth part %d. Its patch is kept", name, part + 1);
+                found.missing++;
+                break;
+            default: problem(plugins.isDamaged() ? "the names of the project's plugins are damaged (synth part %d)" : "synth part %d: no plugin is named", part + 1); break;
+        }
+        if (name[0] != '\0')
+            line("           On another card it needs %s in %s: plugins are not put into archives", name, twpsyn::kFolder);
+        return;
+    }
     if (engine == nullptr)
         return problem("synth part %d needs a synth that this firmware doesn't have (number %d). Its patch is kept", part + 1, type);
     int n = project_engines::find(fs, type, value, set, count, ref + refs, project_engines::kMaxRefs - refs);
@@ -1704,7 +1727,8 @@ void ProjectJob::stepRestore()
             {
                 (void)field(f);
                 const int type = atoi(field(f));
-                if (project_engines::engineName(type) == nullptr)
+                const bool plugin = type >= twpsyn::kFirstTypeId && type < twpsyn::kFirstTypeId + twpsyn::kParts; // looked for at the end
+                if (!plugin && project_engines::engineName(type) == nullptr)
                     found.notes++; // told at the end; the patch is restored as it is
             }
             else if (strcmp(what, "needs") == 0)
@@ -1763,6 +1787,13 @@ void ProjectJob::stepRestore()
                 open += !ref[i].here || (newPlace[i] < 0 && ref[i].kind == Kind::kTable);
                 if (!ref[i].here && ref[i].kind != Kind::kTable)
                     newPlace[i] = project_engines::emptyPlace(ref[i].kind, ref[i].part); // it never plays another sound instead
+            }
+            twpsyn::PluginParts plugins; // TG-167
+            plugins.read(fs, part);
+            for (int i = 0; i < twpsyn::kParts; i++)
+            {
+                const auto fit = plugins.locate(fs, i, other, sizeof(other));
+                open += fit == twpsyn::PluginParts::Fit::kMissing || fit == twpsyn::PluginParts::Fit::kOther;
             }
             if (!rewritePatches(part) || !writeRecord(part))
                 return;

@@ -4,6 +4,7 @@
 #include "fat_card.h"
 #include "ProjectJob.h"
 #include "engines/ProjectSounds.h"
+#include "psyn/PluginParts.h"
 #include "FileRecovery.h"
 #include "fileManager.h"
 #include "Tracker.h"
@@ -423,6 +424,19 @@ static void testIdentity(int kind)
     freeCard(full); freeCard(a);
 }
 
+// TG-166, 167: a project with a plugin. The files here are no real plugins: only names and content count
+static void testPlugins(int kind)
+{
+    constexpr char kP[] = "Projects/Plug", kFile[] = "System/Synths/ZZZ.psyn"; Card* a = newCard(kind); using Fit = twpsyn::PluginParts::Fit;
+    start(a, [&] { basics(kP); put(kFile, noise(90000, 4)); wait(); Bytes q = patch(twpsyn::kFirstTypeId, 9, { { 2, 0.5f } }); q.insert(q.begin() + 2, 1); put(std::string(kP) + "/0.patch", q); /* 200 takes two bytes */ twpsyn::PluginParts p; p.set(0, "ZZZ.psyn", "ZZZ", fs, kFile); CHECK(p.write(fs, kP), "write"); CHECK(run(Op::kCheck, kP) == State::kDone && strstr(out->first, "complete"), "%s | %s\n%s", out->first, out->second, readText(out->report).c_str()); CHECK(readText(out->report).find("plugin ZZZ") != std::string::npos, "report"); CHECK(run(Op::kCollect, kP) == State::kDone, "%s", out->first); for (auto& [n, v] : tree("Project Archives/Plug")) CHECK(n.find(".psyn") == std::string::npos, "%s is in the archive", n.c_str()); });
+    for (int how = 0; how < 3; how++) // the same plugin, none, another version
+    {
+        Card* b = newCard(kind); carry(a, b, "Project Archives/Plug"); start(b, [&] { if (how != 1) put(kFile, noise(90000, how ? 5 : 4)); wait(); CHECK(run(Op::kRestore, "Project Archives/Plug") == State::kDone, "%s", out->first); CHECK(strstr(out->second, how ? "1 of its sounds" : "Complete"), "%d: %s", how, out->second); twpsyn::PluginParts p; p.read(fs, kP); char at[200]; CHECK(p.locate(fs, 0, at, sizeof at) == (how == 0 ? Fit::kSame : how == 1 ? Fit::kMissing : Fit::kOther), "%d: fit", how); CHECK(Files::get("Projects/Plug/0.patch") == Files::get("Project Archives/Plug/0.patch"), "%d: its patch", how);
+            CHECK(run(Op::kCheck, kP) == State::kDone, "check"); const std::string t = readText(out->report); CHECK(how == 0 ? strstr(out->first, "complete") != nullptr : t.find(how == 1 ? "MISSING  plugin ZZZ.psyn" : "another version") != std::string::npos, "%d: %s\n%s", how, out->first, t.c_str()); }); freeCard(b);
+    }
+    start(a, [&] { Bytes b = Files::get("Projects/Plug/synthplugins.bin"); b[30] ^= 1; put("Projects/Plug/synthplugins.bin", b); twpsyn::PluginParts::copy(fs, kP, "Workspace"); f_mkdir("Workspace"); twpsyn::PluginParts::copy(fs, kP, "Workspace"); twpsyn::PluginParts::copy(fs, "Workspace", kP); CHECK(Files::get("Projects/Plug/synthplugins.bin") == b, "a damaged name file was written over"); CHECK(run(Op::kCheck, kP) == State::kDone && strstr(out->second, "1 damaged"), "%s", out->second); }); freeCard(a);
+}
+
 // The record file: at every moment there is a whole one, and a damaged one is not written over
 static project_sounds::Health health(const char* file) { char from[300]; return project_sounds::best(fs, file, from, sizeof from); }
 static void testRecord(int kind, bool all)
@@ -518,7 +532,7 @@ int main(int argc, char** argv)
     {
         if (kind == FM_FAT32) printf("FAT32\n"); else printf("exFAT\n");
         test("check", [&] { testCheck(kind); }); for (int how = 0; how < 3; how++) test("round", [&] { testRound(kind, how); });
-        test("parts", [&] { testParts(kind); }); test("damage", [&] { testDamage(kind); }); test("relink", [&] { testRelink(kind); }); test("places", [&] { testPlaces(kind); }); test("identity", [&] { testIdentity(kind); }); test("record", [&] { testRecord(kind, all); }); test("backup", [&] { testBackup(kind, all); }); test("old", [&] { testOld(kind); }); test("power", [&] { testPower(kind, all); });
+        test("parts", [&] { testParts(kind); }); test("damage", [&] { testDamage(kind); }); test("relink", [&] { testRelink(kind); }); test("places", [&] { testPlaces(kind); }); test("identity", [&] { testIdentity(kind); }); test("plugins", [&] { testPlugins(kind); }); test("record", [&] { testRecord(kind, all); }); test("backup", [&] { testBackup(kind, all); }); test("old", [&] { testOld(kind); }); test("power", [&] { testPower(kind, all); });
     }
     printf("%d checks and starts here, %d failures. The job: %zu bytes on this computer\n", checks, failures, sizeof(ProjectJob)); return failures != 0;
 }

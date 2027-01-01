@@ -10,7 +10,7 @@
 namespace twpsyn
 {
 static constexpr char kId[4] = { 'T', 'W', 'P', 'L' };
-static constexpr uint32_t kVersion = 1;
+static constexpr uint32_t kVersion = 2; // 2: bytes, mark
 
 static bool pathOf(char* to, int size, const char* folder, const char* name)
 {
@@ -27,8 +27,50 @@ uint32_t PluginParts::sumOf(const Data& d)
     return h;
 }
 
-void PluginParts::set(int part, const char* fileName, const char* code)
+bool PluginParts::markOf(FileSystem* fs, const char* path, uint32_t& bytes, uint32_t& mark)
 {
+    auto [isOpen, h] = fs->openFile(path, FileSystem::FileOpenMode::kRead);
+    if (!isOpen)
+        return false;
+    bytes = static_cast<uint32_t>(fs->getFileSize(h));
+    mark = 2166136261u;
+    uint8_t b[512];
+    uint32_t left = bytes;
+    bool ok = bytes > 0;
+    while (ok && left > 0)
+    {
+        const uint32_t n = left < sizeof(b) ? left : sizeof(b);
+        ok = fs->readFile(b, n, h) == static_cast<int32_t>(n);
+        for (uint32_t i = 0; i < n; i++)
+            mark = (mark ^ b[i]) * 16777619u;
+        left -= n;
+    }
+    fs->closeFile(h);
+    return ok;
+}
+
+PluginParts::Fit PluginParts::locate(FileSystem* fs, int part, char* path, int size) const
+{
+    if (data.file[part][0] == '\0')
+        return Fit::kNone;
+    bool other = false;
+    for (const char* folder : { kFolder, kOldFolder })
+    {
+        uint32_t bytes, mark;
+        if (!pathOf(path, size, folder, data.file[part]) || !fs->exists(path) || !markOf(fs, path, bytes, mark))
+            continue;
+        if (data.bytes[part] == 0 || (bytes == data.bytes[part] && mark == data.mark[part]))
+            return Fit::kSame;
+        other = true;
+    }
+    return other && find(fs, data.file[part], path, size) ? Fit::kOther : Fit::kMissing;
+}
+
+void PluginParts::set(int part, const char* fileName, const char* code, FileSystem* fs, const char* path)
+{
+    data.bytes[part] = data.mark[part] = 0;
+    if (path != nullptr && !markOf(fs, path, data.bytes[part], data.mark[part]))
+        data.bytes[part] = data.mark[part] = 0;
     memset(data.file[part], 0, sizeof(data.file[part]));
     memset(data.code[part], 0, sizeof(data.code[part]));
     snprintf(data.file[part], sizeof(data.file[part]), "%s", fileName);
@@ -46,10 +88,12 @@ bool PluginParts::any() const
 void PluginParts::read(FileSystem* fs, const char* projectFolder)
 {
     data = {};
+    damaged = false;
     char path[kMaxFilePathLen + 1];
     if (!pathOf(path, sizeof(path), projectFolder, kFile) || !fs->exists(path))
         return;
     auto [isOpen, handle] = fs->openFile(path, FileSystem::FileOpenMode::kRead);
+    damaged = true;
     if (!isOpen)
         return;
     Data d{};
@@ -65,6 +109,7 @@ void PluginParts::read(FileSystem* fs, const char* projectFolder)
             d.file[i][0] = '\0';
     }
     data = d;
+    damaged = false;
 }
 
 bool PluginParts::write(FileSystem* fs, const char* projectFolder) const
@@ -87,6 +132,21 @@ void PluginParts::copy(FileSystem* fs, const char* fromFolder, const char* toFol
 {
     PluginParts p;
     p.read(fs, fromFolder);
+    if (p.damaged) // as it is: nobody knows better
+    {
+        char from[kMaxFilePathLen + 1], to[kMaxFilePathLen + 1];
+        uint8_t b[sizeof(Data)];
+        if (!pathOf(from, sizeof(from), fromFolder, kFile) || !pathOf(to, sizeof(to), toFolder, kFile))
+            return;
+        auto [isOpen, h] = fs->openFile(from, FileSystem::FileOpenMode::kRead);
+        const int32_t n = isOpen ? fs->readFile(b, sizeof(b), h) : 0;
+        if (isOpen)
+            fs->closeFile(h);
+        if (n > 0)
+            FileRecovery::replaceFile(fs, to, b, n);
+        FileRecovery::finish(fs);
+        return;
+    }
     p.write(fs, toFolder); // also removes one that is left from an earlier save
 }
 

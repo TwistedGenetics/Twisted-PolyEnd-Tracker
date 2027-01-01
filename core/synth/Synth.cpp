@@ -560,7 +560,7 @@ int Synth::openProjectPlugins(strMtValues& settings)
 {
     releasePlugins();
     pluginParts.read(filesystem, kWorkspaceFolder);
-    int missing = 0;
+    int missing = pluginVersions = 0;
     for (int part = 0; part < twpsyn::kParts; part++)
     {
         // The project file says kStandIn, which all firmware knows. If older firmware has saved the project since, with
@@ -583,9 +583,15 @@ int Synth::openProjectPlugins(strMtValues& settings)
         if (isPlugin(part)) // a silent one from the project before: made anew with the plugin's parameters
             setInstrumentType(part, kSynthTypes[0]);
         char path[kMaxFilePathLen + 1];
-        if (!named || !twpsyn::PluginParts::find(filesystem, pluginParts.file(part), path, sizeof(path)) ||
-            twpsyn::openPlugin(part, path) != twpsyn::Result::kOk)
-            missing++;
+        const auto fit = pluginParts.locate(filesystem, part, path, sizeof(path));
+        bool plays = (fit == twpsyn::PluginParts::Fit::kSame || fit == twpsyn::PluginParts::Fit::kOther) && twpsyn::openPlugin(part, path) == twpsyn::Result::kOk;
+        if (plays && strcmp(twpsyn::info(part).name, pluginParts.code(part)) != 0) // another plugin has its name: silent, never another sound
+        {
+            twpsyn::closePlugin(part);
+            plays = false;
+        }
+        missing += !plays;
+        pluginVersions += plays && fit == twpsyn::PluginParts::Fit::kOther;
     }
     return missing;
 }
@@ -610,7 +616,7 @@ twpsyn::Result Synth::choosePlugin(int part, const char* path)
     if (r == twpsyn::Result::kOk)
     {
         const char* slash = strrchr(path, '/');
-        pluginParts.set(part, slash != nullptr ? slash + 1 : path, twpsyn::info(part).name);
+        pluginParts.set(part, slash != nullptr ? slash + 1 : path, twpsyn::info(part).name, filesystem, path);
         pluginParts.write(filesystem, kWorkspaceFolder);
     }
     else if (had)
