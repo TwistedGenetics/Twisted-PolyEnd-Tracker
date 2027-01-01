@@ -577,13 +577,18 @@ void cSongEditor::refreshToolsLabels()
             display.setControlText(label[i], "Section");
             display.setControlText2(label[i], i == 1 ? "Earlier" : i == 2 ? "Later" : "Copy");
         }
-        if (i == 7 && soloTrack >= 0)
+        if (TW_PATTERN_TOOLS && shift && i >= 6) // TG-092
+        {
+            display.setControlText(label[i], "Repeat");
+            display.setControlText2(label[i], i == 6 ? "Less" : "More");
+        }
+        else if (i == 7 && soloTrack >= 0)
         {
             display.setControlText2(label[i], "ON");
         }
         display.setControlValue(label[i], kText2[i][0] != 0 ? 1 : 0);
 
-        bool active = !(kNeedsEdit[i] || (TW_PATTERN_TOOLS && shift && (i == 1 || i == 2))) || editMode;
+        bool active = !(kNeedsEdit[i] || (TW_PATTERN_TOOLS && shift && (i == 1 || i == 2 || i >= 6))) || editMode;
 
         display.setControlColors(label[i],
                                  active ? display.getTheme().activeButtonLabelsColors

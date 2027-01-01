@@ -44,6 +44,11 @@ class TwistedSong
     // nowhere to go. selected follows its slot (a copy: goes to the copy).
     bool duplicateSection(uint8_t& selected, uint16_t& songLength);
     bool moveSection(bool later, uint8_t& selected, uint16_t songLength);
+    // TG-092: how often the pattern of a slot plays in a row, as that many slots with it: every firmware and every export
+    // plays them. A divider ends the row. selected goes to the first of them
+    static constexpr int kMaxRepeats = 64;
+    int getRepeats(uint8_t pos, uint16_t songLength, uint8_t* first = nullptr);
+    bool setRepeats(uint8_t& selected, uint16_t& songLength, int count); // false: no room, or not 1 to 64
     void onSlotInserted(uint8_t newPos);
     void onSlotDeleted(uint8_t deletedPos, uint8_t newSongLength);
 

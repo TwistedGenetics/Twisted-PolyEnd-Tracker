@@ -406,6 +406,71 @@ bool TwistedSong::moveSection(bool later, uint8_t& selected, uint16_t songLength
 
 #endif
 
+int TwistedSong::getRepeats(uint8_t pos, uint16_t songLength, uint8_t* first)
+{
+    const uint8_t* playlist = mtProject.song.playlist;
+    int from = pos, to = pos;
+    while (from > 0 && playlist[from - 1] == playlist[pos] && findSectionStartingAt((uint8_t)from) < 0)
+    {
+        from--;
+    }
+    while (to + 1 < songLength && playlist[to + 1] == playlist[pos] && findSectionStartingAt((uint8_t)(to + 1)) < 0)
+    {
+        to++;
+    }
+    if (first != nullptr)
+    {
+        *first = (uint8_t)from;
+    }
+    return to - from + 1;
+}
+
+bool TwistedSong::setRepeats(uint8_t& selected, uint16_t& songLength, int count)
+{
+    uint8_t first;
+    const int now = getRepeats(selected, songLength, &first), by = count - now;
+    if (count < 1 || (by > 0 && (count > kMaxRepeats || songLength + by > SONG_MAX)))
+    {
+        return false;
+    }
+    if (by == 0)
+    {
+        return true;
+    }
+    for (uint8_t i = 0; i < songData.header.sectionCount; i++)
+    {
+        if (songData.section[i].startPos >= first + now)
+        {
+            songData.section[i].startPos += by;
+        }
+    }
+
+    uint8_t* playlist = mtProject.song.playlist;
+    const int end = first + now, playing = mtProject.song.playlistPos; // end: the slot after the last of them
+    DISABLE_GLOBAL_INTERRUPTS();
+    memmove(&playlist[end + by], &playlist[end], songLength - end);
+    for (int i = end; i < end + by; i++)
+    {
+        playlist[i] = playlist[first];
+    }
+    for (int i = songLength + by; i < songLength; i++)
+    {
+        playlist[i] = 0;
+    }
+    songLength += by;
+    if (songLength < SONG_MAX)
+    {
+        playlist[songLength] = 0;
+    }
+    // what plays goes on: after the row at its own slot, in a part that is gone as the last of the row
+    newFileManager.setSongPos(playing >= end ? playing + by : std::min(playing, first + count - 1));
+    ENABLE_GLOBAL_INTERRUPTS();
+
+    selected = first;
+    save();
+    return true;
+}
+
 void TwistedSong::onSlotInserted(uint8_t newPos)
 {
     bool changed = false;

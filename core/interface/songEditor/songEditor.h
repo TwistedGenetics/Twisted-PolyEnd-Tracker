@@ -189,6 +189,7 @@ class cSongEditor : public ModuleBase
 
     void toggleLoopSection();
     void copySection();            // TG-093
+    void changeRepeats(int by);    // TG-092
     void moveSection(bool later);  // TG-094
     void sectionsChanged(const char* message);
     void toggleLoopSelection();

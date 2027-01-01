@@ -2126,6 +2126,20 @@ void cSongEditor::moveSection(bool later)
     sectionsChanged(later ? "Section moved later" : "Section moved earlier");
 }
 
+void cSongEditor::changeRepeats(int by)
+{
+    TwistedSong* ts = newFileManager.getTwistedSong();
+    const int now = ts->getRepeats(selectedSongPosition, songLength), count = now + by;
+    if (!ts->setRepeats(selectedSongPosition, songLength, count))
+    {
+        showMessage(by < 0 ? "It plays once" : count > TwistedSong::kMaxRepeats ? "64 times at most" : "The song is full", nullptr);
+        return;
+    }
+    char text[32];
+    snprintf(text, sizeof(text), count == 1 ? "Plays once" : "Plays %d times", count);
+    sectionsChanged(text); // showMessage() keeps its own copy
+}
+
 void cSongEditor::sectionsChanged(const char* message)
 {
     clearSongLoop();
@@ -2535,6 +2549,16 @@ static void functToolsBlockColour()
     {
         return;
     }
+#if TW_PATTERN_TOOLS
+    if (SE->buttons->isButtonPressed(interfaceButtonShift))
+    {
+        if (!needsEditMode())
+        {
+            SE->changeRepeats(-1); // SHIFT + F7
+        }
+        return;
+    }
+#endif
     SE->startColourPicker();
 }
 
@@ -2641,6 +2665,16 @@ static void functToolsSolo()
     {
         return;
     }
+#if TW_PATTERN_TOOLS
+    if (SE->buttons->isButtonPressed(interfaceButtonShift))
+    {
+        if (!needsEditMode())
+        {
+            SE->changeRepeats(1); // SHIFT + F8
+        }
+        return;
+    }
+#endif
     SE->toggleSoloSelectedTrack();
 }
 
