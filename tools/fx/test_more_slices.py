@@ -40,7 +40,7 @@ constexpr int kSampleInstrumentsCount = 48; constexpr int PATCHED = 1;
 const char cWorkspaceMoreSlicesFilePath[] = "Workspace/patterns/twistedSlices";
 @@STRUCTS@@
 struct Project { strProjectInstrument instrument[48]; }; extern Project mtProject;
-struct Popups { std::string last; int shown = 0; std::string why; void show(int, const char* a, const char* b = nullptr) { last = a; why = b ? b : ""; shown++; } }; extern Popups mtPopups;
+struct Popups { std::string last; int shown = 0; std::string why; void show(int, const char* a, const char* b = nullptr, const char* = nullptr) { last = a; why = b ? b : ""; shown++; } }; extern Popups mtPopups;
 namespace FileRecovery { inline bool replaceFile(FileSystem* fs, const char* p, const void* d, size_t n) { if (!fs->step() || long(n) > fs->room) return false; fs->files[p].assign((const uint8_t*)d, (const uint8_t*)d + n); return true; } } // its own test: test_file_powercut
 """
 TEST = r"""
@@ -51,7 +51,7 @@ TEST = r"""
 Manager newFileManager; Project mtProject; Popups mtPopups; using namespace MoreSlices;
 using Model = std::map<int, std::vector<uint8_t>>; // the instrument files: 48 slices, as writeInstrumentToFileStruct() writes them
 static Model disk;
-static strInstrument fileOf(int i) { strInstrument f = mtProject.instrument[i]; if (f.sliceNumber > 48) { f.sliceNumber = 48; f.name[2] = kHasMore; } if (f.sliceNumber && f.selectedSlice >= f.sliceNumber) f.selectedSlice = f.sliceNumber - 1; return f; }
+static strInstrument fileOf(int i) { strInstrument f = mtProject.instrument[i]; stamp(i, f); if (f.sliceNumber > 48) f.sliceNumber = 48; if (f.sliceNumber && f.selectedSlice >= f.sliceNumber) f.selectedSlice = f.sliceNumber - 1; return f; }
 static bool saveOne(int i, FileSystem& c) { if (!beforeSave(i) || !c.step()) return false; const strInstrument f = fileOf(i); disk[i].assign((uint8_t*)&f, (uint8_t*)(&f + 1)); saved(i); return true; }
 static bool told(const char* who) { const bool t = mtPopups.shown > 0 && mtPopups.last.find(who) != std::string::npos; mtPopups.shown = 0; return t; }
 static void restart() { for (int i = 0; i < 48; i++) { memset((void*)&mtProject.instrument[i], 0xA5, sizeof(strProjectInstrument)); mtProject.instrument[i].isActive = 0; mtProject.instrument[i].sliceNumber = 0; if (disk.count(i)) { memcpy((void*)static_cast<strInstrument*>(&mtProject.instrument[i]), disk[i].data(), sizeof(strInstrument)); } } opened(); }
@@ -111,6 +111,25 @@ int main()
           for (int i = 0; i < 10; i++) { fill(i, rand() % 2 ? 49 + rand() % 16 : 1 + rand() % 48); CHECK(saveOne(i, card)); last[i] = all(i); } save(-1); CHECK(project == disk);
           for (int i = 0; i < 10; i++) { if (rand() % 2) { fill(i, rand() % 2 ? 49 + rand() % 16 : 1 + rand() % 48); CHECK(saveOne(i, card)); } next[i] = all(i); } const int until = run % 12 - 1; if (run % 3 == 2) card.left = rand() % 4; if (until == 11) continue; save(until); card.left = -1;
           disk = project; CHECK(fromProject(path)); mtPopups.shown = 0; restart(); for (int i = 0; i < 10; i++) CHECK(all(i) == last[i] || all(i) == next[i]); CHECK(!mtPopups.shown); cuts++; } }
+    // ---- second review: saving a project when its companion can't be had; another instrument with the same 48 and the same length
+    { long told_ = 0, back = 0; for (int run = 0; run < 400; run++) { FileSystem card; newFileManager.fs = &card; disk.clear(); restart(); const char* path = "Projects/A/patterns/twistedSlices"; std::vector<std::vector<int>> v(6); Model project;
+          for (int i = 0; i < 6; i++) { fill(i, i < 3 ? 49 + rand() % 16 : 1 + rand() % 48); CHECK(saveOne(i, card)); v[i] = all(i); } const bool hadProject = rand() % 2; if (hadProject) { CHECK(toProject(path, false)); project = disk; CHECK(toProject(path, true)); } const auto before = card.files;
+          const int how = rand() % 3; auto& f = card.files[cWorkspaceMoreSlicesFilePath]; const auto good = f; if (how == 0) card.files.erase(cWorkspaceMoreSlicesFilePath); else if (how == 1) f[12 + rand() % (f.size() - 12)] ^= 1 << rand() % 8; else card.readFails = true;
+          const bool open = rand() % 2; if (!open) restart(); mtPopups.shown = 0;
+          if (open) { if (how == 2) { CHECK(toProject(path, false) != hadProject); card.readFails = false; } CHECK(toProject(path, false)); disk.size(); CHECK(toProject(path, true)); } // memory has them all
+          else if (how == 2) { for (int k = 0; k < 3; k++) { CHECK(!toProject(path, false) && told("ot saved")); auto now = card.files; CHECK(now == before); } card.readFails = false; CHECK(toProject(path, false) && toProject(path, true)); for (int i = 0; i < 6; i++) CHECK(all(i) == v[i]); back++; } // never without them, and whole again when the card reads
+          else if (hadProject) { CHECK(toProject(path, false) && toProject(path, true) && !mtPopups.shown); for (int i = 0; i < 6; i++) CHECK(all(i) == v[i]); back++; } // the project's own file still has them
+          else { CHECK(!toProject(path, false) && told("Not saved: instrument 1") && !card.files.count(path)); int asks = 1; while (!toProject(path, false)) { asks++; CHECK(asks <= 3); } CHECK(asks == 3); CHECK(toProject(path, true)); told_ += asks; continue; }
+          CHECK(fromProject(path)); mtPopups.shown = 0; restart(); for (int i = 0; i < 6; i++) CHECK(all(i) == v[i]); CHECK(!mtPopups.shown); } CHECK(told_ > 50 && back > 50); }
+    { // the same first 48, the same length, other slices behind them: with 64, 48 or 20 of them, cut off at every step; also as a project and as an export
+        for (int cut = -1; cut < 4; cut++) for (int count : { 48, 52, 64 }) { FileSystem card; newFileManager.fs = &card; disk.clear(); restart(); fill(3, 64); CHECK(saveOne(3, card)); const auto a = all(3); strInstrument ptiA = fileOf(3); CHECK(exportBegins(3, "E/X.pti")); exported(3, "E/X.pti");
+          auto& in = mtProject.instrument[3]; for (int k = 48; k < 64; k++) sliceAt(in, k) = uint16_t(65500 + k - 48); in.sliceNumber = uint8_t(count); in.selectedSlice = 1; const auto b = all(3); card.left = cut; (void)saveOne(3, card); card.left = -1; mtPopups.shown = 0; restart(); auto got = all(3); got[0] = a[0]; auto bb = b; bb[0] = a[0]; CHECK((got == a || got == bb) && !mtPopups.shown); cuts++;
+          in = ptiA; imported(3, "E/X.pti"); CHECK(all(3) == a); strInstrument plain = ptiA; plain.name[0] = plain.name[1] = plain.name[2] = 0; in = plain; imported(3, "E/X.pti"); CHECK(all(3).size() == 49 && !mtPopups.shown); strInstrument wrong = ptiA; wrong.name[0] ^= 1; in = wrong; imported(3, "E/X.pti"); CHECK(all(3).size() == 49 && told("only 48")); } }
+    { // a project whose saving is cut off twice and three times in a row, and saved over at last
+        for (int run = 0; run < 300; run++) { FileSystem card; newFileManager.fs = &card; disk.clear(); restart(); const char* path = "P/twistedSlices"; Model project; std::vector<std::set<std::vector<int>>> may(6); for (int i = 0; i < 6; i++) { fill(i, 49 + rand() % 16); CHECK(saveOne(i, card)); may[i] = { all(i) }; } CHECK(toProject(path, false)); project = disk; CHECK(toProject(path, true));
+          for (int t = 0; t < 3; t++) { for (int i = 0; i < 6; i++) if (rand() % 2) { fill(i, 49 + rand() % 16); CHECK(saveOne(i, card)); may[i].insert(all(i)); } const int until = rand() % 7; CHECK(toProject(path, false)); for (int i = 0; i < until; i++) project[i] = disk[i]; }
+          const Model now = disk; disk = project; const auto ws = card.files[cWorkspaceMoreSlicesFilePath]; CHECK(fromProject(path)); mtPopups.shown = 0; restart(); for (int i = 0; i < 6; i++) CHECK(may[i].count(all(i))); CHECK(!mtPopups.shown); cuts += 3;
+          disk = now; card.files[cWorkspaceMoreSlicesFilePath] = ws; restart(); CHECK(toProject(path, false) && toProject(path, true) && card.files[path].size() == 12 + 6 * 40); } }
     printf("more slices: 400 histories, %ld power cuts, copies, exports, older firmware, every damaged bit: passed\n", cuts);
 }
 """
@@ -119,7 +138,7 @@ with tempfile.TemporaryDirectory() as d:
     structs = s[i:s.index("#endif", i) + 6] + "\nstruct strInstrument { uint8_t isActive; char name[4]; struct { uint32_t length; } sample; uint16_t slices[kFileSlices]; uint8_t sliceNumber, selectedSlice, volume; };\n" + more
     for name, text in { "mtStructs.h": STUB.replace("@@STRUCTS@@", structs), "core/interfacePopups.h": "", "fileManager.h": "", "fileManagerDefs.h": "", "cr_section_macros.h": "#define __NOINIT(x)\n", "fileManager/FileRecovery.h": "" }.items():
         os.makedirs(os.path.dirname(os.path.join(d, name)), exist_ok=True); open(os.path.join(d, name), "w").write(text)
-    for name in ("MoreSlices.cpp", "MoreSlices.h"): open(os.path.join(d, name), "w").write(open(ROOT + "/core/FileManager/" + name).read())
+    for name in ("MoreSlices.cpp", "MoreSlices.h", "MoreSlicesCheck.h"): open(os.path.join(d, name), "w").write(open(ROOT + "/core/FileManager/" + name).read())
     open(d + "/t.cpp", "w").write(TEST)
     subprocess.check_call(["g++", "-std=gnu++20", "-O1", "-g", "-w", "-DPLATFORM_IMX", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-I" + d, d + "/t.cpp", "-o", d + "/t"])
     sys.exit(subprocess.call([d + "/t"]))

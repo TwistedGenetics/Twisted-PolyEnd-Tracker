@@ -385,7 +385,8 @@ bool ProjectSave::copyInstruments(int idx, uint8_t& copyState)
                 if (!hasWsHeader)
                 {
                     newFileManager.writeInstrumentToFileStruct(&mtProject.instrument[idx],
-                                                               &newHeader);
+                                                               &newHeader,
+                                                               idx);
                 }
 
                 if (memcmp(&existingHeader, &newHeader, sizeof(strInstrumentFile)) != 0)
@@ -418,7 +419,7 @@ bool ProjectSave::copyInstruments(int idx, uint8_t& copyState)
                 }
 
                 strInstrumentFile newHeader;
-                newFileManager.writeInstrumentToFileStruct(&mtProject.instrument[idx], &newHeader);
+                newFileManager.writeInstrumentToFileStruct(&mtProject.instrument[idx], &newHeader, idx);
 
                 uint32_t outFileSize = 0;
                 uint8_t saveStatus = fileTransfer.saveInstrumentStructToInstrumentFile(

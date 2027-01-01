@@ -182,7 +182,7 @@ class ProjectJob
     void checkProjectFile();
     void checkPattern();
     void listInstruments();
-    bool hasMoreSlices(int instrument);
+    bool hasMoreSlices(int instrument, int check);
     void checkInstrument();
     void checkPatch(int part);
     void verdict();

@@ -1,4 +1,5 @@
 #include "ProjectJob.h"
+#include "MoreSlicesCheck.h"
 
 #if TW_PROJECT_JOB
 #include "FileRecovery.h"
@@ -1006,7 +1007,7 @@ void ProjectJob::checkInstrument()
     }
     found.audio += audio;
     found.streamed += p[kStreamAt] == 'S';
-    if (p[kStreamAt - 1] == 'M' && !hasMoreSlices(at)) // MoreSlices.h; p is not valid any more
+    if (p[kStreamAt - 1] == 'M' && !hasMoreSlices(at, p[kStreamAt - 3] | p[kStreamAt - 2] << 8)) // MoreSlices.h; p is not valid any more
         problem("instrument %d: its slices 49 to 64 are missing or damaged", at + 1);
     if (frames > 0 && audio == 0)
         problem("instrument %d has no audio (%s)", at + 1, instrumentName[at]);
@@ -1016,13 +1017,13 @@ void ProjectJob::checkInstrument()
 }
 
 // MoreSlices.cpp: a head of 12 bytes with a sum (FNV) of the entries, 40 bytes each, which begin with the instrument and its count
-bool ProjectJob::hasMoreSlices(int instrument)
+bool ProjectJob::hasMoreSlices(int instrument, int check)
 {
     snprintf(path, sizeof(path), "%.200s/patterns/twistedSlices", project);
     auto [isOpen, file] = fs->openFile(path, FileSystem::kRead);
     if (!isOpen)
         return false;
-    constexpr uint32_t kHead = 12, kEntry = 40, kMost = kHead + 96 * kEntry;
+    constexpr uint32_t kHead = 12, kEntry = 40, kMost = kHead + 144 * kEntry;
     static_assert(kMost <= kIoBytes);
     const uint32_t bytes = static_cast<uint32_t>(fs->getFileSize(file));
     const bool read = bytes >= kHead && bytes <= kMost && fs->readFile(io, bytes, file) == static_cast<int32_t>(bytes);
@@ -1034,7 +1035,12 @@ bool ProjectJob::hasMoreSlices(int instrument)
         sum = (sum ^ io[i]) * 16777619u;
     bool there = false;
     for (uint32_t i = kHead; i < bytes; i += kEntry)
-        there |= io[i] == instrument && io[i + 1] > 48;
+        if (io[i] == instrument && io[i + 1] > 48 && io[i + 1] <= 64)
+        {
+            uint16_t others[16];
+            memcpy(others, io + i + 8, sizeof(others));
+            there |= MoreSlices::checkOf(io[i + 1], others) == check;
+        }
     return there && sum == u32(io + 8);
 }
 

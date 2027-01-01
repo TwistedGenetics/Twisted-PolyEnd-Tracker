@@ -658,7 +658,7 @@ bool cFileManager::saveInstrumentStructToWorkspace(int idx)
     if (!MoreSlices::beforeSave(idx)) // Twisted (TG-013): the change stays noted, and is saved later
         return false;
     strInstrumentFile fileManagerInstrumentBuffer;
-    writeInstrumentToFileStruct(&mtProject.instrument[idx], &fileManagerInstrumentBuffer);
+    writeInstrumentToFileStruct(&mtProject.instrument[idx], &fileManagerInstrumentBuffer, idx);
 
     char instrumentToSave[PATCH_SIZE];
     volatile int pathSize = sizeof(instrumentToSave);
@@ -689,7 +689,7 @@ uint8_t cFileManager::saveInstrument(uint8_t idx)
         return 0;
     strInstrumentFile fileManagerInstrumentBuffer;
 
-    writeInstrumentToFileStruct(&mtProject.instrument[idx], &fileManagerInstrumentBuffer);
+    writeInstrumentToFileStruct(&mtProject.instrument[idx], &fileManagerInstrumentBuffer, idx);
 
     char instrumentToSave[PATCH_SIZE];
     volatile int pathSize = sizeof(instrumentToSave);
@@ -788,16 +788,15 @@ bool cFileManager::loadInstrumentFormFileStruct(strInstrument* instrument,
 }
 
 void cFileManager::writeInstrumentToFileStruct(strInstrument* instrument,
-                                               strInstrumentFile* instrumentFile)
+                                               strInstrumentFile* instrumentFile,
+                                               int idx)
 {
 
     memcpy(&instrumentFile->instrumentDataAndHeader.instrument, instrument, sizeof(strInstrument));
     strInstrument& inFile = instrumentFile->instrumentDataAndHeader.instrument; // Twisted (TG-013): the others are in MoreSlices
+    MoreSlices::stamp(idx, inFile);
     if (inFile.sliceNumber > kFileSlices)
-    {
         inFile.sliceNumber = kFileSlices;
-        inFile.name[2] = MoreSlices::kHasMore;
-    }
     if (inFile.sliceNumber > 0 && inFile.selectedSlice >= inFile.sliceNumber)
         inFile.selectedSlice = inFile.sliceNumber - 1;
 
@@ -857,7 +856,7 @@ bool cFileManager::saveInstrumentToPtiFile(uint8_t idx, const char* destPath)
     memcpy(copy.sample.file_name, name, length);
     copy.sample.file_name[length] = 0;
     strInstrumentFile header{};
-    writeInstrumentToFileStruct(&copy, &header);
+    writeInstrumentToFileStruct(&copy, &header, idx);
 
     const std::string part = std::string(destPath) + ".part";
     fileSystem->remove(part.c_str());

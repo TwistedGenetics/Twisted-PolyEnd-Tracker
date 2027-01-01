@@ -11,3 +11,5 @@ Tested on the computer only.
 - **If something goes wrong:** the Tracker says which instrument has only 48 slices and why: the file with the others is missing, damaged, was changed elsewhere, or can't be read. It is never left out silently.
 - **Full or faulty card:** "Slices 49 to 64 not saved". Nothing on the card is replaced, and all of them stay in memory: make room and save again.
 - **Check Project** (File Manager) finds a missing or damaged file as well. Full backups and ZIP archives contain it.
+- **Saving a project:** if an instrument's slices 49 to 64 can't be read, the project is not saved, and the message names the instrument; what was saved before stays whole. If they are lost for good, **save again** to save without them. If the saved project still has them, they come back by themselves.
+- **Another sample in the same place** never gets the old one's slices, even if its first 48 are the same.

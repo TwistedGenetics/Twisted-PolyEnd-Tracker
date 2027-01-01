@@ -465,7 +465,7 @@ class cFileManager
 
     uint8_t saveInstrument(uint8_t idx);
     bool saveInstrumentToPtiFile(uint8_t idx, const char* destPath);
-    void writeInstrumentToFileStruct(strInstrument* instrument, strInstrumentFile* instrumentFile);
+    void writeInstrumentToFileStruct(strInstrument* instrument, strInstrumentFile* instrumentFile, int idx);
 
     FileManagerOperation::SampleChannelMode getSampleMode()
     {
