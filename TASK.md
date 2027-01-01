@@ -218,3 +218,4 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Plugins: `fecfe232` provisionally accepted; go on isolated (load, deadlines, memory protection, false alarms, identity and versions, presets, recall, archives). Production and hardware wait for the review of the protection.
 - The whole roadmap goes on in parallel: CE 1.1.1, Break Lab and jungle tools, groove, vintage sampling, sequencer and Song Mode, automatic backups, synths, memory and CPU. Concerns as warnings with solutions; no repeated permission for routine work.
 - **Result:** both resolved in `1e18baeb`, docs/tasks/release-1.24.0.md.
+- **1 Jan, 02:45 (Jamie, "Yes"):** one GitHub build of `release/1.24.0` `1e18baeb`, for his hardware test only; no publication, no merge. **Used: run 53077860725.**
