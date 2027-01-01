@@ -7,10 +7,10 @@ _Updated 1 Jan 2027. Rulings: TASK.md, latest 1 Jan 01:36. Roadmap: docs/MASTER_
 |---|---|---|---|
 | **Published: v1.23.1** | `main` | `5f3e8eb1` | Tag `v1.23.1` is the same commit, 31 Dec 21:25. v1.23.0 + the repair of its start freeze (TWP-086, 087, Safe Boot). Hardware 6 of 6 and 12 of 12. docs/tasks/twp-086-start-freeze.md |
 | **v1.23.0: FAILED** | `release/1.23.0` | `29d76f2c` | **Froze at every start on the Tracker. Never install or publish.** Replaced by v1.23.1 |
-| **Next: v1.24.0** | `release/1.24.0` | `1e18baeb` | **Final candidate**, firmware source `987998f0`, both integrity issues of the review resolved: v1.23.1, Milestones 10 and 11, Slice Auto, Project Archive, backups, TWP-090. docs/tasks/release-1.24.0.md. The GitHub build waits for Jamie's yes |
+| **Next: v1.24.0** | `release/1.24.0` | `2ab5e127` | **Final candidate**, firmware source `315c7ae8`, both integrity issues of the review resolved: v1.23.1, Milestones 10 and 11, Slice Auto, Project Archive, backups, TWP-090. docs/tasks/release-1.24.0.md. First build 53077860725 failed before compiling (a stray link, removed). **A second build needs Jamie's yes** |
 | Parts of it | `feature/project-archive` `a445dde5`, `fix/slice-auto` `93c9c846` | | Merged into v1.24.0; go on there. docs/tasks/project-archive.md, docs/tasks/twp-089-slice-auto.md |
 | Older development | `feature/milestone-11` | `8827eb1c` | In v1.24.0. On top of `feature/milestone-10` `69a2d7a9` |
-| Plugin synths | `feature/psyn-prototype` | `21d8f648` | Isolated, on the v1.24.0 candidate. All plugins together are limited now. Guard waits for independent review: docs/tasks/psyn-prototype.md |
+| Plugin synths | `feature/psyn-prototype` | `48f20e70` | Isolated, on the v1.24.0 candidate. All plugins together are limited now. Guard waits for independent review: docs/tasks/psyn-prototype.md |
 | These records | `feature/phase2-candidate` | | Docs and register only |
 | Recovery | `recovery-files/v1.20.1` | `2258276` | Never delete, nor `built/v1.21.0` |
 

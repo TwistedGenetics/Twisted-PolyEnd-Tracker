@@ -1,5 +1,5 @@
 # Project Archive & Recovery (1 Jan 2027)
-**State: works in the computer tests, for ChatGPT's review. Nothing here has run on a Tracker.** In the v1.24.0 candidate, `release/1.24.0` `1e18baeb` (docs/tasks/release-1.24.0.md). `feature/project-archive` `a445dde5` is the first part only. Specification: docs/specs/PROJECT_ARCHIVE_AND_RECOVERY.md
+**State: works in the computer tests, for ChatGPT's review. Nothing here has run on a Tracker.** In the v1.24.0 candidate, `release/1.24.0` `2ab5e127` (docs/tasks/release-1.24.0.md). `feature/project-archive` `a445dde5` is the first part only. Specification: docs/specs/PROJECT_ARCHIVE_AND_RECOVERY.md
 
 ## What a project needs from the card
 | | Where it is | In danger on another card |

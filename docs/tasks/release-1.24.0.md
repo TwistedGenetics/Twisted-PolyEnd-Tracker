@@ -3,11 +3,16 @@
 
 | | |
 |---|---|
-| Branch | `release/1.24.0` `1e18baeb` |
-| Firmware source | `987998f0`; after it only release checks, manual and notes |
+| Branch | `release/1.24.0` `2ab5e127` |
+| Firmware source | `315c7ae8`; after it only release checks, manual and notes |
 | On top of | v1.23.1 `5f3e8eb1`, published, in full |
 | Contains | Milestone 10 and 11 · Slice Auto `93c9c846` (TWP-089) · Project Archive (TG-157 to 165, 177, 178) · backups (TG-168, 169, 173, 174) · TWP-090 |
 | Not in it | Plugin synths (own branch) · automatic backups (TG-170, 171) |
+
+## First GitHub build: failed before compiling
+Run 53077860725 (1 Jan 02:46, approved by Jamie, `1e18baeb`) stopped after 37 seconds: the compiler could not be installed. **My mistake:** since Milestone 10 (`ea01750c`) the repository held `agt`, a link to a folder of my own workspace, at the place where GitHub puts the compiler. Local checks did not notice it, because the link does no harm there.
+
+Now: the link is removed and ignored. **No firmware file changed** (core, synth, platforms, util: identical to `987998f0`). Then every step of the GitHub workflow was run in order on a fresh clone from GitHub, with the rest of the workspace hidden, GCC 11, Python 3.10 and numpy 1.21 as on GitHub: build, effects, start-up gate, 58 tests, reports, packaging 14 of 14. One test (impulse responses) first failed there because numpy was set up wrongly in the rehearsal; repeated with it, it passes. This rehearsal comes before every build request from now on.
 
 ## The two integrity issues of your review of `c269708b`
 Both were real. What was wrong, and what it is now:
