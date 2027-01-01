@@ -1,4 +1,6 @@
 #include "SongPart.h"
+#include "MasterEq.h"
+#include "MixerScenes.h"
 #include "mtAudioExport.h"
 #include "AutoBackupService.h"
 #include "VoiceStreamManager.h"
@@ -57,6 +59,8 @@ void cbkSetCurrentExporterOnLastStep()
 {
     exporter.setOnLastStep();
 }
+static constinit MasterEq masterEq; // TG-121
+
 void emptyVoid()
 {
 }
@@ -231,6 +235,8 @@ void mtAudioExport::start(const char* path, uint8_t mode)
     renderFinished = false;
     dryPeak = 0.0f;
     dryBegun = false;
+    // not in a selection: it comes back into the project, where the EQ is heard again
+    masterEqOn = mode != exportPatternSelection && mixer_scenes::eqInExports() && masterEq.start(mtProject.values.eqBandAdjustment, kAudioSampleRate);
 
     setExternalSettings();
 
@@ -693,6 +699,8 @@ void mtAudioExport::handleStem(uint8_t idx)
             writeBuff[a * 2] = *(srcL + a);
             writeBuff[a * 2 + 1] = *(srcR + a);
         }
+        if (idx == stem_master && masterEqOn)
+            masterEq.process(writeBuff, AUDIO_BLOCK_SAMPLES);
 
         bufferedBlocks[idx]++;
 

@@ -115,6 +115,7 @@ class mtAudioExport
 
     bool renderFinished = false;
 
+    bool masterEqOn = false;
     Dry dry;
     float dryPeak = 0.0f;
     bool dryBegun = false;

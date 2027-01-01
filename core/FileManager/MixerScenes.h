@@ -47,7 +47,8 @@ struct Place
     Scene scene[kScenes];
     uint8_t macro[kScenes][3][6];
     Performance performance[kScenes];
-    uint8_t free[512 - 12 - sizeof(ducking::Settings) - kScenes * (sizeof(Scene) + 18 + sizeof(Performance)) - 4];
+    uint8_t eqInExports; // TG-121
+    uint8_t free[512 - 13 - sizeof(ducking::Settings) - kScenes * (sizeof(Scene) + 18 + sizeof(Performance)) - 4];
     uint32_t check;
     bool valid() const;
 };
@@ -73,6 +74,8 @@ int waiting();           // the scene that is about to come, -1: none
 int last();              // the one that came last, -1: none
 void update();           // main loop
 
+bool eqInExports(); // off until the player switches it on: exports stay as they were
+void setEqInExports(bool on);
 const Performance* performanceScene(int i); // nullptr: empty
 void storePerformanceScene(int i, const uint8_t (&row)[12], uint16_t tracks);
 } // namespace mixer_scenes

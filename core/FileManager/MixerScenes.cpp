@@ -261,7 +261,7 @@ bool Performance::valid() const
 bool Place::valid() const
 {
     if (memcmp(id, "TWMX", 4) != 0 || version != 1 || check != BreakLabMemory::sum(this, offsetof(Place, check)) ||
-        when >= (uint8_t)When::count || fade >= std::size(kFades) || brings >= (uint8_t)Brings::count || !duck.valid())
+        when >= (uint8_t)When::count || fade >= std::size(kFades) || brings >= (uint8_t)Brings::count || eqInExports > 1 || !duck.valid())
         return false;
     for (const auto& all : macro)
         for (const auto& part : all)
@@ -346,6 +346,12 @@ void setBrings(Brings what)
     now.brings = (uint8_t)what;
     changed();
 }
+bool eqInExports() { return loaded && now.eqInExports != 0; }
+void setEqInExports(bool on)
+{
+    now.eqInExports = on;
+    changed();
+}
 const Performance* performanceScene(int i) { return loaded && i >= 0 && i < kScenes && now.performance[i].used ? &now.performance[i] : nullptr; }
 void storePerformanceScene(int i, const uint8_t (&row)[12], uint16_t tracks)
 {
@@ -413,4 +419,6 @@ void update()
 }
 } // namespace mixer_scenes
 
+#else
+namespace mixer_scenes { bool eqInExports() { return false; } }
 #endif

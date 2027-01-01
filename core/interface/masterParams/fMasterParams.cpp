@@ -72,6 +72,15 @@ static void functLimiterCancel();
 // equalizer
 static void functSelectEqualizerBand(uint8_t n, uint8_t state);
 static void functEqualizerCancel();
+#if TW_MIXER_SCENES
+static void functEqInExports() // TG-121
+{
+    mixer_scenes::setEqInExports(!mixer_scenes::eqInExports());
+    display.setControlText2(MP->label[5], mixer_scenes::eqInExports() ? "On" : "Off");
+    display.refreshControl(MP->label[5]);
+    display.synchronizeRefresh();
+}
+#endif
 
 static void functEncoder(int16_t value);
 static void functSwitchModule(uint8_t button);
@@ -1377,6 +1386,9 @@ void cMasterParams::switchToEqualizerScreen()
     ip->setButtonObj(interfaceButton3, functSelectEqualizerBand);
     ip->setButtonObj(interfaceButton4, functSelectEqualizerBand);
 
+#if TW_MIXER_SCENES
+    ip->setButtonObj(interfaceButton5, buttonPress, functEqInExports);
+#endif
     ip->setButtonObj(interfaceButton7, buttonPress, functEqualizerCancel);
 
     keyboardManager.deactivateKeyboard();

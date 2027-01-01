@@ -1,5 +1,6 @@
 #include "ampLogarythmicValues.h"
 #include "mtMasterEnhancer.h"
+#include "MixerScenes.h"
 #ifdef FEATURE_SYNTH
 #include "Synth.h"
 #endif
@@ -872,6 +873,10 @@ void cMasterParams::showEqualizerScreen()
     display.setControlText(label[4], "9900 Hz");
     display.setControlText(label[5], " ");
     display.setControlText2(label[5], " ");
+#if TW_MIXER_SCENES // TG-121
+    display.setControlText(label[5], "In Exports");
+    display.setControlText2(label[5], mixer_scenes::eqInExports() ? "On" : "Off");
+#endif
     display.setControlText(label[6], " ");
     display.setControlText2(label[6], " ");
     display.setControlText(label[7], "Back");
