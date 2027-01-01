@@ -220,3 +220,4 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **Result:** both resolved in `1e18baeb`, docs/tasks/release-1.24.0.md.
 - **1 Jan, 02:45 (Jamie, "Yes"):** one GitHub build of `release/1.24.0` `1e18baeb`, for his hardware test only; no publication, no merge. **Used: run 53077860725.**
 - **Result:** the run failed before compiling (a stray link of mine in the repository), docs/tasks/release-1.24.0.md. Corrected in `2ab5e127`, same firmware source. **That approval is used; a second build needs a new one.**
+- **1 Jan, 08:39 (Jamie, "Please proceed"):** a second GitHub build of `release/1.24.0`, `2ab5e127`, for his hardware test only; no publication, no merge. **Used: run 53114307514.**
