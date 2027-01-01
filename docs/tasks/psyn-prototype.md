@@ -140,3 +140,7 @@ Full mandatory suite: 38 of 38, on the commit before the last (after it only the
 - Cost: about 1,130 instructions a call, 380 for a short question (was 175). Estimate for three plugins: 1 to 3 % of the processor. To be measured.
 - **Test firmware `diag/plugins`:** v1.25.0 with plugins. Its name is PLUGIN_TEST. Plugins load only from a card with `System/PluginTest.txt`. After playback it adds to `/PluginTest.txt`: result of the self-test, each plugin's calls, mean and longest time, calls over 0.25, 0.5, 1 and 2 ms, blocks late.
 - Not covered: a plugin that reads too much, or computes nonsense. It is not a guarantee of audio deadlines.
+
+## 1 Jan, night: after the review (`diag/plugins` `0fa3f3e4`)
+Self-test, watchdog and protection corrected as the review asks; what changed and how it was tested: docs/tasks/review-package-2027-01-01.md, section 3. Suite 64 of 64; all seven plugins and two synth pairs 0 failed. ITC 129,792, DTC 359,704, external RAM 67,088,724 B.
+**On the Tracker, first step:** the word `watchdog` in `System/PluginTest.txt`, start with no project change, wait: the Tracker restarts by itself after some seconds, and `/PluginWatchdog.txt` says WORKS. If it stands still for a minute, switch it off and on: the file then says DID NOT. Delete the word before the next step.

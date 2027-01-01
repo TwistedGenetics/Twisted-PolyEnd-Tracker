@@ -5,7 +5,7 @@ CE-004	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1 (CE 
 CE-005	Rejected			Our own optimisations stay, unless a measured improvement is shown (ruling of 1 Jan 2027, 14:33)	
 CE-006	Partly done			D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded	
 CE-008	Done			docs/tasks/ce-1.1-assessment.md	Overlap, conflicts and risks written down
-CE-009	In progress			feature/psyn-prototype 147f3b27: chosen on the screen, edited, saved, presets, missing plugins; hangs, crashes and writes outside its own memory end only the plugin (MPU); all plugins together get at most 75 % of a block; waits for independent review; no hardware; docs/tasks/psyn-prototype.md	
+CE-009	In progress			diag/plugins 0fa3f3e4: as feature/psyn-prototype, with own stacks, self-test on memory kept for it, watchdog by its manual; suite 64 of 64, seven plugins; waits for independent review; no hardware; docs/tasks/psyn-prototype.md	
 CE-010	Rejected			Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33)	
 CE-015	In progress			As a plugin on feature/psyn-prototype (ruling of 1 Jan 2027, 14:33); PHZ loads, plays and is saved there, on the emulator; OXIDE needs a sample store for plugins	
 CE-021	Partly done			CRAFTY Library (v1.21.0 source); other engines have their own lists	
@@ -38,7 +38,7 @@ CE-055	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1: all
 CE-056	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1: MIDI Start no longer writes to the card from the audio interrupt	Tests pass; a MIDI clock check by the owner when convenient
 TG-011	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More	
 TG-012	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only	
-TG-013	Built, not tried on a Tracker			feature/slices-64: up to 64 slices for each instrument, in a file beside the patterns; older firmware plays the first 48; docs/tasks/checkpoint-2027-01-01.md	
+TG-013	Built, not tried on a Tracker			feature/slices-64 2f66956f, also in feature/v1.26.0: up to 64 slices for each instrument, in a file beside the patterns; older firmware plays the first 48; missing, damaged and unwritten files are told, never silent; docs/tasks/review-package-2027-01-01.md	
 TG-016	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project	
 TG-017	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. Written into the sound by Save New	
 TG-019	Done			v1.22.0, accepted 30 Dec; next, feature/milestone-4: kept with the project. -24 to +12 dB, written into the sound by Save New	
@@ -72,7 +72,7 @@ TG-101	Built, not tried on a Tracker			feature/v1.26.0: Export, Part of Song; do
 TG-102	Built, not tried on a Tracker			feature/v1.26.0: Export, Part of Song, with Song Stems; docs/tasks/checkpoint-2027-01-01.md	
 TG-103	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Shift + Random: every synth; CRAFTY has its own page; docs/tasks/release-1.25.0.md	
 TG-105	Built, not tried on a Tracker			feature/v1.25.0: ten kinds by name, every synth, Shift + Insert; docs/tasks/release-1.25.0.md	
-TG-109	Built, not tried on a Tracker			feature/v1.26.0: Shift + Save As in Edit Patch, between A and B; CRAFTY smooth only within one preset	
+TG-109	Built, not tried on a Tracker			feature/v1.26.0: Shift + Save As in Edit Patch, between A and B; continuous also between two presets of CRAFTY, SUB, SUB2, JUNO, REESE; lists and DX7 voices change over in the middle	
 TG-111	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md	
 CE-023	Done			v1.23.1, 31 Dec, step 4 on the Tracker. feature/milestone-3: old and new folders are both understood; docs/tasks/milestone-3.md	
 CE-024	Done			v1.23.1, 31 Dec, step 4 on the Tracker; power cuts emulated only. feature/milestone-3: preview, conflicts, copies only, way back; 739 power cuts	
@@ -116,11 +116,11 @@ TG-062	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracke
 TG-073	Done			v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Groove on the selected tracks; docs/tasks/milestone-8.md	
 TG-074	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: four grooves of your own on the card; docs/tasks/milestone-8.md	
 TG-085	Done			v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Morph; docs/tasks/milestone-8.md	
-TG-115	Partly done			feature/v1.26.0: the envelope is drawn and moves with its knobs, every synth; drawing it by hand is not there	
+TG-115	Partly done			feature/v1.26.0: the envelope is drawn and moves with its knobs, every synth, and shows the value that is heard, preset included; drawing it by hand is not there	
 TG-124	Done			Stock function: Master, Saturation, Soft Clip	
 TG-126	Built, not tried on a Tracker			feature/v1.26.0: Master, Shift + Limiter; off by default, sound then the same; docs/tasks/checkpoint-2027-01-01.md	
 TG-127	Built, not tried on a Tracker			feature/v1.26.0: one instrument on the track can be the trigger; docs/tasks/checkpoint-2027-01-01.md	
-TG-133	Built, not tried on a Tracker			feature/v1.26.0: Master, Shift + EQ: eight, now, at the bar or the pattern, with fade; docs/tasks/checkpoint-2027-01-01.md	
+TG-133	Built, not tried on a Tracker			feature/v1.26.0: Master, Shift + EQ: eight, now, at the bar or the pattern, with fade, with or without the synths' macros	
 TG-153	Done			v1.23.1, 31 Dec, step 10 on the Tracker. feature/milestone-9: 13 new banks, the first ten unchanged; chosen by measurement, not by ear; docs/tasks/milestone-9.md	
 TG-154	Done			v1.23.1, 31 Dec, step 12 on the Tracker. feature/milestone-9: 53 files, calculated; new effect Long Reverb for the long ones; docs/tasks/milestone-9.md	
 TG-155	Done			v1.23.1, 31 Dec, step 6 on the Tracker. feature/milestone-9: percent, note values, Keep Time, undo; docs/tasks/milestone-9.md	
@@ -168,7 +168,7 @@ TG-166	Partly done			feature/psyn-prototype 21d8f648: name, size and checksum in
 TG-167	Built, not tried on a Tracker			feature/psyn-prototype 21d8f648: missing, other version, other plugin under the name: told, patch kept; docs/tasks/psyn-prototype.md	
 TG-001	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Places: 16 favourite folders in the Sample Loader; docs/tasks/release-1.25.0.md	
 TG-002	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Places: the 16 samples loaded last, opened in their folder; docs/tasks/release-1.25.0.md	
-TG-078	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Pattern Tools, Conditions, with the sequencer's own Chance; docs/tasks/release-1.25.0.md	
+TG-078	Built, not tried on a Tracker			v1.25.0: Pattern Tools, Conditions, with the sequencer's own Chance. feature/v1.26.0: first time, turn of 3 to 8, the track to the left	
 TG-086	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Pattern Tools, Snapshots: eight, with the project; docs/tasks/release-1.25.0.md	
 TG-087	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Pattern Tools, Clips: eight, for all projects; docs/tasks/release-1.25.0.md	
 TG-092	Built, not tried on a Tracker			feature/v1.25.0 6d7bdf54: Song tools: Repeat Less, Repeat More, as slots in a row; docs/tasks/release-1.25.0.md	
@@ -192,3 +192,11 @@ CE-019	In progress			feature/psyn-prototype: identity by content, versions told 
 CE-020	In progress			feature/psyn-prototype: identity by content, versions told apart, load limits; profiling, updates and recovery to come (ruling of 1 Jan 2027, 14:33)	
 TG-112	Built, not tried on a Tracker			feature/v1.25.0: the wave that plays, as the oscillator reads it; docs/tasks/release-1.25.0.md	
 TG-113	Built, not tried on a Tracker			feature/v1.25.0: its place among the waves of the table; docs/tasks/release-1.25.0.md	
+TG-040	Built, not tried on a Tracker			feature/v1.26.0: effect variable_rate.ptfx, a sampling rate that moves; docs/guide/Variable_Rate.md on the branch	
+TG-099	Built, not tried on a Tracker			feature/v1.26.0: eight scenes of the Performance screen, Shift + pads 1 to 8; docs/guide/Ducking_and_Snapshots.md on the branch	
+TG-110	Built, not tried on a Tracker			feature/v1.26.0: the mixer snapshots keep the 18 macros too; Brings: Mixer, All or Macros; with fade	
+TG-116	Built, not tried on a Tracker			feature/v1.26.0: on Cutoff, Resonance and CRAFTY's Morph; shows the knobs, not decibels	
+TG-119	Proposed			Design in docs/tasks/review-package-2027-01-01.md, section 7: needs a dry render and equal level; not started	
+TG-135	Proposed			Render Selection, Render & Load (stock) does it with the master effects in it; a dry bounce: design in docs/tasks/review-package-2027-01-01.md, section 7	
+TG-121	Proposed			Cost study: docs/tasks/review-package-2027-01-01.md, section 7. A five-band EQ in the codec is there (stock), not heard in exports; one in software about 1 % of the processor by count	
+TG-122	Proposed			Cost study: docs/tasks/review-package-2027-01-01.md, section 7. Three bands on all parts about 5 to 7 % by count	

@@ -9,17 +9,17 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 |---|---|
 | Released | 102 |
 | Hardware-verified | 17 |
-| Computer-tested | 46 |
+| Computer-tested | 50 |
 | Implemented | 0 |
 | Partially implemented | 13 |
 | In development | 6 |
 | Approved | 0 |
 | Needs a decision | 0 |
-| Proposed | 46 |
+| Proposed | 42 |
 | Deferred | 1 |
 | Rejected | 7 |
 
-**Released or closed: 110 of 238 (46 %). Computer-tested: 46 more (19 %).** Partially implemented items are not counted.
+**Released or closed: 110 of 238 (46 %). Computer-tested: 50 more (21 %).** Partially implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -41,7 +41,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-009 | Integrate .psyn plugin host | In development | B | D1 | feature/psyn-prototype 147f3b27: chosen on the screen, edited, saved, presets, missing plugins; hangs, crashes and writes outside its own memory end only the plugin (MPU); all plugins together get at most 75 % of a block; waits for independent review; no hardware; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
+| CE-009 | Integrate .psyn plugin host | In development | B | D1 | diag/plugins 0fa3f3e4: as feature/psyn-prototype, with own stacks, self-test on memory kept for it, watchdog by its manual; suite 64 of 64, seven plugins; waits for independent review; no hardware; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
 | CE-010 | Investigate CRAFTY .psyn port | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
 | CE-011 | Port SUB2 | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
 | CE-012 | Port REESE | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
@@ -126,7 +126,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | TG-011 | Break Lab | Released | C | TG-011 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More | Agreed when approved |
 | TG-012 | Intelligent transient slicing | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only | Agreed when approved |
-| TG-013 | Beat-grid slicing | Computer-tested | C | TG-011 | feature/slices-64: up to 64 slices for each instrument, in a file beside the patterns; older firmware plays the first 48; docs/tasks/checkpoint-2027-01-01.md | Agreed when approved |
+| TG-013 | Beat-grid slicing | Computer-tested | C | TG-011 | feature/slices-64 2f66956f, also in feature/v1.26.0: up to 64 slices for each instrument, in a file beside the patterns; older firmware plays the first 48; missing, damaged and unwritten files are told, never silent; docs/tasks/review-package-2027-01-01.md | Agreed when approved |
 | TG-014 | Drum classification | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0: compares a break's slices with each other; 99 % of slices right on made-up breaks, no real break tried; docs/tasks/release-1.24.0.md | Agreed when approved |
 | TG-015 | Slice colours | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: coloured markers in Break Lab; docs/tasks/milestone-10.md | Agreed when approved |
 | TG-016 | Slice lock | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project | Agreed when approved |
@@ -158,7 +158,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-037 | Amiga-style resampling | Released | D |  | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. amiga_sampler.ptfx | Agreed when approved |
 | TG-038 | 8-bit processing | Released | D |  | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. eight_bit.ptfx | Agreed when approved |
 | TG-039 | 12-bit sampler processing | Released | D |  | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. sampler_12bit.ptfx | Agreed when approved |
-| TG-040 | Variable-rate resampling | Proposed | D |  |  | Agreed when approved |
+| TG-040 | Variable-rate resampling | Computer-tested | D |  | feature/v1.26.0: effect variable_rate.ptfx, a sampling rate that moves; docs/guide/Variable_Rate.md on the branch | Agreed when approved |
 | TG-041 | Vintage input saturation | Released | D |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-8: Tape Machine, Drive; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-042 | Sample pitch correction | Hardware-verified | D |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: Shift + Finetune in Instrument Parameters; docs/tasks/milestone-10.md | Agreed when approved |
 | TG-043 | Automatic root-note detection | Hardware-verified | D |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: the same button finds the note; docs/tasks/milestone-10.md | Agreed when approved |
@@ -206,7 +206,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-075 | Humanise with percentage control | Released | E |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Pattern Tools, Humanise. Notes can only be played later than their step | Agreed when approved |
 | TG-076 | Pattern variation generator | Released | E |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Mutate, Take gives another variation | Agreed when approved |
 | TG-077 | Pattern mutation with parameter locks | Released | E |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Mutate, Notes, Rhythm, Volume and Effects can be locked | Agreed when approved |
-| TG-078 | Conditional note triggering expansion | Computer-tested | E |  | feature/v1.25.0 6d7bdf54: Pattern Tools, Conditions, with the sequencer's own Chance; docs/tasks/release-1.25.0.md | Agreed when approved |
+| TG-078 | Conditional note triggering expansion | Computer-tested | E |  | v1.25.0: Pattern Tools, Conditions, with the sequencer's own Chance. feature/v1.26.0: first time, turn of 3 to 8, the track to the left | Agreed when approved |
 | TG-079 | Advanced ratchets and retriggers | Hardware-verified | E |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Ratchets in Pattern Tools; docs/tasks/creative-additions.md | Agreed when approved |
 | TG-080 | Accelerating and decelerating rolls | Released | E |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Pattern Tools, Roll, from 1 hit in 4 steps to 16 in a step | Agreed when approved |
 | TG-081 | Random slice selection | Hardware-verified | E |  | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/creative-effects: Random Slices in Pattern Tools, written into the pattern, not new on every pass; docs/tasks/creative-additions.md | Agreed when approved |
@@ -232,7 +232,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-096 | Arrangement markers | Released | E |  | Covered by the named song sections in the published firmware: 32, shown and looped in Song | Agreed when approved |
 | TG-097 | Multiple arrangements within one project | Proposed | E |  |  | Agreed when approved |
 | TG-098 | Queue next song section | Released | E |  | Jump to another section at the end of the pattern (v1.20) | Agreed when approved |
-| TG-099 | Performance scene snapshots | Proposed | E |  |  | Agreed when approved |
+| TG-099 | Performance scene snapshots | Computer-tested | E |  | feature/v1.26.0: eight scenes of the Performance screen, Shift + pads 1 to 8; docs/guide/Ducking_and_Snapshots.md on the branch | Agreed when approved |
 | TG-100 | Record live performance into arrangement | Proposed | E |  |  | Agreed when approved |
 | TG-101 | Export individual arrangement sections | Computer-tested | E |  | feature/v1.26.0: Export, Part of Song; docs/tasks/checkpoint-2027-01-01.md | Agreed when approved |
 | TG-102 | Export stems by song section | Computer-tested | E |  | feature/v1.26.0: Export, Part of Song, with Song Stems; docs/tasks/checkpoint-2027-01-01.md | Agreed when approved |
@@ -247,25 +247,25 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-106 | Preset search | Computer-tested | B |  | v1.24.0 on the Tracker, 1 Jan 2027: FAILED, the pads could not type (TWP-091); repaired in fix/1.24.0-search-pads e1971780. release/1.24.0: Search in the CRAFTY library, any number of results in pages; other synths: not yet; docs/tasks/release-1.24.0.md | Agreed when approved |
 | TG-107 | Previous/next preset shortcuts | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Shift + Left, Right in the patch editor; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-108 | Preset A/B comparison | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Shift + Init, Shift + Save in the patch editor; docs/tasks/release-1.25.0.md | Agreed when approved |
-| TG-109 | Preset morphing | Computer-tested | B |  | feature/v1.26.0: Shift + Save As in Edit Patch, between A and B; CRAFTY smooth only within one preset | Agreed when approved |
-| TG-110 | Synth macro performance snapshots | Proposed | B |  |  | Agreed when approved |
+| TG-109 | Preset morphing | Computer-tested | B |  | feature/v1.26.0: Shift + Save As in Edit Patch, between A and B; continuous also between two presets of CRAFTY, SUB, SUB2, JUNO, REESE; lists and DX7 voices change over in the middle | Agreed when approved |
+| TG-110 | Synth macro performance snapshots | Computer-tested | B |  | feature/v1.26.0: the mixer snapshots keep the 18 macros too; Brings: Mixer, All or Macros; with fade | Agreed when approved |
 | TG-111 | Shared wavetable browser | Released | B |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md | Agreed when approved |
 | TG-112 | Wavetable waveform preview | Computer-tested | B |  | feature/v1.25.0: the wave that plays, as the oscillator reads it; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-113 | Wavetable position visualisation | Computer-tested | B |  | feature/v1.25.0: its place among the waves of the table; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-114 | Modulation matrix overview | Proposed | B |  |  | Agreed when approved |
-| TG-115 | Graphical envelope editing | Partially implemented | B |  | feature/v1.26.0: the envelope is drawn and moves with its knobs, every synth; drawing it by hand is not there | Agreed when approved |
-| TG-116 | Graphical filter response | Proposed | B |  |  | Agreed when approved |
+| TG-115 | Graphical envelope editing | Partially implemented | B |  | feature/v1.26.0: the envelope is drawn and moves with its knobs, every synth, and shows the value that is heard, preset included; drawing it by hand is not there | Agreed when approved |
+| TG-116 | Graphical filter response | Computer-tested | B |  | feature/v1.26.0: on Cutoff, Resonance and CRAFTY's Morph; shows the knobs, not decibels | Agreed when approved |
 | TG-117 | Filter spectrum analyser | Proposed | B |  |  | Agreed when approved |
 | TG-118 | Oscillator waveform display | Proposed | B |  |  | Agreed when approved |
-| TG-119 | Synth voice freeze and resample | Proposed | B |  |  | Agreed when approved |
+| TG-119 | Synth voice freeze and resample | Proposed | B |  | Design in docs/tasks/review-package-2027-01-01.md, section 7: needs a dry render and equal level; not started | Agreed when approved |
 | TG-120 | Automatic multisample generation | Proposed | B |  |  | Agreed when approved |
 
 ## TG — Mixer and mastering
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| TG-121 | Master parametric EQ | Proposed | D | CPU measured first |  | Agreed when approved |
-| TG-122 | Per-track EQ | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-121 | Master parametric EQ | Proposed | D | CPU measured first | Cost study: docs/tasks/review-package-2027-01-01.md, section 7. A five-band EQ in the codec is there (stock), not heard in exports; one in software about 1 % of the processor by count | Agreed when approved |
+| TG-122 | Per-track EQ | Proposed | D | CPU measured first | Cost study: docs/tasks/review-package-2027-01-01.md, section 7. Three bands on all parts about 5 to 7 % by count | Agreed when approved |
 | TG-123 | Master tape saturation | Proposed | D | CPU measured first |  | Agreed when approved |
 | TG-124 | Master soft clipper | Released | D | CPU measured first | Stock function: Master, Saturation, Soft Clip | Agreed when approved |
 | TG-125 | Improved master compressor | Proposed | D | CPU measured first |  | Agreed when approved |
@@ -276,9 +276,9 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-130 | Spectrum analyser | Proposed | D | CPU measured first |  | Agreed when approved |
 | TG-131 | Stereo correlation meter | Proposed | D | CPU measured first |  | Agreed when approved |
 | TG-132 | Mixer gain reset | Released | D | CPU measured first | Hold a track button and press Delete: back to the default level (stock function) | Agreed when approved |
-| TG-133 | Mixer snapshots | Computer-tested | D | CPU measured first | feature/v1.26.0: Master, Shift + EQ: eight, now, at the bar or the pattern, with fade; docs/tasks/checkpoint-2027-01-01.md | Agreed when approved |
+| TG-133 | Mixer snapshots | Computer-tested | D | CPU measured first | feature/v1.26.0: Master, Shift + EQ: eight, now, at the bar or the pattern, with fade, with or without the synths' macros | Agreed when approved |
 | TG-134 | Track freeze | Proposed | D | CPU measured first |  | Agreed when approved |
-| TG-135 | Bounce tracks to sample | Proposed | D | CPU measured first |  | Agreed when approved |
+| TG-135 | Bounce tracks to sample | Proposed | D | CPU measured first | Render Selection, Render & Load (stock) does it with the master effects in it; a dry bounce: design in docs/tasks/review-package-2027-01-01.md, section 7 | Agreed when approved |
 
 ## TG — POLAR interface
 
