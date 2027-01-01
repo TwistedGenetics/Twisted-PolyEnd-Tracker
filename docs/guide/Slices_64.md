@@ -8,3 +8,6 @@ Tested on the computer only.
 - **Projects, copies, backups and archives** keep all of them.
 - **Older firmware** (and Polyend's) opens the project and plays the first 48; notes above play slice 48. A message tells you when an instrument gets more than 48. If you change its slices there, the others are left out here, and a message says so.
 - **Exported .pti:** a small file with the same name and `.slices` lies beside it. Copy both.
+- **If something goes wrong:** the Tracker says which instrument has only 48 slices and why: the file with the others is missing, damaged, was changed elsewhere, or can't be read. It is never left out silently.
+- **Full or faulty card:** "Slices 49 to 64 not saved". Nothing on the card is replaced, and all of them stay in memory: make room and save again.
+- **Check Project** (File Manager) finds a missing or damaged file as well. Full backups and ZIP archives contain it.

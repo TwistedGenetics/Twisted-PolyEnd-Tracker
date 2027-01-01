@@ -4,6 +4,7 @@
 #include "ProjectSoundsService.h"
 #include "PatternStore.h"
 #include "breakLab/breakLabMemory.h"
+#include "MoreSlices.h"
 #include "fileManager.h"
 #include "fileManagerDefs.h"
 #include "fileTransfer.h"
@@ -44,6 +45,14 @@ void ProjectSave::update()
                 currentPattern++;
                 if (currentPattern > PATTERN_INDEX_MAX)
                 {
+                    char slices[PATCH_SIZE]; // Twisted (TG-013)
+                    volatile int size = sizeof(slices);
+                    snprintf(slices, size, cProjectsMoreSlicesFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+                    if (!MoreSlices::toProject(slices, false))
+                    {
+                        operationError();
+                        return;
+                    }
                     nextStep = ProjectSaveStep::copyInstrumentFiles;
                 }
             }
@@ -120,6 +129,14 @@ float ProjectSave::getProgress()
 //=================================================================================================
 void ProjectSave::saveProjectInit()
 {
+    // Twisted (TG-013): an instrument that the workspace could not take would be saved as it was before, without a word
+    for (int i = 0; i < kSampleInstrumentsCount; i++)
+    {
+        if (!newFileManager.isInstrumentStructChanged(i) || !mtProject.instrument[i].isActive || newFileManager.saveInstrumentStructToWorkspace(i))
+            continue;
+        operationError();
+        return;
+    }
     if (!newFileManager.createCurrentProjectFolderTree())
     {
         operationError();
@@ -549,7 +566,7 @@ void ProjectSave::saveProjectFinish()
     snprintf(destFilePath, pathSize, cProjectsBreakLab64FileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
     BreakLabMemory::copyFile(cWorkspaceBreakLab64FilePath, destFilePath);
     snprintf(destFilePath, pathSize, cProjectsMoreSlicesFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
-    BreakLabMemory::copyFile(cWorkspaceMoreSlicesFilePath, destFilePath);
+    (void)MoreSlices::toProject(destFilePath, true); // if not: it still has these and the ones before
 #endif
 #if TW_PATTERN_TOOLS
     snprintf(destFilePath, pathSize, cProjectsPathFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());

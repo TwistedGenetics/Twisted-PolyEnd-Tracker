@@ -109,7 +109,7 @@ struct cFileManager
     }
 } newFileManager;
 
-namespace MoreSlices { static bool exported(int, const char*) { return true; } } // TG-013: test_more_slices.py
+namespace MoreSlices { constexpr char kHasMore = 77; static bool exportBegins(int, const char*) { return true; } static void exported(int, const char*) {} } // TG-013: test_more_slices.py
 
 #include "firmware_parts.inc"
 

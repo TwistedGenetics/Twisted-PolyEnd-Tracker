@@ -655,7 +655,8 @@ bool cFileManager::saveInstrumentStructToWorkspace(int idx)
         return false;
     }
 
-    MoreSlices::beforeSave(idx); // Twisted (TG-013)
+    if (!MoreSlices::beforeSave(idx)) // Twisted (TG-013): the change stays noted, and is saved later
+        return false;
     strInstrumentFile fileManagerInstrumentBuffer;
     writeInstrumentToFileStruct(&mtProject.instrument[idx], &fileManagerInstrumentBuffer);
 
@@ -684,7 +685,8 @@ bool cFileManager::saveInstrumentStructToWorkspace(int idx)
 // na potrzeby innych modułów - modów
 uint8_t cFileManager::saveInstrument(uint8_t idx)
 {
-    MoreSlices::beforeSave(idx);
+    if (!MoreSlices::beforeSave(idx))
+        return 0;
     strInstrumentFile fileManagerInstrumentBuffer;
 
     writeInstrumentToFileStruct(&mtProject.instrument[idx], &fileManagerInstrumentBuffer);
@@ -792,7 +794,10 @@ void cFileManager::writeInstrumentToFileStruct(strInstrument* instrument,
     memcpy(&instrumentFile->instrumentDataAndHeader.instrument, instrument, sizeof(strInstrument));
     strInstrument& inFile = instrumentFile->instrumentDataAndHeader.instrument; // Twisted (TG-013): the others are in MoreSlices
     if (inFile.sliceNumber > kFileSlices)
+    {
         inFile.sliceNumber = kFileSlices;
+        inFile.name[2] = MoreSlices::kHasMore;
+    }
     if (inFile.sliceNumber > 0 && inFile.selectedSlice >= inFile.sliceNumber)
         inFile.selectedSlice = inFile.sliceNumber - 1;
 
@@ -892,10 +897,13 @@ bool cFileManager::saveInstrumentToPtiFile(uint8_t idx, const char* destPath)
         }
     }
     fileSystem->closeFile(out);
+    ok = ok && MoreSlices::exportBegins(idx, destPath);
     if (ok)
     {
         fileSystem->remove(destPath);
-        ok = fileSystem->rename(part.c_str(), destPath) && MoreSlices::exported(idx, destPath);
+        ok = fileSystem->rename(part.c_str(), destPath);
+        if (ok)
+            MoreSlices::exported(idx, destPath);
     }
     else
         fileSystem->remove(part.c_str());

@@ -120,11 +120,12 @@ static Bytes patch(int type, int count, const Set& set)
 }
 static Bytes instrument(uint32_t frames, bool stream, uint32_t s) { Bytes a = noise(frames * 2, s), b(392); b[0] = 'T'; b[1] = 'I'; b[2] = 1; b[4] = 1; b[8] = b[9] = b[10] = b[11] = 9; b[12] = 372 & 255; b[13] = 372 >> 8; b[16] = 1; strcpy((char*)&b[21], "Break"); u32(b, 60, frames); if (stream) memcpy(&b[72], "BrkS", 4); b.insert(b.end(), a.begin(), a.end()); return b; }
 static Bytes projectFile(int version = 17) { Bytes b(2324); b[0] = 'M'; b[1] = 'T'; b[4] = 1; b[5] = 25; b[8] = b[9] = b[10] = b[11] = version; b[12] = 2324 & 255; b[13] = 2324 >> 8; return b; }
+static Bytes moreSlices(int instrument) { Bytes b(12 + 40); memcpy(&b[0], "TWSL", 4); b[4] = 1; b[5] = 1; b[6] = 16; b[12] = uint8_t(instrument); b[13] = 64; for (int i = 0; i < 32; i++) b[20 + i] = uint8_t(i * 7); uint32_t h = 2166136261u; for (int i = 12; i < 52; i++) h = (h ^ b[i]) * 16777619u; u32(b, 8, h); return b; }
 static void basics(const std::string& p)
 {
     put(p + "/project.mt", projectFile()); Bytes pat = noise(8232, 5); memcpy(&pat[0], "KS", 2); pat[8] = pat[9] = pat[10] = pat[11] = 6; pat[12] = 8232 & 255; pat[13] = 8232 >> 8;
     put(p + "/patterns/pattern_01.mtp", pat); pat[100]++; put(p + "/patterns/pattern_12.mtp", pat); put(p + "/patterns/patternsMetadata", noise(700, 6)); put(p + "/twistedSong", noise(900, 7)); put(p + "/breakLab", noise(1200, 8));
-    put(p + "/instruments/1 Kick.pti", instrument(3000, false, 9)); put(p + "/instruments/02 Long Break.pti", instrument(70000, true, 10)); put(p + "/instruments/._1 Kick.pti", noise(50, 1));
+    put(p + "/instruments/1 Kick.pti", instrument(3000, false, 9)); { Bytes x = instrument(70000, true, 10); x[74] = 'M'; put(p + "/instruments/02 Long Break.pti", x); put(p + "/patterns/twistedSlices", moreSlices(1)); } // more than 48 slices (TG-013) put(p + "/instruments/._1 Kick.pti", noise(50, 1));
 }
 constexpr int kCrafty = (int)InstrumentTypeId::kCraftySynth, kDx = (int)InstrumentTypeId::kFmSynth, kAcd = (int)InstrumentTypeId::kSimpleAnalogSynth;
 constexpr int kTable1 = CR_NP + 1, kTable2 = CR_NP + 2;
@@ -277,6 +278,9 @@ static void testParts(int kind) // the same file for two parts, from the main fo
 
 static void testDamage(int kind)
 {
+    { // the companion of an instrument with more than 48 slices: missing, damaged, of another instrument
+        Card* s = newCard(kind); fillSource(s); const std::string file = std::string(kJungle) + "/patterns/twistedSlices"; const Bytes good = moreSlices(1);
+        for (int how = 0; how < 56; how++) { Card* c = copyOf(s); start(c, [&] { if (how == 1) f_unlink(file.c_str()); else if (how == 2) put(file, moreSlices(4)); else if (how > 2) { Bytes b = good; b[how - 3 < 52 ? how - 3 : 0] ^= how == 9 ? 0 : 4; put(file, b); } const bool whole = how == 0 || how == 9 || how == 10; CHECK(run(Op::kCheck, kJungle) == State::kDone, "%s", out->first); CHECK((readText(out->report).find("slices 49 to 64 are missing or damaged") == std::string::npos) == whole, "%d: %s", how, readText(out->report).c_str()); }); freeCard(c); } freeCard(s); }
     Card* a = newCard(kind); fillSource(a); start(a, [&] { CHECK(run(Op::kCollect, kJungle) == State::kDone, "%s", out->first); });
     start(a, [&] {
         const Tree good = tree(kArchive), all = tree("Projects"), crafty = tree("Crafty"), dx = tree("DX7"); int n = 0;
