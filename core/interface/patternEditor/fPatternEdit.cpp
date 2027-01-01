@@ -24,6 +24,8 @@
 
 #include <cr_section_macros.h>
 
+__NOINIT(EXTERNAL_RAM) static strTrackerPattern::strTracks trackerTexts[strTrackerPattern::kTrackCount]; // zeroed by initExternalRamState()
+strTrackerPattern::strTracks (&strTrackerPattern::track)[kTrackCount] = trackerTexts;
 strTrackerPattern cPatternEditor::trackerPattern;
 cPatternEditor::strFill cPatternEditor::fillData[6];
 

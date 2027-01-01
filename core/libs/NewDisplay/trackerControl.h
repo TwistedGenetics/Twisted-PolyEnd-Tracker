@@ -17,7 +17,9 @@ struct strTrackerPattern
             char fx[2][5];
         } row[15];
 
-    } track[kTrackCount];
+    };
+    static strTracks (&track)[kTrackCount]; // Twisted: the texts, 4.5 KB, in external RAM: fast memory is short, and only the
+                                            // screen needs them. fPatternEdit.cpp. There is one pattern on the screen
 
     //-------------------------------
     // aktualna pozycja kursora :

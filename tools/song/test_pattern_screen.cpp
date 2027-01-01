@@ -14,7 +14,7 @@ RAW(cDisplay, display, 1)
 RAW(InputProcessor, inputs, 1)
 extern InputProcessor inputs;
 InputProcessor* ModuleBase::ip = &inputs;
-strTrackerPattern cPatternEditor::trackerPattern;
+strTrackerPattern cPatternEditor::trackerPattern; static strTrackerPattern::strTracks trackerTexts[16]; strTrackerPattern::strTracks (&strTrackerPattern::track)[strTrackerPattern::kTrackCount] = trackerTexts;
 static void (*plain[64])() = {};
 static void (*numbered[64])(uint8_t) = {};
 static void (*jog)(int16_t) = nullptr;
