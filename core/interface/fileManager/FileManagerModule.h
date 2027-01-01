@@ -135,7 +135,8 @@ class cFileManagerModule : public ModuleBase
         kProject,
         kArchive,
         kBackup, // one version, or the folder of a project's backups
-        kFolder  // Projects, or a folder in it
+        kFolder, // Projects, or a folder in it
+        kZip     // TG-176
     };
     ToolsTarget toolsTarget(const char* path) const;
     void showProjectTools();

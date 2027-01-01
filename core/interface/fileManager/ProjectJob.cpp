@@ -2,6 +2,7 @@
 
 #if TW_PROJECT_JOB
 #include "FileRecovery.h"
+#include "ProjectJobText.h"
 #include "engines/CraftyTableRefs.h"
 #include "engines/CraftyTables.h"
 #include "instrumentFileValidation.h"
@@ -19,6 +20,7 @@
 
 using project_engines::Kind;
 using project_engines::Ref;
+using namespace project_job_text;
 
 namespace
 {
@@ -27,17 +29,8 @@ constexpr uint32_t kProjectBytes = 2324, kFileHeader = 16, kInstrumentBytes = 37
 constexpr int kProjectVersion = 17, kNewestProject = 18, kInstrumentVersion = 9; // 18: Polyend's, which we read too
 constexpr int kNameAt = 5, kLengthAt = 44, kStreamAt = 56 + 3;                   // in strInstrument
 constexpr int kWaitSteps = 60000;
-constexpr const char* kTables = "Crafty/Wavetables";
-constexpr const char* kAssets = "Assets";
 constexpr const char* kListName = "~LIST.TMP"; // of a backup, until it is complete
 
-uint32_t u32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | static_cast<uint32_t>(p[3]) << 24; }
-uint16_t u16(const uint8_t* p) { return static_cast<uint16_t>(p[0] | p[1] << 8); }
-const char* nameOf(const char* path)
-{
-    const char* s = strrchr(path, '/');
-    return s != nullptr ? s + 1 : path;
-}
 // The number in "0003 Before the mix.txt". 0: not such a name
 int namedNumber(const char* name)
 {
@@ -54,24 +47,6 @@ const char* backupFolder(const char* path, char* to, size_t size)
     if (char* const slash = strrchr(to, '/'); slash != nullptr && n > 4 && strcasecmp(to + n - 4, ".txt") == 0)
         *slash = '\0';
     return to;
-}
-bool isBelow(const char* path, const char* folder)
-{
-    const size_t n = strlen(folder);
-    return strncasecmp(path, folder, n) == 0 && (path[n] == '/' || path[n] == '\0');
-}
-void size(uint64_t bytes, char* out, size_t n)
-{
-    const double mb = static_cast<double>(bytes) / (1024.0 * 1024.0);
-    mb >= 1000.0 ? snprintf(out, n, "%.1f GB", mb / 1024.0) : mb >= 10.0 ? snprintf(out, n, "%.0f MB", mb) : snprintf(out, n, "%.1f MB", mb);
-}
-// The next field of a line, which is cut there
-char* field(char*& rest)
-{
-    char* const f = rest != nullptr ? rest : const_cast<char*>("");
-    if (rest != nullptr && (rest = strchr(rest, '\t')) != nullptr)
-        *rest++ = '\0';
-    return f;
 }
 } // namespace
 
@@ -118,7 +93,12 @@ void ProjectJob::start(Op what, FileSystem* fileSystem, const char* from, uint8_
         case Op::kBackupAll:
         case Op::kCollectAll: snprintf(titleText, sizeof(titleText), "Looking at the projects..."); break;
         case Op::kTidy: snprintf(titleText, sizeof(titleText), "Looking at the backups..."); break;
+        case Op::kZip: snprintf(titleText, sizeof(titleText), "Looking at the archive..."); break;
+        case Op::kUnzip:
+        case Op::kTestZip: snprintf(titleText, sizeof(titleText), "Reading the ZIP..."); break;
     }
+    if (op >= Op::kZip)
+        return startZip();
     if (isBatch())
     {
         begin(projects, project);
@@ -297,7 +277,7 @@ void ProjectJob::cancel()
     closeAll();
     if (part[0] != '\0')
     {
-        fs->exists(part) && fs->removeDirWithFiles(part);
+        fs->exists(part) && (op == Op::kZip ? fs->remove(part) : fs->removeDirWithFiles(part));
         FileRecovery::end(fs, !fs->exists(part));
         part[0] = '\0';
     }
@@ -373,8 +353,12 @@ void ProjectJob::step()
         stepBackup();
     else if (work < Work::kTidyFiles)
         stepRestore();
-    else
+    else if (work < Work::kZipList)
         stepTidy();
+    else if (work < Work::kUnzipOpen)
+        stepZip();
+    else
+        stepUnzip();
 }
 
 //====================================================================================================== text

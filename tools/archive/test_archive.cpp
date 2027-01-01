@@ -24,6 +24,9 @@ extern "C" {
 }
 #include <array>
 #include <cmath>
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <sys/mman.h>
 #include <sys/wait.h>
@@ -563,8 +566,76 @@ static void testOld(int kind) // .mti with WAVs, format 12, no patches; many fil
     freeCard(a);
 }
 
+// TG-176: run_archive_tests.py makes and reads the other side's ZIPs
+static Bytes fromHost(const std::string& p) { std::ifstream f(p, std::ios::binary); return Bytes(std::istreambuf_iterator<char>(f), {}); }
+static void zipOut(const char* dir)
+{
+    Card* a = newCard(FM_FAT32); fillSource(a, true);
+    start(a, [&] {
+        constexpr char kFolder[] = "Project Archives/Jungle One", kZip[] = "Project Archives/Jungle One.zip"; CHECK(run(Op::kCollect, kJungle) == State::kDone, "%s", out->first); const Tree was = tree(kFolder);
+        CHECK(run(Op::kZip, kFolder, false) == State::kIdle && strstr(out->ask1, "Make a ZIP file of") && !fs->exists(kZip), "%s", out->ask1); CHECK(run(Op::kZip, kFolder) == State::kDone && strstr(out->first, "Jungle One.zip"), "%s | %s", out->first, out->second); CHECK(tree(kFolder) == was, "the folder changed");
+        const Bytes b = Files::get(kZip); std::ofstream(std::string(dir) + "/own.zip", std::ios::binary).write((const char*)b.data(), b.size());
+        CHECK(run(Op::kTestZip, kZip) == State::kDone && strstr(out->first, "is whole") && strstr(out->second, "archive"), "%s | %s", out->first, out->second);
+        CHECK(run(Op::kZip, kFolder) == State::kDone && fs->exists("Project Archives/Jungle One_1.zip"), "a second one: %s", out->first);
+        CHECK(run(Op::kZip, kJungle) == State::kError && run(Op::kUnzip, kFolder) == State::kError, "not what it is for");
+        CHECK(run(Op::kUnzip, kZip) == State::kDone && strstr(out->first, "Project Archives/Jungle One_"), "%s | %s", out->first, out->second); CHECK(run(Op::kVerify, "Project Archives/Jungle One_1") == State::kDone, "%s", out->first);
+        Bytes d = Files::get((std::string(kFolder) + "/project.mt").c_str()); d[300] ^= 1; put(std::string(kFolder) + "/project.mt", d); const Tree before = tree("Project Archives"); CHECK(run(Op::kZip, kFolder) == State::kError && strstr(out->first, "damaged") && tree("Project Archives") == before, "a damaged archive: %s", out->first);
+    });
+    freeCard(a);
+}
+static void zipIn(const char* dir, bool all)
+{
+    Card* a = newCard(FM_FAT32); fillSource(a, true); static uint64_t* const want = shared<uint64_t>(64);
+    start(a, [&] { sounds(kJungle); }); want[0] = out->sound[0]; want[1] = out->sound[1]; freeCard(a);
+    int damaged = 0, same = 0, files = 0; static int* const how = shared<int>(64);
+    std::vector<std::string> names; for (auto& e : std::filesystem::directory_iterator(dir)) if (e.path().extension() == ".zip") names.push_back(e.path().filename().string());
+    std::sort(names.begin(), names.end());
+    static Tree right; // of own.zip, unpacked
+    for (const int kind : { FM_FAT32, FM_EXFAT })
+    {
+        Card* empty = newCard(kind);
+        for (const std::string& n : names)
+        {
+            if (kind == FM_EXFAT && n.rfind("any_", 0) == 0) continue;
+            files++; Card* c = copyOf(empty); const std::string path = "From Mac/" + n; how[0] = 0;
+            start(c, [&] {
+                put(path, fromHost(std::string(dir) + "/" + n)); const State s = run(Op::kUnzip, path.c_str()); const bool good = n.rfind("good_", 0) == 0 || n == "own.zip";
+                const std::string first = out->first, second = out->second;
+                if (good) { CHECK(s == State::kDone, "%s: %s | %s", n.c_str(), first.c_str(), second.c_str()); }
+                else if (n == "plain.zip") { CHECK(s == State::kDone && fs->exists("Projects/My Tune/project.mt") && pathIn("Projects/My Tune") == "Projects/My Tune", "%s: %s", n.c_str(), first.c_str()); CHECK(run(Op::kCheck, "Projects/My Tune") == State::kDone, "%s", out->first); return; }
+                else if (n.rfind("bad_", 0) == 0) CHECK(s == State::kError && !first.empty(), "%s was unpacked", n.c_str());
+                if (s == State::kError) { CHECK(tree("").size() == 1 || !fs->exists("Project Archives") || tree("Project Archives").empty(), "%s left something", n.c_str()); how[0] = 1; return; }
+                const std::string archive = first.substr(10); const Tree t = tree(archive.c_str());
+                if (n == "good_big.zip") CHECK(Files::get((archive + "/big.bin").c_str()) == fromHost(std::string(dir) + "/big.bin"), "the big one differs");
+                CHECK(run(Op::kVerify, archive.c_str()) == State::kDone, "%s: %s", n.c_str(), out->first); if (!good) { how[0] = 2; return; }
+                CHECK(run(Op::kRestore, archive.c_str()) == State::kDone && strstr(out->second, "Complete"), "%s: %s | %s", n.c_str(), out->first, out->second); });
+            damaged += how[0] == 1; same += how[0] == 2;
+            if (n.rfind("good_", 0) == 0 || n == "own.zip") { start(c, [&] { sounds("Projects/Jungle One"); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "%s: another sound", n.c_str()); }
+            freeCard(c);
+        }
+        freeCard(empty);
+    }
+    (void)right;
+    // power cuts, and a card that is full
+    int cuts = 0;
+    for (const bool packs : { true, false })
+    {
+        Card* c = newCard(FM_FAT32); start(c, [&] { put("x.zip", fromHost(std::string(dir) + "/good_best.zip")); if (packs) run(Op::kUnzip, "x.zip"); });
+        const char* const what = packs ? "Project Archives/Jungle One" : "x.zip"; const Op op = packs ? Op::kZip : Op::kUnzip; Card* d = copyOf(c); start(d, [&] { CHECK(run(op, what) == State::kDone, "%s", out->first); }); const long most = out->sectors; freeCard(d);
+        for (long k = 0; k < most; k += all ? 1 : most / 60 + 1)
+        {
+            d = copyOf(c); cuts++; start(d, [&] { run(op, what); }, k); start(d, [&] { const char* const made = packs ? "Project Archives/Jungle One.zip" : "Project Archives/Jungle One";
+                if (fs->exists(made)) CHECK(run(packs ? Op::kTestZip : Op::kVerify, made) == State::kDone, "cut %ld: half of it: %s", k, out->first); if (fs->exists("Project Archives")) for (auto& [n, v] : tree("Project Archives")) CHECK(n.find(".TMP") == std::string::npos, "cut %ld left %s", k, n.c_str()); CHECK(run(op, what) == State::kDone, "cut %ld, again: %s", k, out->first); }); freeCard(d);
+        }
+        freeCard(c);
+    }
+    { Card* tiny = newCard(FM_FAT32, 40 * 2048); start(tiny, [&] { put("x.zip", fromHost(std::string(dir) + "/good_best.zip")); for (int i = 0; put("f" + std::to_string(i), Bytes(1 << 20, 7)); i++) {} for (int i = 0; put("g" + std::to_string(i), Bytes(50000, 7)); i++) {} CHECK(run(Op::kUnzip, "x.zip") == State::kError && !fs->exists("Project Archives/Jungle One"), "a full card: %s", out->first); }); freeCard(tiny); }
+    printf("  %d ZIP files: %d refused, %d with a harmless change; %d power cuts\n", files, damaged, same, cuts);
+}
+
 int main(int argc, char** argv)
 {
+    if (argc > 2 && !strncmp(argv[1], "zip", 3)) { out = shared<Shared>(4096); !strcmp(argv[1], "zipout") ? zipOut(argv[2]) : zipIn(argv[2], argc > 3); printf("zip      %s\n", failures ? "WRONG" : "ok"); return failures != 0; }
     out = shared<Shared>(4096); const bool all = argc > 1 && !strcmp(argv[1], "--all"); const char* only = argc > 1 && !all ? argv[1] : "";
     const auto test = [&](const char* n, const std::function<void()>& f) { if (!*only || !strcmp(only, n)) { const int was = failures; f(); printf("%-8s %s\n", n, failures == was ? "ok" : "WRONG"); fflush(stdout); } };
     for (int kind : { FM_FAT32, FM_EXFAT })

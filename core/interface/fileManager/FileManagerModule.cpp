@@ -1997,6 +1997,8 @@ cFileManagerModule::ToolsTarget cFileManagerModule::toolsTarget(const char* path
         return ProjectJob::isArchive(fs, path) ? ToolsTarget::kArchive : ToolsTarget::kProject;
     if (ProjectJob::isBackup(fs, path) > 0)
         return ToolsTarget::kBackup;
+    if (ProjectJob::isZip(path) && fs->exists(path))
+        return ToolsTarget::kZip;
     const char* const dot = strrchr(path, '.');
     const size_t n = strlen(ProjectJob::kProjectFolder);
     const bool inProjects = strncasecmp(path, ProjectJob::kProjectFolder, n) == 0 && (path[n] == '\0' || path[n] == '/');
@@ -2023,6 +2025,7 @@ void cFileManagerModule::showProjectTools()
     }
     const ToolsTarget target = toolsTarget(path);
     const bool archive = target == ToolsTarget::kArchive, project = archive || target == ToolsTarget::kProject, all = target == ToolsTarget::kFolder;
+    const bool zip = target == ToolsTarget::kZip;
     const int backup = target == ToolsTarget::kBackup ? ProjectJob::isBackup(fs, path) : 0;
     const bool isOpen = strcasecmp(path, open) == 0;
     const char* const slash = strrchr(path, '/');
@@ -2032,12 +2035,17 @@ void cFileManagerModule::showProjectTools()
     static constexpr const char* kLabels[8][2] = { { "Check", "Project" }, { "Check All", "Projects" }, { "Collect", "All & Save" }, { "Back Up", "Project" },
                                                    { "Verify", "Archive" }, { "Restore", "Project" }, { "Relink", "Missing" }, { "Cancel", "" } };
     const bool oneBackup = backup > 0 && strcasecmp(path + std::max<int>(0, strlen(path) - 4), ".txt") == 0;
-    const bool can[8] = { project, true, project || all, project || all || backup > 0, archive || backup > 0, archive || backup > 0, project || backup > 0, true };
+    const bool can[8] = { project, true, project || all, project || all || backup > 0, archive || zip || backup > 0, archive || zip || backup > 0, project || backup > 0, true };
     for (uint8_t i = 0; i < 8; ++i)
     {
         display.setControlValue(label[i], 0);
         display.setControlText(label[i], backup > 0 && i == 6 ? "Name" : backup > 0 && i == 3 ? (oneBackup ? "Delete" : "History") : kLabels[i][0]); // TG-172
         display.setControlText2(label[i], backup > 0 && i == 3 ? (oneBackup ? "Older" : "& Size") : all && i == 2 ? "All Projects" : all && i == 3 ? "All Projects" : backup > 0 && (i == 4 || i == 6) ? "Backup" : kLabels[i][1]);
+        if ((archive && i == 2) || (zip && (i == 4 || i == 5))) // TG-176
+        {
+            display.setControlText(label[i], i == 2 ? "Make" : i == 4 ? "Verify" : "Unpack");
+            display.setControlText2(label[i], "ZIP File");
+        }
         display.setControlData(label[i], nullptr);
         display.setControlStyle(label[i], controlStyleShow | controlStyleCenterX | controlStyleCenterY | controlStyleFont3);
         display.setControlColors(label[i], can[i] ? display.getTheme().highlightedButtonLabelsColors : display.getTheme().inactiveButtonLabelsColors);
@@ -2054,7 +2062,7 @@ void cFileManagerModule::showProjectTools()
         else
             snprintf(line, sizeof(scratchState->popupLine2), "Backup %d, on this card", backup); // TG-175: no help if the card is lost
     }
-    const char* const about = backup > 0 ? nullptr : all ? "All projects in this folder" : !project ? "Highlight a project's folder first" : archive ? "An archive" : !isOpen ? "The highlighted project"
+    const char* const about = backup > 0 ? nullptr : zip ? "A ZIP file" : all ? "All projects in this folder" : !project ? "Highlight a project's folder first" : archive ? "An archive" : !isOpen ? "The highlighted project"
                               : newFileManager.isProjectChanged() ? "The open project, as it was last saved" : "The open project";
     if (about != nullptr)
     {
@@ -2081,7 +2089,7 @@ void cFileManagerModule::handleProjectToolsButton(uint8_t button)
         case 2:
         case 3:
             if (project)
-                run(button == 2 ? Op::kCollect : Op::kBackup, path);
+                run(button == 3 ? Op::kBackup : archive ? Op::kZip : Op::kCollect, path);
             else if (all)
                 run(button == 2 ? Op::kCollectAll : Op::kBackupAll, path);
             else if (target == ToolsTarget::kBackup && button == 3)
@@ -2091,6 +2099,8 @@ void cFileManagerModule::handleProjectToolsButton(uint8_t button)
         case 5:
             if (archive || target == ToolsTarget::kBackup)
                 run(button == 4 ? Op::kVerify : Op::kRestore, path);
+            else if (target == ToolsTarget::kZip)
+                run(button == 4 ? Op::kTestZip : Op::kUnzip, path);
             break;
         case 6:
             if (project)
