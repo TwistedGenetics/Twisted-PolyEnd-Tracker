@@ -187,6 +187,9 @@ void cProjectEditor::update()
     }
     else if (managerStatus >= fmError) // a tu wszelakie errory
     {
+        afterSaveOperation = managerStatus == fmSaveError ? noOperationAfterSave : afterSaveOperation;
+        if (managerStatus == fmSaveError) // Twisted: it closed the window as if all was well
+            mtPopups.show(0, "Project NOT saved", "Card full or faulty. It is still open");
         setDefaultScreenFunct();
         showDefaultScreen();
         ip->unblockAllInputs();

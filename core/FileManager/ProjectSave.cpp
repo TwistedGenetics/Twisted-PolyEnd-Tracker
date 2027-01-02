@@ -249,7 +249,8 @@ bool ProjectSave::copyPaterns(int& idx)
     }
     else if (loadStatus >= fileTransferError)
     {
-        return true;
+        operationError(); // Twisted: was taken for done, and the project for saved
+        return false;
     }
 
     return false;
@@ -552,46 +553,57 @@ void ProjectSave::saveProjectFinish()
              newFileManager.getCurrentProjectPath(),
              newFileManager.getCurrentProjectName());
 
+    bool all = true, written = true; // Twisted: a project is saved when all of it is
     newFileManager.getPatternsMetadata()->copyPatternsMetadata(cWorkspacePatternsMetadataFilePath,
-                                                               destFilePath);
+                                                               destFilePath,
+                                                               &written);
+    all &= written;
     //------------ twisted song (sections, linked variations)
     snprintf(destFilePath,
              pathSize,
              cProjectsTwistedSongFileFormat,
              newFileManager.getCurrentProjectPath(),
              newFileManager.getCurrentProjectName());
-    newFileManager.getTwistedSong()->copyFile(cWorkspaceTwistedSongFilePath, destFilePath);
+    newFileManager.getTwistedSong()->copyFile(cWorkspaceTwistedSongFilePath, destFilePath, &written);
+    all &= written;
 #if TW_BREAK_MEMORY
     //------------ Break Lab's settings
     snprintf(destFilePath, pathSize, cProjectsBreakLabFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
-    BreakLabMemory::copyFile(cWorkspaceBreakLabFilePath, destFilePath);
+    all &= BreakLabMemory::copyFile(cWorkspaceBreakLabFilePath, destFilePath);
     snprintf(destFilePath, pathSize, cProjectsBreakLab64FileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
-    BreakLabMemory::copyFile(cWorkspaceBreakLab64FilePath, destFilePath);
+    all &= BreakLabMemory::copyFile(cWorkspaceBreakLab64FilePath, destFilePath);
     snprintf(destFilePath, pathSize, cProjectsMoreSlicesFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
     (void)MoreSlices::toProject(destFilePath, true); // if not: it still has these and the ones before
 #endif
 #if TW_MIXER_SCENES
     snprintf(destFilePath, pathSize, cProjectsTwistedMixerFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
-    mixer_scenes::copy(cWorkspaceTwistedMixerFilePath, destFilePath); // TG-126, 133
+    all &= mixer_scenes::copy(cWorkspaceTwistedMixerFilePath, destFilePath); // TG-126, 133
 #endif
 #if TW_PATTERN_TOOLS
     snprintf(destFilePath, pathSize, cProjectsPathFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
-    PatternStore::copySnapshots(cWorkspacePath, destFilePath); // TG-086
+    all &= PatternStore::copySnapshots(cWorkspacePath, destFilePath, isIncrementalSave); // TG-086, 119
 #endif
     //------------ synth patches
 
 #if FILEMANAGER_HANDLE_SYNTH == 1
     project_sounds_service::beforeSave(); // TG-177
     snprintf(destFilePath, pathSize, cProjectsTwistedSoundsFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
-    (void)project_sounds::copy(newFileManager.getFileSystem(), cWorkspaceTwistedSoundsFilePath, destFilePath, false);
+    char whole[PATCH_SIZE]; // a damaged record of the sounds is told when they are missed, and keeps nobody from saving
+    all &= project_sounds::copy(newFileManager.getFileSystem(), cWorkspaceTwistedSoundsFilePath, destFilePath, false) ||
+           project_sounds::best(newFileManager.getFileSystem(), cWorkspaceTwistedSoundsFilePath, whole, sizeof(whole)) != project_sounds::Health::kGood;
     snprintf(destFilePath,
              pathSize,
              cProjectsPathFormat,
              newFileManager.getCurrentProjectPath(),
              newFileManager.getCurrentProjectName());
 
-    newFileManager.getSynth()->copyWorkspacePatches(cWorkspacePath, destFilePath);
+    all &= newFileManager.getSynth()->copyWorkspacePatches(cWorkspacePath, destFilePath);
 #endif
+    if (!all)
+    {
+        operationError(); // it stays "not saved"
+        return;
+    }
 
     //-----------------------------------
 

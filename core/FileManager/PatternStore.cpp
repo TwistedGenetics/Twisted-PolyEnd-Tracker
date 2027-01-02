@@ -249,43 +249,113 @@ bool sameFile(FileSystem* fs, const char* a, const char* b)
     return same;
 }
 
-static void copyAll(Shelf shelf, const char* fromProject, const char* toProject)
+// One slot of a project on the card: the file of a frozen synth part and what it needs, 0 to 4. false: no more
+static constexpr int kNeeds = 5;
+static void needOf(Path& to, const char* project, int slot, int k, const char* end = "")
+{
+    char name[48];
+    k < 3 ? frozenPatch(name, slot, k) : frozenSounds(name, slot);
+    snprintf(to, sizeof(Path), "%s/%s%s%s", project, name, k < 3 ? ".patch" : k == 3 ? "" : ".bak", end);
+}
+static constexpr char kNext[] = ".next";
+
+static bool takesName(FileSystem* fs, const char* from, const char* to) { return (!fs->exists(to) || fs->remove(to)) && fs->rename(from, to); }
+
+// A whole .new of the notes says that all of a slot's .next files are whole too: then they get their names, the notes last. Cut off
+// anywhere, it goes on from there. Until that .new is whole, everything under the real names is as it was
+static bool settle(FileSystem* fs, Shelf shelf, int slot, const char* project)
+{
+    Path making, path;
+    pathOf(making, shelf, slot, project, ".new");
+    if (!fs->exists(making))
+        return true;
+    Area held;
+    if (!read(fs, making, *newFileManager.getSecondScratchPattern(), held))
+        return fs->remove(making); // torn
+    for (int k = 0; shelf == Shelf::frozen && k < kNeeds; k++)
+    {
+        Path next;
+        needOf(next, project, slot, k, kNext);
+        needOf(path, project, slot, k);
+        if (fs->exists(next) && !takesName(fs, next, path))
+            return false;
+    }
+    pathOf(path, shelf, slot, project);
+    return takesName(fs, making, path);
+}
+
+static bool stage(FileSystem* fs, const char* from, const char* next) { return BreakLabMemory::copyFile(from, next) && sameFile(fs, from, next); }
+
+// keep: what only the destination has stays there
+static bool copySlot(Shelf shelf, int slot, const char* fromProject, const char* toProject, bool keep)
 {
     FileSystem* fs = newFileManager.getFileSystem();
-    for (int i = 0; i < slotsOf(shelf); i++)
+    if (!settle(fs, shelf, slot, fromProject) || !settle(fs, shelf, slot, toProject))
+        return false;
+    const int needs = shelf == Shelf::frozen ? kNeeds : 0;
+    Path from, to, next;
+    pathOf(from, shelf, slot, fromProject);
+    pathOf(to, shelf, slot, toProject);
+    const bool there = fs->exists(from);
+    if (!there && (keep || !fs->exists(to)))
+        return true;
+    bool ok = true;
+    Head a, b;
+    bool changed = there && (!readHead(fs, from, a) || !readHead(fs, to, b) || memcmp(&a, &b, sizeof(a)) != 0);
+    for (int k = 0; there && !changed && k < needs; k++) // saving often: most are the same
     {
-        Path from, making, to;
-        pathOf(from, shelf, i, fromProject);
-        pathOf(making, shelf, i, fromProject, ".new");
-        pathOf(to, shelf, i, toProject);
-        if (shelf == Shelf::frozen)
-        {
-            if (!fs->exists(from) && !fs->exists(making) && !fs->exists(to))
-                continue;
-            // First what it needs, then itself
-            char name[48];
-            Path x, y;
-            for (int k = 0; k < 5; k++)
-            {
-                k < 3 ? frozenPatch(name, i, k) : frozenSounds(name, i);
-                const char* const end = k < 3 ? ".patch" : k == 3 ? "" : ".bak";
-                snprintf(x, sizeof(x), "%s/%s%s", fromProject, name, end);
-                snprintf(y, sizeof(y), "%s/%s%s", toProject, name, end);
-                if ((fs->exists(x) || fs->exists(y)) && !sameFile(fs, x, y)) // what is there and right is not written again
-                    BreakLabMemory::copyFile(x, y);
-            }
-        }
-        Head a, b;
-        const char* const source = !fs->exists(from) && fs->exists(making) ? making : from;
-        if (readHead(fs, source, a) && readHead(fs, to, b) && memcmp(&a, &b, sizeof(a)) == 0) // saving often: most are the same
-            continue;
-        BreakLabMemory::copyFile(source, to);
+        needOf(from, fromProject, slot, k);
+        needOf(to, toProject, slot, k);
+        changed = fs->exists(from) && !sameFile(fs, from, to);
     }
+    pathOf(from, shelf, slot, fromProject);
+    Area held;
+    if (changed && !read(fs, from, *newFileManager.getSecondScratchPattern(), held))
+        return true; // damaged: it replaces nothing, and a project can be saved all the same
+    for (int k = 0; changed && ok && k < needs; k++)
+    {
+        needOf(from, fromProject, slot, k);
+        needOf(to, toProject, slot, k);
+        needOf(next, toProject, slot, k, kNext);
+        if (fs->exists(next)) // of a save that was cut off
+            ok = fs->remove(next);
+        if (ok && fs->exists(from) && !sameFile(fs, from, to))
+            ok = stage(fs, from, next);
+    }
+    pathOf(from, shelf, slot, fromProject);
+    pathOf(to, shelf, slot, toProject);
+    if (changed && ok)
+    {
+        pathOf(next, shelf, slot, toProject, ".new");
+        ok = stage(fs, from, next);
+        if (!ok && fs->exists(next))
+            fs->remove(next);
+        ok = ok && settle(fs, shelf, slot, toProject) && readHead(fs, to, b) && memcmp(&a, &b, sizeof(a)) == 0;
+    }
+    else if (!there)
+        ok = fs->remove(to); // the notes first: what is left of it then means nothing
+    for (int k = 0; k < needs; k++)
+    {
+        needOf(next, toProject, slot, k, kNext);
+        Path making;
+        pathOf(making, shelf, slot, toProject, ".new");
+        if (!ok && !fs->exists(making) && fs->exists(next)) // no space for it: make none of it stay
+            fs->remove(next);
+        needOf(from, fromProject, slot, k);
+        needOf(to, toProject, slot, k);
+        if (ok && fs->exists(to) && !fs->exists(from))
+            fs->remove(to);
+    }
+    return ok;
 }
-void copySnapshots(const char* fromProject, const char* toProject)
+
+bool copySnapshots(const char* fromProject, const char* toProject, bool keepFrozen)
 {
-    copyAll(Shelf::snapshots, fromProject, toProject);
-    copyAll(Shelf::frozen, fromProject, toProject);
+    bool ok = true;
+    for (Shelf shelf : { Shelf::snapshots, Shelf::frozen })
+        for (int i = 0; i < slotsOf(shelf); i++)
+            ok = copySlot(shelf, i, fromProject, toProject, keepFrozen && shelf == Shelf::frozen) && ok; // one that fails keeps no other back
+    return ok;
 }
 } // namespace PatternStore
 

@@ -77,7 +77,7 @@ class Synth
     // TG-109: between A and B, by so many percent more than now. False: there is no B yet, or the card refused
     bool morph(int part, SynthPartSettings& settings, int by);
     int getMorph(int part) const { return parts[part].morphed; }
-    void copyWorkspacePatches(const char* sourceProjectPath, const char* destinationProjectPath);
+    bool copyWorkspacePatches(const char* sourceProjectPath, const char* destinationProjectPath);
     void setPatchDirty(int part) { parts[part].patchDirty = true; };
     bool isPatchDirty(int part) const { return parts[part].patchDirty; } // Twisted (review of f6e931a)
     bool isAnyPatchDirty();

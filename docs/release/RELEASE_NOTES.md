@@ -29,6 +29,7 @@ Firmware SHA-256: `__FW_SHA__`
 - **Export one section** of the song, also as stems.
 - **Master EQ in exports**, off until you switch it on.
 - **New sample effect:** Variable Rate.
+- **Fixed:** if a project can't be saved completely (card full, say), the Tracker tells you **Project NOT saved**. Before, it said nothing.
 
 ## New in 1.25.0
 - **Pattern Tools:** Conditions (notes that play only in some passes), Snapshots (eight for each project) and Clips (eight for all projects).

@@ -635,16 +635,18 @@ void Synth::triggerTestNote(int part, int note, bool noteOn)
     ENABLE_AUDIO_INTERRUPTS();
 }
 
-void Synth::copyWorkspacePatches(const char* sourceProjectPath, const char* destinationProjectPath)
+bool Synth::copyWorkspacePatches(const char* sourceProjectPath, const char* destinationProjectPath)
 {
+    bool all = true;
     for (int part = 0; part < kSynthParts; part++)
     {
         std::string srcFile =
           fmt::format("{}\\{}{}", sourceProjectPath, part, polysynth::PatchStore::kFileExtension);
         std::string dstFile = fmt::format(
           "{}\\{}{}", destinationProjectPath, part, polysynth::PatchStore::kFileExtension);
-        cFileTransfer::copyFile(filesystem, srcFile.c_str(), dstFile.c_str());
+        all &= cFileTransfer::copyFile(filesystem, srcFile.c_str(), dstFile.c_str()) || !filesystem->exists(srcFile.c_str());
     }
+    return all;
 }
 
 bool Synth::isAnyPatchDirty()
