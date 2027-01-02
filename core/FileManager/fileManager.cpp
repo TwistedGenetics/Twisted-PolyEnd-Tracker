@@ -171,6 +171,33 @@ static void pluginWatchdogTest(FileSystem* fs)
     }
 }
 
+// The words "hang" and "crash": once in a start, 20 s after a plugin began to play, it is made to do just that. What must follow:
+// this part falls silent with a message, and everything else plays on
+static void pluginStopTest(FileSystem* fs, bool playing)
+{
+    static enum { kLook, kHang, kCrash, kDone } state = kLook;
+    static elapsedMillis since;
+    if (state == kLook)
+    {
+        char word[6] = "";
+        state = kDone;
+        if (!fs->exists(twpsyn::PluginTrial::kTestFile))
+            return;
+        if (auto [isOpen, file] = fs->openFile(twpsyn::PluginTrial::kTestFile); isOpen)
+        {
+            fs->readFile(word, 5, file);
+            fs->closeFile(file);
+        }
+        state = strncmp(word, "hang", 4) == 0 ? kHang : strcmp(word, "crash") == 0 ? kCrash : kDone;
+    }
+    if (!playing)
+        since = 0;
+    if (state == kDone || since < 20000)
+        return;
+    if (twpsyn::breakOnPurpose(state == kCrash))
+        state = kDone;
+}
+
 static void writePluginReport(FileSystem* fs) // plugin test firmware: after playback, never during it
 {
     static constexpr char kPath[] = "/PluginTest.txt";
@@ -230,6 +257,7 @@ void cFileManager::update()
         if (currentOperation == fmNoOperation && !sequencer.isRenderMode())
         {
             pluginWatchdogTest(fileSystem);
+            pluginStopTest(fileSystem, sequencer.getSeqState() != Sequencer::SEQ_STATE_STOP);
             synth->pluginTrial().update(fileSystem, running);
             if (twpsyn::reportDue(sequencer.getSeqState() != Sequencer::SEQ_STATE_STOP))
                 writePluginReport(fileSystem);

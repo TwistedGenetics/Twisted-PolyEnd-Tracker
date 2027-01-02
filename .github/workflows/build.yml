@@ -184,7 +184,7 @@ jobs:
             POSTFIX_ARGS="PLUS_POSTFIX=Twisted_${RELEASE_VER} MINI_POSTFIX=Twisted_${RELEASE_VER}"
           else
             SHORT_SHA=$(git rev-parse --short=7 HEAD)
-            TAG="CE_${SHORT_SHA}"
+            TAG="PLUGIN_TEST_${SHORT_SHA}" # this branch only
             if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.perf_build }}" == "true" ]]; then
               TAG="PERF_${SHORT_SHA}"
               if [[ "${{ inputs.bench_runner }}" != "true" ]]; then TAG="DIAG_${SHORT_SHA}"; fi

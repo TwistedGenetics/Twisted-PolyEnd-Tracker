@@ -200,6 +200,17 @@ int main()
     check(clean == hung && silent, "cut in the middle of a block: that block and all later ones are silence");
     check(once, "cut once, never entered again; closed and loaded afresh it plays");
     check(others, "the other part's plugin plays on");
+    // on purpose, for the test on the Tracker (words "hang" and "crash")
+    { bool early = true, right = true, back = true, rest = true; uint32_t longest = 0;
+      for (int crash = 0; crash < 2; crash++)
+      {
+        closePlugin(0); openPlugin(0, "x"); auto third = all(2); auto v = all(0); static polysynth::InstrumentVoice* x; x = v[0].get(); x->setPatch(patch); for (int k = 0; k < params; k++) x->onParamChange(k, patch->v[k]);
+        early &= !breakOnPurpose(crash); const auto block = [&] { l.fill(1); r.fill(1); s1.fill(1); s2.fill(1); x->renderVoiceAudio(ctx, std::nullopt, { polysynth::AudioBufferRef(l), polysynth::AudioBufferRef(r) }, sends); }; polysynth::MidiEvent on{}; on.type = polysynth::MidiEvent::Type::kNoteOn; on.data.note.note = 50; on.data.note.velocity = 110; x->onMidiEvent(ctx, on);
+        for (int k = 0; k < 1500 && stopped(0) == Stop::kNo; k++) { if (k % 20 == 0) x->onMidiEvent(ctx, on); keeps(true, block); audioBlock(1000, 2089796); } x->onMidiEvent(ctx, on);
+        const Stop st0 = stopped(0); const bool br = breakOnPurpose(crash); right &= st0 == Stop::kNo && br; const uint32_t t0 = ticks; const bool whole = keeps(true, block); longest = std::max(longest, ticks - t0); float sum = 0; for (int i = 0; i < 128; i++) sum += std::fabs(l[i]) + std::fabs(r[i]); right &= whole && stopped(0) == Stop::kHung && sum == 0;
+        loudest = 0; play(*third[0]); rest &= loudest > 0.001f && stopped(2) == Stop::kNo; v.clear(); closePlugin(0); openPlugin(0, "x"); auto w = all(0); loudest = 0; play(*w[0]); back &= loudest > 0.001f && stopped(0) == Stop::kNo;
+      }
+      check(early, "on purpose: not before it has played"); check(right && longest <= 2, "on purpose, hang and crash: silent within 2 ms, registers whole"); check(rest, "the other part plays on"); check(back, "and loaded again it plays"); }
     // both at once: the main loop hangs in a plugin, the audio interrupt comes and hangs too
     { static volatile bool in, out; in = out = true; const uint32_t t0 = ticks; static uint32_t innerTook;
       const auto hang = [](void*) { for (volatile uint32_t i = 0;; i = i + 1) {} };

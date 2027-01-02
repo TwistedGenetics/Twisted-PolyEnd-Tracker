@@ -49,6 +49,9 @@ enum class Stop : uint8_t
 Stop stopped(int part);
 // Once for each time a plugin was stopped: which part, and why (for a message). kNo: nothing new
 Stop takeStopped(int& part);
+// Plugin test firmware only: the first instruction of the sounding plugin's render function becomes one that hangs or crashes. In its
+// copy in memory, never in its file: loading it again makes it whole. Main loop. false: no plugin has played yet
+bool breakOnPurpose(bool crash);
 // Once for every audio block, at the end of the audio interrupt: what all of it took, and how long the block lasts (cycles).
 // All plugins together may use kBlockShare of a block; what is left of them then is silent for that block. If the whole of
 // the audio stays too much for the block, the plugin that uses most is switched off, one after the other.

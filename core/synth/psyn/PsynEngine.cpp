@@ -695,6 +695,29 @@ Stop takeStopped(int& part)
     }
     return Stop::kNo;
 }
+bool breakOnPurpose(bool crash)
+{
+    for (int part = 0; part < kParts; part++)
+    {
+        Slot& s = slot(part);
+        if (!isOpen(part) || s.stopped != Stop::kNo || s.times.calls < 1000)
+            continue;
+        const uint32_t at = (uint32_t)reinterpret_cast<uintptr_t>(s.plugin.api->voice_render_audio) & ~1u;
+        if (at - s.room >= s.roomBytes)
+            return false;
+#if defined(__arm__)
+        __asm volatile("cpsid i");
+        *reinterpret_cast<volatile uint16_t*>(at) = crash ? 0xDE00 : 0xE7FE; // udf #0; b .
+        __asm volatile("dsb\n isb" ::: "memory");
+        *reinterpret_cast<volatile uint32_t*>(0xE000EF70u) = at & ~31u; // as in PsynImage.cpp
+        __asm volatile("dsb" ::: "memory");
+        *reinterpret_cast<volatile uint32_t*>(0xE000EF50u) = 0u;
+        __asm volatile("dsb\n isb\n cpsie i" ::: "memory");
+#endif
+        return true;
+    }
+    return false;
+}
 int loadPercent(int part) { return isOpen(part) ? slot(part).load : 0; }
 
 // ---- a voice ------------------------------------------------------------------------------------------------------
