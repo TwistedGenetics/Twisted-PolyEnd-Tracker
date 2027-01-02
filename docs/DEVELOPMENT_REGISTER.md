@@ -9,17 +9,17 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 |---|---|
 | Released | 102 |
 | Hardware-verified | 17 |
-| Computer-tested | 52 |
+| Computer-tested | 55 |
 | Implemented | 0 |
-| Partially implemented | 14 |
+| Partially implemented | 15 |
 | In development | 6 |
 | Approved | 0 |
 | Needs a decision | 0 |
-| Proposed | 39 |
+| Proposed | 35 |
 | Deferred | 1 |
 | Rejected | 7 |
 
-**Released or closed: 110 of 238 (46 %). Computer-tested: 52 more (22 %).** Partially implemented items are not counted.
+**Released or closed: 110 of 238 (46 %). Computer-tested: 55 more (23 %).** Partially implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -112,10 +112,10 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-001 | Favourite sample folders | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Places: 16 favourite folders in the Sample Loader; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-002 | Recently used samples | Computer-tested | B |  | feature/v1.25.0 6d7bdf54: Places: the 16 samples loaded last, opened in their folder; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-003 | Sample tags | Proposed | B |  |  | Agreed when approved |
-| TG-004 | Automatic project backups | Proposed | B |  |  | Agreed when approved |
+| TG-004 | Automatic project backups | Computer-tested | B |  | Done by TG-170 and TG-171: back up after saving, timed backup, off by default; release/1.26.0 | Agreed when approved |
 | TG-005 | Project snapshots | Computer-tested | B |  | release/1.24.0: File Manager, Shift + button 6; tested with power cuts at every sector, full and failing cards, 1,000 backups; docs/tasks/release-1.24.0.md | Agreed when approved |
-| TG-006 | Project Collect All & Save | Proposed | B |  |  | Agreed when approved |
-| TG-007 | Missing sample recovery | Proposed | B |  |  | Agreed when approved |
+| TG-006 | Project Collect All & Save | Computer-tested | B |  | Done by TG-160 and TG-176: Collect All & Save, ZIP; release/1.26.0 | Agreed when approved |
+| TG-007 | Missing sample recovery | Computer-tested | B |  | Done by TG-157 and TG-164: Check Project and Relink Missing, also out of archives and backups; release/1.26.0 | Agreed when approved |
 | TG-008 | Sample library duplicate detection | Proposed | B |  |  | Agreed when approved |
 | TG-009 | Project notes | Proposed | B |  |  | Agreed when approved |
 | TG-010 | SD-card health diagnostics | Proposed | B |  |  | Agreed when approved |
@@ -258,7 +258,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-117 | Filter spectrum analyser | Proposed | B |  |  | Agreed when approved |
 | TG-118 | Oscillator waveform display | Proposed | B |  |  | Agreed when approved |
 | TG-119 | Synth voice freeze and resample | Computer-tested | B |  | release/1.26.0 80e220c7: Freeze and Unfreeze; the sound and its wavetables are kept in the project and its archives first, the sample is known by a checksum of its audio, Unfreeze asks before it replaces later edits; docs/tasks/release-1.26.0.md | Agreed when approved |
-| TG-120 | Automatic multisample generation | Proposed | B |  |  | Agreed when approved |
+| TG-120 | Automatic multisample generation | Partially implemented | B |  | feature/v1.27.0: multisample instruments of up to 16 samples by key and velocity, Auto Map by file name or by listening, kept beside the project; still missing: recording one from a synth by itself; docs/guide/Multisamples.md on the branch | Agreed when approved |
 
 ## TG — Mixer and mastering
 

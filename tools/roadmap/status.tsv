@@ -87,7 +87,6 @@ TG-076	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracke
 TG-077	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Mutate, Notes, Rhythm, Volume and Effects can be locked	
 TG-080	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: Pattern Tools, Roll, from 1 hit in 4 steps to 16 in a step	
 TG-094	Done			v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-4: a section changes places with its neighbour, also while the song plays	
-
 CE-031	Done			v1.23.1, 31 Dec, step 3 on the Tracker. feature/mono-voices: View in the File Manager; without the one-time project.nfo display; not on the original Tracker; docs/tasks/milestone-5.md	
 CE-047	Done			v1.23.1, 31 Dec, step 9 on the Tracker. feature/track-count: the project file keeps its version; docs/tasks/milestone-6.md	
 CE-007	Done			Opening without copying all samples first: in our source since v1.20 (CHANGELOG)	
@@ -200,3 +199,7 @@ TG-119	Built, not tried on a Tracker			release/1.26.0 80e220c7: Freeze and Unfre
 TG-135	Built, not tried on a Tracker			feature/v1.26.0: Render Selection, Sound: No Master, for Render, Load and Slice; docs/guide/Freeze.md on the branch	
 TG-121	Partly done			feature/v1.26.0: the five-band Master EQ of the audio chip can be put into exports in software, off by default; a parametric EQ while playing is not there: about 1 % by count, needs about 400 B of ITC	
 TG-122	Proposed			Cost study: docs/tasks/review-package-2027-01-01.md, section 7. Three bands on all parts about 5 to 7 % by count	
+TG-120	Partly done			feature/v1.27.0: multisample instruments of up to 16 samples by key and velocity, Auto Map by file name or by listening, kept beside the project; still missing: recording one from a synth by itself; docs/guide/Multisamples.md on the branch	
+TG-004	Built, not tried on a Tracker			Done by TG-170 and TG-171: back up after saving, timed backup, off by default; release/1.26.0	
+TG-006	Built, not tried on a Tracker			Done by TG-160 and TG-176: Collect All & Save, ZIP; release/1.26.0	
+TG-007	Built, not tried on a Tracker			Done by TG-157 and TG-164: Check Project and Relink Missing, also out of archives and backups; release/1.26.0	
