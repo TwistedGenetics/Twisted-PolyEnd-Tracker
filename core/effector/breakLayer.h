@@ -38,6 +38,23 @@ struct LayerHits
     }
 };
 
+// Drum replacement (TG-025): the sound of this slice goes, for the hit that comes instead. The ends are blended, so that the
+// slice before doesn't stop with a click and the next one goes on from where it was.
+inline void takeOut(int16_t* x, uint32_t room)
+{
+    const uint32_t out = room / 4 < 44 ? room / 4 : 44, in = room / 4 < 132 ? room / 4 : 132; // 1 and 3 ms
+    for (uint32_t i = 0; i < room; i++)
+    {
+        const uint32_t left = room - i;
+        if (i < out)
+            x[i] = (int16_t)((int32_t)x[i] * (int32_t)(out - i) / (int32_t)(out + 1));
+        else if (left <= in)
+            x[i] = (int16_t)((int32_t)x[i] * (int32_t)(in + 1 - left) / (int32_t)(in + 1));
+        else
+            x[i] = 0;
+    }
+}
+
 // Adds one hit to a break that is ready, in blocks.
 struct LayerMix
 {

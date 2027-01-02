@@ -12,6 +12,7 @@ Lays the hits of another instrument under this break: kick under kick, snare und
 | **Layer** | Jog: the other instrument, or Off. One without slices, such as a single kick, is used for every hit |
 | **Level** | Jog: -24 to +12 dB |
 | **Kicks, Snares, Hats, Others** | Which hits get a layer. The number says how many the other sample has; they are used in turn |
+| | **v1.27.0:** press again for **Replace**: the break's own hit goes and only the other one plays. Press once more for Off |
 | **Play Slice** | The slice with its layer. Play plays the whole break |
 
 **Save New** writes it to a new instrument; the original stays. The layer is not kept with the project. "Can't" means that the other sample lies in the memory that Break Lab works in: load it as Stream.

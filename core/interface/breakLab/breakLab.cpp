@@ -96,6 +96,7 @@ constexpr uint32_t kMaxShaped = (kMaxLength - kWindowSamples) & ~7u;
 bool sessionValid = false;
 
 // TG-025: the instrument whose hits are laid under these. As the groove below it stays when another sample is opened
+constexpr uint8_t kLayerOff = 0, kLayerUnder = 1, kLayerInstead = 2;
 struct Layer
 {
     LayerHits hits;
@@ -105,7 +106,7 @@ struct Layer
     int8_t instrument;      // below 0: off
     int8_t listened;        // the instrument the hits are of
     int8_t level;           // dB
-    bool on[4];             // by drum, as DrumSound
+    uint8_t on[4];          // by drum, as DrumSound: kLayerOff, kLayerUnder or kLayerInstead
     bool usable, stereo;
     int8_t at, last;        // the hit that is being laid under
     bool mixing, byShaped; // made by `shaped`: it knows the places
@@ -242,6 +243,9 @@ bool layerStep(int blocks)
             layer.mix.start(layer.hits.from[hit], layer.hits.to[hit], room, tunes == 0 ? 1.0 : pow(2.0, tunes / 12.0), layer.level);
             layer.outAt = begin;
             layer.mixing = true;
+            if (layer.on[(int)drum] == kLayerInstead)
+                for (int c = 0; c < (s.stereo ? 2 : 1); c++)
+                    takeOut(rendered(c) + begin, room);
         }
         if (layer.mix.done())
         {
@@ -437,7 +441,7 @@ void cBreakLab::start(uint32_t)
         layerThere = true;
         new (layerMemory) Layer();
         layer.instrument = layer.listened = -1;
-        layer.on[1] = layer.on[2] = true; // kicks and snares
+        layer.on[1] = layer.on[2] = kLayerUnder; // kicks and snares
     }
     s.points = strSlicePoints();
     s.points.kinds = s.drumKind;
@@ -635,7 +639,8 @@ void cBreakLab::showValues()
         for (int k = 0; k < 4; k++)
         {
             const int found = ready ? layer.hits.of((Drum)order[k]) : 0;
-            !layer.on[order[k]] ? value(2 + k, "Off") : ready ? value(2 + k, "On, %d", found) : value(2 + k, "On");
+            const uint8_t how = layer.on[order[k]];
+            how == kLayerOff ? value(2 + k, "Off") : how == kLayerInstead ? value(2 + k, "Replace") : ready ? value(2 + k, "On, %d", found) : value(2 + k, "On");
         }
     }
     else if (page >= kStretchPage)
@@ -961,7 +966,7 @@ void cBreakLab::press(int button)
             return;
         }
         if (button >= 2)
-            layer.on[drum] = !layer.on[drum];
+            layer.on[drum] = (uint8_t)((layer.on[drum] + 1) % 3);
         else
         {
             selected[page] = (uint8_t)button;
