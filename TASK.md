@@ -267,3 +267,4 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - Then the suite, release candidate, **ask Jamie for one GitHub build of v1.26.0** and **one separate diagnostic build of `diag/plugins`**. No more scope for v1.26.0.
 - **v1.27.0 in parallel:** A multisamples, B synth workflow, C mixing and effects, D Break Lab and jungle, E portability, F CE 1.1.1. Measure real-time cost; new effects off by default.
 - Hardware: only new or changed functions; combine v1.25.0 and v1.26.0 checks in one session; plugins apart.
+- **State, 2 Jan:** v1.26.0 candidate `80e220c7` (70 of 70, 14 of 14), plugin test `dae70955` (64 of 64), multisamples on `feature/v1.27.0`. docs/tasks/checkpoint-2027-01-02.md. Both builds wait for Jamie's yes, one each.

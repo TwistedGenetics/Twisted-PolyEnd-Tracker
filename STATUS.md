@@ -12,7 +12,7 @@ _Updated 2 Jan 2027. Rulings: TASK.md, latest 2 Jan 01:53. Roadmap: docs/MASTER_
 | Older development | `feature/milestone-11` | `8827eb1c` | In v1.24.0. On top of `feature/milestone-10` `69a2d7a9` |
 | v1.25.0, built, not tried | `release/1.25.0` | `b687f922` | Run 53178505083, 62 of 62 and 14 of 14. **Inside v1.26.0: its checks are done there.** docs/tasks/release-1.25.0.md |
 | **Next: v1.26.0** | `release/1.26.0` | `80e220c7` | Source `a573ab7c` (`feature/v1.26.0`). Suite 70 of 70, packaging rehearsal 14 of 14. **Waits for Jamie's yes to one GitHub build.** docs/tasks/release-1.26.0.md, hardware list beside it |
-| **v1.27.0** | `feature/v1.27.0` | | In development, on v1.26.0: multisample instruments (TG-120) |
+| **v1.27.0** | `feature/v1.27.0` | `c4bd743a` | In development, on v1.26.0: multisample instruments (TG-120) |
 | Plugin test firmware | `diag/plugins` | `dae70955` | v1.25.0 with plugins: own stacks, registers, boot loops, watchdog, self-test, stop on purpose. **Waits for Jamie's yes to one separate build.** Never a release. docs/tasks/plugin-diagnostic-checklist.md, docs/tasks/psyn-prototype.md |
 | These records | `feature/phase2-candidate` | | Docs and register only |
 | Recovery | `recovery-files/v1.20.1` | `2258276` | Never delete, nor `built/v1.21.0` |
