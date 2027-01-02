@@ -10,6 +10,7 @@ The full text is in [`docs/release/RELEASE_NOTES.md`](docs/release/RELEASE_NOTES
 
 * **Added:** Freeze and Unfreeze, render without the master (TG-119, 135); ducking, mixer snapshots, Performance scenes, macro snapshots (TG-126, 127, 133, 099, 110); up to 64 slices (TG-013); conditions for turns, first time and the track to the left (TG-078); Morph (TG-109); envelope and filter pictures (TG-115, 116); export of one section (TG-101, 102); Master EQ in exports (TG-121); Variable Rate (TG-040).
 * **Files:** `patterns/twistedMixer`, `patterns/twistedSlices` and `patterns/frozen_*` are new in a project's folder. Older firmware ignores them.
+* **Fixed:** a project that could not be saved completely, on a full card for instance, says **Project NOT saved** and stays "not saved". Before, the window closed as if all was well.
 * **Untested:** MIDI clock in and out; Tracker Mini (no files published).
 
 ---

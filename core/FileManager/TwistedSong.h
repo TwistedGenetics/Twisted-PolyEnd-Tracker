@@ -26,7 +26,7 @@ class TwistedSong
 
     void init(FileSystem* fileSystem);
     void load();                                      // Workspace -> RAM (or reset)
-    bool copyFile(const char* src, const char* dest); // project open / save
+    bool copyFile(const char* src, const char* dest, bool* written = nullptr); // project open / save
 
     //------------------------------------------------ sections
     uint8_t getSectionCount();
@@ -78,7 +78,7 @@ class TwistedSong
 
   private:
     bool readFile(const char* path);
-    void writeFile(const char* path);
+    bool writeFile(const char* path);
     void save();
     void reset();
     void sortSections();

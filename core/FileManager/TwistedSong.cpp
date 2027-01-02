@@ -76,14 +76,18 @@ void TwistedSong::load()
     }
 }
 
-bool TwistedSong::copyFile(const char* src, const char* dest)
+bool TwistedSong::copyFile(const char* src, const char* dest, bool* written)
 {
     bool correct = readFile(src);
     if (!correct)
     {
         reset();
     }
-    writeFile(dest);
+    const bool done = writeFile(dest);
+    if (written != nullptr)
+    {
+        *written = done;
+    }
     return correct;
 }
 
@@ -132,11 +136,11 @@ bool TwistedSong::readFile(const char* path)
     return true;
 }
 
-void TwistedSong::writeFile(const char* path)
+bool TwistedSong::writeFile(const char* path)
 {
     if (fileSystem == nullptr)
     {
-        return;
+        return false;
     }
 
     memcpy(songData.header.id, kFileId, 4);
@@ -151,9 +155,11 @@ void TwistedSong::writeFile(const char* path)
 
     if (isOpen)
     {
-        fileSystem->writeFile(&songData, sizeof(songData), file);
+        const bool done = fileSystem->writeFile(&songData, sizeof(songData), file) == (int32_t)sizeof(songData);
         fileSystem->closeFile(file);
+        return done;
     }
+    return false;
 }
 
 void TwistedSong::save()
