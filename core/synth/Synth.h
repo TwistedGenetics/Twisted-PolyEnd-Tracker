@@ -60,7 +60,10 @@ class Synth
     [[nodiscard]] bool loadPatch(int part, const char* name);
     bool savePatch(int part, const char* name);
     bool savePatch(int part);
-    bool keepPatch(int part, const char* name); // a copy in its synth's patches; the part stays as it is, name too
+    // Twisted (TG-119): a part's sound under another name in the workspace, and back. The part stays as it is when it fails
+    bool keepFrozen(int part, const char* name);
+    bool isAsFrozen(int part, const char* name); // it still has that sound
+    bool restoreFrozen(int part, const char* name);
     void initPatch(int part);
     bool loadPatchFromWorkspace(int part, std::optional<std::string> overrideName = std::nullopt);
     void savePatchToWorkspace(int part);

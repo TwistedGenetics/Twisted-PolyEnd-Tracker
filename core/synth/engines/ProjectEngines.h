@@ -20,7 +20,7 @@ const char* kindName(Kind k); // as in the manifest: "wavetable" ...
 bool kindOf(const char* name, Kind& k);
 
 constexpr int kMaxParams = 256;
-constexpr int kMaxRefs = 24; // of all three parts together
+constexpr int kMaxRefs = 48; // of all three parts and the frozen ones together
 constexpr int kPathBytes = 168;
 
 struct Ref

@@ -229,7 +229,9 @@ class cPatternEditor : public ModuleBase
 #if TW_PATTERN_TOOLS // Twisted (TG-119, 135): tFreeze.cpp
     bool renderDry = false, canUnfreeze = false;
     void openFreeze();
-    bool beginFreeze(), isFreezing() const, freezeTooLoud(), unfreeze();
+    bool beginFreeze(), isFreezing() const, freezeTooLoud();
+    enum class Asks : uint8_t { nothing, edited, editedNoRoom, sound } freezeAsks = Asks::nothing; // before something would be lost
+    bool unfreeze(bool beside); // true: done, the screen can close
     void forgetFreeze(), prepareDry(), finishFreeze(int instrument);
 #endif
     int8_t firstFreeInstrumentSlotFound;

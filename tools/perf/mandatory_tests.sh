@@ -162,6 +162,7 @@ pattern_history_test() {
   g++ -std=gnu++20 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=undefined -Icore/FileManager tools/song/test_pattern_history.cpp -o /tmp/tw_ph && /tmp/tw_ph
 }
 [[ -f tools/song/test_pattern_history.cpp ]] && run "packed Undo and Redo of patterns against whole copies (TG-088)" pattern_history_test
+[[ -f tools/song/test_freeze.cpp ]] && run "Freeze and Unfreeze: identity, edits since, sounds, power cuts, project copies (TG-119)" song_test tools/song/test_freeze.cpp -DFREEZE_TEST
 [[ -f tools/song/test_pattern_screen.cpp ]] && run "Pattern Tools screen: buttons at random, Undo, Revert and Keep, while it plays" song_test tools/song/test_pattern_screen.cpp -DPATTERN_SCREEN
 
 seq_clock_test() {

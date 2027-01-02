@@ -51,8 +51,8 @@ static Sequencer::strPattern second; Sequencer::strPattern* cFileManager::getSec
 
 static std::map<int, std::pair<Sequencer::strPattern, PatternTools::Area>> shelves[2];
 namespace PatternStore { void open(Shelf) {} bool has(Shelf s, int i) { return shelves[(int)s].count(i); } int firstEmpty(Shelf s) { for (int i = 0; i < kSlots; i++) if (!has(s, i)) return i; return -1; }
-bool put(Shelf s, int i, const PatternTools::Pattern& p, const PatternTools::Area& a, uint32_t) { if (i < 0 || i >= kSlots) abort(); if (cardFails) return false; shelves[(int)s][i] = { p, a }; return true; }
-bool get(Shelf s, int i, PatternTools::Pattern& p, PatternTools::Area& a) { if (!has(s, i) || cardFails) return false; p = shelves[(int)s][i].first; a = shelves[(int)s][i].second; return true; } }
+bool put(Shelf s, int i, const PatternTools::Pattern& p, const PatternTools::Area& a, const Frozen*) { if (i < 0 || i >= kSlots) abort(); if (cardFails) return false; shelves[(int)s][i] = { p, a }; return true; }
+bool get(Shelf s, int i, PatternTools::Pattern& p, PatternTools::Area& a, Frozen*) { if (!has(s, i) || cardFails) return false; p = shelves[(int)s][i].first; a = shelves[(int)s][i].second; return true; } }
 void cPatternEditor::activateLabelsBorder() {}
 void cPatternEditor::refreshPattern() {}
 static int starts = 0;

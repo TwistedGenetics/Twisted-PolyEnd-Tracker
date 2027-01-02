@@ -185,6 +185,7 @@ class ProjectJob
     bool hasMoreSlices(int instrument, int check);
     void checkInstrument();
     void checkPatch(int part);
+    void checkFrozen(int slot);
     void verdict();
     void findRelink();
     void lookForLost();
@@ -235,6 +236,7 @@ class ProjectJob
     void takeRef(char* fields);
     void installRef();
     bool writeRecord(const char* dir);
+    bool writeFrozen(const char* dir);
     void resolveRefs();
     bool rewritePatches(const char* dir);
 
@@ -271,6 +273,7 @@ class ProjectJob
     char instrumentName[kInstruments][kMaxFileNameLen + 1]{};
     uint8_t instrumentKind[kInstruments]{}; // 0: none, 1: .pti, 2: .mti
 
+    static constexpr int kFrozenSlots = 48, kFrozenPart = 3; // a part's number that means: a frozen sound (PatternStore.h)
     project_engines::Ref ref[project_engines::kMaxRefs]{};
     int refs = 0;
     int engineType[3]{};

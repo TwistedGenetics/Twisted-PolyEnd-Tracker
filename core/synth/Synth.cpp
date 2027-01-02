@@ -2,6 +2,7 @@
 
 #include "ProjectSoundsService.h"
 #include "AutoBackupService.h"
+#include "PatternStore.h"
 #include "PresetMorph.h"
 #include "engines/CraftyLibrary.h"
 #include "engines/PresetOffsets.h"
@@ -183,11 +184,31 @@ bool Synth::savePatch(int part, const char* name)
     return patchStore->savePatch(parts[part].patchName, *parts[part].patch);
 }
 
-bool Synth::keepPatch(int part, const char* name)
+bool Synth::keepFrozen(int part, const char* name)
 {
     assert(part < kSynthParts);
-    newFileManager.createPatchesFolder();
-    return patchStore->savePatch(name, *parts[part].patch);
+    return patchStoreWorkspace->savePatch(name, *parts[part].patch) && patchStoreWorkspace->loadPatchInstrumentType(name) == parts[part].instrumentTypeId;
+}
+
+bool Synth::isAsFrozen(int part, const char* name)
+{
+    constexpr char kNow[] = "patterns/frozen_now";
+    const auto file = [](const char* n) { return fmt::format("{}/{}{}", kWorkspaceFolder, n, polysynth::PatchStore::kFileExtension); };
+    const bool same = patchStoreWorkspace->savePatch(kNow, *parts[part].patch) && PatternStore::sameFile(filesystem, file(kNow).c_str(), file(name).c_str());
+    filesystem->remove(file(kNow).c_str());
+    return same;
+}
+
+bool Synth::restoreFrozen(int part, const char* name)
+{
+    const auto type = patchStoreWorkspace->loadPatchInstrumentType(name);
+    if (!type || std::ranges::find(kSynthTypes, *type) == kSynthTypes.end())
+        return false;
+    savePatchToWorkspace(part); // what the project wrote down of the sound before is finished with that
+    setInstrumentType(part, *type);
+    const bool ok = patchStoreWorkspace->loadPatch(name, *parts[part].patch, true);
+    parts[part].patchDirty = true;
+    return ok;
 }
 
 bool Synth::savePatch(int part)

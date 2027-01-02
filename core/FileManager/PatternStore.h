@@ -6,16 +6,29 @@
 namespace PatternStore
 {
 constexpr int kSlots = 8;
-constexpr int kFrozen = kSampleInstrumentsCount;
-// frozen: what stood in the place of a frozen sample, one for each instrument, with the project (TG-119)
+constexpr int kFrozen = 48;
+// frozen: what stood in the place of a frozen sample, with the project (TG-119). Not by its instrument: that can be copied, moved
+// and replaced. By the content of its sample
+struct Frozen
+{
+    uint32_t mark = 0, length = 0; // of the sample; mark: of all of its sound
+    uint8_t instrument = 0, track = 0, step = 0, pattern = 0; // where its note was put
+    uint8_t synths = 0, spare[3] = {}; // a bit for each part whose sound is kept
+    SynthPartSettings part[3] = {};
+};
 enum class Shelf : uint8_t { snapshots, clips, frozen };
 void open(Shelf shelf);                 // looks at what there is
 bool has(Shelf shelf, int slot);
 int firstEmpty(Shelf shelf);            // -1: none
 // held: what of the pattern was selected. false: the card is full or missing; what the slot had is still there
-bool put(Shelf shelf, int slot, const PatternTools::Pattern& pattern, const PatternTools::Area& held, uint32_t mark = 0);
-bool get(Shelf shelf, int slot, PatternTools::Pattern& to, PatternTools::Area& held); // false: empty or damaged
-uint32_t markOf(Shelf shelf, int slot); // 24 bits, as put() was given them; ~0: empty or damaged
+bool put(Shelf shelf, int slot, const PatternTools::Pattern& pattern, const PatternTools::Area& held, const Frozen* frozen = nullptr);
+bool get(Shelf shelf, int slot, PatternTools::Pattern& to, PatternTools::Area& held, Frozen* frozen = nullptr); // false: empty or damaged
+uint32_t soundMark(int instrument, uint8_t* io, uint32_t size); // of the audio in its file, whatever else is in there. 0: not readable
+bool sameFile(FileSystem* fs, const char* a, const char* b);
+bool frozenAt(int slot, Frozen& to); // without its pattern. false: empty, or not whole
+// The files with the sound of a frozen synth part, and with what that needs (ProjectSounds.h); in the workspace, without .patch
+void frozenPatch(char (&to)[48], int slot, int part);
+void frozenSounds(char (&to)[48], int slot);
 void copySnapshots(const char* fromProject, const char* toProject); // folders with "patterns" in them: open and save
 } // namespace PatternStore
 #endif

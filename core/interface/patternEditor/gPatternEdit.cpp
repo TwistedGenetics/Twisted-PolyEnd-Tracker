@@ -1325,6 +1325,20 @@ void cPatternEditor::showKeyboardExport()
     display.setControlValue(label[2], 1);
     display.setControlText(label[3], canUnfreeze ? "Unfreeze" : "Freeze");
     display.setControlValue(label[3], 1);
+    const bool asks = freezeAsks != Asks::nothing; // only its answers
+    if (asks)
+    {
+        for (const int i : { 0, 1, 2, 4 })
+        {
+            display.setControlText(label[i], "");
+            display.setControlText2(label[i], "");
+            display.setControlValue(label[i], 0);
+        }
+        if (freezeAsks == Asks::edited)
+            display.setControlText(label[2], "Free Tracks");
+        display.setControlText(label[3], freezeAsks == Asks::sound ? "Old Sound" : "Replace");
+        display.setControlText(label[5], freezeAsks == Asks::sound ? "Keep" : "Cancel");
+    }
 #endif
     display.setControlStyle2(label[6],
                              controlStyleCenterX | controlStyleCenterY | controlStyleFont3);
@@ -1335,6 +1349,15 @@ void cPatternEditor::showKeyboardExport()
 
     display.setControlValue(label[6], 1);
     display.setControlValue(label[7], 1);
+#if TW_PATTERN_TOOLS
+    if (asks)
+        for (const int i : { 6, 7 })
+        {
+            display.setControlText(label[i], "");
+            display.setControlText2(label[i], "");
+            display.setControlValue(label[i], 0);
+        }
+#endif
 
     for (uint8_t i = 0; i < 8; i++)
     {

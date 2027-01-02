@@ -1253,6 +1253,16 @@ void cPatternEditor::setKeyboardExportFunctions()
 {
     // funkcje
     ip->clearAllButtons();
+#if TW_PATTERN_TOOLS
+    if (freezeAsks != Asks::nothing)
+    {
+        if (freezeAsks == Asks::edited)
+            ip->setButtonObj(interfaceButton2, buttonPress, functRenderDry);
+        ip->setButtonObj(interfaceButton3, buttonPress, functFreeze);
+        ip->setButtonObj(interfaceButton5, buttonPress, functCancelKeyboard);
+        return;
+    }
+#endif
 
     ip->setButtonObj(interfaceButtonLeft, buttonPress, functLeftKeyboard);
     ip->setButtonObj(interfaceButtonRight, buttonPress, functRightKeyboard);
@@ -3948,20 +3958,27 @@ static void functConfirmExportSlice() // Twisted (TG-029)
 }
 
 #if TW_PATTERN_TOOLS
+static void unfreezeWith(bool beside)
+{
+    if (PTE->unfreeze(beside))
+    {
+        functCancelKeyboard();
+        PTE->refreshPattern();
+    }
+    else
+        PTE->setKeyboardExportFunctions(); // it asks: nothing else for now
+}
 static void functFreeze() // TG-119
 {
     if (PTE->canUnfreeze)
-    {
-        functCancelKeyboard();
-        if (PTE->unfreeze())
-            PTE->refreshPattern();
-        return;
-    }
+        return unfreezeWith(false);
     if (PTE->beginFreeze())
         functConfirmExportLoad();
 }
 static void functRenderDry() // TG-135
 {
+    if (PTE->freezeAsks != cPatternEditor::Asks::nothing)
+        return unfreezeWith(true);
     PTE->renderDry = !PTE->renderDry;
     PTE->showKeyboardExport();
 }

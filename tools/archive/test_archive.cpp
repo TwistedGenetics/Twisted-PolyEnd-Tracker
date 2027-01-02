@@ -653,6 +653,33 @@ static void zipIn(const char* dir, bool all)
     printf("  %d ZIP files: %d refused, %d with a harmless change; %d power cuts\n", files, damaged, same, cuts);
 }
 
+// TG-119: a synth's sound that was frozen: its wavetables go along, though no part of the project plays them any more
+static void testFrozen(int kind)
+{
+    Card* a = newCard(kind); fillSource(a); uint64_t want[2]; start(a, [&] { sounds(kJungle); }); memcpy(want, out->sound, sizeof want);
+    start(a, [&] { // as finishFreeze() keeps it; then other sounds are chosen
+        openProject(kJungle); saveProject(kJungle); const std::string p = std::string(kJungle) + "/patterns/frozen_3"; put(p + "_1.patch", Files::get("Workspace/0.patch")); put(p + "_2.patch", Files::get("Workspace/1.patch")); CHECK(project_sounds::copy(fs, kRecord, (p + ".sounds").c_str(), false), "kept");
+        put("Workspace/0.patch", patch(kCrafty, CR_NP + 3, {})); put("Workspace/1.patch", patch(kAcd, 20, { { 1, 0.5f } })); saveProject(kJungle);
+        CHECK(run(Op::kCheck, kJungle) == State::kDone && strstr(out->first, "complete"), "%s | %s", out->first, out->second); CHECK(readText(out->report).find("Growl.wav (freeze 3)") != std::string::npos, "not told:\n%s", readText(out->report).c_str());
+        CHECK(run(Op::kCollect, kJungle) == State::kDone && strstr(out->second, "Complete"), "%s %s", out->first, out->second); CHECK(fs->exists("Project Archives/Jungle One/Assets/Crafty/Wavetables/Basses/Growl.wav"), "its wavetable is not in the archive"); CHECK(run(Op::kVerify, kArchive) == State::kDone, "%s", out->first);
+    });
+    // Unfreeze, Old Sound: as bringSound() does it
+    const auto bring = [&](const char* dir) { openProject(dir); const std::string p = std::string(dir) + "/patterns/frozen_3"; put("Workspace/0.patch", Files::get(p + "_1.patch")); put("Workspace/1.patch", Files::get(p + "_2.patch")); put("Workspace/patterns/f", Files::get(p + ".sounds")); project_sounds::forget(); Files w("Workspace"); const auto r = project_sounds::put(fs, "Workspace/patterns/f", w, workBytes); CHECK(r.lost == 0, "lost %d", r.lost); CHECK(project_sounds::record(fs, kRecord, w, workBytes), "record"); saveProject("Projects/Back"); for (int i = 0; i < 2; i++) out->sound[i] = sound(std::string("Workspace/") + char('0' + i) + ".patch"); };
+    for (int how = 0; how < 3; how++) // the same card, an empty one, one where every number and place is another thing's
+    {
+        Card* b = how == 0 ? copyOf(a) : newCard(kind); char* const name = shared<char>(4096); strcpy(name, kJungle);
+        if (how == 2) start(b, [&] { put("Crafty/Wavetables/Basses/Growl.wav", wave(9)); put("Crafty/Wavetables/Aaa.wav", wave(11)); put("Crafty/Wavetables/Bbb.wav", wave(12)); put("Crafty/Crafty Synth.user", userFile(6, 9, 2)); put("DX7/aaa.syx", dxBank(4)); put("DX7/bbb.syx", dxBank(5)); wait(); });
+        if (how > 0) { carry(a, b, kArchive); start(b, [&] { CHECK(run(Op::kRestore, kArchive) == State::kDone && strstr(out->second, "Complete"), "%d: %s | %s", how, out->first, out->second); strcpy(name, strstr(out->first, "Projects/")); CHECK(run(Op::kCheck, name) == State::kDone && strstr(out->first, "complete"), "%d: %s | %s", how, out->first, out->second); }); }
+        start(b, [&] { bring(name); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "%d: another sound after Unfreeze", how); start(b, [&] { sounds("Projects/Back"); }); CHECK(out->sound[0] == want[0] && out->sound[1] == want[1], "%d: another sound after saving", how); munmap(name, 4096); freeCard(b);
+    }
+    // another file of the same content is chosen for a lost one: the frozen sound finds it
+    { Card* b = copyOf(a); start(b, [&] { f_mkdir("Crafty/Wavetables/Moved"); put("Crafty/Wavetables/Moved/Growl.wav", wave(2)); f_unlink("Crafty/Wavetables/Basses/Growl.wav"); wait(); CHECK(run(Op::kCheck, kJungle) == State::kDone && strstr(out->first, "complete"), "moved: %s | %s", out->first, out->second); bring(kJungle); }); CHECK(out->sound[0] == want[0], "moved: another sound"); freeCard(b);
+      b = copyOf(a); start(b, [&] { f_rename("Project Archives/Jungle One", "Project Archives/Old One"); f_unlink("Crafty/Wavetables/Basses/Growl.wav"); wait(); CHECK(run(Op::kRelink, kJungle) == State::kDone && strstr(out->first, "brought back"), "relink: %s | %s", out->first, out->second); }); start(b, [&] { bring(kJungle); }); CHECK(out->sound[0] == want[0], "relinked: another sound"); freeCard(b); }
+    // gone, damaged: told, and the archive is made all the same
+    start(a, [&] { f_unlink("Crafty/Wavetables/Basses/Growl.wav"); wait(); CHECK(run(Op::kCheck, kJungle) == State::kDone && strstr(out->second, "0 damaged, 1 missing"), "%s | %s", out->first, out->second); CHECK(run(Op::kCollect, kJungle) == State::kDone, "%s | %s", out->first, out->second); Bytes b = Files::get(std::string(kJungle) + "/patterns/frozen_3.sounds"); b[60] ^= 1; for (const char* e : { "", ".bak" }) put(std::string(kJungle) + "/patterns/frozen_3.sounds" + e, b); CHECK(run(Op::kCheck, kJungle) == State::kDone && strstr(out->second, "1 damaged"), "%s | %s", out->first, out->second); });
+    freeCard(a);
+}
+
 int main(int argc, char** argv)
 {
     if (argc > 2 && !strncmp(argv[1], "zip", 3)) { out = shared<Shared>(4096); !strcmp(argv[1], "zipout") ? zipOut(argv[2]) : zipIn(argv[2], argc > 3); printf("zip      %s\n", failures ? "WRONG" : "ok"); return failures != 0; }
@@ -662,7 +689,7 @@ int main(int argc, char** argv)
     {
         if (kind == FM_FAT32) printf("FAT32\n"); else printf("exFAT\n");
         test("check", [&] { testCheck(kind); }); for (int how = 0; how < 3; how++) test("round", [&] { testRound(kind, how); });
-        test("parts", [&] { testParts(kind); }); test("damage", [&] { testDamage(kind); }); test("relink", [&] { testRelink(kind); }); test("places", [&] { testPlaces(kind); }); test("tidy", [&] { testTidy(kind, all); }); test("automatic", [&] { testAutomatic(kind); }); test("identity", [&] { testIdentity(kind); }); test("record", [&] { testRecord(kind, all); }); test("backup", [&] { testBackup(kind, all); }); test("old", [&] { testOld(kind); }); test("power", [&] { testPower(kind, all); });
+        test("parts", [&] { testParts(kind); }); test("damage", [&] { testDamage(kind); }); test("relink", [&] { testRelink(kind); }); test("frozen", [&] { testFrozen(kind); }); test("places", [&] { testPlaces(kind); }); test("tidy", [&] { testTidy(kind, all); }); test("automatic", [&] { testAutomatic(kind); }); test("identity", [&] { testIdentity(kind); }); test("record", [&] { testRecord(kind, all); }); test("backup", [&] { testBackup(kind, all); }); test("old", [&] { testOld(kind); }); test("power", [&] { testPower(kind, all); });
     }
     printf("%d checks and starts here, %d failures. The job: %zu bytes on this computer\n", checks, failures, sizeof(ProjectJob)); return failures != 0;
 }

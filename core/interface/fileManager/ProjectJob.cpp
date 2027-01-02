@@ -638,6 +638,8 @@ void ProjectJob::stepCheck()
         case Work::kPatches:
             if (at < 3)
                 checkPatch(at++);
+            else if (at < 3 + kFrozenSlots)
+                checkFrozen(at++ - 3);
             else if (op == Op::kRelink)
             {
                 at = 0;
@@ -800,7 +802,7 @@ void ProjectJob::findRelink()
             ref[i].whole = 0;
             snprintf(ref[i].path, sizeof(ref[i].path), "%s", file.path);
         }
-        if (!writeRecord(project))
+        if (!writeRecord(project) || !writeFrozen(project))
             return;
     }
     if (broughtBack > 0)
@@ -1145,6 +1147,51 @@ void ProjectJob::checkPatch(int part)
         line("  MISSING  %s", name);
     }
     refs += n;
+}
+
+// TG-119: the wavetables of a synth's sound that was frozen. Its banks and presets are in its own record, which is the project's
+void ProjectJob::checkFrozen(int slot)
+{
+    char file[32];
+    snprintf(file, sizeof(file), "patterns/frozen_%d.sounds", slot + 1);
+    if (!FileOpsWorker::joinPath(project, file, other, sizeof(other)))
+        return;
+    const auto health = project_sounds::best(fs, other, path, sizeof(path));
+    if (health == project_sounds::Health::kNone)
+        return;
+    const auto* const was = reinterpret_cast<project_sounds::Entry*>(io);
+    const int all = health == project_sounds::Health::kGood ? project_sounds::load(fs, path, reinterpret_cast<project_sounds::Entry*>(io), project_sounds::kMost) : -1;
+    if (all < 0)
+        return problem("the sounds of freeze %d are damaged. Its notes and its sample are whole", slot + 1);
+    const int first = refs;
+    for (int i = 0; i < all; i++)
+    {
+        const Ref& r = was[i].ref;
+        bool there = r.kind != Kind::kTable || r.path[0] == '\0';
+        for (int k = 0; k < refs && !there; k++)
+            there = ref[k].kind == Kind::kTable && strcasecmp(ref[k].path, r.path) == 0 && (ref[k].bytes == r.bytes ? ref[k].mark == r.mark : false);
+        if (there)
+            continue;
+        if (refs >= project_engines::kMaxRefs)
+        {
+            problem("more wavetables in frozen sounds than can be followed, from freeze %d on", slot + 1);
+            break;
+        }
+        soundAt[refs].at = 0;
+        ref[refs] = r;
+        ref[refs++].part = kFrozenPart;
+    }
+    for (int i = first; i < refs; i++) // the buffer is free now
+    {
+        Ref& r = ref[i];
+        int id = 0;
+        const auto fit = project_sounds::findTable(fs, r, false, io, id);
+        r.here = fit == project_sounds::Table::kFound && r.bytes != 0;
+        if (const char* const now = r.here ? twisted_tables::path(id) : nullptr; now != nullptr)
+            snprintf(r.path, sizeof(r.path), "%s", now);
+        r.here ? found.assets++ : found.missing++;
+        line(r.here ? "             %s (freeze %d)" : "  MISSING  %s (freeze %d)", r.path, slot + 1);
+    }
 }
 
 // TG-177: what the project wrote down of its sounds, if its patch is still as it was then. The number in the patch may be another
@@ -1984,7 +2031,7 @@ void ProjectJob::takeRef(char* f)
     snprintf(r.path, sizeof(r.path), "%s", field(f));
     snprintf(r.name, sizeof(r.name), "%s", field(f));
     r.whole = strtoul(field(f), nullptr, 16);
-    if (!known || r.part > 2 || r.param >= project_engines::kMaxParams || r.value < 0 || strstr(r.path, "..") != nullptr || (r.kind == Kind::kTable && r.here && r.path[0] == '\0'))
+    if (!known || r.part > kFrozenPart || (r.part == kFrozenPart && r.kind != Kind::kTable) || r.param >= project_engines::kMaxParams || r.value < 0 || strstr(r.path, "..") != nullptr || (r.kind == Kind::kTable && r.here && r.path[0] == '\0'))
         return fail("This archive needs newer firmware", r.name);
     newPlace[refs] = -1;
     ref[refs++] = r;
@@ -2203,7 +2250,7 @@ void ProjectJob::stepRestore()
                 if (!ref[i].here && ref[i].kind != Kind::kTable)
                     newPlace[i] = project_engines::emptyPlace(ref[i].kind, ref[i].part); // it never plays another sound instead
             }
-            if (!rewritePatches(part) || !writeRecord(part))
+            if (!rewritePatches(part) || !writeRecord(part) || !writeFrozen(part))
                 return;
             if (!FileRecovery::takePlace(fs, part, target))
                 return fail("Can't write on the card");
@@ -2313,7 +2360,9 @@ bool ProjectJob::writeRecord(const char* dir)
     using project_sounds::Entry;
     static_assert(kIoBytes >= project_sounds::kMost * sizeof(Entry) + 8 * 1024 && project_engines::kMostContent <= 4096);
     Entry* const now = reinterpret_cast<Entry*>(io + 8 * 1024);
-    const int n = std::min(refs, project_sounds::kMost);
+    int n = 0;
+    while (n < std::min(refs, project_sounds::kMost) && ref[n].part < kFrozenPart) // the frozen ones are behind them, with records of their own
+        n++;
     for (int i = 0; i < n; i++)
     {
         const Ref& r = ref[i];
@@ -2359,6 +2408,59 @@ bool ProjectJob::writeRecord(const char* dir)
     assets.buffer = io;
     if (!makeFolders(path) || !project_sounds::save(fs, path, now, n, assets))
         return fail("Can't write on the card"), false;
+    return true;
+}
+
+// TG-119: the records of the frozen sounds follow the wavetables that have another name or file by now
+bool ProjectJob::writeFrozen(const char* dir)
+{
+    using project_sounds::Entry;
+    Entry* const now = reinterpret_cast<Entry*>(io + 8 * 1024);
+    for (int slot = 0; slot < kFrozenSlots; slot++)
+    {
+        char file[32];
+        snprintf(file, sizeof(file), "patterns/frozen_%d.sounds", slot + 1);
+        if (!FileOpsWorker::joinPath(dir, file, path, sizeof(path)) || project_sounds::best(fs, path, other, sizeof(other)) != project_sounds::Health::kGood)
+            continue; // none. A damaged one was told and stays as it is
+        const int n = project_sounds::load(fs, other, now, project_sounds::kMost);
+        bool any = false;
+        for (int i = 0; i < n; i++)
+        {
+            Ref& e = now[i].ref;
+            for (int k = 0; e.kind == Kind::kTable && e.path[0] != '\0' && k < refs; k++)
+            {
+                const Ref& r = ref[k];
+                const bool same = e.bytes != 0 && r.bytes == e.bytes && r.mark == e.mark, chosen = op == Op::kRelink && newPlace[k] >= 0 && strcmp(r.name, e.name) == 0;
+                if (r.kind != Kind::kTable || !r.here || (!same && !chosen))
+                    continue;
+                if (strcmp(r.path, e.path) != 0 || !same)
+                {
+                    any = true;
+                    snprintf(e.path, sizeof(e.path), "%s", r.path);
+                    e.here = true;
+                    e.bytes = r.bytes;
+                    e.mark = r.mark;
+                    e.whole = same ? e.whole : 0;
+                }
+                break;
+            }
+        }
+        if (!any)
+            continue;
+        struct Same : project_sounds::Source
+        {
+            FileSystem* fs;
+            const char* file;
+            const Entry* entries;
+            bool content(int i, uint8_t* to) override { return project_sounds::content(fs, file, entries[i], to); }
+        } source;
+        source.buffer = io;
+        source.fs = fs;
+        source.file = other;
+        source.entries = now;
+        if (!project_sounds::save(fs, path, now, n, source))
+            return fail("Can't write on the card"), false;
+    }
     return true;
 }
 

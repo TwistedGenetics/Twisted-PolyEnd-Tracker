@@ -702,6 +702,23 @@ FreezePlan freezePlan(const Pattern& p, const Area& a, int sampleTracks)
     return plan;
 }
 
+static bool survives(uint8_t effect) // of a frozen step: what the rest of the pattern or a MIDI device hears
+{
+    switch (effect)
+    {
+        case Fx::FX_TYPE_TEMPO:
+        case Fx::FX_TYPE_SWING:
+        case Fx::FX_TYPE_BREAK_PATTERN:
+        case Fx::FX_TYPE_SEND_CC_A:
+        case Fx::FX_TYPE_SEND_CC_B:
+        case Fx::FX_TYPE_SEND_CC_C:
+        case Fx::FX_TYPE_SEND_CC_D:
+        case Fx::FX_TYPE_SEND_CC_E:
+        case Fx::FX_TYPE_SEND_CC_F: return true;
+        default: return false;
+    }
+}
+
 void freeze(Pattern& to, const Pattern& from, const Area& a, int track, uint8_t instrument)
 {
     for (int t = a.firstTrack; t <= a.lastTrack; t++)
@@ -713,19 +730,8 @@ void freeze(Pattern& to, const Pattern& from, const Area& a, int track, uint8_t 
             Step& s = to.track[t].step[i];
             clear(s);
             for (int k = 0; k < 2; k++)
-                switch (was.fx[k].type)
-                {
-                    case Fx::FX_TYPE_TEMPO:
-                    case Fx::FX_TYPE_SWING:
-                    case Fx::FX_TYPE_BREAK_PATTERN:
-                    case Fx::FX_TYPE_SEND_CC_A:
-                    case Fx::FX_TYPE_SEND_CC_B:
-                    case Fx::FX_TYPE_SEND_CC_C:
-                    case Fx::FX_TYPE_SEND_CC_D:
-                    case Fx::FX_TYPE_SEND_CC_E:
-                    case Fx::FX_TYPE_SEND_CC_F: s.fx[k] = was.fx[k]; break;
-                    default: break;
-                }
+                if (survives(was.fx[k].type))
+                    s.fx[k] = was.fx[k];
         }
     Step& s = to.track[track].step[a.firstStep];
     s.note = Sequencer::STEP_NOTE_DEFAULT;
@@ -738,6 +744,77 @@ void unfreeze(Pattern& to, const Pattern&, const Pattern& before, const Area& a,
     for (int t = 0; t < kAllTracks; t++)
         for (int i = a.firstStep; i <= a.lastStep && ((t >= a.firstTrack && t <= a.lastTrack) || t == track); i++)
             to.track[t].step[i] = before.track[t].step[i];
+}
+
+namespace
+{
+bool stays(const Step& s) { return s.note != Sequencer::STEP_NOTE_EMPTY && isMidiInstrument(s.instrument); } // freeze() leaves it
+bool isEmpty(const Step& s) { return s.note == Sequencer::STEP_NOTE_EMPTY && s.fx[0].type == 0 && s.fx[1].type == 0 && s.volume == Sequencer::STEP_VELO_DEFAULT; }
+} // namespace
+
+void clearStep(Pattern& p, int track, int step) { clear(p.track[track].step[step]); }
+
+int changedSince(const Pattern& now, const Pattern& before, const Area& a, int track, uint8_t instrument)
+{
+    int changed = 0;
+    for (int t = 0; t < kAllTracks; t++)
+    {
+        const bool inside = t >= a.firstTrack && t <= a.lastTrack;
+        for (int i = a.firstStep; i <= a.lastStep && (inside || t == track); i++)
+        {
+            Step want = before.track[t].step[i];
+            if (inside && i <= endOf(before, a, t) && !stays(want)) // as freeze() made it
+            {
+                const Step was = want;
+                clear(want);
+                for (int k = 0; k < 2; k++)
+                    if (survives(was.fx[k].type))
+                        want.fx[k] = was.fx[k];
+            }
+            if (t == track && i == a.firstStep)
+            {
+                want.note = Sequencer::STEP_NOTE_DEFAULT;
+                want.instrument = instrument;
+                want.volume = Sequencer::STEP_VELO_DEFAULT;
+            }
+            changed += memcmp(&want, &now.track[t].step[i], sizeof(want)) != 0;
+        }
+    }
+    return changed;
+}
+
+bool unfreezeBeside(Pattern& to, const Pattern& from, const Pattern& before, const Area& a, int noteTrack, int noteStep, int sampleTracks, int allTracks)
+{
+    clear(to.track[noteTrack].step[noteStep]);
+    uint32_t taken = 0;
+    for (int t = a.firstTrack; t <= a.lastTrack; t++)
+    {
+        bool any = false, samples = false;
+        for (int i = a.firstStep; i <= endOf(before, a, t); i++)
+        {
+            const Step& s = before.track[t].step[i];
+            any |= !isEmpty(s) && !stays(s);
+            samples |= hasNote(s) && isSampleInstrument(s.instrument);
+        }
+        if (!any)
+            continue;
+        int place = -1;
+        for (int k = 0; k < (samples ? sampleTracks : allTracks) && place < 0; k++)
+        {
+            bool free = !(taken >> k & 1) && Sequencer::trackLastStep(&from, k) >= endOf(before, a, t);
+            for (int i = a.firstStep; i <= a.lastStep && free; i++)
+                free = isEmpty(from.track[k].step[i]) || (k == noteTrack && i == noteStep);
+            if (free)
+                place = k;
+        }
+        if (place < 0)
+            return false;
+        taken |= 1u << place;
+        for (int i = a.firstStep; i <= endOf(before, a, t); i++)
+            if (!stays(before.track[t].step[i]))
+                to.track[place].step[i] = before.track[t].step[i];
+    }
+    return true;
 }
 
 int freezeVolume(float behind, float room, float& gain)

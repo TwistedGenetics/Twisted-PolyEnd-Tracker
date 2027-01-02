@@ -142,6 +142,29 @@ void beforeSave()
     wantRecord = !project_sounds::record(newFileManager.getFileSystem(), cWorkspaceTwistedSoundsFilePath, parts, work());
 }
 
+bool keep(const char* file)
+{
+    if (waiting || !settled() || project_engines::generation() != seen)
+        return false;
+    Live parts;
+    FileSystem* const fs = newFileManager.getFileSystem();
+    return project_sounds::record(fs, cWorkspaceTwistedSoundsFilePath, parts, work()) && project_sounds::copy(fs, cWorkspaceTwistedSoundsFilePath, file, false);
+}
+
+void restored(int part, const char* file)
+{
+    struct One : Live
+    {
+        int only;
+        bool read(int p, int& type, float* value, bool* set, int& count) override { return p == only && Live::read(p, type, value, set, count); }
+    } one;
+    one.only = part;
+    const auto r = project_sounds::put(newFileManager.getFileSystem(), file, one, work());
+    if (r.lost > 0)
+        mtPopups.show(0, "A wavetable of this sound is missing", "File Manager: Check Project");
+    wantRecord = true;
+}
+
 bool projectOnly(int part)
 {
     const polysynth::Patch& patch = newFileManager.getSynth()->getPatch(part);

@@ -120,7 +120,12 @@ struct FreezePlan
 FreezePlan freezePlan(const Pattern& p, const Area& area, int sampleTracks); // how many of them the project shows
 // Notes for the MIDI ports stay, and so do tempo, swing, pattern break and controllers
 void freeze(Pattern& to, const Pattern& from, const Area& area, int track, uint8_t instrument);
+// Back where they were. What was changed there since is gone: changedSince() says how many steps
 void unfreeze(Pattern& to, const Pattern& from, const Pattern& before, const Area& area, int track);
+void clearStep(Pattern& p, int track, int step);
+int changedSince(const Pattern& now, const Pattern& before, const Area& area, int track, uint8_t instrument);
+// The notes that were frozen, on other tracks that are empty there, and the frozen note at noteStep of noteTrack goes. false: no room
+bool unfreezeBeside(Pattern& to, const Pattern& from, const Pattern& before, const Area& area, int noteTrack, int noteStep, int sampleTracks, int allTracks);
 // The sample is as loud as what it takes the place of: the lowest volume of an instrument that reaches `room` (1: as loud; 2: 6 dB
 // more, so that the sample can be written 6 dB lower) behind a track and mix with the gain `behind`. gain: for the sample
 int freezeVolume(float behind, float room, float& gain);

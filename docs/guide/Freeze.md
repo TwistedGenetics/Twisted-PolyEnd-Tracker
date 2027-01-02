@@ -8,8 +8,16 @@ Tested on the computer only. **Pattern screen, Rec on, select the notes, More, R
 
 Now the synth is free for another sound, and the part costs hardly any processor time.
 
-- **Unfreeze:** select the frozen note, Render Selection, **Unfreeze**. All notes come back, also after saving and restarting. Undo does it too, straight away.
-- **The synth's sound** is saved as a patch with the sample's name. Load it before you unfreeze if the synth plays something else by now.
+- **Unfreeze:** select the frozen note, Render Selection, **Unfreeze**. All notes come back, also after saving, restarting or in a copy of the project. Undo does it too, straight away.
+- **You changed something there since?** Nothing is replaced yet. The Tracker tells you how many steps, and you choose:
+  - **Free Tracks:** the old notes go on empty tracks, what you made stays.
+  - **Replace:** the old notes come back, what you made there goes. Undo brings it back.
+  - **Cancel:** all stays as it is.
+- **The synth's sound** is kept inside the project, with its volume, sends and macros, and with what it needs (wavetables, banks, presets). If the synth plays something else when you unfreeze, press **Old Sound** to get the frozen one, or **Keep**. Old Sound replaces what the synth has now: save that first if you want it.
+- **Collect All and backups** take all of it along, wavetable files too.
+- **The sample is known by its sound**, so you can rename it or copy it to another instrument. If you edit it, or load another one in its place, the Tracker says so and asks first.
+- If the notes, the sound or the wavetables can't be kept (card full, say), your notes stay and the sample is loaded all the same.
+- One project keeps 48 freezes.
 - **The master is not in it** (limiter, saturation, bass, reverb and delay), so nothing is applied twice. If only one synth is frozen, its reverb and delay amounts go over to the sample.
 - MIDI notes, tempo, swing and controller effects stay in the pattern.
 
