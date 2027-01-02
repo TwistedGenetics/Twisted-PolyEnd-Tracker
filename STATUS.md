@@ -1,6 +1,6 @@
 # Twisted PolyEnd Tracker — STATUS
 _The front door for every chat. Under 40 lines. It only indexes: docs/engineering/, docs/tasks/ and docs/DEVELOPMENT_REGISTER.md win. Up to v1.21.0: docs/STATUS_HISTORY.md (hardware record, old rulings)._
-_Updated 2 Jan 2027. Rulings: TASK.md, latest 2 Jan 01:53. Roadmap: docs/MASTER_DEVELOPMENT_ROADMAP.md, its state docs/DEVELOPMENT_REGISTER.md (search it)._
+_Updated 2 Jan 2027. Rulings: TASK.md, latest 2 Jan 09:15. Roadmap: docs/MASTER_DEVELOPMENT_ROADMAP.md, its state docs/DEVELOPMENT_REGISTER.md (search it)._
 
 ## Where everything is
 | What | Branch | Commit | State |
@@ -11,8 +11,8 @@ _Updated 2 Jan 2027. Rulings: TASK.md, latest 2 Jan 01:53. Roadmap: docs/MASTER_
 | Parts of it | `feature/project-archive` `a445dde5`, `fix/slice-auto` `93c9c846` | | Merged into v1.24.0; go on there. docs/tasks/project-archive.md, docs/tasks/twp-089-slice-auto.md |
 | Older development | `feature/milestone-11` | `8827eb1c` | In v1.24.0. On top of `feature/milestone-10` `69a2d7a9` |
 | v1.25.0, built, not tried | `release/1.25.0` | `b687f922` | Run 53178505083, 62 of 62 and 14 of 14. **Inside v1.26.0: its checks are done there.** docs/tasks/release-1.25.0.md |
-| **Next: v1.26.0** | `release/1.26.0` | `80e220c7` | Source `a573ab7c` (`feature/v1.26.0`). Suite 70 of 70, packaging rehearsal 14 of 14. **Waits for Jamie's yes to one GitHub build.** docs/tasks/release-1.26.0.md, hardware list beside it |
-| **v1.27.0** | `feature/v1.27.0` | `c4bd743a` | In development, on v1.26.0: multisample instruments (TG-120) |
+| **Next: v1.26.0** | `release/1.26.0` | `cc2da8d7` | Source `a8df9245` (`feature/v1.26.0`), with the save correction. Suite 71 of 71, packaging rehearsal 14 of 14. **Waits for Jamie's yes to one GitHub build.** docs/tasks/release-1.26.0.md, hardware list beside it |
+| **v1.27.0** | `feature/v1.27.0` | `ceda69cc` | In development, on v1.26.0: multisamples with recording (TG-120), modulation matrix (TG-114), drum replacement (TG-025) |
 | Plugin test firmware | `diag/plugins` | `dae70955` | v1.25.0 with plugins: own stacks, registers, boot loops, watchdog, self-test, stop on purpose. **Waits for Jamie's yes to one separate build.** Never a release. docs/tasks/plugin-diagnostic-checklist.md, docs/tasks/psyn-prototype.md |
 | These records | `feature/phase2-candidate` | | Docs and register only |
 | Recovery | `recovery-files/v1.20.1` | `2258276` | Never delete, nor `built/v1.21.0` |
@@ -27,9 +27,9 @@ ITC 129,792 of 131,064 B · **DTC 358,544 of 360,448 B (v1.25.0: 359,016), the n
 
 ## Open
 - **TWP-089** (Slice Auto), **TWP-090** (DX7 voice after a start): repaired in v1.24.0. A real break (WAV) from Jamie would help.
-- **Checkpoint: docs/tasks/checkpoint-2027-01-02.md.** Waiting for Jamie: two builds (v1.26.0, plugin test), then the 18 checks.
+- **Checkpoint: docs/tasks/checkpoint-2027-01-02b.md.** Waiting for Jamie: two builds (v1.26.0, plugin test), then the 18 checks.
 - **Never run on a Tracker:** everything new in v1.25.0, and plugins; from v1.23.1 Safe Boot by itself and the repaired Move. The emulator has no data cache. MIDI clock is untested. No CPU saving is claimed.
-- **Next:** section 6 of the checkpoint. v1.26.0 has 41.6 KB of external RAM and 656 B of ITC free, v1.27.0 384 B; ITC is the limit.
+- **Next:** section 6 of the checkpoint. v1.26.0 has 656 B of ITC free, v1.27.0 424 B; ITC is the limit. Polyend CE, item by item: docs/tasks/ce-1.1.1-record.md
 - TWP-068 long holds (closed library) and TWP-077 (main-loop stalls up to 1,042 ms) stay open. TWP-078, 079 and 085 are fixed in v1.23.1. Details: `grep -n "TWP-0xx" docs/engineering/*.md`
 - v1.20.1, the recovery firmware, still has the TWP-067 fault.
 - Deferred: D7, OD-006, FlexRAM, CRAFTY DC blocker.

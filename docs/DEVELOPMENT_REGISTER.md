@@ -9,17 +9,17 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 |---|---|
 | Released | 102 |
 | Hardware-verified | 17 |
-| Computer-tested | 55 |
+| Computer-tested | 56 |
 | Implemented | 0 |
 | Partially implemented | 15 |
 | In development | 6 |
 | Approved | 0 |
 | Needs a decision | 0 |
-| Proposed | 35 |
+| Proposed | 34 |
 | Deferred | 1 |
 | Rejected | 7 |
 
-**Released or closed: 110 of 238 (46 %). Computer-tested: 55 more (23 %).** Partially implemented items are not counted.
+**Released or closed: 110 of 238 (46 %). Computer-tested: 56 more (24 %).** Partially implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -138,7 +138,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-022 | Breakbeat rearranger | Released | C | TG-011 | v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Cut Up; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-023 | Ghost-note generator | Released | C | TG-011 | v1.23.1, 31 Dec, step 7 on the Tracker. feature/milestone-8: Ghost Notes; docs/tasks/milestone-8.md | Agreed when approved |
 | TG-024 | Drum roll generator | Released | C | TG-011 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. The Roll tool of feature/milestone-4 (TG-080); docs/tasks/milestone-8.md | Agreed when approved |
-| TG-025 | Breakbeat layering | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: Break Lab page 6, the hits of another instrument under the same drums, any level; docs/tasks/milestone-10.md | Agreed when approved |
+| TG-025 | Breakbeat layering | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: Break Lab page 6, the hits of another instrument under the same drums, any level; docs/tasks/milestone-10.md. feature/v1.27.0: Replace, the other hit instead of the break's own, computer-tested | Agreed when approved |
 | TG-026 | Groove extraction | Released | C | TG-011 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-3: timing of each 1/16, mean over all bars; Break Lab page 3 | Agreed when approved |
 | TG-027 | Groove application | Released | C | TG-011 | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-3: one track or all, 0 to 100 %, undo; not saved to the card (TG-074) | Agreed when approved |
 | TG-028 | Break-to-pattern | Released | C | TG-011 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Exact (micro-move) or 1/16; existing notes stay; Pattern undo | Agreed when approved |
@@ -252,13 +252,13 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-111 | Shared wavetable browser | Released | B |  | v1.23.1, 31 Dec; computer-tested, no step of its own on the Tracker. feature/milestone-9: Folder, File, Status; TWP-078 and TWP-079 fixed; docs/tasks/milestone-9.md | Agreed when approved |
 | TG-112 | Wavetable waveform preview | Computer-tested | B |  | feature/v1.25.0: the wave that plays, as the oscillator reads it; docs/tasks/release-1.25.0.md | Agreed when approved |
 | TG-113 | Wavetable position visualisation | Computer-tested | B |  | feature/v1.25.0: its place among the waves of the table; docs/tasks/release-1.25.0.md | Agreed when approved |
-| TG-114 | Modulation matrix overview | Proposed | B |  |  | Agreed when approved |
+| TG-114 | Modulation matrix overview | Computer-tested | B |  | feature/v1.27.0 ceda69cc: Edit Patch, Shift + button 6: everything that moves something in one list, every synth but PERC; docs/guide/Modulation_matrix.md on the branch | Agreed when approved |
 | TG-115 | Graphical envelope editing | Partially implemented | B |  | feature/v1.26.0: the envelope is drawn and moves with its knobs, every synth, and shows the value that is heard, preset included; drawing it by hand is not there | Agreed when approved |
 | TG-116 | Graphical filter response | Computer-tested | B |  | feature/v1.26.0: on Cutoff, Resonance and CRAFTY's Morph; shows the knobs, not decibels | Agreed when approved |
 | TG-117 | Filter spectrum analyser | Proposed | B |  |  | Agreed when approved |
 | TG-118 | Oscillator waveform display | Proposed | B |  |  | Agreed when approved |
-| TG-119 | Synth voice freeze and resample | Computer-tested | B |  | release/1.26.0 80e220c7: Freeze and Unfreeze; the sound and its wavetables are kept in the project and its archives first, the sample is known by a checksum of its audio, Unfreeze asks before it replaces later edits; docs/tasks/release-1.26.0.md | Agreed when approved |
-| TG-120 | Automatic multisample generation | Partially implemented | B |  | feature/v1.27.0: multisample instruments of up to 16 samples by key and velocity, Auto Map by file name or by listening, kept beside the project; still missing: recording one from a synth by itself; docs/guide/Multisamples.md on the branch | Agreed when approved |
+| TG-119 | Synth voice freeze and resample | Computer-tested | B |  | release/1.26.0 cc2da8d7: Freeze and Unfreeze; the sound and its wavetables are kept in the project and its archives first, the sample is known by a checksum of its audio, Unfreeze asks before it replaces later edits; a failed copy of a frozen file fails the save and keeps the old files; docs/tasks/release-1.26.0.md | Agreed when approved |
+| TG-120 | Automatic multisample generation | Partially implemented | B |  | feature/v1.27.0 ceda69cc: up to 16 samples by key and velocity, Auto Map, drawn keyboard, recording a synthesiser over MIDI by itself (trim, root, loops, names, zones), saved, loaded and duplicated as a folder; computer-tested. Left: recording the Tracker's own synths; docs/guide/Multisamples.md on the branch | Agreed when approved |
 
 ## TG — Mixer and mastering
 
