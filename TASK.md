@@ -260,3 +260,10 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **v1.26.0 next:** freeze and bounce (TG-119, 135) first; then Break Lab, synths, master EQ (off by default, in exports), memory recovery, archive.
 - One GitHub build of v1.26.0 when ready, only with Jamie's yes. No build of v1.25.0 without a defect.
 - **State, 2 Jan:** 64 slices, plugin paths, freeze, bounce and EQ in exports done; docs/tasks/review-package-2027-01-01b.md. v1.26.0 waits for the review, then for Jamie's yes to one build.
+
+## Ruling of 2 Jan 2027, 01:53 (sent by Jamie): finish v1.26.0, begin v1.27.0
+- Full text: docs/specs/DEVELOPMENT_INSTRUCTION_2027-01-02_v1.26.0_completion_and_v1.27.0.md. v1.26.0 `a60d7012`, plugins `b3a745b9` provisionally accepted; don't reopen without a regression.
+- **Freeze, three corrections:** the patch is safe before notes are replaced, with its wavetables and in archives; Unfreeze notices later edits, warns, offers a way; a frozen instrument is known by more than its length.
+- Then the suite, release candidate, **ask Jamie for one GitHub build of v1.26.0** and **one separate diagnostic build of `diag/plugins`**. No more scope for v1.26.0.
+- **v1.27.0 in parallel:** A multisamples, B synth workflow, C mixing and effects, D Break Lab and jungle, E portability, F CE 1.1.1. Measure real-time cost; new effects off by default.
+- Hardware: only new or changed functions; combine v1.25.0 and v1.26.0 checks in one session; plugins apart.
