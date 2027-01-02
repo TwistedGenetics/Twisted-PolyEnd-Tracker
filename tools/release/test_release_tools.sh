@@ -7,7 +7,7 @@ ROOT=$(git rev-parse --show-toplevel); cd "$ROOT"
 PTF=$(realpath "${1:?a Tracker+ .ptf}"); W=$(mktemp -d); BAD=0
 ok()  { if "${@:2}" > "$W/log" 2>&1; then echo "ok      $1"; else echo "WRONG   $1 (should pass)"; tail -3 "$W/log"; BAD=1; fi; }
 no()  { if "${@:2}" > "$W/log" 2>&1; then echo "WRONG   $1 (should be refused)"; BAD=1; else echo "refused $1: $(tail -1 "$W/log" | cut -c1-110)"; fi; }
-V=1.24.0; C=$(git rev-parse HEAD); FW=TrackerPlus_Twisted_$V.ptf
+V=1.26.0; C=$(git rev-parse HEAD); FW=TrackerPlus_Twisted_$V.ptf
 new() { # a good folder of release files
   rm -rf "$W/r"; mkdir "$W/r"; cp "$PTF" "$W/r/$FW"; S=$(sha256sum "$PTF" | cut -d' ' -f1)
   printf 'version: %s\ncommit: %s\nrun: 7\nfirmware_sha256: %s\n' "$V" "$C" "$S" > "$W/r/BUILD_INFO.txt"
@@ -49,7 +49,7 @@ case "$1 $2" in
   "release edit") [[ "$*" == *draft=false* ]] && { echo false > "$S/draft"; [[ "$CASE" != moved ]] || touch "$S/bad"; } || echo true > "$S/draft";;
   "api -X") [[ "$CASE" != exists ]] || { echo "Reference already exists" >&2; exit 1; };;
   "api repos/"*) T=commit; C=$GOOD; [[ "$CASE" != wrongtag && ! -e "$S/bad" ]] || C=$(printf '1%.0s' {1..40}); [[ "$CASE" != annotated ]] || T=tag
-                 [[ "$CASE" != notag ]] || exit 1; echo "refs/tags/v1.24.0 $T $C";;
+                 [[ "$CASE" != notag ]] || exit 1; echo "refs/tags/v1.26.0 $T $C";;
 esac
 GH
 chmod +x "$W/bin/gh"
