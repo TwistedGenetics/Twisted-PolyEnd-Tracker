@@ -259,3 +259,4 @@ The priority is completing Phase 2 safely, not adding new functionality.
 - **Plugins:** no plugin on hardware without fence, own stacks and a working watchdog (nullable functions in PluginGuard, PsynEngine); unprotected only in named computer tests. Hardware order: watchdog, self-test, one plugin, several, load and recall.
 - **v1.26.0 next:** freeze and bounce (TG-119, 135) first; then Break Lab, synths, master EQ (off by default, in exports), memory recovery, archive.
 - One GitHub build of v1.26.0 when ready, only with Jamie's yes. No build of v1.25.0 without a defect.
+- **State, 2 Jan:** 64 slices, plugin paths, freeze, bounce and EQ in exports done; docs/tasks/review-package-2027-01-01b.md. v1.26.0 waits for the review, then for Jamie's yes to one build.

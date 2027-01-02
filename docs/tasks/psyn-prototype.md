@@ -144,3 +144,6 @@ Full mandatory suite: 38 of 38, on the commit before the last (after it only the
 ## 1 Jan, night: after the review (`diag/plugins` `0fa3f3e4`)
 Self-test, watchdog and protection corrected as the review asks; what changed and how it was tested: docs/tasks/review-package-2027-01-01.md, section 3. Suite 64 of 64; all seven plugins and two synth pairs 0 failed. ITC 129,792, DTC 359,704, external RAM 67,088,724 B.
 **On the Tracker, first step:** the word `watchdog` in `System/PluginTest.txt`, start with no project change, wait: the Tracker restarts by itself after some seconds, and `/PluginWatchdog.txt` says WORKS. If it stands still for a minute, switch it off and on: the file then says DID NOT. Delete the word before the next step.
+
+## 1 Jan, 23:00: after the second review (`diag/plugins` `b3a745b9`)
+No way left to run a plugin without memory protection, own stacks and a working watchdog; no test while a sample preview streams. Details: docs/tasks/review-package-2027-01-01b.md, section 3. Suite 64 of 64. Waits for independent review.

@@ -9,17 +9,17 @@ and `tools/roadmap/status.tsv` (edit this one). **Search for an ID; don't read t
 |---|---|
 | Released | 102 |
 | Hardware-verified | 17 |
-| Computer-tested | 50 |
+| Computer-tested | 52 |
 | Implemented | 0 |
-| Partially implemented | 13 |
+| Partially implemented | 14 |
 | In development | 6 |
 | Approved | 0 |
 | Needs a decision | 0 |
-| Proposed | 42 |
+| Proposed | 39 |
 | Deferred | 1 |
 | Rejected | 7 |
 
-**Released or closed: 110 of 238 (46 %). Computer-tested: 50 more (21 %).** Partially implemented items are not counted.
+**Released or closed: 110 of 238 (46 %). Computer-tested: 52 more (22 %).** Partially implemented items are not counted.
 
 Workstreams: A upstream and performance, B files and synths, C Break Lab, D sampling and offline DSP, E sequencer and Song Mode, F tests and DSP-Lab.
 Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
@@ -41,7 +41,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-009 | Integrate .psyn plugin host | In development | B | D1 | diag/plugins 0fa3f3e4: as feature/psyn-prototype, with own stacks, self-test on memory kept for it, watchdog by its manual; suite 64 of 64, seven plugins; waits for independent review; no hardware; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
+| CE-009 | Integrate .psyn plugin host | In development | B | D1 | diag/plugins b3a745b9: no plugin call without memory protection, own stacks and a watchdog that answered; suite 64 of 64, seven plugins; waits for independent review; no hardware; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
 | CE-010 | Investigate CRAFTY .psyn port | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
 | CE-011 | Port SUB2 | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
 | CE-012 | Port REESE | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
@@ -126,7 +126,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 |---|---|---|---|---|---|---|
 | TG-011 | Break Lab | Released | C | TG-011 | v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1; tests on the computer pass. Break Lab: Sample Playback, Slice modes, More | Agreed when approved |
 | TG-012 | Intelligent transient slicing | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: the settings are kept with the project. Tested on made-up breaks only | Agreed when approved |
-| TG-013 | Beat-grid slicing | Computer-tested | C | TG-011 | feature/slices-64 2f66956f, also in feature/v1.26.0: up to 64 slices for each instrument, in a file beside the patterns; older firmware plays the first 48; missing, damaged and unwritten files are told, never silent; docs/tasks/review-package-2027-01-01.md | Agreed when approved |
+| TG-013 | Beat-grid slicing | Computer-tested | C | TG-011 | feature/v1.26.0: up to 64 slices for each instrument, in a file beside the patterns, each bound to its own instrument file; a project is not saved without them unnoticed; older firmware plays the first 48; docs/tasks/review-package-2027-01-01b.md | Agreed when approved |
 | TG-014 | Drum classification | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. release/1.24.0: compares a break's slices with each other; 99 % of slices right on made-up breaks, no real break tried; docs/tasks/release-1.24.0.md | Agreed when approved |
 | TG-015 | Slice colours | Hardware-verified | C | TG-011 | v1.24.0 2ab5e127 on the Tracker, 1 Jan 2027. feature/milestone-10: coloured markers in Break Lab; docs/tasks/milestone-10.md | Agreed when approved |
 | TG-016 | Slice lock | Released | C | TG-011 | v1.22.0, accepted 30 Dec; next, feature/milestone-4: lock is kept with the project | Agreed when approved |
@@ -257,14 +257,14 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-116 | Graphical filter response | Computer-tested | B |  | feature/v1.26.0: on Cutoff, Resonance and CRAFTY's Morph; shows the knobs, not decibels | Agreed when approved |
 | TG-117 | Filter spectrum analyser | Proposed | B |  |  | Agreed when approved |
 | TG-118 | Oscillator waveform display | Proposed | B |  |  | Agreed when approved |
-| TG-119 | Synth voice freeze and resample | Proposed | B |  | Design in docs/tasks/review-package-2027-01-01.md, section 7: needs a dry render and equal level; not started | Agreed when approved |
+| TG-119 | Synth voice freeze and resample | Computer-tested | B |  | feature/v1.26.0: Render Selection, Freeze and Unfreeze: a synth part becomes one sample as loud as before, notes kept with the project, the sound as a patch; docs/guide/Freeze.md on the branch | Agreed when approved |
 | TG-120 | Automatic multisample generation | Proposed | B |  |  | Agreed when approved |
 
 ## TG — Mixer and mastering
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| TG-121 | Master parametric EQ | Proposed | D | CPU measured first | Cost study: docs/tasks/review-package-2027-01-01.md, section 7. A five-band EQ in the codec is there (stock), not heard in exports; one in software about 1 % of the processor by count | Agreed when approved |
+| TG-121 | Master parametric EQ | Partially implemented | D | CPU measured first | feature/v1.26.0: the five-band Master EQ of the audio chip can be put into exports in software, off by default; a parametric EQ while playing is not there: about 1 % by count, needs about 400 B of ITC | Agreed when approved |
 | TG-122 | Per-track EQ | Proposed | D | CPU measured first | Cost study: docs/tasks/review-package-2027-01-01.md, section 7. Three bands on all parts about 5 to 7 % by count | Agreed when approved |
 | TG-123 | Master tape saturation | Proposed | D | CPU measured first |  | Agreed when approved |
 | TG-124 | Master soft clipper | Released | D | CPU measured first | Stock function: Master, Saturation, Soft Clip | Agreed when approved |
@@ -278,7 +278,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-132 | Mixer gain reset | Released | D | CPU measured first | Hold a track button and press Delete: back to the default level (stock function) | Agreed when approved |
 | TG-133 | Mixer snapshots | Computer-tested | D | CPU measured first | feature/v1.26.0: Master, Shift + EQ: eight, now, at the bar or the pattern, with fade, with or without the synths' macros | Agreed when approved |
 | TG-134 | Track freeze | Proposed | D | CPU measured first |  | Agreed when approved |
-| TG-135 | Bounce tracks to sample | Proposed | D | CPU measured first | Render Selection, Render & Load (stock) does it with the master effects in it; a dry bounce: design in docs/tasks/review-package-2027-01-01.md, section 7 | Agreed when approved |
+| TG-135 | Bounce tracks to sample | Computer-tested | D | CPU measured first | feature/v1.26.0: Render Selection, Sound: No Master, for Render, Load and Slice; docs/guide/Freeze.md on the branch | Agreed when approved |
 
 ## TG — POLAR interface
 
