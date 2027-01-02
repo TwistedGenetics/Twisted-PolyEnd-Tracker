@@ -41,7 +41,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 
 | ID | Idea | Status | WS | Depends on | Evidence or outstanding | Accepted when |
 |---|---|---|---|---|---|---|
-| CE-009 | Integrate .psyn plugin host | In development | B | D1 | diag/plugins b3a745b9: no plugin call without memory protection, own stacks and a watchdog that answered; suite 64 of 64, seven plugins; waits for independent review; no hardware; docs/tasks/psyn-prototype.md | Old projects open with the right synth and sound; sample memory kept |
+| CE-009 | Integrate .psyn plugin host | In development | B | D1 | diag/plugins dae70955: as b3a745b9, with a plugin that hangs or crashes on purpose for the last hardware step; seven plugins 0 failed; waits for Jamie's yes to one diagnostic build; docs/tasks/plugin-diagnostic-checklist.md | Old projects open with the right synth and sound; sample memory kept |
 | CE-010 | Investigate CRAFTY .psyn port | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
 | CE-011 | Port SUB2 | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
 | CE-012 | Port REESE | Rejected | B | D1 | Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33) | Old projects open with the right synth and sound; sample memory kept |
@@ -257,7 +257,7 @@ Decisions D1 to D8: docs/tasks/ce-1.1-assessment.md
 | TG-116 | Graphical filter response | Computer-tested | B |  | feature/v1.26.0: on Cutoff, Resonance and CRAFTY's Morph; shows the knobs, not decibels | Agreed when approved |
 | TG-117 | Filter spectrum analyser | Proposed | B |  |  | Agreed when approved |
 | TG-118 | Oscillator waveform display | Proposed | B |  |  | Agreed when approved |
-| TG-119 | Synth voice freeze and resample | Computer-tested | B |  | feature/v1.26.0: Render Selection, Freeze and Unfreeze: a synth part becomes one sample as loud as before, notes kept with the project, the sound as a patch; docs/guide/Freeze.md on the branch | Agreed when approved |
+| TG-119 | Synth voice freeze and resample | Computer-tested | B |  | release/1.26.0 80e220c7: Freeze and Unfreeze; the sound and its wavetables are kept in the project and its archives first, the sample is known by a checksum of its audio, Unfreeze asks before it replaces later edits; docs/tasks/release-1.26.0.md | Agreed when approved |
 | TG-120 | Automatic multisample generation | Proposed | B |  |  | Agreed when approved |
 
 ## TG — Mixer and mastering

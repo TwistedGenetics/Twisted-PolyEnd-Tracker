@@ -1,6 +1,6 @@
 # Twisted PolyEnd Tracker — STATUS
 _The front door for every chat. Under 40 lines. It only indexes: docs/engineering/, docs/tasks/ and docs/DEVELOPMENT_REGISTER.md win. Up to v1.21.0: docs/STATUS_HISTORY.md (hardware record, old rulings)._
-_Updated 2 Jan 2027. Rulings: TASK.md, latest 1 Jan 22:44. Roadmap: docs/MASTER_DEVELOPMENT_ROADMAP.md, its state docs/DEVELOPMENT_REGISTER.md (search it)._
+_Updated 2 Jan 2027. Rulings: TASK.md, latest 2 Jan 01:53. Roadmap: docs/MASTER_DEVELOPMENT_ROADMAP.md, its state docs/DEVELOPMENT_REGISTER.md (search it)._
 
 ## Where everything is
 | What | Branch | Commit | State |
@@ -10,9 +10,10 @@ _Updated 2 Jan 2027. Rulings: TASK.md, latest 1 Jan 22:44. Roadmap: docs/MASTER_
 | v1.24.0, tried by Jamie, not published | `release/1.24.0` | `2ab5e127` | **Final candidate**, firmware source `315c7ae8`, both integrity issues of the review resolved: v1.23.1, Milestones 10 and 11, Slice Auto, Project Archive, backups, TWP-090. docs/tasks/release-1.24.0.md. First build 53077860725 failed before compiling (a stray link, removed). Build 53114307514 on the Tracker, 1 Jan: **11 pass, 1 problem (TWP-091, library search), 1 skipped.** Repair `fix/1.24.0-search-pads` `e1971780`; comes with v1.25.0, no build of its own |
 | Parts of it | `feature/project-archive` `a445dde5`, `fix/slice-auto` `93c9c846` | | Merged into v1.24.0; go on there. docs/tasks/project-archive.md, docs/tasks/twp-089-slice-auto.md |
 | Older development | `feature/milestone-11` | `8827eb1c` | In v1.24.0. On top of `feature/milestone-10` `69a2d7a9` |
-| **Next: v1.25.0** | `release/1.25.0` | `b687f922` | Source `c6be8a50` (`feature/v1.25.0`). On v1.24.0 with the search repair; 21 functions, ZIP, packed Undo. Suite 62 of 62. Clean-clone rehearsal passed, packaging 14 of 14. **Built: run 53178505083, 62 of 62 and 14 of 14; waits for Jamie's hardware test.** Not published. Checkpoint: docs/tasks/release-1.25.0.md, hardware list beside it |
-| **v1.26.0** | `feature/v1.26.0` | `a60d7012` | On v1.25.0, with 64 slices, freeze and bounce. Suite 69 of 69. **For review: docs/tasks/review-package-2027-01-01b.md.** No build yet |
-| Plugin test firmware | `diag/plugins` | `b3a745b9` | v1.25.0 with plugins (`feature/psyn-prototype` `04b732c4`): own stacks, registers, boot loops, watchdog, self-test, corrected after the review; suite 64 of 64. **Waits for independent review, then Jamie's yes to one build.** Never a release. docs/tasks/psyn-prototype.md |
+| v1.25.0, built, not tried | `release/1.25.0` | `b687f922` | Run 53178505083, 62 of 62 and 14 of 14. **Inside v1.26.0: its checks are done there.** docs/tasks/release-1.25.0.md |
+| **Next: v1.26.0** | `release/1.26.0` | `80e220c7` | Source `a573ab7c` (`feature/v1.26.0`). Suite 70 of 70, packaging rehearsal 14 of 14. **Waits for Jamie's yes to one GitHub build.** docs/tasks/release-1.26.0.md, hardware list beside it |
+| **v1.27.0** | `feature/v1.27.0` | | In development, on v1.26.0: multisample instruments (TG-120) |
+| Plugin test firmware | `diag/plugins` | `dae70955` | v1.25.0 with plugins: own stacks, registers, boot loops, watchdog, self-test, stop on purpose. **Waits for Jamie's yes to one separate build.** Never a release. docs/tasks/plugin-diagnostic-checklist.md, docs/tasks/psyn-prototype.md |
 | These records | `feature/phase2-candidate` | | Docs and register only |
 | Recovery | `recovery-files/v1.20.1` | `2258276` | Never delete, nor `built/v1.21.0` |
 
@@ -26,9 +27,9 @@ ITC 129,792 of 131,064 B · **DTC 358,544 of 360,448 B (v1.25.0: 359,016), the n
 
 ## Open
 - **TWP-089** (Slice Auto), **TWP-090** (DX7 voice after a start): repaired in v1.24.0. A real break (WAV) from Jamie would help.
-- **Checkpoint: docs/tasks/review-package-2027-01-01b.md** (and -01.md before it). Waiting for ChatGPT: `a60d7012`, `b3a745b9`. Waiting for Jamie: the 12 checks of v1.25.0.
+- **Checkpoint: docs/tasks/checkpoint-2027-01-02.md.** Waiting for Jamie: two builds (v1.26.0, plugin test), then the 18 checks.
 - **Never run on a Tracker:** everything new in v1.25.0, and plugins; from v1.23.1 Safe Boot by itself and the repaired Move. The emulator has no data cache. MIDI clock is untested. No CPU saving is claimed.
-- **Next:** section 7 of the checkpoint. v1.26.0 has 41.6 KB of external RAM and 656 B of ITC free; ITC is the limit.
+- **Next:** section 6 of the checkpoint. v1.26.0 has 41.6 KB of external RAM and 656 B of ITC free, v1.27.0 384 B; ITC is the limit.
 - TWP-068 long holds (closed library) and TWP-077 (main-loop stalls up to 1,042 ms) stay open. TWP-078, 079 and 085 are fixed in v1.23.1. Details: `grep -n "TWP-0xx" docs/engineering/*.md`
 - v1.20.1, the recovery firmware, still has the TWP-067 fault.
 - Deferred: D7, OD-006, FlexRAM, CRAFTY DC blocker.

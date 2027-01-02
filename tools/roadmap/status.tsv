@@ -5,7 +5,7 @@ CE-004	Done			v1.22.0, accepted on the Tracker+ 30 Dec; feature/milestone-1 (CE 
 CE-005	Rejected			Our own optimisations stay, unless a measured improvement is shown (ruling of 1 Jan 2027, 14:33)	
 CE-006	Partly done			D8, feature/psyn-prototype: a plugin takes 95 to 174 KB of free sample memory, only while loaded	
 CE-008	Done			docs/tasks/ce-1.1-assessment.md	Overlap, conflicts and risks written down
-CE-009	In progress			diag/plugins b3a745b9: no plugin call without memory protection, own stacks and a watchdog that answered; suite 64 of 64, seven plugins; waits for independent review; no hardware; docs/tasks/psyn-prototype.md	
+CE-009	In progress			diag/plugins dae70955: as b3a745b9, with a plugin that hangs or crashes on purpose for the last hardware step; seven plugins 0 failed; waits for Jamie's yes to one diagnostic build; docs/tasks/plugin-diagnostic-checklist.md	
 CE-010	Rejected			Stays a built-in synth with its number and sound; no plugin version (ruling of 1 Jan 2027, 14:33)	
 CE-015	In progress			As a plugin on feature/psyn-prototype (ruling of 1 Jan 2027, 14:33); PHZ loads, plays and is saved there, on the emulator; OXIDE needs a sample store for plugins	
 CE-021	Partly done			CRAFTY Library (v1.21.0 source); other engines have their own lists	
@@ -196,7 +196,7 @@ TG-040	Built, not tried on a Tracker			feature/v1.26.0: effect variable_rate.ptf
 TG-099	Built, not tried on a Tracker			feature/v1.26.0: eight scenes of the Performance screen, Shift + pads 1 to 8; docs/guide/Ducking_and_Snapshots.md on the branch	
 TG-110	Built, not tried on a Tracker			feature/v1.26.0: the mixer snapshots keep the 18 macros too; Brings: Mixer, All or Macros; with fade	
 TG-116	Built, not tried on a Tracker			feature/v1.26.0: on Cutoff, Resonance and CRAFTY's Morph; shows the knobs, not decibels	
-TG-119	Built, not tried on a Tracker			feature/v1.26.0: Render Selection, Freeze and Unfreeze: a synth part becomes one sample as loud as before, notes kept with the project, the sound as a patch; docs/guide/Freeze.md on the branch	
+TG-119	Built, not tried on a Tracker			release/1.26.0 80e220c7: Freeze and Unfreeze; the sound and its wavetables are kept in the project and its archives first, the sample is known by a checksum of its audio, Unfreeze asks before it replaces later edits; docs/tasks/release-1.26.0.md	
 TG-135	Built, not tried on a Tracker			feature/v1.26.0: Render Selection, Sound: No Master, for Render, Load and Slice; docs/guide/Freeze.md on the branch	
 TG-121	Partly done			feature/v1.26.0: the five-band Master EQ of the audio chip can be put into exports in software, off by default; a parametric EQ while playing is not there: about 1 % by count, needs about 400 B of ITC	
 TG-122	Proposed			Cost study: docs/tasks/review-package-2027-01-01.md, section 7. Three bands on all parts about 5 to 7 % by count	
