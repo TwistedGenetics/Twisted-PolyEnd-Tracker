@@ -4,7 +4,9 @@
 #include "ProjectSoundsService.h"
 #include "PatternStore.h"
 #include "breakLab/breakLabMemory.h"
+#include "KeyZoneStore.h"
 #include "MixerScenes.h"
+#include "core/interfacePopups.h"
 #include "MoreSlices.h"
 #include "fileManager.h"
 #include "fileManagerDefs.h"
@@ -573,6 +575,9 @@ void ProjectSave::saveProjectFinish()
 #if TW_MIXER_SCENES
     snprintf(destFilePath, pathSize, cProjectsTwistedMixerFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
     mixer_scenes::copy(cWorkspaceTwistedMixerFilePath, destFilePath); // TG-126, 133
+    snprintf(destFilePath, pathSize, cProjectsTwistedZonesFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    if (!key_zone_store::copy(cWorkspaceTwistedZonesFilePath, destFilePath)) // TG-120
+        mtPopups.show(1, "Zones not saved", "Card full or faulty. Save again");
 #endif
 #if TW_PATTERN_TOOLS
     snprintf(destFilePath, pathSize, cProjectsPathFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());

@@ -2,6 +2,7 @@
 
 #include "PatternStore.h"
 #include "breakLab/breakLabMemory.h"
+#include "KeyZoneStore.h"
 #include "MixerScenes.h"
 #include "MoreSlices.h"
 #include "fileManager.h"
@@ -370,6 +371,8 @@ void ProjectOpen::openProjectFinish()
 #if TW_MIXER_SCENES
     snprintf(srcFilePath, pathSize, cProjectsTwistedMixerFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
     mixer_scenes::copy(srcFilePath, cWorkspaceTwistedMixerFilePath); // TG-126, 133
+    snprintf(srcFilePath, pathSize, cProjectsTwistedZonesFileFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
+    (void)key_zone_store::copy(srcFilePath, cWorkspaceTwistedZonesFilePath); // TG-120
 #endif
 #if TW_PATTERN_TOOLS
     snprintf(srcFilePath, pathSize, cProjectsPathFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());

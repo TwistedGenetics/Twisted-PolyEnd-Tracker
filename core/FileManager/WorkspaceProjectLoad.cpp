@@ -1,4 +1,5 @@
 #include "AutoBackupService.h"
+#include "KeyZoneStore.h"
 #include "MixerScenes.h"
 #include "MoreSlices.h"
 #include "ProjectSoundsService.h"
@@ -172,6 +173,7 @@ void WorkspaceProjectLoad::loadProjectFromWorkspaceFinish()
     newFileManager.getTwistedSong()->load();
 #if TW_MIXER_SCENES
     mixer_scenes::load();
+    key_zone_store::load(); // TG-120
 #endif
 
 #if FILEMANAGER_HANDLE_SYNTH == 1

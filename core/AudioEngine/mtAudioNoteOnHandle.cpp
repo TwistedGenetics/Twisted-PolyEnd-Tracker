@@ -1,4 +1,5 @@
 #include "Ducking.h"
+#include "KeyZones.h"
 #include "ampLogarythmicValues.h"
 #include "mtAudioEngine.h"
 #include "mtSequencer.h"
@@ -9,6 +10,8 @@ using namespace mtAudioEngineConstans;
 //********************************** NOTE_ON
 uint8_t playerEngine ::noteOn(uint8_t instr_idx, int8_t note, int8_t _velocity)
 {
+    const uint8_t asked = instr_idx;
+    key_zones::resolve(instr_idx, note, _velocity >= 0 ? _velocity : 100); // TG-120
     if (mtProject.instrument[instr_idx].isActive != 1)
         return 0;
     if (isBlockedNoteOn[instr_idx])
@@ -26,7 +29,7 @@ uint8_t playerEngine ::noteOn(uint8_t instr_idx, int8_t note, int8_t _velocity)
     currentInstrument_idx = instr_idx;
     currentNote = note;
     stepVelocity = _velocity;
-    ducking::noteOn(nChannel, instr_idx); // TG-126
+    ducking::noteOn(nChannel, asked); // TG-126
 
     handleInitNoteOnAllEnvelopes(); // kill + init
 
@@ -86,6 +89,8 @@ AUDIO_CORE_RAM uint8_t playerEngine ::noteOn(uint8_t instr_idx,
                                              uint8_t fx2_id,
                                              uint8_t fx2_val)
 {
+    const uint8_t asked = instr_idx;
+    key_zones::resolve(instr_idx, note, velocity >= 0 ? velocity : fx1_id == Sequencer::strFxConsts::FX_TYPE_VOLUME ? fx1_val : fx2_id == Sequencer::strFxConsts::FX_TYPE_VOLUME ? fx2_val : 100); // TG-120
     if (mtProject.instrument[instr_idx].isActive != 1)
         return 0;
     if (isBlockedNoteOn[instr_idx])
@@ -97,7 +102,7 @@ AUDIO_CORE_RAM uint8_t playerEngine ::noteOn(uint8_t instr_idx,
     currentInstrument_idx = instr_idx;
     currentNote = note;
     stepVelocity = velocity;
-    ducking::noteOn(nChannel, instr_idx); // TG-126
+    ducking::noteOn(nChannel, asked); // TG-126
 
     handleInitFxNoteOnAllEnvelopes();
 

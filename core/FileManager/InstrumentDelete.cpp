@@ -1,4 +1,6 @@
 #include "InstrumentDelete.h"
+#include "KeyZoneStore.h"
+#include "KeyZones.h"
 
 #include "fileManager.h"
 #include "fileManagerDefs.h"
@@ -88,6 +90,10 @@ void InstrumentDelete::deleteInstrumentFinish()
 {
     for (uint8_t instr = deleteStartIdx; instr <= deleteEndIdx; instr++)
     {
+#ifdef PLATFORM_IMX
+        key_zones::deleted(instr); // TG-120
+        key_zone_store::changed();
+#endif
         if (mtProject.instrument[instr].isActive == 1)
         {
             newFileManager.setDefaultActiveInstrument(&mtProject.instrument[instr]);

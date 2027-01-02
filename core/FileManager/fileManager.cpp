@@ -20,6 +20,7 @@
 #include "engines/CraftyUser.h"
 #include "engines/DxBanks.h"
 #include "fileManager.h"
+#include "KeyZoneStore.h"
 #include "fileTransfer.h"
 #include "instrumentFileValidation.h"
 
@@ -119,6 +120,10 @@ void cFileManager::update()
 
     startRequestedPatternLoad();
 
+#ifdef PLATFORM_IMX
+    if (currentOperation == fmNoOperation && !sequencer.isPlay())
+        key_zone_store::service(); // TG-120
+#endif
     auto_backup_service::service(currentOperation == fmNoOperation && !workspaceSaveSuspended && !sequencer.isRenderMode(), currentOperation == fmSaveWorkspaceProject); // TG-170
 
     if (currentOperation == fmNoOperation && !sequencer.isRenderMode())
