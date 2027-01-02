@@ -23,16 +23,15 @@ uint32_t inUse[2] = {};
 AUDIO_CORE_RAM void hand(uint8_t& instrument, int8_t& note, int level)
 {
     const Map& m = maps[instrument];
-    for (int i = 0; i < m.count; i++)
+    for (const Zone *z = m.zone, *const end = z + m.count; z != end; z++)
     {
-        const Zone& z = m.zone[i];
-        if (!z.takes(note, level))
+        if (!z->takes(note, level))
             continue;
-        if (mtProject.instrument[z.instrument].isActive != 1)
+        if (mtProject.instrument[z->instrument].isActive != 1)
             return; // gone: the head plays instead of nothing
-        const int moved = note - z.root + kHome;
+        const int moved = note - z->root + kHome;
         note = (int8_t)(moved < kLowest ? kLowest : moved > kHighest ? kHighest : moved);
-        instrument = z.instrument;
+        instrument = z->instrument;
         return;
     }
 }
