@@ -195,6 +195,10 @@ preset_offsets_test() {
 [[ -f tools/song/test_master_eq.cpp ]] && run "the Master EQ in exports (TG-121)" bash -c "g++ -std=gnu++20 -O1 -Wall -fsanitize=address,undefined -Icore/Exporter tools/song/test_master_eq.cpp -o /tmp/tw_eq && /tmp/tw_eq"
 [[ -f tools/song/test_groove_store.py ]] && run "your own grooves on the card: power cuts, full card, damaged file (TG-074)" python3 tools/song/test_groove_store.py
 [[ -f tools/song/test_key_zones.py ]] && run "multisample instruments: names, zones, hand-over, their file with power cuts (TG-120)" python3 tools/song/test_key_zones.py
+[[ -f tools/song/test_multisample.py ]] && run "multisample saved, loaded and doubled as a folder, with failing and damaged cards (TG-120)" python3 tools/song/test_multisample.py
+[[ -f tools/song/test_auto_sample.cpp ]] && run "recorded takes: trimming, root, loops with crossfade (TG-120)" bash -c 'g++ -std=gnu++20 -O1 -g -w -fsanitize=address,undefined tools/song/test_auto_sample.cpp -o /tmp/tw_take && /tmp/tw_take'
+[[ -f tools/song/test_auto_sampler.py ]] && run "recording a synthesiser: plan, notes, takes, stop (TG-120)" python3 tools/song/test_auto_sampler.py
+[[ -f tools/song/test_save_result.py ]] && run "a project counts as saved only when all its parts were copied (TG-119)" python3 tools/song/test_save_result.py
 [[ -f tools/song/test_pattern_store.py ]] && run "pattern snapshots and clips on the card: power cuts, full card, damaged file (TG-086, 087)" python3 tools/song/test_pattern_store.py
 [[ -f tools/song/test_envelope_shape.cpp ]] && run "the picture of an envelope: every setting (TG-115)" bash -c "g++ -std=gnu++20 -O1 -Wall -fsanitize=address,undefined -Icore/synth tools/song/test_envelope_shape.cpp -o /tmp/tw_env && /tmp/tw_env"
 [[ -f tools/song/test_preset_tools.py ]] && run "preset steps, A/B compare on a failing card, Mutate for every synth (TG-103, 107, 108)" python3 tools/song/test_preset_tools.py

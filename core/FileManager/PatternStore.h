@@ -29,6 +29,8 @@ bool frozenAt(int slot, Frozen& to); // without its pattern. false: empty, or no
 // The files with the sound of a frozen synth part, and with what that needs (ProjectSounds.h); in the workspace, without .patch
 void frozenPatch(char (&to)[48], int slot, int part);
 void frozenSounds(char (&to)[48], int slot);
-void copySnapshots(const char* fromProject, const char* toProject); // folders with "patterns" in them: open and save
+// Folders with "patterns" in them: open and save. Each slot arrives with all that belongs to it or stays as it was there.
+// false: not all of them. keepFrozen: a freeze that only the destination has stays
+bool copySnapshots(const char* fromProject, const char* toProject, bool keepFrozen = false);
 } // namespace PatternStore
 #endif

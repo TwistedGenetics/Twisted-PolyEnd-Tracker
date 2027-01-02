@@ -18,13 +18,39 @@ Tested on the computer only. Up to 16 samples become one instrument: each key, a
 | Zone | which one you edit. Playing a pad shows the zone it uses |
 | Sample | its instrument |
 | Lowest, Highest | the keys it plays |
-| Root | the key that plays it as recorded |
+| Root | the key that plays it as recorded. Press it again and the Tracker listens to the sample |
 | Softest, Loudest | the volumes it plays, 0 to 100 |
 | **More:** Last, Auto Map | the last instrument to map |
 | Add Zone, Remove | |
-| Find Root | listens to this sample |
+| Record | records a synthesiser (below) |
 | Same Sound | all samples get the first one's envelopes, filter, volume and sends |
 | Clear All | an ordinary instrument again. The samples stay |
+
+The picture shows the keyboard from left to right and loudness from bottom to top. The bright block is the zone you edit.
+
+## On the card (More, More)
+| Button | |
+|---|---|
+| On Card | turn the jog to choose a saved multisample |
+| Load | puts it into free instruments next to each other |
+| Save | all its instruments and zones, in `Instruments/Multisamples/<name>` |
+| Duplicate | a second one in the same project, to change without touching the first |
+
+Stop playback first. The folder holds ordinary `.pti` instruments and one `zones` file: copy the whole folder to share it. Slices 49 to 64 are in a `.slices` file beside their instrument.
+
+## Record a Synthesiser
+For a Virus, Iridium, Peak, S1100 or anything else with MIDI and audio out. Stop playback and save the project first.
+
+1. MIDI out to the synth, its audio to **Line In** (or USB). Choose the source and gain in the **Sample Recorder**.
+2. **Record** on the zones screen. Set **Lowest**, **Highest**, **Every** (keys between samples), **Layers** (loudness steps) and the MIDI **Channel**.
+3. **Try It** plays one note: check the level.
+4. Second page: **Hold** (how long the key is down), **Tail** (the longest release), **Loops**, **Stereo**.
+5. **Record.** The screen shows the memory and time it needs beforehand.
+
+- Each take is trimmed, named, mapped and, with Loops on, looped. The release ends by itself when the synth is silent.
+- **Stop** keeps what has been recorded so far.
+- The takes are also in `Samples/Multisamples/Synth N`.
+- The Tracker's own synths can't be recorded this way yet.
 
 ## Good to know
 - **No extra memory:** the samples are ordinary instruments of the project. Each takes one of the 48 places.

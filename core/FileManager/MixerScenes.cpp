@@ -322,9 +322,8 @@ bool flush()
 
 bool copy(const char* from, const char* to)
 {
-    if (strcmp(from, kFile) == 0)
-        flush();
-    return BreakLabMemory::copyFile(from, to);
+    const bool whole = strcmp(from, kFile) != 0 || flush();
+    return BreakLabMemory::copyFile(from, to) && whole;
 }
 
 ducking::Settings duck() { return loaded ? now.duck : ducking::Settings(); }

@@ -21,6 +21,7 @@
 #include "masterParams/masterParams.h"
 #include "masterParams/mixerTools.h"
 #include "instrumentEditor/zonesScreen.h"
+#include "instrumentEditor/autoSampler.h"
 #include "patternEditor/patternEditor.h"
 #include "performanceMode/performanceMode.h"
 #include "projectEditor/projectEditor.h"
@@ -736,6 +737,12 @@ void interfaceEnvents(uint8_t event, void* param1, void* param2, void* param3)
         }
 #endif
 #ifdef PLATFORM_IMX
+        case eventActivateAutoSampler: // Twisted
+        {
+            mtInterface.deactivateModule((hModule)param1);
+            mtInterface.activateModule(&autoSampler, 0);
+            break;
+        }
         case eventActivateZones: // Twisted
         {
             mtInterface.deactivateModule((hModule)param1);

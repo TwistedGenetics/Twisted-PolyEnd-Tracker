@@ -83,7 +83,7 @@ bool PatternsMetadata::readPatternsMetadata(const char* path)
     return true;
 }
 
-void PatternsMetadata::writePatternsMetadata(const char* path)
+bool PatternsMetadata::writePatternsMetadata(const char* path)
 {
     externalRamPattensMetadata.header.id[0] = 'P';
     externalRamPattensMetadata.header.id[1] = 'A';
@@ -101,13 +101,15 @@ void PatternsMetadata::writePatternsMetadata(const char* path)
 
     if (isOpen)
     {
-        fileSystem->writeFile(
-          &externalRamPattensMetadata, sizeof(externalRamPattensMetadata), file);
+        const bool done = fileSystem->writeFile(&externalRamPattensMetadata, sizeof(externalRamPattensMetadata), file) ==
+                          (int32_t)sizeof(externalRamPattensMetadata);
         fileSystem->closeFile(file);
+        return done;
     }
+    return false;
 }
 
-bool PatternsMetadata::copyPatternsMetadata(const char* src, const char* dest)
+bool PatternsMetadata::copyPatternsMetadata(const char* src, const char* dest, bool* written)
 {
     bool correct = true;
 
@@ -116,7 +118,11 @@ bool PatternsMetadata::copyPatternsMetadata(const char* src, const char* dest)
         correct = false;
         memset(externalRamPattensMetadata.pattern, 0, sizeof(externalRamPattensMetadata.pattern));
     }
-    writePatternsMetadata(dest);
+    const bool done = writePatternsMetadata(dest);
+    if (written != nullptr)
+    {
+        *written = done;
+    }
 
     return correct;
 }

@@ -1,6 +1,7 @@
 #include "ProjectOpen.h"
 
 #include "PatternStore.h"
+#include "core/interfacePopups.h"
 #include "breakLab/breakLabMemory.h"
 #include "KeyZoneStore.h"
 #include "MixerScenes.h"
@@ -376,7 +377,8 @@ void ProjectOpen::openProjectFinish()
 #endif
 #if TW_PATTERN_TOOLS
     snprintf(srcFilePath, pathSize, cProjectsPathFormat, newFileManager.getCurrentProjectPath(), newFileManager.getCurrentProjectName());
-    PatternStore::copySnapshots(srcFilePath, cWorkspacePath); // TG-086
+    if (!PatternStore::copySnapshots(srcFilePath, cWorkspacePath)) // TG-086, 119
+        mtPopups.show(1, "Snapshots and freezes not all read", "Card full? Open it again before saving");
 #endif
     //------------ synth patches
 

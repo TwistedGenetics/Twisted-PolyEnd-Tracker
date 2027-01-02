@@ -149,5 +149,36 @@ bool copy(const char* from, const char* to)
     const bool isNew = !fs->exists(from) && named(other, from) && read(fs, other, false);
     return BreakLabMemory::copyFile(isNew ? other : from, to);
 }
+
+bool write(const char* path, const key_zones::Map& map)
+{
+    FileSystem* fs = newFileManager.getFileSystem();
+    Head h{ { 'T', 'W', 'K', 'Z' }, 1, 1, 0 };
+    const Entry e{ 0, 0, map };
+    h.check = add(add(2166136261u, &h, offsetof(Head, check)), &e, sizeof(e));
+    auto [open, file] = fs->openFile(path, FileSystem::FileOpenMode::kWriteCreateNew);
+    if (!open)
+        return false;
+    const bool ok = fs->writeFile(&h, sizeof(h), file) == (int32_t)sizeof(h) && fs->writeFile(&e, sizeof(e), file) == (int32_t)sizeof(e);
+    fs->closeFile(file);
+    return ok && read(fs, path, false);
+}
+
+bool read(const char* path, key_zones::Map& map)
+{
+    FileSystem* fs = newFileManager.getFileSystem();
+    if (!read(fs, path, false))
+        return false;
+    auto [open, file] = fs->openFile(path);
+    if (!open)
+        return false;
+    Head h;
+    Entry e;
+    const bool ok = fs->readFile(&h, sizeof(h), file) == (int32_t)sizeof(h) && h.count == 1 && fs->readFile(&e, sizeof(e), file) == (int32_t)sizeof(e);
+    fs->closeFile(file);
+    if (ok)
+        map = e.map;
+    return ok;
+}
 } // namespace key_zone_store
 #endif

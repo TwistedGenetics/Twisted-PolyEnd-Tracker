@@ -3,6 +3,7 @@
 #ifdef PLATFORM_IMX
 
 #include "KeyZoneStore.h"
+#include "Multisample.h"
 #include "core/interfaceMenuPopup.h"
 #include "core/interfacePopups.h"
 #include "mtPadBoard.h"
@@ -12,6 +13,7 @@
 #include "mtPadsBacklight.h"
 #include "mtSequencer.h"
 #include "mtStructs.h"
+#include "zoneView.h"
 
 #include <algorithm>
 #include <cmath>
@@ -31,6 +33,8 @@ struct Shown // what the screen's controls point at
     char value[8][14], line[4][48], title[48], said[2][48];
     strFrameData frame;
     strLabelData more;
+    strZoneView view;
+    char card[multisample::kNameSize];
 };
 __NOINIT(EXTERNAL_RAM) alignas(8) uint8_t shownMemory[sizeof(Shown)];
 Shown& s = *reinterpret_cast<Shown*>(shownMemory); // initDisplayControls() fills it
@@ -39,14 +43,15 @@ const uint16_t kPlaces[8][4] = {
     { 1, 424, 98, 55 },   { 101, 424, 98, 55 }, { 201, 424, 98, 55 }, { 301, 424, 98, 55 },
     { 401, 424, 98, 55 }, { 501, 424, 98, 55 }, { 601, 424, 98, 55 }, { 701, 424, 98, 55 },
 };
-const char* const kNames[2][8] = {
+const char* const kNames[3][8] = {
     { "Zone", "Sample", "Lowest", "Highest", "Root", "Softest", "Loudest", "More" },
-    { "Last", "Auto Map", "Add Zone", "Remove", "Find Root", "Same Sound", "Clear All", "More" },
+    { "Last", "Auto Map", "Add Zone", "Remove", "Record", "Same Sound", "Clear All", "More" },
+    { "On Card", "Load", "Save", "Duplicate", "", "", "", "More" },
 };
 
 void functButton(uint8_t button, uint8_t state)
 {
-    if (state == buttonPress)
+    if (state == buttonPress && !zonesScreen.isBusy())
         zonesScreen.press(button - interfaceButton0);
 }
 void functJog(int16_t value) { zonesScreen.turn(value); }
@@ -85,7 +90,11 @@ void functMenu(uint8_t state)
     else if (state == buttonRelease)
         mtMenuPopup.hideModulePopup(&zonesScreen);
 }
-void functSwitchModule(uint8_t button) { ModuleBase::eventFunct(eventSwitchModule, &zonesScreen, &button, 0); }
+void functSwitchModule(uint8_t button)
+{
+    if (!zonesScreen.isBusy())
+        ModuleBase::eventFunct(eventSwitchModule, &zonesScreen, &button, 0);
+}
 
 bool isHere(int instrument) { return instrument >= 0 && instrument < kSampleInstrumentsCount && mtProject.instrument[instrument].isActive == 1; }
 const char* nameOf(int instrument) { return mtProject.instrument[instrument].sample.file_name; }
@@ -104,6 +113,9 @@ void cZonesScreen::start(uint32_t)
 {
     moduleRefresh = 1;
     page = 0;
+    loading = false;
+    chosen = 0;
+    played = 255;
     sure = false;
     head = (uint8_t)std::min<int>(mtProject.values.lastUsedInstrument, kSampleInstrumentsCount - 1);
     zone = 0;
@@ -149,7 +161,7 @@ void cZonesScreen::initDisplayControls()
     frame = display.createControl<cFrame>(&p);
 
     s.more = strLabelData();
-    s.more.dotIndicator.count = 2;
+    s.more.dotIndicator.count = 3;
     strControlProperties l;
     for (int i = 0; i < 8; i++)
     {
@@ -171,6 +183,17 @@ void cZonesScreen::initDisplayControls()
         l.style = controlStyleCenterX | controlStyleCenterY | controlStyleFont4;
         text[i] = display.createControl<cLabel>(&l);
     }
+    s.view = strZoneView();
+    strControlProperties v;
+    v.x = 10;
+    v.y = 98;
+    v.w = 780;
+    v.h = 200;
+    v.colors = nullptr;
+    v.style = 0;
+    v.data = &s.view;
+    picture = display.createControl<ZoneView>(&v);
+
     l.text = nullptr;
     l.colors = nullptr;
     l.value = 255;
@@ -192,7 +215,7 @@ void cZonesScreen::showPage()
     {
         display.setControlText(label[i], kNames[page][i]);
         display.setControlStyle2(label[i], controlStyleCenterX | controlStyleCenterY | controlStyleFont3);
-        display.setControlValue(label[i], 1);
+        display.setControlValue(label[i], kNames[page][i][0] != 0);
         display.setControlShow(label[i]);
     }
     display.setAddControlStyle(label[7], controlStyleSpecialFx2);
@@ -302,8 +325,68 @@ void cZonesScreen::copySound()
     mtPopups.show(0, s.said[0], "Envelopes, filter, volume, sends");
 }
 
+void cZonesScreen::findRoot()
+{
+    Map m = key_zones::get(head);
+    if (m.count == 0)
+        return;
+    Zone& z = m.zone[zone];
+    float root = 0.0f;
+    const char* why = nullptr;
+    if (!twFindRoot(z.instrument, root, why))
+        return mtPopups.show(0, why);
+    z.root = (uint8_t)std::clamp<int>((int)std::lround(root) + mtProject.instrument[z.instrument].tune, key_zones::kLowest, key_zones::kHighest);
+    store(m);
+}
+
+void cZonesScreen::look()
+{
+    onCard = (int16_t)multisample::onCard(chosen, s.card);
+    if (chosen >= onCard)
+    {
+        chosen = 0;
+        multisample::onCard(0, s.card);
+    }
+    refresh();
+}
+
+void cZonesScreen::toCard(int button)
+{
+    if (button < 1 || button > 3)
+        return refresh();
+    if (sequencer.getSeqState() != Sequencer::SEQ_STATE_STOP)
+        return mtPopups.show(0, "Stop playback first");
+    if (newFileManager.getStatus() != fmIdle || newFileManager.getCurrentOperation() != fmNoOperation)
+        return mtPopups.show(0, "The card is busy", "Try again in a moment");
+    if (button == 1 && onCard == 0)
+        return mtPopups.show(0, "None on the card yet", "Save puts them in Instruments/Multisamples");
+    mtPopups.show(0, button == 1 ? "Loading" : button == 2 ? "Saving" : "Duplicating", "This can take a moment");
+    display.processDisplayUpdateImmediate();
+    sequencer.stopManualNotes();
+    char name[multisample::kNameSize];
+    const auto r = button == 1 ? multisample::load(s.card, head + 1) : button == 2 ? multisample::save(head, name) : multisample::duplicate(head);
+    if (!r.ok)
+        return mtPopups.show(0, button == 1 ? "Not loaded" : button == 2 ? "Not saved" : "Not duplicated", r.why);
+    if (button == 2)
+    {
+        snprintf(s.said[0], sizeof(s.said[0]), "Saved: %s", name);
+        mtPopups.show(0, s.said[0], "in Instruments/Multisamples");
+        return look();
+    }
+    head = (uint8_t)r.head;
+    mtProject.values.lastUsedInstrument = head;
+    zone = 0;
+    last = (uint8_t)lastLikeHead();
+    loading = newFileManager.reloadSamplesFromWorkspace();
+    snprintf(s.said[0], sizeof(s.said[0]), "Instrument %d", head + 1);
+    page = 0;
+    showPage();
+}
+
 void cZonesScreen::heard(int note)
 {
+    played = (uint8_t)note;
+    refresh();
     const Map& m = key_zones::get(head);
     for (int i = 0; i < m.count; i++)
         if (m.zone[i].takes(note, 100))
@@ -318,10 +401,16 @@ void cZonesScreen::press(int button)
     if (button == 7)
     {
         sure = false;
-        page ^= 1;
+        page = (uint8_t)((page + 1) % 3);
+        if (page == 2)
+            look();
         return showPage();
     }
+    if (page == 0 && button == 4 && selected[0] == 4) // Root a second time: it listens
+        findRoot();
     selected[page] = (uint8_t)button;
+    if (page == 2)
+        return toCard(button);
     if (page == 1)
     {
         Map m = key_zones::get(head);
@@ -359,20 +448,7 @@ void cZonesScreen::press(int button)
                 m.count--;
                 store(m);
                 break;
-            case 4:
-                if (m.count > 0)
-                {
-                    float root = 0.0f;
-                    const char* why = nullptr;
-                    if (!twFindRoot(m.zone[zone].instrument, root, why))
-                    {
-                        mtPopups.show(0, why);
-                        break;
-                    }
-                    m.zone[zone].root = (uint8_t)std::clamp<int>((int)std::lround(root) + mtProject.instrument[m.zone[zone].instrument].tune, key_zones::kLowest, key_zones::kHighest);
-                    store(m);
-                }
-                break;
+            case 4: eventFunct(eventActivateAutoSampler, this, 0, 0); return;
             case 5: copySound(); break;
             case 6:
                 m.count = 0;
@@ -389,6 +465,13 @@ void cZonesScreen::turn(int value)
     if (value == 0)
         return;
     sure = false;
+    if (loading)
+        return;
+    if (page == 2)
+    {
+        chosen = (int16_t)std::clamp<int>(chosen + value, 0, std::max(0, onCard - 1));
+        return look();
+    }
     const auto to = [value](uint8_t what, int low, int high) { return (uint8_t)std::clamp<int>(what + value, low, high); };
     if (page == 1)
     {
@@ -441,20 +524,27 @@ void cZonesScreen::showValues()
         set(5, "%d", z.soft);
         set(6, "%d", z.loud);
         say(0, "%.40s", isHere(z.instrument) ? nameOf(z.instrument) : "This instrument is empty");
-        say(1, "%s to %s, root %s", mtNotes[z.low], mtNotes[z.high], mtNotes[z.root]);
-        z.soft == 0 && z.loud == 100 ? say(2, "every velocity") : say(2, "velocity %d to %d", z.soft, z.loud);
-        say(3, "Play the pads: the zone that sounds is shown");
+        z.soft == 0 && z.loud == 100 ? say(3, "%s to %s, root %s", mtNotes[z.low], mtNotes[z.high], mtNotes[z.root]) : say(3, "%s to %s, root %s, velocity %d to %d", mtNotes[z.low], mtNotes[z.high], mtNotes[z.root], z.soft, z.loud);
+    }
+    else if (page == 2)
+    {
+        set(0, onCard > 0 ? "%d of %d" : "none", chosen + 1, onCard);
+        onCard > 0 ? say(0, "%s", s.card) : say(0, "No multisample on the card yet");
+        say(3, "Load puts it into free instruments");
     }
     else
     {
         if (page == 1)
             set(0, "Instr. %d", last + 1);
         if (m.count > 0)
-            say(1, "%d zones", m.count);
+            say(0, "%d zones", m.count);
         else
-            say(1, "One sample for all notes so far");
-        last > head ? say(2, "Auto Map: instruments %d to %d", head + 1, last + 1) : say(2, "Load more samples behind this one");
-        say(3, "Names with a note, as Piano C4, map best");
+        {
+            say(0, "One sample for all notes so far");
+            say(1, "Record: samples a synthesiser by itself");
+            say(2, "Names with a note, as Piano C4, map best");
+        }
+        last > head ? say(3, "Auto Map: instruments %d to %d", head + 1, last + 1) : say(3, "Auto Map: load more samples behind this one");
     }
     for (int k = 0; k < 7; k++)
     {
@@ -468,12 +558,29 @@ void cZonesScreen::showValues()
         display.setControlShow(text[k]);
         display.refreshControl(text[k]);
     }
+    s.view.count = m.count;
+    for (int i = 0; i < m.count; i++)
+        s.view.zone[i] = { m.zone[i].low, m.zone[i].high, m.zone[i].soft, m.zone[i].loud, m.zone[i].root };
+    s.view.selected = page == 0 ? zone : 255;
+    s.view.played = played;
+    m.count > 0 ? display.setControlShow(picture) : display.setControlHide(picture);
+    display.refreshControl(picture);
     display.setControlValue(frame, selected[page]);
     display.refreshControl(frame);
 }
 
 void cZonesScreen::update()
 {
+    if (loading)
+    {
+        const uint8_t status = newFileManager.getStatus();
+        if (status != fmReloadSamplesEnd && status < fmError && !(status == fmIdle && newFileManager.getCurrentOperation() == fmNoOperation))
+            return;
+        newFileManager.clearStatus();
+        loading = false;
+        mtPopups.show(0, s.said[0], status >= fmError ? "Not all samples could be read" : "Ready to play");
+        refresh();
+    }
     if (!wantRefresh)
         return;
     wantRefresh = false;

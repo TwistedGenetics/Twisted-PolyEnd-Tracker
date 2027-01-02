@@ -277,6 +277,7 @@ enum interfaceEvents
     eventActivateBreakLab, // Twisted
     eventActivateMixerTools, // Twisted
     eventActivateZones, // Twisted
+    eventActivateAutoSampler, // Twisted
 
     interfaceEventsCount
 };
