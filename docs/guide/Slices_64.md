@@ -1,5 +1,4 @@
-# Up to 64 slices (in development, after v1.25.0)
-Tested on the computer only.
+# Up to 64 slices
 
 - **Break Lab:** Hits and **64 parts** now give up to 64 slices. **Shift + Left / Right** moves 16 slices at once.
 - **Sample Playback:** Slice Auto, Slice Equally and adding by hand go up to 64.

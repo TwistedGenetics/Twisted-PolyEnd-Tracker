@@ -200,9 +200,9 @@
   </div>
   <div class="meta">
     <b>Firmware:</b> Twisted PolyEnd Tracker, based on Polyend Tracker Community Edition 1.0.0<br>
-    <b>Version:</b> 1.25.0, for the Tracker+ only<br>
+    <b>Version:</b> 1.26.0, for the Tracker+ only<br>
     <b>Repository:</b> github.com/TwistedGenetics/Twisted-PolyEnd-Tracker<br>
-    <b>Manual version:</b> 5.2 · January 2027
+    <b>Manual version:</b> 5.3 · January 2027
   </div>
 </div>
 
@@ -241,12 +241,25 @@
     <li><span class="n">29</span> Sample effects and Pattern Tools of 1.24.0</li>
     <li><span class="n">30</span> Project Tools: backup, archive, restore</li>
     <li><span class="n">31</span> New in 1.25.0, step by step</li>
+    <li><span class="n">32</span> New in 1.26.0, step by step</li>
   </ol>
 </section>
 
 <!-- ============================================================ 1 -->
 <section class="page-break">
   <h2>1 · What's new</h2>
+  <h3>New in 1.26.0</h3>
+  <table>
+    <tr><th>Feature</th><th>What it does</th></tr>
+    <tr><td><b>Freeze</b></td><td>A synth part becomes one sample and the synth is free. Unfreeze brings notes and sound back, and asks before it replaces newer work.</td></tr>
+    <tr><td><b>Mixer</b></td><td>Ducking, eight mixer snapshots, scenes for the Performance screen, and the Master EQ in exports.</td></tr>
+    <tr><td><b>Breaks</b></td><td>Up to 64 slices, and the Variable Rate effect.</td></tr>
+    <tr><td><b>Patterns</b></td><td>More conditions: first time, a turn of 3 to 8, and the track to the left.</td></tr>
+    <tr><td><b>Synths</b></td><td>Morph between two sounds, and pictures of envelope and filter.</td></tr>
+    <tr><td><b>Export</b></td><td>One section of the song, and Bounce without the master.</td></tr>
+  </table>
+  <p>All of it is in section 32.</p>
+
   <h3>New in 1.25.0</h3>
   <table>
     <tr><th>Feature</th><th>What it does</th></tr>
@@ -330,17 +343,17 @@
   </ol>
   <h3>Install</h3>
   <ol class="steps">
-    <li>From the repository's <b>Releases</b> page, download <code>Twisted_1.25.0_SD_Card.zip</code>. It holds the firmware, the 2,048 CRAFTY presets and the reverb spaces.</li>
+    <li>From the repository's <b>Releases</b> page, download <code>Twisted_1.26.0_SD_Card.zip</code>. It holds the firmware, the 2,048 CRAFTY presets and the reverb spaces.</li>
     <li>Unpack it onto the card, so its <code>Firmware</code>, <code>Crafty</code> and <code>Impulse Responses</code> folders join the ones already there. On a Mac choose <b>Merge</b>, never Replace: Replace deletes what is in the folder.</li>
     <li>Put the card in the Tracker+ and switch it on.</li>
-    <li>Go to <b>Config › Firmware › Firmware update</b>, pick <code>TrackerPlus_Twisted_1.25.0.ptf</code> and confirm.</li>
+    <li>Go to <b>Config › Firmware › Firmware update</b>, pick <code>TrackerPlus_Twisted_1.26.0.ptf</code> and confirm.</li>
     <li>Let the update finish. Don't switch off while it runs. The Tracker restarts on its own. "Restarted after a freeze" can appear once after an update: that's normal.</li>
   </ol>
   <h3>Make a recovery card</h3>
   <p>Unpack <code>Recovery_Card_v1.20.1.zip</code> onto a <b>second</b> SD card and keep it with the Tracker. If the Tracker ever doesn't start: switch off, unplug, put that card in, power on, and press the recessed reset button. It installs v1.20.1 by itself.</p>
   <div class="warn"><b>Going back to v1.20.1</b>v1.20.1 doesn't have SUB2, and what it does with a project that uses SUB2 hasn't been tested. Open the copy of that project from your backup, or change those parts to another synth first. It also still has the synth-choosing fault that 1.21.0 fixed.</div>
   <div class="note"><b>Going back to stock</b>Flash the stock Polyend <code>.ptf</code> the same way. The update loader is separate from the firmware, so you can always re-flash.</div>
-  <div class="note"><b>Not tested in 1.25.0</b><b style="display:inline">MIDI clock in and out is untested</b> in this version. If you need it, try it with your gear before a gig. This version has been tested on the Tracker+ only, and there are no Original Tracker or Mini files.</div>
+  <div class="note"><b>Not tested in 1.26.0</b><b style="display:inline">MIDI clock in and out is untested</b> in this version. If you need it, try it with your gear before a gig. This version has been tested on the Tracker+ only, and there are no Original Tracker or Mini files.</div>
 </section>
 
 <!-- ============================================================ 3 -->
@@ -994,7 +1007,7 @@
     <li>They're saved and opened with the project as usual. You don't need to do anything extra.</li>
     <li>A new or older project with no <code>twistedSong</code> file simply starts with no sections, variations or colours. Projects saved before block colours existed open fine and gain colours the next time they're saved.</li>
   </ul>
-  <h3>Opening a 1.25.0 project on v1.22.0</h3>
+  <h3>Opening a 1.26.0 project on v1.22.0</h3>
   <ul>
     <li>It opens and plays. All tracks run at track 1's length and all 16 tracks are heard.</li>
     <li>If you save a pattern there, its own track lengths are gone. The Tracker tells you when you open it here again.</li>
@@ -1045,7 +1058,7 @@
     <tr><td>A faint click from SUB between notes (before v1.19.2)</td><td>Fixed: SUB's accent and velocity now glide to each new note's values over a few milliseconds instead of jumping.</td></tr>
     <tr><td>The audio-load box is yellow with nothing playing, orange or red on a key, and the screen pauses (before v1.19.3)</td><td>Fixed in v1.19.3: a CRAFTY instrument whose AMP EG wasn't at full (two factory presets, and random patches made before v1.14.0) counted as playing for ever, so the whole CRAFTY engine and its effects ran all the time. CRAFTY (and REESE / SUB) now stop working out sound 2 seconds after they go silent.</td></tr>
     <tr><td>CRAFTY pushes the audio load to red</td><td>v1.19.4 makes CRAFTY about 40% lighter (its modulation is worked out every 16 samples instead of 4, its effects' settings only when they change, and its sound code runs from the fast memory the stock synths use). The heaviest parts that are left: <b>Reverb</b>, <b>OTT</b>, <b>Spread</b> (up to 8 oscillators), Chorus and Phaser. Turning those down on a patch lightens it most.</td></tr>
-    <tr><td>The CRAFTY Library is empty (<b>No banks in Crafty/Banks</b>)</td><td>The bank files aren't on the card. Unpack <code>Twisted_1.25.0_SD_Card.zip</code> onto it again (Merge, not Replace).</td></tr>
+    <tr><td>The CRAFTY Library is empty (<b>No banks in Crafty/Banks</b>)</td><td>The bank files aren't on the card. Unpack <code>Twisted_1.26.0_SD_Card.zip</code> onto it again (Merge, not Replace).</td></tr>
     <tr><td>A wavetable file shows <b>Missing</b> for a moment</td><td>The Tracker is reading the wavetable folders again. Wait a few seconds and choose the file again.</td></tr>
     <tr><td>A project plays the wrong wavetable</td><td><code>/Crafty/TableIndex.txt</code> may have been changed or damaged, for example by a full card. Put back the copy from your backup, and keep free space on the card.</td></tr>
     <tr><td>A long sample drops out while saving or using Mutate</td><td>Samples streamed from the card have to wait while the card or the screen is busy. Avoid saving, Mutate and loading patches during a performance that uses them.</td></tr>
@@ -1901,6 +1914,245 @@
 <p>ZIP files made on a Mac or PC work too. Not: files with a password, and 4 GB or more.</p>
 <h3>Automatic backups</h3>
 <p>Config, General: <strong>Back up after saving</strong> and <strong>Timed backup</strong> (5 to 30 minutes). Both are off until you turn them on. They wait while anything plays or records and stop at once when you open the File Manager or Sample Editor. In the File Manager, <strong>History &amp; Size</strong> shows a project's backups, and <strong>Delete Older</strong> removes those before the one you chose. Nothing is ever deleted by itself. These backups are on the same card: keep a copy on a computer too.</p>
+</section>
+
+<section class="page-break">
+  <h2>32 · New in 1.26.0, step by step</h2>
+<h3>Freeze and Bounce</h3>
+<p><strong>Pattern screen, Rec on, select the notes, More, Render Selection.</strong></p>
+<h4>Freeze: a synth part becomes one sample</h4>
+<ol>
+<li>Select the synth's notes, for instance track 3, all steps. Include one of tracks 1 to 8; otherwise the Tracker takes an empty one.</li>
+<li><strong>Render Selection</strong>, then <strong>Freeze</strong>. The name is filled in already.</li>
+<li>The Tracker renders the notes with their ending, loads the sample into a free instrument and puts one note in their place, as loud as before.</li>
+</ol>
+<p>Now the synth is free for another sound, and the part costs hardly any processor time.</p>
+<ul>
+<li><strong>Unfreeze:</strong> select the frozen note, Render Selection, <strong>Unfreeze</strong>. All notes come back, also after saving, restarting or in a copy of the project. Undo does it too, straight away.</li>
+<li><strong>You changed something there since?</strong> Nothing is replaced yet. The Tracker tells you how many steps, and you choose:<ul>
+<li><strong>Free Tracks:</strong> the old notes go on empty tracks, what you made stays.</li>
+<li><strong>Replace:</strong> the old notes come back, what you made there goes. Undo brings it back.</li>
+<li><strong>Cancel:</strong> all stays as it is.</li>
+</ul>
+</li>
+<li><strong>The synth's sound</strong> is kept inside the project, with its volume, sends and macros, and with what it needs (wavetables, banks, presets). If the synth plays something else when you unfreeze, press <strong>Old Sound</strong> to get the frozen one, or <strong>Keep</strong>. Old Sound replaces what the synth has now: save that first if you want it.</li>
+<li><strong>Collect All and backups</strong> take all of it along, wavetable files too.</li>
+<li><strong>The sample is known by its sound</strong>, so you can rename it or copy it to another instrument. If you edit it, or load another one in its place, the Tracker says so and asks first.</li>
+<li>If the notes, the sound or the wavetables can't be kept (card full, say), your notes stay and the sample is loaded all the same.</li>
+<li>One project keeps 48 freezes.</li>
+<li><strong>The master is not in it</strong> (limiter, saturation, bass, reverb and delay), so nothing is applied twice. If only one synth is frozen, its reverb and delay amounts go over to the sample.</li>
+<li>MIDI notes, tempo, swing and controller effects stay in the pattern.</li>
+</ul>
+<p>Good to know:
+- It plays at the tempo it was rendered at.
+- Notes that began before the selection are not in it. The ending is cut when the pattern comes round and the sample starts again.
+- Chance and Random are frozen as they fell this time.
+- Ducking goes by track: if the synth was ducked, switch on Ducks for the sample's track.
+- Reverb and delay <strong>effects</strong> in the pattern are not in the sample.</p>
+<h4>Bounce without the master</h4>
+<p><strong>Sound: No Master</strong> on the same screen does it for Render, Render &amp; Load and Render &amp; Slice. <strong>As Heard</strong> is as it was before.</p>
+<p><strong>Jungle:</strong> bounce a break with its slices and effects, No Master, Render &amp; Slice: your own chopped break, ready to chop again.</p>
+<h3>Master EQ in exports</h3>
+<p>What you hear of the Master EQ is made by the audio chip, so it was never in an exported file. <strong>Master, EQ, In Exports: On</strong> puts it into Song, Pattern and the master stem. It is off to begin with, and is kept with the project. The curves are close to the chip's, not identical. Strong boosts can clip: lower the Limiter's or the tracks' level first.</p>
+<h3>Ducking and mixer snapshots</h3>
+<p>Both are in <strong>Master</strong> (page 1/3): hold <strong>Shift</strong>, and the Limiter and EQ buttons become <strong>Ducking</strong> and <strong>Snapshots</strong>.</p>
+<h4>Ducking: the bass gets out of the kick's way</h4>
+<p>Each note on one track turns other tracks and synths down for a moment.</p>
+<ol>
+<li><strong>Ducked By</strong>: the kick's track. Off switches ducking off.</li>
+<li><strong>Part</strong>: turn to the bass, for instance Synth 1 or Track 3. <strong>Ducks</strong>: press for Yes. Do this for each part. The three synths are on to begin with.</li>
+<li>Press Play and turn <strong>Amount</strong> (how far down) and <strong>Return</strong> (how long until it is back).</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ducked By</td>
+<td>Off, or the track whose notes trigger it</td>
+</tr>
+<tr>
+<td>Notes Of</td>
+<td>Any, or only the notes of one instrument on that track: the kick and not the snare</td>
+</tr>
+<tr>
+<td>Amount</td>
+<td>0 to 100 %. 100 % is silence</td>
+</tr>
+<tr>
+<td>Hold</td>
+<td>how long it stays down, before it returns</td>
+</tr>
+<tr>
+<td>Return</td>
+<td>how long it takes to come back</td>
+</tr>
+<tr>
+<td>Part, Ducks</td>
+<td>each track and each synth on its own</td>
+</tr>
+</tbody>
+</table>
+<p>Starting points:</p>
+<ul>
+<li><strong>Jungle, drum and bass (170 BPM):</strong> Amount 60, Hold 10 ms, Return 90 ms. Short, so that fast kicks leave room for the sub.</li>
+<li><strong>UK garage, speed garage (130 BPM):</strong> Amount 70, Hold 20 ms, Return 180 ms.</li>
+<li><strong>Pumping pads:</strong> Amount 90, Return 400 ms.</li>
+</ul>
+<p>Good to know:</p>
+<ul>
+<li>A muted track triggers nothing. For a silent trigger, put MIDI notes on a track and choose that track.</li>
+<li>It follows the notes, not the sound. A break that plays as one long sample triggers once; cut into slices, it triggers with each slice.</li>
+<li>Delay and reverb tails are not ducked, and neither are separate stems of an export. The song export is, exactly as you hear it.</li>
+</ul>
+<h4>Snapshots: eight mixers in one project</h4>
+<p>A snapshot holds the levels and mutes of the eight tracks, delay, reverb, dry mix and line in, and the levels of the three synths.</p>
+<ol>
+<li><strong>Snapshot</strong>: choose 1 to 8. <strong>Store</strong> keeps the mixer as it is now. A used one asks for a second press.</li>
+<li><strong>Recall</strong>, or <strong>pads 1 to 8</strong>, brings one back.</li>
+<li><strong>When</strong>: Now, Next Bar, or Pattern (at the end of the pattern). Tracks come back in time for the note on the first step.</li>
+<li>
+<p><strong>Fade</strong>: Off, or 1 to 64 steps.</p>
+</li>
+<li>
+<p><strong>Brings</strong>: <strong>Mixer</strong>, <strong>Macros</strong> (the six macros of each of the three synths and nothing else), or <strong>All</strong>. Each snapshot always stores both, so you can change this later. Fade moves the macros too.</p>
+</li>
+</ol>
+<p><strong>Tip:</strong> two snapshots of one CRAFTY sound, closed and open, <strong>Brings</strong> Macros, <strong>When</strong> Pattern, <strong>Fade</strong> 16 steps: a filter build-up on one pad.</p>
+<h4>Scenes in the Performance screen</h4>
+<p>A scene holds which value each of the 12 effects has, and which tracks they are on for.</p>
+<ol>
+<li>Set up the effects with the pads and the track buttons.</li>
+<li>Press <strong>Rec</strong> (editing), then <strong>Shift + pad 1 to 8</strong>: "Scene 1 stored". Press Rec again to leave editing.</li>
+<li><strong>Shift + pad 1 to 8</strong> brings the scene back, all at once. What it does not use is switched off.</li>
+</ol>
+<ul>
+<li>A scene stores the chosen row of each column, not the number in it: change the number while editing and every scene that uses it follows.</li>
+<li>Keep one scene with everything off: one press ends all effects.</li>
+</ul>
+<p>All of this is saved with the project, in <code>patterns/twistedMixer</code>. Older firmware ignores that file, and leaves it out when it saves the project under a new name.</p>
+<h3>More conditions for notes</h3>
+<p>Effect <strong>C (Chance)</strong>, after the values that were there before:</p>
+<table>
+<thead>
+<tr>
+<th>Shown</th>
+<th>The note plays</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1st</code></td>
+<td>only the first time the pattern plays</td>
+</tr>
+<tr>
+<td><code>!1s</code></td>
+<td>every time but the first</td>
+</tr>
+<tr>
+<td><code>TrL</code></td>
+<td>if the last condition on the track to the left was met</td>
+</tr>
+<tr>
+<td><code>!TL</code></td>
+<td>if it was not</td>
+</tr>
+<tr>
+<td><code>1/3</code> to <code>8/8</code></td>
+<td>in one turn of 3 to 8: <code>3/4</code> is the third of every four</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Fill:</strong> put <code>4/4</code> or <code>8/8</code> on the extra snares in the last steps.</li>
+<li><strong>Call and answer:</strong> a break slice on track 1 with Chance 50, another on track 2 with <code>!TL</code>: always one of the two.</li>
+<li><strong>Layers that stay together:</strong> a kick on track 1 with Chance 70, its sub on track 2 with <code>TrL</code>.</li>
+<li>Turns count from Play, or from when the pattern was changed. They start again at 1.</li>
+<li>Older firmware, and Polyend's, plays these notes every time.</li>
+</ul>
+<h3>Up to 64 slices</h3>
+<ul>
+<li><strong>Break Lab:</strong> Hits and <strong>64 parts</strong> now give up to 64 slices. <strong>Shift + Left / Right</strong> moves 16 slices at once.</li>
+<li><strong>Sample Playback:</strong> Slice Auto, Slice Equally and adding by hand go up to 64.</li>
+<li><strong>Pads:</strong> there are 48. Choose a slice behind 48 and the pads play the last 48 slices; choose one of the first again and they go back.</li>
+<li><strong>Patterns:</strong> slice 49 is the note above slice 48, and so on. The slice effect reaches all 64.</li>
+<li><strong>Projects, copies, backups and archives</strong> keep all of them.</li>
+<li><strong>Older firmware</strong> (and Polyend's) opens the project and plays the first 48; notes above play slice 48. A message tells you when an instrument gets more than 48. If you change its slices there, the others are left out here, and a message says so.</li>
+<li><strong>Exported .pti:</strong> a small file with the same name and <code>.slices</code> lies beside it. Copy both.</li>
+<li><strong>If something goes wrong:</strong> the Tracker says which instrument has only 48 slices and why: the file with the others is missing, damaged, was changed elsewhere, or can't be read. It is never left out silently.</li>
+<li><strong>Full or faulty card:</strong> "Slices 49 to 64 not saved". Nothing on the card is replaced, and all of them stay in memory: make room and save again.</li>
+<li><strong>Check Project</strong> (File Manager) finds a missing or damaged file as well. Full backups and ZIP archives contain it.</li>
+<li><strong>Saving a project:</strong> if an instrument's slices 49 to 64 can't be read, the project is not saved, and the message names the instrument; what was saved before stays whole. If they are lost for good, <strong>save again</strong> to save without them. If the saved project still has them, they come back by themselves.</li>
+<li><strong>Another sample in the same place</strong> never gets the old one's slices, even if its first 48 are the same.</li>
+</ul>
+<h3>Morph: a sound between two others</h3>
+<p>In a synth's <strong>Edit Patch</strong>, every built-in synth.</p>
+<ol>
+<li><strong>Shift + Init</strong> keeps the sound you have as <strong>A</strong>.</li>
+<li>Change it, or choose another preset: that is <strong>B</strong>.</li>
+<li><strong>Shift + Save As</strong> ("Morph"). Now the wheel goes from A to B, 1 % at a click; Up and Down take 5 %.</li>
+<li>Left, Right or Shift + Morph ends it. The sound stays where it is: <strong>Save As</strong> saves it, <strong>Shift + Save</strong> makes it the new A.</li>
+</ol>
+<ul>
+<li>Lists, such as the filter type, change over in the middle. Everything else, the macros too, moves smoothly. In CRAFTY a modulation whose target changes is at nothing at that moment, so you do not hear it switch.</li>
+<li>DX7: another voice has another algorithm, so between two voices there is a change in the middle.</li>
+<li>It is smooth between two different presets too, in CRAFTY, SUB, SUB2, JUNO and REESE: the preset changes over in the middle, and the values go on evenly. What is a list (waves, filter type, modulation targets, wavetable files) changes over in the middle.</li>
+<li><strong>A / B</strong> still has both sounds as they were.</li>
+</ul>
+<h3>The envelope as a picture</h3>
+<p>In a synth's <strong>Edit Patch</strong>, put the cursor on <strong>Attack</strong>, <strong>Decay</strong>, <strong>Sustain</strong> or <strong>Release</strong>, also the filter's: the last column draws the whole envelope, and it moves as you turn. The thick mark below shows which part your knob makes.</p>
+<p>It shows the knobs, not milliseconds. The number beside the name is still the value.</p>
+<h4>The filter</h4>
+<p>On <strong>Cutoff</strong>, <strong>Resonance</strong> and CRAFTY's <strong>Morph</strong> you see the filter: where it cuts, how high its peak is, and low, band or high pass. It shows the knobs, not exact decibels. CRAFTY's formant, comb, phaser and decimator types have no such curve and show none.</p>
+<h3>Variable Rate</h3>
+<p>A sample effect (<code>variable_rate.ptfx</code>). It samples your sound again at a rate that moves, like turning an old sampler's rate knob while it records. Pitch and length stay the same.</p>
+<table>
+<thead>
+<tr>
+<th>Knob</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>From, To</td>
+<td>the rate at the start and at the end, 1 to 44.1 kHz</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>how long it takes</td>
+</tr>
+<tr>
+<td>Move</td>
+<td>Once, To and Fro, or Random (a new rate each Time)</td>
+</tr>
+<tr>
+<td>Filter</td>
+<td>Off: gritty, the top folds back. Input: cleaner. Both: smooth, it sounds like a filter closing</td>
+</tr>
+<tr>
+<td>Mix</td>
+<td>how much of it</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Break that falls apart:</strong> From 30, To 5, Time = the length of the break, Filter Off.</li>
+<li><strong>Dusty pad:</strong> From 12, To 20, To and Fro, Time 4000, Filter Both.</li>
+<li><strong>Reese with movement:</strong> From 8, To 26, Random, Time 350, Filter Input, Mix 60.</li>
+</ul>
+<h3>Export one section of a song</h3>
+<p><strong>File, Export, Part of Song</strong> (button 7). Each press goes one further: Whole Song, then the sections you named on the Song screen.</p>
+<ul>
+<li><strong>Export Song</strong> and <strong>Export Song Stems</strong> then render only that part. The other exports don't use it.</li>
+<li>The folder in <code>Export</code> carries the section's name, for instance <code>My Tune_DROP_0001</code>.</li>
+<li>The section begins clean: delay and reverb from the part before it are not in it. What rings on at its end is.</li>
+<li>Ducking is in the song export. Separate stems are without it, so that you can mix them again.</li>
+</ul>
   <p class="footer-note">Twisted PolyEnd Tracker is an unofficial community fork of Polyend Tracker Community Edition. It is not made or supported by Polyend. Polyend and Tracker are trademarks of their owners. Use at your own risk and keep backups of your projects.</p>
 </section>
 

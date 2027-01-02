@@ -1,5 +1,5 @@
-# Freeze and Bounce (v1.26.0, in development)
-Tested on the computer only. **Pattern screen, Rec on, select the notes, More, Render Selection.**
+# Freeze and Bounce
+**Pattern screen, Rec on, select the notes, More, Render Selection.**
 
 ## Freeze: a synth part becomes one sample
 1. Select the synth's notes, for instance track 3, all steps. Include one of tracks 1 to 8; otherwise the Tracker takes an empty one.

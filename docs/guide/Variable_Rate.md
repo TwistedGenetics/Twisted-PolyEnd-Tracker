@@ -1,4 +1,4 @@
-# Variable Rate (v1.26.0, in development)
+# Variable Rate
 A sample effect (`variable_rate.ptfx`). It samples your sound again at a rate that moves, like turning an old sampler's rate knob while it records. Pitch and length stay the same.
 
 | Knob | |

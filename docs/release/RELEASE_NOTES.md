@@ -8,13 +8,27 @@ Firmware for the **Polyend Tracker+ only**. Build `__BUILD__`.
 |---|---|
 | `TrackerPlus_Twisted___VER__.ptf` | The firmware |
 | `Twisted___VER___SD_Card.zip` | The same firmware, the 2,048 CRAFTY presets and the reverb spaces, ready to unpack onto the SD card |
-| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 19 of them new since v1.22.0. Copy its `Effects` folder to the card; if you moved to the System folder, into `System/Effects` |
+| `PolyendTracker_CE_Effects.zip` | Sample Editor effects, 20 of them new since v1.22.0. Copy its `Effects` folder to the card; if you moved to the System folder, into `System/Effects` |
 | `INSTALL_AND_RECOVERY.html` | Backup, install, going back, recovery |
 | `Twisted_Song_Mode_Manual.pdf` | The manual |
 | `Recovery_Card_v1.20.1.zip` | The older v1.20.1, for a second, emergency SD card. Don't unpack it onto your normal card |
 | `SHA256SUMS.txt`, `TEST_RESULTS.txt`, `BUILD_INFO.txt`, `Twisted_Symbols.zip` | Checks, and symbols for crash reports |
 
 Firmware SHA-256: `__FW_SHA__`
+
+## New in 1.26.0
+- **Freeze:** Render Selection turns a synth part into one sample and frees the synth. **Unfreeze** brings back the notes and the synth's sound, also after restarting or on another card. If you changed something there since, it asks first: old notes on free tracks, or replace.
+- **Bounce without the master:** Sound: No Master, for Render, Render & Load and Render & Slice.
+- **Ducking:** the kick's track turns down the bass, or any tracks and synths you choose.
+- **Mixer snapshots:** eight in each project, now, on the next bar or at the end of the pattern, with a fade. They can bring the synths' macros too.
+- **Scenes** in the Performance screen: Shift + pads 1 to 8.
+- **Up to 64 slices** for each break. Older firmware plays the first 48.
+- **More conditions** on the Chance effect: first time, a turn of 3 to 8, and the track to the left. Older firmware plays these notes every time.
+- **Morph** between two sounds of a synth, smooth also between different presets of CRAFTY, SUB, SUB2, JUNO and REESE.
+- **Pictures** of envelopes and filters in Edit Patch.
+- **Export one section** of the song, also as stems.
+- **Master EQ in exports**, off until you switch it on.
+- **New sample effect:** Variable Rate.
 
 ## New in 1.25.0
 - **Pattern Tools:** Conditions (notes that play only in some passes), Snapshots (eight for each project) and Clips (eight for all projects).

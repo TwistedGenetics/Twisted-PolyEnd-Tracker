@@ -1,5 +1,5 @@
-# More conditions for notes (v1.26.0, in development)
-Tested on the computer only. Effect **C (Chance)**, after the values that were there before:
+# More conditions for notes
+Effect **C (Chance)**, after the values that were there before:
 
 | Shown | The note plays |
 |---|---|
