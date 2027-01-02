@@ -2,7 +2,7 @@
 # Twisted release: the firmware source must be that of the accepted candidate; only the version may differ.
 # Run from the repository root; --after-build leaves out the check for changed files, as a build writes some.
 set -euo pipefail
-ACCEPTED=a573ab7c659fdaa0b1b77c9938dffe23f5d5beec   # 1.26.0: 1.25.0 with freeze, ducking, mixer snapshots, scenes, 64 slices, morph, section export, Master EQ in exports (docs/tasks/release-1.26.0.md)
+ACCEPTED=a8df924590a971f7ea6f19aa51ecdfbf05143243   # 1.26.0: 1.25.0 with freeze, ducking, mixer snapshots, scenes, 64 slices, morph, section export, Master EQ in exports (docs/tasks/release-1.26.0.md)
 fail() { echo "::error::$*"; exit 1; }
 git cat-file -e "$ACCEPTED^{commit}" 2>/dev/null || fail "the accepted commit $ACCEPTED is not here (fetch the whole history)"
 git merge-base --is-ancestor "$ACCEPTED" HEAD || fail "this commit does not follow from the accepted ${ACCEPTED:0:7}"

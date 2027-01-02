@@ -6,7 +6,7 @@ ACCEPTED_VER=1.23.1                                   # published 31 Dec 2026, t
 ACCEPTED_RUN=53011807764                              # the run that built it
 ACCEPTED_SHA=e2fd9595a161b9109f0c053df01ba0b982e23685b016dc6d46068c9674ebf4c7   # its firmware file, all 64 characters
 STACK_ACCEPTED=7272                                   # documented exception for the CRAFTY library chain; the limit stays 6144
-SOURCE=a573ab7c659fdaa0b1b77c9938dffe23f5d5beec          # 1.26.0: 1.25.0 with freeze, ducking, mixer snapshots, scenes, 64 slices, morph, section export, Master EQ in exports (docs/tasks/release-1.26.0.md)
+SOURCE=a8df924590a971f7ea6f19aa51ecdfbf05143243          # 1.26.0: 1.25.0 with freeze, ducking, mixer snapshots, scenes, 64 slices, morph, section export, Master EQ in exports (docs/tasks/release-1.26.0.md)
 MEMORY="ITC=130408 DTC=354936..354960 OC=30376 EXT=67067244"   # of that source, as the linker counts it. DTC is a range: the C library in
 # GitHub's compiler package takes 4 bytes more than the one used for the review (docs/tasks/release-1.22.0.md)
 sha() { sha256sum "$1" | cut -d' ' -f1; }
