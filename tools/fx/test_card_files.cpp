@@ -101,7 +101,7 @@ struct cFileManager
     FileSystem* getFileSystem() { return fileSystem; }
     bool saveInstrumentToPtiFile(uint8_t, const char*);
     bool isInstrumentStereo(int i) { return mtProject.sampleMemory[i].stereo; }
-    void writeInstrumentToFileStruct(strInstrument* i, strInstrumentFile* f)
+    void writeInstrumentToFileStruct(strInstrument* i, strInstrumentFile* f, int)
     {
         memcpy(f->name, i->sample.file_name, 32);
         f->length = i->sample.length;
