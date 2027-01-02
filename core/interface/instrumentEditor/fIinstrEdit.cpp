@@ -613,6 +613,13 @@ static void functSelectParams(uint8_t button, uint8_t state)
                 IE->twTuneToRoot();
                 return;
             }
+#ifdef PLATFORM_IMX
+            if (button == 2 && !IE->isEffectsWindow && IE->buttons->isButtonPressed(interfaceButtonShift) && mtProject.values.lastUsedInstrument < kSampleInstrumentsCount && IE->editorInstrument->isActive)
+            {
+                IE->eventFunct(eventActivateZones, IE, 0, 0); // TG-120
+                return;
+            }
+#endif
             if (button == 4 && IE->selectedPlace[IE->mode] == 4)
             {
                 IE->rollListOver = true;
@@ -1957,29 +1964,30 @@ void cInstrumentEditor::changeParamsFineTune(int16_t value)
 
 // Twisted (TG-042, 043): Shift + Finetune finds the note of the sample and sets Tune and Finetune so that C plays a C. The sample
 // itself is not touched
-void cInstrumentEditor::twTuneToRoot()
+bool twFindRoot(int i, float& root, const char*& why)
 {
-    const int i = mtProject.values.lastUsedInstrument;
-    if (i >= kSampleInstrumentsCount || !mtProject.instrument[i].isActive)
+    why = "This instrument is empty";
+    if (i < 0 || i >= kSampleInstrumentsCount || !mtProject.instrument[i].isActive)
     {
-        return;
+        return false;
     }
     const strInstrument& instrument = mtProject.instrument[i];
     if (sequencer.getSeqState() != Sequencer::SEQ_STATE_STOP)
     {
-        mtPopups.show(0, "Stop playback first");
-        return;
+        why = "Stop playback first";
+        return false;
     }
     if (instrument.sample.type != mtSampleTypeWaveFile || instrument.sample.length < static_cast<uint32_t>(RootFinder::kPiece))
     {
-        mtPopups.show(0, "This sample is too short to tune");
-        return;
+        why = "This sample is too short to tune";
+        return false;
     }
     OneCallUse shared;
     RootFinder* const finder = shared.as<RootFinder>();
     if (finder == nullptr)
     {
-        return;
+        why = "Busy. Try again in a moment";
+        return false;
     }
     mtPadBoard.releaseAllInstruments();
     finder->start(AUDIO_SAMPLE_RATE_EXACT * (instrument.tuneResample <= -12 ? 0.5f : 1.0f));
@@ -1992,10 +2000,22 @@ void cInstrumentEditor::twTuneToRoot()
             finder->listen(RootFinder::kPiece);
         }
     }
+    why = "No steady note found";
+    return finder->result(root);
+}
+
+void cInstrumentEditor::twTuneToRoot()
+{
     float root = 0.0f;
-    if (!finder->result(root))
+    const char* why = nullptr;
+    const int i = mtProject.values.lastUsedInstrument;
+    if (i >= kSampleInstrumentsCount || !mtProject.instrument[i].isActive)
     {
-        mtPopups.show(0, "No steady note found");
+        return;
+    }
+    if (!twFindRoot(i, root, why))
+    {
+        mtPopups.show(0, why);
         return;
     }
     int semitones = 0, cents = 0;

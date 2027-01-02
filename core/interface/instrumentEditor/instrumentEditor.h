@@ -594,5 +594,7 @@ class cInstrumentEditor : public ModuleBase
 };
 
 extern cInstrumentEditor instrumentEditor;
+// Twisted (TG-042, 120): the note of a sample as it was recorded, from listening to it. false: why says what is in the way
+bool twFindRoot(int instrument, float& root, const char*& why);
 
 #endif /* INTERFACE_INSTRUMENTEDITOR_H_ */
