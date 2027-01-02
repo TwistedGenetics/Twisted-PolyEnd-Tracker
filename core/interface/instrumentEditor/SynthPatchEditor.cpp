@@ -21,6 +21,7 @@
 #include "Platform.h"
 #include "Tracker.h"
 #include "instrumentEditor/CraftyLibraryUi.h"
+#include "ModRoutes.h"
 #include "cr_section_macros.h"
 
 #include <algorithm>
@@ -526,6 +527,11 @@ static void functSynthActionButtons(uint8_t button)
         return;
     }
 
+    if (button == 5 && shiftWithPatch())
+    {
+        IE->twToggleMatrix(); // TG-114
+        return;
+    }
     if (button == 5 && IE->paramValueMode == cInstrumentEditor::kNone)
     {
         IE->changeSynthMacroName();
@@ -874,11 +880,72 @@ void cInstrumentEditor::twShiftLabels(bool on)
     display.setControlText(label[2], sure ? "A / B" : "Init");
     display.setControlText2(label[2], sure ? "Compare" : "Patch");
     display.setControlText(label[3], sure ? "Mutate" : "Random");
+    if (!isMacroSelected())
+    {
+        display.setControlText(label[5], sure ? (twMatrix ? "Section" : "Matrix") : twMatrix ? "Matrix" : &sectionNamesBufor[kMaxSynthListStringLen * sectionListPos]);
+        display.refreshControl(label[5]);
+    }
     for (int i : { 0, 1, 2, 3 })
     {
         display.refreshControl(label[i]);
     }
     display.synchronizeRefresh();
+}
+
+// Everything that moves something else in one list; the wheel and the arrows change how much. Once more, and the cursor is on
+// the same one in its own section, where its destination is (TG-114)
+void cInstrumentEditor::twToggleMatrix()
+{
+    if (isMacroSelected())
+    {
+        sectionListPos = 0; // a macro has its own list of what it moves
+    }
+    if (twMatrix)
+    {
+        const int param = sectionParamsIds[paramListPos];
+        twMatrix = false;
+        const auto& sections = getSynth()->getPatch(mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX).getMetadata().layoutFlat.sections;
+        for (int s = 0; s < std::min<int>(std::ssize(sections), sectionListLen); s++)
+            for (int i = 0; i < std::ssize(sections[s].elements); i++)
+                if (sections[s].elements[i].id == param && param >= 0)
+                {
+                    sectionListPos = s;
+                    paramListPos = i;
+                }
+    }
+    else
+    {
+        twMatrix = true;
+        paramListPos = 0;
+    }
+    showSynthPatchSection();
+    showSynthPatchSectionParam(true);
+    if (twMatrix && paramsListData.length == 0)
+    {
+        twMatrix = false;
+        showSynthPatchSectionParam(true);
+        mtPopups.show(0, "Nothing to list in this synth");
+    }
+    showSynthPatchSectionParamValue(true);
+    twShiftLabels(true); // Shift is still held
+}
+
+// The rows of the list into the same buffers as a section's. Returns how many
+int cInstrumentEditor::twMatrixRows()
+{
+    const auto& patch = getSynth()->getPatch(mtProject.values.lastUsedInstrument - SYNTH_INSTRUMENTS_START_IDX);
+    twisted_routes::Route routes[twisted_routes::kMost];
+    static_assert(twisted_routes::kMost <= kMaxSynthParamStringsCount && sizeof(routes[0].text) <= kMaxSynthListStringLen);
+    const int count = twisted_routes::list(patch, routes, twisted_routes::kMost);
+    for (int i = 0; i < count; i++)
+    {
+        sectionParamsIds[i] = routes[i].param;
+        paramListNames[i] = &paramListTextBuff[2 * kMaxSynthListStringLen * i];
+        paramListValues[i] = paramListNames[i] + kMaxSynthListStringLen;
+        polystrncpy(paramListNames[i], routes[i].text, kMaxSynthListStringLen);
+        polystrncpy(paramListValues[i], twisted_routes::valueOf(patch, routes[i].param).c_str(), kMaxSynthListStringLen);
+    }
+    return count;
 }
 
 void cInstrumentEditor::twMorphStart()
@@ -1188,7 +1255,8 @@ void cInstrumentEditor::changeSynthPatchEditorValue(int value, ValueChangeSource
 
 void cInstrumentEditor::changeSynthPatchSection(int16_t value)
 {
-    int previousValue = sectionListPos;
+    int previousValue = twMatrix ? -1 : sectionListPos;
+    twMatrix = false;
 
     if (IE->rollListOver && sectionListPos + value >= sectionListLen)
     {
@@ -1574,7 +1642,8 @@ void cInstrumentEditor::setSection(int sectionIdx)
         return;
     }
 
-    int previousValue = sectionListPos;
+    int previousValue = twMatrix ? -1 : sectionListPos;
+    twMatrix = false;
 
     sectionListPos = sectionIdx;
     sectionListPos = clamp<int8_t>(sectionListPos, 0, sectionListLen ? sectionListLen - 1 : 0);
@@ -2063,10 +2132,14 @@ void cInstrumentEditor::showSynthPatchSectionParam(bool refreshList)
         auto& patch = getSynth()->getPatch(syntPartIdx);
         const auto& metadata = patch.getMetadata();
         const auto& section = metadata.layoutFlat.sections[sectionListPos];
-        int idx = 0;
+        int idx = twMatrix ? twMatrixRows() : 0;
 
         for (const auto& element : section.elements)
         {
+            if (twMatrix)
+            {
+                break;
+            }
             if (element.type ==
                 polysynth::Patch::Metadata::EditorLayout::EditorElement::Type::kParam)
             {
@@ -2142,7 +2215,7 @@ void cInstrumentEditor::showSynthPatchSectionParam(bool refreshList)
     display.setControlValue(paramsListControl, paramListPos);
     display.refreshControl(paramsListControl);
 
-    display.setControlText(label[5], &sectionNamesBufor[kMaxSynthListStringLen * sectionListPos]);
+    display.setControlText(label[5], twMatrix ? "Matrix" : &sectionNamesBufor[kMaxSynthListStringLen * sectionListPos]);
     display.refreshControl(label[5]);
 }
 

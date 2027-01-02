@@ -277,6 +277,7 @@ void cInstrumentEditor::start(uint32_t options)
         }
         case mtInstEditModeSynthPatchEdit:
         {
+            twMatrix = false;
             showSynthPatchEditorScreen();
             setSynthPatchEditorScreenFunct();
             break;

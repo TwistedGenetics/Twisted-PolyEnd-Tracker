@@ -418,6 +418,7 @@ static void functSynthLoadMiniMiddle(uint8_t state)
 static void functSynthEditPatch()
 {
     sequencer.stopManualNotes();
+    IE->twMatrix = false;
     IE->mode = mtInstEditModeSynthPatchEdit;
     IE->lightUpPadBoard();
     IE->showSynthPatchEditorScreen();

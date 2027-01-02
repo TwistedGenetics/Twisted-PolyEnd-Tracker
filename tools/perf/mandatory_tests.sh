@@ -201,6 +201,13 @@ preset_offsets_test() {
 [[ -f tools/song/test_save_result.py ]] && run "a project counts as saved only when all its parts were copied (TG-119)" python3 tools/song/test_save_result.py
 [[ -f tools/song/test_pattern_store.py ]] && run "pattern snapshots and clips on the card: power cuts, full card, damaged file (TG-086, 087)" python3 tools/song/test_pattern_store.py
 [[ -f tools/song/test_envelope_shape.cpp ]] && run "the picture of an envelope: every setting (TG-115)" bash -c "g++ -std=gnu++20 -O1 -Wall -fsanitize=address,undefined -Icore/synth tools/song/test_envelope_shape.cpp -o /tmp/tw_env && /tmp/tw_env"
+mod_routes_test() {
+  local d; d=$(mktemp -d)
+  ( cd core && for c in synth/crafty/*.c synth/dreadnought/*.c; do gcc -w -O0 -Isynth/crafty -Isynth/dreadnought -c "$c" -o "$d/$(basename "$c").o" || exit 1; done
+    g++ -w -std=gnu++20 -O0 -DFMT_HEADER_ONLY -DFEATURE_SYNTH -DTWISTED_HOST_TEST -DPLATFORM_IMX -no-pie -ffunction-sections -Wl,--gc-sections,--unresolved-symbols=ignore-all -I./include -I./config -I./source -I./synth -I./synth/engines -I./synth/crafty -I./libs -I../util/include -I../util/3rdparty -I../synth/include \
+    synth/engines/*SynthVoice.cpp synth/engines/{PresetOffsets,CraftyTables}.cpp ../tools/perf/dsp/crafty_host_stub.cpp ../tools/song/test_mod_routes.cpp "$d"/*.o -o "$d/t" ) && "$d/t"; local rc=$?; rm -r "$d"; return $rc
+}
+[[ -f tools/song/test_mod_routes.cpp ]] && run "what moves what in a patch, every synth (TG-114)" mod_routes_test
 [[ -f tools/song/test_preset_tools.py ]] && run "preset steps, A/B compare on a failing card, Mutate for every synth (TG-103, 107, 108)" python3 tools/song/test_preset_tools.py
 [[ -f tools/fx/test_sample_places.py ]] && run "favourite sample folders and samples used last: power cuts, full card, a file made by hand (TG-001, 002)" python3 tools/fx/test_sample_places.py
 [[ -f tools/fx/test_effects_arm.py ]] && command -v qemu-system-arm >/dev/null && run "built effect files (.ptfx) on an emulated Cortex-M7, from any address" python3 tools/fx/test_effects_arm.py

@@ -198,6 +198,7 @@ static int twistedCraftyTableStep(int c, int, bool) { return c; }
 #include "engines/CraftyUser.h"
 #include "engines/Favourites.h"
 #include "PresetStep.h"
+#include "ModRoutes.h"
 #include "../../tools/crafty_library/mock_fs.h"
 unsigned testMs = 1000;
 TableState rowState = TableState::kLoaded;
@@ -280,6 +281,7 @@ struct cInstrumentEditor
     static constexpr int kTableFolderRow = -10, kTableStatusRow = -20;
     TableRow twTableRow(int, int&, int&); bool twTableTurn(int); bool twTableFavourite(); bool twTableTexts();
     int twSteps = 0; bool twFavView[2] = {}; twisted_browse::Rest twSavedRest; uint32_t twNowMs() const { return testMs; }
+    bool twMatrix = false; int twMatrixRows(); void twToggleMatrix(); void twShiftLabels(bool) {}
     void twFlushSaved() {} std::string twPresetKey(int); bool twPresetFavourite(); void twPresetFilter(); bool twPassesFilter(uint8_t, const char*, bool); int twStepFiltered(uint8_t, int, int);
     bool twAnyPasses(uint8_t f) { return twStepFiltered(f, -1, 1) >= 0; } uint8_t twFilter = 0;
 #endif
@@ -379,6 +381,20 @@ int main(int argc, char** argv)
     for (int i : { a, b }) { go(i); e.twPresetFavourite(); at(i, false); }
     e.twFilter = 1; e.changeSynthPatchParamValue(-1); if (e.paramValueListPos != b - 1) { wrong++; puts("stuck without favourites"); }
     e.twFilter = 0; e.paramValueListPos = n; e.twPresetFavourite(); if (e.twStepFiltered(1, -1, 1) != n) { wrong++; puts("saved patch"); }
+    { // TG-114: what moves what: each row is a setting of its own, its text is its value, and Section goes to it
+        cInstrumentEditor m; open(m); m.twToggleMatrix(); const int rows = m.paramsListData.length; printf("matrix:"); if (!m.twMatrix || rows < 2) { wrong++; puts("no matrix"); }
+        for (int k = 0; k < rows && m.twMatrix; k++)
+        {
+            m.changeSynthPatchParam(k == 0 ? 0 : 1); const int id = m.sectionParamsIds[k]; printf(" %s %s,", m.paramListNames[k], m.paramListValues[k]);
+            if (m.paramListPos != k || id < 0) { wrong++; puts("row"); }
+            const auto before = s.p.v; s.p.setParamValue(id, s.p.m.params[id].maxValue, {}); m.showSynthPatchSectionParam(); m.showSynthPatchSectionParamValue();
+            if (std::string(m.paramListValues[k]) != twisted_routes::valueOf(s.p, id).substr(0, 23)) { wrong++; puts("value"); }
+            s.p.v = before; m.showSynthPatchSectionParam(true); if (!m.twMatrix || m.paramListPos != k) { wrong++; puts("rebuilt"); }
+            m.twToggleMatrix(); if (m.twMatrix || m.sectionParamsIds[m.paramListPos] != id) { wrong++; puts("Section goes elsewhere"); }
+            m.twToggleMatrix(); m.changeSynthPatchParam(k); if (m.paramListPos != k) { wrong++; puts("back"); }
+        }
+        puts("");
+    }
     { // TG-105: every preset is in one kind, the wheel finds all of a kind and no other, and the button goes round
         int seen = 0, kinds = 0; printf("kinds:");
         for (int k = 0; k < twisted_preset::kCategories; k++)
@@ -514,7 +530,7 @@ with tempfile.TemporaryDirectory() as tmp:
             chunk = "\n".join("\n".join(f[n]) for n in want)
             rows = which == "new" and "cInstrumentEditor::twTableTurn" in f
             if rows:
-                chunk = "\n".join("\n".join(f["cInstrumentEditor::" + n]) for n in ("twTableTurn", "twTableFavourite", "twTableTexts", "twPresetKey", "twPresetFavourite", "twPresetFilter", "twPassesFilter", "twStepFiltered")) + "\n" + chunk
+                chunk = "\n".join("\n".join(f["cInstrumentEditor::" + n]) for n in ("twTableTurn", "twTableFavourite", "twTableTexts", "twPresetKey", "twPresetFavourite", "twPresetFilter", "twPassesFilter", "twStepFiltered", "twMatrixRows", "twToggleMatrix") if "cInstrumentEditor::" + n in f) + "\n" + chunk
                 if "cInstrumentEditor::twTableRow" not in f:
                     chunk = re.search(r"(?ms)^cInstrumentEditor::TableRow cInstrumentEditor::twTableRow.*?^}", text).group(0) + "\n" + chunk
                 else:

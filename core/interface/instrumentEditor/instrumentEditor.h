@@ -555,6 +555,9 @@ class cInstrumentEditor : public ModuleBase
     void twMutate();             // TG-103: a little different, every engine (CRAFTY has a page of its own)
     void twPatchTaken();         // the part has another patch: knobs, name, screen
     void twShiftLabels(bool on);
+    bool twMatrix = false;       // TG-114: the rows are everything that moves something, not one section
+    void twToggleMatrix();
+    int twMatrixRows();
     void twUpdate();
     int twSteps = 0;     // the turn being handled, in items
     bool twFavView[2] = {}; // the Folder row stands on Favourites
